@@ -8443,6 +8443,100 @@ const definitions = [
     "notes": "Use potable water and fresh ingredients. Refrigerate dairy-based drinks promptly; sweeten to taste."
   },
   {
+    "id": "static-2060",
+    "name": "Badhakopir Chop / Cabbage Chop (Crispy Spiced Cabbage, Green Pea & Potato Croquettes)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 20,
+    "cookMinutes": 16,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Cabbage (Patta Gobi)",
+        "quantity": "2.5",
+        "unit": "cups"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Green Peas",
+        "quantity": "0.33",
+        "unit": "cup"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Mustard Oil",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cook dry spiced cabbage and peas",
+        "text": "Finely shred cabbage and sauté in mustard oil with grated ginger, green chillies, green peas, turmeric, and salt until all moisture evaporates.",
+        "minutes": 10
+      },
+      {
+        "section": "Bind and shape chops",
+        "text": "Mix in boiled mashed potato, roasted besan (for firm binding), and Bengali bhaja masala. Cool and shape into flat round or oval chops.",
+        "minutes": 6
+      },
+      {
+        "section": "Coat and deep-fry",
+        "text": "Dip in thin maida slurry, coat in toast crumbs, and deep-fry in medium-hot oil until golden and crisp.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Light, sweet-savory winter cabbage chop that stays crisp for hours."
+  },
+  {
     "id": "static-2051",
     "name": "Baida Roti / Mumbai Street Egg Keema Mughlai Envelope (Crispy Tawa-Fried Spiced Chicken Keema & Egg Pocket)",
     "category": "Bread",
@@ -10885,6 +10979,110 @@ const definitions = [
     "notes": "Classic Old Delhi and Mathura street breakfast served with spicy hing-wale aloo sabzi."
   },
   {
+    "id": "static-2058",
+    "name": "Beetroot & Carrot Vegetable Chop / Beet-Gajorer Chop (Kolkata Street-Style Ruby Vegetable Chop)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 25,
+    "cookMinutes": 18,
+    "servings": 5,
+    "ingredients": [
+      {
+        "name": "Beetroot",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Carrot",
+        "quantity": "1",
+        "unit": "large"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Peanuts",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Raisins",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Panch Phoron (Five-spice Mix)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Mustard Oil",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Sugar",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cook ruby beet-carrot masala",
+        "text": "Hand-grate beetroot and carrot finely. Temper panch phoron in mustard oil, sauté grated ginger and green chillies, add grated beetroot, carrot, salt, and sugar, and cook until tender and dry.",
+        "minutes": 12
+      },
+      {
+        "section": "Bind with potato, peanuts, and raisins",
+        "text": "Fold in boiled mashed potatoes, roasted peanuts, raisins, and Bengali bhaja masala. Cool completely and shape into cylindrical or oval chops.",
+        "minutes": 6
+      },
+      {
+        "section": "Double-coat and deep-fry",
+        "text": "Dip in thin maida slurry, roll in crisp biscuit/toast crumbs (repeat once if needed for extra crunch), and deep-fry in medium-hot oil until dark golden-ruby and crisp. Serve with kasundi and shredded radish-onion salad.",
+        "minutes": 12
+      }
+    ],
+    "notes": "Kolkata's signature ruby-centered Vegetable Chop sold at every cabin and street corner."
+  },
+  {
     "id": "static-2012",
     "name": "Beetroot & Peanut Masala Samosa (Ruby Vegetable Samosa)",
     "category": "Snacks",
@@ -11524,6 +11722,85 @@ const definitions = [
       }
     ],
     "notes": "Silky fried eggplant absorbs the pungent mustard and prawn broth beautifully."
+  },
+  {
+    "id": "static-2068",
+    "name": "Begun Chop / Stuffed Brinjal Chop (Spiced Mashed Potato Stuffed Eggplant Fritter)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 20,
+    "cookMinutes": 16,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Brinjal (Eggplant / Begun)",
+        "quantity": "1",
+        "unit": "large"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Rice Flour",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Nigella Seeds (Kalo Jeere)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prepare potato filling and brinjal rounds",
+        "text": "Mash boiled potatoes with grated ginger, chopped green chillies, Bengali bhaja masala, and salt. Slice large round brinjal into 1/4-inch discs.",
+        "minutes": 10
+      },
+      {
+        "section": "Sandwich and fry in besan batter",
+        "text": "Spread spiced potato mash between pairs of brinjal slices like mini sandwiches. Dip into whisked besan-rice-flour-kalo-jeere-turmeric batter and deep-fry on medium heat until puffed, golden, and tender inside.",
+        "minutes": 14
+      }
+    ],
+    "notes": "Heartier stuffed upgrade to classic Bengali Beguni."
   },
   {
     "id": "static-0174",
@@ -21633,6 +21910,85 @@ const definitions = [
       }
     ],
     "notes": "Starter quantities are approximate; cook poultry, eggs and seafood thoroughly and refrigerate perishable fillings promptly."
+  },
+  {
+    "id": "static-2070",
+    "name": "Capsicum & Paneer Chop (Spiced Bell Pepper, Crumbled Paneer & Potato Cutlet)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 20,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Paneer",
+        "quantity": "150",
+        "unit": "g"
+      },
+      {
+        "name": "Capsicum",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Kasuri Methi",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Combine sautéed capsicum, paneer, and potato",
+        "text": "Sauté finely diced capsicum, grated ginger, and green chillies in 1 tsp oil for 2 minutes until dry. Mix with hand-crumbled paneer, boiled mashed potato, crushed kasuri methi, Bengali bhaja masala, and salt; shape into cutlets.",
+        "minutes": 10
+      },
+      {
+        "section": "Crumb-coat and deep-fry",
+        "text": "Dip in thin maida slurry, roll in biscuit/toast crumbs, and deep-fry in medium-hot oil until golden and crisp.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Soft paneer-capsicum center inside a crisp Kolkata-style crumb crust."
   },
   {
     "id": "static-1831",
@@ -43017,6 +43373,100 @@ const definitions = [
     "notes": "Kolkata's beloved Anglo-Bengali take on the Scotch egg, found at every telebhaja and cabin counter."
   },
   {
+    "id": "static-2065",
+    "name": "Dimer Devil / Egg Chop (Kolkata-Style Spiced Potato & Boiled Egg Half-Shell Croquettes)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 25,
+    "cookMinutes": 18,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Egg",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Potato",
+        "quantity": "3",
+        "unit": "medium"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bengali Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1.25",
+        "unit": "cups"
+      },
+      {
+        "name": "Mustard Oil",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Boil eggs and cook spiced potato shell",
+        "text": "Hard-boil 3 eggs, peel, and slice lengthwise into 6 halves (save the 4th raw egg for dipping). Sauté onion, ginger-garlic paste, and green chillies in mustard oil, fold in boiled mashed potato, bhaja masala, garam masala, coriander, and salt; cool.",
+        "minutes": 15
+      },
+      {
+        "section": "Wrap egg halves and crumb-coat",
+        "text": "Enclose each boiled egg half inside a smooth oval layer of spiced potato mash. Dip in beaten raw egg (mixed with maida and a pinch of salt) and roll generously in toast/biscuit crumbs.",
+        "minutes": 8
+      },
+      {
+        "section": "Deep-fry until crisp and golden",
+        "text": "Deep-fry in medium-hot oil for 3-4 minutes until golden brown and crunchy. Serve hot with kasundi and sliced onions.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Kolkata's beloved Dimer Devil—the undisputed king of evening telebhaja stalls."
+  },
+  {
     "id": "static-1738",
     "name": "Dimer Khichuri / Egg Khichuri (Bengali Spiced Scrambled & Boiled Egg Masala Khichuri)",
     "category": "Rice",
@@ -44625,6 +45075,100 @@ const definitions = [
       }
     ],
     "notes": "Known as Echorer Bharta in Bengal and Kathal ka Chokha in Bihar."
+  },
+  {
+    "id": "static-2059",
+    "name": "Echorer Chop (Bengali Spiced Raw Jackfruit & Potato Croquettes)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 30,
+    "cookMinutes": 18,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Raw Jackfruit (Echor)",
+        "quantity": "250",
+        "unit": "g"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "small"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cumin Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bengali Garam Masala",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Mustard Oil",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Boil and shred raw jackfruit",
+        "text": "Boil peeled echor cubes with turmeric and salt until very soft, drain well, and mash or shred finely by hand.",
+        "minutes": 12
+      },
+      {
+        "section": "Sauté echor masala and bind",
+        "text": "Sauté finely chopped onion, ginger-garlic paste, and green chillies in mustard oil. Add shredded echor, cumin powder, Bengali garam masala, and mashed boiled potato; cook dry, cool, and shape into cutlets.",
+        "minutes": 10
+      },
+      {
+        "section": "Crumb-coat and fry crisp",
+        "text": "Dip in maida slurry, coat evenly with biscuit/toast crumbs, and deep-fry until crisp and deep golden brown.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Often called gach-patha chop for its rich, meaty jackfruit texture."
   },
   {
     "id": "static-1891",
@@ -51576,6 +52120,194 @@ const definitions = [
       }
     ],
     "notes": "Classic Kolkata winter tea-time shingara."
+  },
+  {
+    "id": "static-2057",
+    "name": "Fulkopir Besan Chop / Phulkopir Telebhaja Chop (Crispy Besan-Batter Fried Spiced Cauliflower & Potato Patties)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 20,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Cauliflower (Phulkopi)",
+        "quantity": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Rice Flour",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Nigella Seeds (Kalo Jeere)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Poppy Seeds (Posto)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Baking Soda",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Make spiced cauliflower-potato patties",
+        "text": "Finely chop boiled cauliflower and sauté dry with grated ginger, green chillies, bhaja masala, and salt. Mash together with boiled potato and shape into flat round telebhaja patties.",
+        "minutes": 12
+      },
+      {
+        "section": "Whisk crisp besan-posto batter",
+        "text": "Whisk besan, rice flour, kalo jeere, poppy seeds, turmeric, salt, and water into a smooth coating batter; fold in 1 tsp hot oil and a pinch of baking soda right before frying.",
+        "minutes": 5
+      },
+      {
+        "section": "Dip and deep-fry golden",
+        "text": "Dip each cauliflower patty into the besan batter and deep-fry in medium-hot oil until puffed, crisp, and golden. Serve hot with muri and green chillies.",
+        "minutes": 12
+      }
+    ],
+    "notes": "Authentic Bengali roadside telebhaja shop style cauliflower chop with a light, crunchy besan crust."
+  },
+  {
+    "id": "static-2056",
+    "name": "Fulkopir Chop / Phulkopir Chop (Bengali Winter Spiced Cauliflower & Roasted Peanut Cutlet)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 25,
+    "cookMinutes": 18,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Cauliflower (Phulkopi)",
+        "quantity": "2.5",
+        "unit": "cups"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Peanuts",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Mustard Oil",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Parboil and finely chop cauliflower",
+        "text": "Blanch cauliflower florets in salted turmeric water for 3 minutes, drain completely, and finely chop or hand-grate them. Boil and mash potatoes separately; dry-roast and roughly crush peanuts.",
+        "minutes": 10
+      },
+      {
+        "section": "Cook spiced cauliflower-potato filling",
+        "text": "Heat mustard oil in a kadhai, sauté grated ginger and chopped green chillies, add chopped cauliflower, turmeric, and salt, and cook until completely dry. Fold in mashed potato, roasted peanuts, Bengali bhaja masala, and coriander leaves; cool and shape into oval or round chops.",
+        "minutes": 10
+      },
+      {
+        "section": "Crumb-coat and deep-fry crisp",
+        "text": "Whisk maida with water and a pinch of salt into a thin slurry. Dip each chop in the slurry, roll evenly in toast or biscuit crumbs, and deep-fry in medium-hot oil until crisp and golden brown. Serve hot with kasundi and puffed rice.",
+        "minutes": 12
+      }
+    ],
+    "notes": "Classic winter Kolkata telebhaja made with sweet winter cauliflower and roasted peanuts."
   },
   {
     "id": "static-1345",
@@ -66171,6 +66903,95 @@ const definitions = [
       }
     ],
     "notes": "Also known as Vazhakkai Bajji in South India and Kanchkolar Beguni in Bengali homes."
+  },
+  {
+    "id": "static-2061",
+    "name": "Kanchkolar Chop / Raw Banana Chop (Bengali Spiced Green Plantain & Roasted Peanut Cutlet)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 25,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Raw Banana (Kanchkola)",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Potato",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Peanuts",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Boil and mash raw bananas",
+        "text": "Boil halved raw bananas (with skin) and potato until tender, peel, and mash smoothly together.",
+        "minutes": 12
+      },
+      {
+        "section": "Season and shape cutlets",
+        "text": "Mix in grated ginger, chopped green chillies, crushed roasted peanuts, Bengali bhaja masala, turmeric, coriander leaves, and salt; shape into oval cutlets.",
+        "minutes": 6
+      },
+      {
+        "section": "Crumb-coat and fry crisp",
+        "text": "Dip in maida slurry, roll in toast crumbs, and deep-fry in medium-hot oil until golden brown.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Niramish (no-onion-no-garlic) Bengali cutlet that rivals fish chop in texture."
   },
   {
     "id": "static-2034",
@@ -86458,6 +87279,85 @@ const definitions = [
     "notes": "The natural sweetness of misti kumro balances the smoky heat of fried red chillies and mustard oil."
   },
   {
+    "id": "static-2067",
+    "name": "Misti Kumror Chop / Pumpkin Chop (Bengali Sweet Pumpkin & Kalo Jeere Besan-Fried Chop)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 15,
+    "cookMinutes": 14,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Sweet Pumpkin (Misti Kumro)",
+        "quantity": "300",
+        "unit": "g"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Rice Flour",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Nigella Seeds (Kalo Jeere)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Poppy Seeds (Posto)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Kashmiri Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Baking Soda",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Bitnoon (Black Salt)",
+        "quantity": "to taste",
+        "unit": ""
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice sweet pumpkin thinly",
+        "text": "Peel and slice misti kumro into thin 1/4-inch flat wedges; toss lightly with a pinch of salt and turmeric and rest 5 minutes.",
+        "minutes": 8
+      },
+      {
+        "section": "Coat in besan-posto batter and fry",
+        "text": "Whisk besan, rice flour, kalo jeere, posto, turmeric, Kashmiri chilli powder, salt, baking soda, and water into a medium-thick batter. Dip each pumpkin slice and deep-fry on medium heat until puffed, tender inside, and crisp outside. Dust with bitnoon.",
+        "minutes": 12
+      }
+    ],
+    "notes": "Classic Bengali Kumro Phuluri / Kumror Chop—sweet pumpkin inside a shattering crisp besan shell."
+  },
+  {
     "id": "static-0827",
     "name": "Mixed Berry Smoothie",
     "category": "Beverage",
@@ -88755,6 +89655,105 @@ const definitions = [
       }
     ],
     "notes": "A popular modern Kolkata cafe fusion marrying traditional koraishuti pur with stringy cheese."
+  },
+  {
+    "id": "static-2062",
+    "name": "Motorshutir Chop / Green Peas Chop (Winter Sweet Green Pea, Ginger & Potato Croquettes)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 20,
+    "cookMinutes": 16,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Green Peas",
+        "quantity": "1.5",
+        "unit": "cups"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Asafoetida (Hing)",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Fennel Seeds (Mouri)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Mustard Oil",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Sugar",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Boil and hand-crush green peas",
+        "text": "Boil green peas until soft, drain thoroughly, and crush coarsely by hand with a potato masher or fork.",
+        "minutes": 8
+      },
+      {
+        "section": "Cook fragrant motorshuti filling",
+        "text": "Temper hing and lightly crushed fennel seeds in mustard oil, sauté ginger and green chillies, add crushed peas, sugar, and salt, and cook 3 minutes. Mix with mashed boiled potato, bhaja masala, and coriander; cool and shape.",
+        "minutes": 8
+      },
+      {
+        "section": "Crumb-coat and deep-fry",
+        "text": "Dip in maida slurry, coat in biscuit/toast crumbs, and deep-fry until crisp and golden.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Sweet winter motorshuti chop flavored with hing and mouri, hand-crushed for texture."
   },
   {
     "id": "static-1355",
@@ -94062,6 +95061,95 @@ const definitions = [
     "notes": "A traditional Bengali autumn specialty served with steaming rice and ghee."
   },
   {
+    "id": "static-2063",
+    "name": "Oler Chop / Elephant Foot Yam Chop (Bengali Spiced Suran & Tamarind-Tinged Crispy Chop)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 25,
+    "cookMinutes": 16,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Elephant Foot Yam (Ol / Suran)",
+        "quantity": "250",
+        "unit": "g"
+      },
+      {
+        "name": "Potato",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Lemon Juice",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Nigella Seeds (Kalo Jeere)",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mustard Oil",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Boil and mash ol with lemon",
+        "text": "Boil peeled ol cubes with turmeric, salt, and half the lemon juice until tender; drain and mash smoothly with boiled potato.",
+        "minutes": 15
+      },
+      {
+        "section": "Season and shape chops",
+        "text": "Mix mashed ol-potato with grated ginger, chopped green chillies, remaining lemon juice, mustard oil, and Bengali bhaja masala; shape into flat round patties.",
+        "minutes": 5
+      },
+      {
+        "section": "Dip in besan batter and fry",
+        "text": "Whisk besan, kalo jeere, turmeric, salt, and water into a smooth batter. Dip each patty and deep-fry until crisp and golden.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Traditional Bengali autumn/winter chop; lemon juice neutralizes any throat-tingle from the yam."
+  },
+  {
     "id": "static-0226",
     "name": "Omelette Bhuna",
     "category": "Egg",
@@ -98121,6 +99209,85 @@ const definitions = [
       }
     ],
     "notes": "Vibrant emerald winter kochuri scented with asafoetida and dry-roasted spices."
+  },
+  {
+    "id": "static-2066",
+    "name": "Palong Aloo Chop (Bengali Spiced Spinach, Garlic & Potato Crispy Patties)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 20,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Spinach (Palong Shak)",
+        "quantity": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Garlic",
+        "quantity": "4",
+        "unit": "cloves"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bengali Bhaja Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Rice Flour",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Nigella Seeds (Kalo Jeere)",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Wilt spinach and mash with potato",
+        "text": "Finely chop washed spinach and sauté with finely minced garlic and green chillies in 1 tsp oil until completely dry. Mash with boiled potato, bhaja masala, and salt; shape into round patties.",
+        "minutes": 12
+      },
+      {
+        "section": "Batter-dip and fry crisp",
+        "text": "Whisk besan, rice flour, turmeric, kalo jeere, salt, and water into a smooth batter. Dip each patty and deep-fry in medium-hot oil until crisp and golden.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Iron-rich winter palong chop with fragrant garlic and crisp besan coating."
   },
   {
     "id": "static-1506",
@@ -125487,6 +126654,90 @@ const definitions = [
     "notes": "A vegetarian protein powerhouse mimicking the savory mouthfeel of classic keema paratha."
   },
   {
+    "id": "static-2064",
+    "name": "Soyabean Chop / Soya Keema Chop (Kolkata-Style Spiced Soya Granules & Potato Cutlet)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 25,
+    "cookMinutes": 16,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Soya Granules",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Cumin Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bengali Garam Masala",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Hydrate and sauté spiced soya keema",
+        "text": "Soak soya granules in hot salted water 10 minutes and squeeze completely dry by hand. Sauté chopped onion, ginger-garlic paste, green chillies, soya granules, cumin, garam masala, and salt in 1.5 tbsp oil until dry.",
+        "minutes": 12
+      },
+      {
+        "section": "Bind with mashed potato and coat",
+        "text": "Fold in boiled mashed potato, cool, and shape into oval cutlets. Dip in thin maida slurry and roll in biscuit/toast crumbs.",
+        "minutes": 6
+      },
+      {
+        "section": "Deep-fry crisp golden",
+        "text": "Deep-fry in medium-hot oil until crisp and deeply golden. Serve with kasundi and onion rings.",
+        "minutes": 10
+      }
+    ],
+    "notes": "High-protein vegetarian chop with the satisfying chew of a cabin mutton cutlet."
+  },
+  {
     "id": "static-1705",
     "name": "Spaghetti Marinara with Herb Meatballs (Slow-Simmered Tomato Sauce)",
     "category": "Pasta",
@@ -128236,6 +129487,85 @@ const definitions = [
       }
     ],
     "notes": "Roughly chopping the corn kernels prevents them from popping in hot oil."
+  },
+  {
+    "id": "static-2069",
+    "name": "Sweet Corn & Cheese Vegetable Chop (Crispy Spiced Corn, Capsicum & Potato Croquettes)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 14,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Sweet Corn Kernels",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Processed Cheese",
+        "quantity": "0.33",
+        "unit": "cup"
+      },
+      {
+        "name": "Capsicum",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Black Pepper",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Toast Crumbs / Biscuit Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Mix corn, cheese, and potato",
+        "text": "Boil sweet corn kernels 5 minutes, drain dry, and roughly chop or crush with a knife/masher. Combine with boiled mashed potato, grated cheese, finely diced capsicum, green chillies, black pepper, chaat masala, and salt; shape into oval chops.",
+        "minutes": 12
+      },
+      {
+        "section": "Crumb-coat and fry crisp",
+        "text": "Dip in maida slurry, coat evenly in toast crumbs, and deep-fry in hot oil until golden and crisp outside with melty cheese inside.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Kid-friendly crunchy sweet corn and cheese cutlet."
   },
   {
     "id": "static-1451",

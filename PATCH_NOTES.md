@@ -1191,3 +1191,8 @@
 ## 155. Remove One-Time Ayodhya/Ajodhya Location Merge & Backfill from `bootstrapService.js`
 - **`backend/src/services/bootstrapService.js`**:
   - Removed `deduplicateAyodhyaHowrahLocations()` and `backfillMissingLocationsToAyodhyaHowrah()` from `seedApplication()` now that the one-time location cleanup has completed.
+
+## 156. Added 15 Fulkopir Chop & Vegetable Chop Recipes
+- **`backend/src/data/recipes.json` & `backend/src/data/expandedStarterRecipes.js`**:
+  - Added 15 Bengali telebhaja & vegetable chop recipes (`static-2056`–`static-2070`), including Fulkopir Chop, Fulkopir Besan Chop, Beetroot & Carrot Vegetable Chop, Echorer Chop, Badhakopir Chop, Kanchkolar Chop, Motorshutir Chop, Oler Chop, Soyabean Chop, Dimer Devil (Egg Chop), Palong Aloo Chop, Misti Kumror Chop, Begun Chop, Sweet Corn & Cheese Vegetable Chop, and Capsicum & Paneer Chop.
+  - All recipes use standardized ingredient names and manual stovetop/kadhai/grater/masher preparation without blenders, mixers, grinders, or ovens, bringing the alphabetically sorted catalogue to 1803 total recipes.
