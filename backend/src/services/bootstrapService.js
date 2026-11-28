@@ -75,11 +75,11 @@ export async function seedApplication() {
     const hash = await bcrypt.hash(env.adminPassword, 12);
     await q(bootstrapSql.seedAdmin, [env.adminEmail, hash]);
   }
-  await deduplicateAjodhyaHowrahLocations();
-  await backfillMissingLocationsToAjodhyaHowrah();
+  await deduplicateAyodhyaHowrahLocations();
+  await backfillMissingLocationsToAyodhyaHowrah();
 }
 
-async function deduplicateAjodhyaHowrahLocations() {
+async function deduplicateAyodhyaHowrahLocations() {
   const res = await q(
     `SELECT ml.id,
             ml.name,
@@ -93,17 +93,34 @@ async function deduplicateAjodhyaHowrahLocations() {
               (SELECT COUNT(*) FROM public.marketing_location_gps_logs g WHERE g.location_id = ml.id)
             )::bigint AS usage_count
        FROM public.marketing_locations ml
-      WHERE LOWER(ml.name) LIKE '%ajodhya%'
+      WHERE (LOWER(ml.name) LIKE '%ayodhya%' OR LOWER(ml.name) LIKE '%ajodhya%')
         AND LOWER(ml.name) LIKE '%howrah%'
-      ORDER BY usage_count DESC,
-               CASE WHEN LOWER(TRIM(ml.name)) = 'ajodhya, howrah' THEN 0 ELSE 1 END,
+      ORDER BY CASE
+                 WHEN LOWER(TRIM(ml.name)) = 'ayodhya, howrah' THEN 0
+                 WHEN LOWER(ml.name) LIKE '%ayodhya%' THEN 1
+                 ELSE 2
+               END ASC,
+               usage_count DESC,
                ml.id ASC`,
   );
 
   const rows = res.rows || [];
-  if (rows.length < 2) return;
+  if (rows.length === 0) return;
 
   const primary = rows[0];
+  if (rows.length === 1) {
+    if (String(primary.name || "").trim().toLowerCase() !== "ayodhya, howrah") {
+      await q(
+        `UPDATE public.marketing_locations
+            SET name = 'Ayodhya, Howrah',
+                updated_at = now()
+          WHERE id = $1`,
+        [primary.id],
+      );
+    }
+    return;
+  }
+
   const duplicates = rows.slice(1);
   const dupIds = duplicates.map((r) => r.id);
   const dupIdStrings = dupIds.map((id) => String(id));
@@ -153,7 +170,7 @@ async function deduplicateAjodhyaHowrahLocations() {
   await q(`DELETE FROM public.marketing_locations WHERE id = ANY($1::bigint[])`, [dupIds]);
 }
 
-async function backfillMissingLocationsToAjodhyaHowrah() {
+async function backfillMissingLocationsToAyodhyaHowrah() {
   let locRes = await q(
     `SELECT ml.id,
             (
@@ -163,10 +180,14 @@ async function backfillMissingLocationsToAjodhyaHowrah() {
               (SELECT COUNT(*) FROM public.marketing_location_gps_logs g WHERE g.location_id = ml.id)
             )::bigint AS usage_count
        FROM public.marketing_locations ml
-      WHERE LOWER(TRIM(ml.name)) = 'ajodhya, howrah'
-         OR (LOWER(ml.name) LIKE '%ajodhya%' AND LOWER(ml.name) LIKE '%howrah%')
-      ORDER BY usage_count DESC,
-               CASE WHEN LOWER(TRIM(ml.name)) = 'ajodhya, howrah' THEN 0 ELSE 1 END,
+      WHERE LOWER(TRIM(ml.name)) = 'ayodhya, howrah'
+         OR ((LOWER(ml.name) LIKE '%ayodhya%' OR LOWER(ml.name) LIKE '%ajodhya%') AND LOWER(ml.name) LIKE '%howrah%')
+      ORDER BY CASE
+                 WHEN LOWER(TRIM(ml.name)) = 'ayodhya, howrah' THEN 0
+                 WHEN LOWER(ml.name) LIKE '%ayodhya%' THEN 1
+                 ELSE 2
+               END ASC,
+               usage_count DESC,
                ml.id ASC
       LIMIT 1`,
   );
@@ -175,14 +196,14 @@ async function backfillMissingLocationsToAjodhyaHowrah() {
   if (!locationId) {
     const inserted = await q(
       `INSERT INTO public.marketing_locations (name)
-       VALUES ('Ajodhya, Howrah')
+       VALUES ('Ayodhya, Howrah')
        ON CONFLICT (name) DO NOTHING
        RETURNING id`,
     );
     locationId = inserted.rows[0]?.id || null;
     if (!locationId) {
       locRes = await q(
-        `SELECT id FROM public.marketing_locations WHERE LOWER(TRIM(name)) = 'ajodhya, howrah' LIMIT 1`,
+        `SELECT id FROM public.marketing_locations WHERE LOWER(TRIM(name)) = 'ayodhya, howrah' LIMIT 1`,
       );
       locationId = locRes.rows[0]?.id || null;
     }

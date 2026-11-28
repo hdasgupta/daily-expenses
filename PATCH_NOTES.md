@@ -1175,3 +1175,7 @@
 ## 151. Deduplicate Ajodhya, Howrah Locations & Merge to Most-Used Entry
 - **`backend/src/services/bootstrapService.js`**:
   - Added `deduplicateAjodhyaHowrahLocations()` before the `NULL` location backfill so if multiple `Ajodhya, Howrah` entries exist in `public.marketing_locations`, the most-used entry is kept (preserving any address/GPS coordinates), all references across `expenses`, `marketing_list_items`, `food_chart_entries`, `marketing_location_gps_logs`, `price_trend_user_preferences`, and `order_frequency_user_preferences` are reassigned to it, and the lesser-used duplicate row(s) are deleted.
+
+## 152. Keep "Ayodhya, Howrah" & Replace "Ajodhya, Howrah"
+- **`backend/src/services/bootstrapService.js`**:
+  - Updated location deduplication and `NULL` backfill to match both `Ayodhya, Howrah` and `Ajodhya, Howrah`, always keeping **Ayodhya, Howrah**, reassigning all references (`expenses`, `marketing_list_items`, `food_chart_entries`, `marketing_location_gps_logs`, and user preferences) from `Ajodhya, Howrah` to `Ayodhya, Howrah`, and deleting `Ajodhya, Howrah`.
