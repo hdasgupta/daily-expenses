@@ -1183,3 +1183,7 @@
 ## 153. Marketing List Page — Add Today Button Between Previous & Next Date
 - **`frontend/src/pages/MarketingList.jsx`**:
   - Added a **Today** button between **Previous marketing date** and **Next marketing date** to jump directly to `todayKolkata()` (disabled when already on today).
+
+## 154. Marketing List — Match Date Navigation Button Formatting with Add Expense Page
+- **`frontend/src/pages/MarketingList.jsx`**:
+  - Switched the **Previous date**, **Today**, and **Next date** row and buttons to `.date-nav-row` and `.date-nav-btn` (matching `Expense.jsx` and `FoodChart.jsx` padding, font size, radius, and labels).

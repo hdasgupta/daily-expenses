@@ -1616,10 +1616,10 @@ export default function MarketingList({ navigate }) {
               {formatLongDateWithWeekday(form.purchaseDate)}
             </span>
           ) : null}
-          <div className="marketing-date-nav">
+          <div className="date-nav-row">
             <button
               type="button"
-              className="secondary marketing-date-nav-btn"
+              className="secondary date-nav-btn"
               onClick={() => goToMarketingDate(previousMarketingDate)}
               disabled={!previousMarketingDate}
               title={
@@ -1629,11 +1629,11 @@ export default function MarketingList({ navigate }) {
               }
             >
               <ChevronLeft size={14} />
-              <span>Previous marketing date</span>
+              <span>Previous date</span>
             </button>
             <button
               type="button"
-              className="secondary marketing-date-nav-btn"
+              className="secondary date-nav-btn"
               disabled={form.purchaseDate === todayKolkata()}
               onClick={() => goToMarketingDate(todayKolkata())}
               title="Reset date to today"
@@ -1642,7 +1642,7 @@ export default function MarketingList({ navigate }) {
             </button>
             <button
               type="button"
-              className="secondary marketing-date-nav-btn"
+              className="secondary date-nav-btn"
               onClick={() => goToMarketingDate(nextMarketingDate)}
               disabled={!nextMarketingDate}
               title={
@@ -1651,7 +1651,7 @@ export default function MarketingList({ navigate }) {
                   : "No next date with marketing list items"
               }
             >
-              <span>Next marketing date</span>
+              <span>Next date</span>
               <ChevronRight size={14} />
             </button>
           </div>
