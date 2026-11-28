@@ -1179,3 +1179,7 @@
 ## 152. Keep "Ayodhya, Howrah" & Replace "Ajodhya, Howrah"
 - **`backend/src/services/bootstrapService.js`**:
   - Updated location deduplication and `NULL` backfill to match both `Ayodhya, Howrah` and `Ajodhya, Howrah`, always keeping **Ayodhya, Howrah**, reassigning all references (`expenses`, `marketing_list_items`, `food_chart_entries`, `marketing_location_gps_logs`, and user preferences) from `Ajodhya, Howrah` to `Ayodhya, Howrah`, and deleting `Ajodhya, Howrah`.
+
+## 153. Marketing List Page — Add Today Button Between Previous & Next Date
+- **`frontend/src/pages/MarketingList.jsx`**:
+  - Added a **Today** button between **Previous marketing date** and **Next marketing date** to jump directly to `todayKolkata()` (disabled when already on today).

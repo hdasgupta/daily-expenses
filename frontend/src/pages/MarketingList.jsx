@@ -1634,6 +1634,15 @@ export default function MarketingList({ navigate }) {
             <button
               type="button"
               className="secondary marketing-date-nav-btn"
+              disabled={form.purchaseDate === todayKolkata()}
+              onClick={() => goToMarketingDate(todayKolkata())}
+              title="Reset date to today"
+            >
+              <span>Today</span>
+            </button>
+            <button
+              type="button"
+              className="secondary marketing-date-nav-btn"
               onClick={() => goToMarketingDate(nextMarketingDate)}
               disabled={!nextMarketingDate}
               title={
