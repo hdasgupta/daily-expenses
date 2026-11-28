@@ -1187,3 +1187,7 @@
 ## 154. Marketing List — Match Date Navigation Button Formatting with Add Expense Page
 - **`frontend/src/pages/MarketingList.jsx`**:
   - Switched the **Previous date**, **Today**, and **Next date** row and buttons to `.date-nav-row` and `.date-nav-btn` (matching `Expense.jsx` and `FoodChart.jsx` padding, font size, radius, and labels).
+
+## 155. Remove One-Time Ayodhya/Ajodhya Location Merge & Backfill from `bootstrapService.js`
+- **`backend/src/services/bootstrapService.js`**:
+  - Removed `deduplicateAyodhyaHowrahLocations()` and `backfillMissingLocationsToAyodhyaHowrah()` from `seedApplication()` now that the one-time location cleanup has completed.
