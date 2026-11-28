@@ -1,4 +1,5 @@
-import { isOneWeekOldOrOlder } from "../utils/dates.js";
+import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
+import { buildWeeklyFoodChartPdf } from "../services/weeklyFoodChartPdfService.js";
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
 import { recordLocationGpsSelection } from "./marketingController.js";
@@ -829,4 +830,71 @@ export async function autoAddWeeklyFoodChartRecipes(req, res) {
     availableIngredientCount: availableTokens.size,
     addedByDay,
   });
+}
+
+export async function exportWeeklyFoodChartPdf(req, res) {
+  const b = req.body || {};
+  const rawDate = String(b.date || req.query?.date || todayIso()).slice(0, 10);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayIso();
+  const rawLoc = String(b.locationId ?? req.query?.locationId ?? "").trim();
+  const locationId = /^\d+$/.test(rawLoc) ? rawLoc : "";
+
+  const { weekStart, weekEnd, weekDates } = getSundayToSaturdayBounds(date);
+
+  const [entriesRes, locRes] = await Promise.all([
+    locationId
+      ? q(
+          `SELECT id,
+                  chart_date::text AS date,
+                  meal,
+                  location_id AS "locationId",
+                  recipe_id AS "recipeId",
+                  recipe_snapshot AS recipe,
+                  servings,
+                  sort_order AS "sortOrder"
+             FROM public.food_chart_entries
+            WHERE chart_date BETWEEN $1::date AND $2::date
+              AND (location_id = $3::bigint OR location_id IS NULL)
+            ORDER BY chart_date ASC, meal ASC, sort_order ASC, id ASC`,
+          [weekStart, weekEnd, locationId],
+        )
+      : q(
+          `SELECT id,
+                  chart_date::text AS date,
+                  meal,
+                  location_id AS "locationId",
+                  recipe_id AS "recipeId",
+                  recipe_snapshot AS recipe,
+                  servings,
+                  sort_order AS "sortOrder"
+             FROM public.food_chart_entries
+            WHERE chart_date BETWEEN $1::date AND $2::date
+            ORDER BY chart_date ASC, meal ASC, sort_order ASC, id ASC`,
+          [weekStart, weekEnd],
+        ),
+    locationId
+      ? q(`SELECT name FROM public.marketing_locations WHERE id = $1`, [locationId])
+      : Promise.resolve({ rows: [] }),
+  ]);
+
+  const locationName = locRes.rows[0]?.name || "All locations";
+  const normalizedEntries = (entriesRes.rows || []).map((row) => ({
+    ...row,
+    recipe: normalizeRecipeSnapshot(row.recipe, row.recipeId),
+  }));
+
+  const pdfBuffer = await buildWeeklyFoodChartPdf({
+    weekStart,
+    weekEnd,
+    weekDates,
+    locationName,
+    entries: normalizedEntries,
+  });
+
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="weekly-food-chart-${weekStart}-to-${weekEnd}.pdf"`,
+  );
+  res.send(pdfBuffer);
 }

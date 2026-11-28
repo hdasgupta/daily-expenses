@@ -1201,3 +1201,9 @@
 - **`backend/src/data/recipes.json` & `backend/src/data/expandedStarterRecipes.js`**:
   - Added 14 crispy vegetable chip recipes (`static-2071`–`static-2084`), including Classic Salted Potato Chips, Masala Potato Chips, Kerala Nendran Raw Banana Chips, Black Pepper & Curry Leaf Banana Chips, Raw Jackfruit (Kathal) Chips, Sweet Potato Chips, Bitter Gourd (Karela) Chips, Beetroot Chips, Taro Root (Arbi/Kochur Mukhi) Chips, Tapioca Chips, Elephant Foot Yam (Suran/Ol) Chips, Kurkuri Bhindi Chips, Lotus Stem Chips, and Carrot & Turnip Mixed Root Chips.
   - All recipes use standardized ingredient names and manual stovetop/kadhai/slicer preparation without blenders, mixers, grinders, or ovens, bringing the alphabetically sorted catalogue to 1817 total recipes.
+
+## 158. Generate Weekly Food Chart List PDF
+- **`backend/src/services/weeklyFoodChartPdfService.js`, `dietChartController.js`, & `routes/index.js`**:
+  - Added `POST /api/food-chart/weekly-pdf` to generate a landscape A4 Sunday–Saturday Food Chart PDF grid (Day/Date × Breakfast, Lunch, Evening Snacks, Dinner) with recipe names, servings, location, and IST generation timestamp.
+- **`frontend/src/pages/FoodChart.jsx`**:
+  - Added **Weekly Food Chart PDF** button next to **Weekly Auto Add Recipe** using `downloadPdf` (supports both Web and Android).

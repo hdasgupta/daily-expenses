@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Download,
   LocateFixed,
   MapPin,
   Pencil,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { api, showToast } from "../lib/api";
+import { downloadPdf } from "../lib/download";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -810,21 +812,40 @@ export default function FoodChart() {
           marginBottom: "8px",
         }}
       >
-        <button
-          type="button"
-          className="diet-secondary"
-          disabled={isSelectedDateLocked || weeklyAutoAdding || weekStatus.loading || loading || !weekStatus.isEmpty}
-          onClick={() => void handleWeeklyAutoAddRecipes()}
-          title={
-            weekStatus.isEmpty
-              ? `Fill Sunday–Saturday (${weekStatus.weekStart} to ${weekStatus.weekEnd}) from history & Marketing List ingredients`
-              : `Disabled: ${weekStatus.weekStart || "This week"} – ${weekStatus.weekEnd || ""} already has recipes`
-          }
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-        >
-          <Sparkles size={15} />
-          {weeklyAutoAdding ? "Adding week…" : "Weekly Auto Add Recipe"}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+          <button
+            type="button"
+            className="diet-secondary"
+            disabled={isSelectedDateLocked || weeklyAutoAdding || weekStatus.loading || loading || !weekStatus.isEmpty}
+            onClick={() => void handleWeeklyAutoAddRecipes()}
+            title={
+              weekStatus.isEmpty
+                ? `Fill Sunday–Saturday (${weekStatus.weekStart} to ${weekStatus.weekEnd}) from history & Marketing List ingredients`
+                : `Disabled: ${weekStatus.weekStart || "This week"} – ${weekStatus.weekEnd || ""} already has recipes`
+            }
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Sparkles size={15} />
+            {weeklyAutoAdding ? "Adding week…" : "Weekly Auto Add Recipe"}
+          </button>
+          <button
+            type="button"
+            className="diet-secondary"
+            disabled={weekStatus.loading || loading}
+            onClick={() =>
+              void downloadPdf(
+                "/food-chart/weekly-pdf",
+                { date, locationId },
+                "Generating weekly food chart PDF…",
+              )
+            }
+            title={`Download Sunday–Saturday (${weekStatus.weekStart || ""} to ${weekStatus.weekEnd || ""}) Food Chart PDF`}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Download size={15} />
+            Weekly Food Chart PDF
+          </button>
+        </div>
         {weekStatus.weekStart && weekStatus.weekEnd ? (
           <span className="diet-muted" style={{ fontSize: "0.82rem" }}>
             Week (Sun–Sat): {weekStatus.weekStart} to {weekStatus.weekEnd}
