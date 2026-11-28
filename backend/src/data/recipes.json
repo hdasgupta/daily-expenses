@@ -11275,6 +11275,60 @@
     "notes": "Starter quantities are approximate; cook poultry, eggs and seafood thoroughly and refrigerate perishable fillings promptly."
   },
   {
+    "id": "static-2078",
+    "name": "Beetroot Chips (Crispy Thin-Sliced Ruby Beetroot Wafers with Rock Salt & Pepper)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servings": 3,
+    "ingredients": [
+      {
+        "name": "Beetroot",
+        "quantity": "3",
+        "unit": "medium"
+      },
+      {
+        "name": "Black Pepper",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bitnoon (Black Salt)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice beetroot paper-thin",
+        "text": "Peel beetroots and slice into paper-thin rounds using a hand slicer. Spread on a towel and pat completely dry.",
+        "minutes": 10
+      },
+      {
+        "section": "Fry gently and season",
+        "text": "Deep-fry in medium-low oil in small batches for 2-3 minutes until bubbling subsides (do not scorch). Drain onto paper towels where they crisp up as they cool, then toss with bitnoon, black pepper, and chaat masala.",
+        "minutes": 15
+      }
+    ],
+    "notes": "Vibrant earthy-sweet vegetable chips."
+  },
+  {
     "id": "static-1597",
     "name": "Beetroot Paratha (Spiced Grated Beetroot & Ajwain Stuffed Flatbread)",
     "category": "Bread",
@@ -17017,6 +17071,124 @@
     "notes": "Literally meaning 'hot lentil rice' in Kannada, balancing roasted spice warmth, tangy tamarind, and sweet jaggery."
   },
   {
+    "id": "static-2077",
+    "name": "Bitter Gourd Chips / Karela Chips (Crispy Besan-Rice-Flour Coated Bitter Gourd Rings)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Bitter Gourd (Karela / Uchhe)",
+        "quantity": "3",
+        "unit": "medium"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Rice Flour",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mango Powder (Amchur)",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice and de-bitter karela",
+        "text": "Slice karela into thin round rings (discarding hard seeds). Toss with salt and turmeric, rest 15 minutes, then squeeze out bitter water and pat dry.",
+        "minutes": 15
+      },
+      {
+        "section": "Coat lightly and fry crisp",
+        "text": "Toss rings with besan, rice flour, red chilli powder, and amchur until lightly dusted. Deep-fry on medium heat until dark green-golden and shatteringly crisp.",
+        "minutes": 15
+      }
+    ],
+    "notes": "Crunchy, non-bitter snack or dal-rice side dish."
+  },
+  {
+    "id": "static-2074",
+    "name": "Black Pepper & Curry Leaf Banana Chips (Crispy Thin Raw Banana Wafers with Cracked Pepper)",
+    "category": "Snacks",
+    "region": "South Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 14,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Raw Banana (Kanchkola)",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Curry Leaves",
+        "quantity": "15",
+        "unit": "leaves"
+      },
+      {
+        "name": "Black Pepper",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice raw bananas thinly",
+        "text": "Peel raw bananas, rinse lightly in turmeric water, pat dry, and slice into thin uniform rounds.",
+        "minutes": 10
+      },
+      {
+        "section": "Fry chips and curry leaves",
+        "text": "Deep-fry banana slices in medium-hot oil until crisp; fry curry leaves separately for 10 seconds until crisp. Toss warm chips with crisp curry leaves, freshly cracked black pepper, and salt.",
+        "minutes": 14
+      }
+    ],
+    "notes": "Aromatic South Indian tea-time snack with bold cracked pepper."
+  },
+  {
     "id": "static-0763",
     "name": "Black Tea",
     "category": "Tea",
@@ -22265,6 +22437,65 @@
       }
     ],
     "notes": "Moist spiced carrot cake baked gently on the stovetop."
+  },
+  {
+    "id": "static-2084",
+    "name": "Carrot & Turnip Mixed Root Chips (Crispy Thin-Sliced Root Vegetable Wafers with Herbs & Black Salt)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 14,
+    "servings": 3,
+    "ingredients": [
+      {
+        "name": "Carrot",
+        "quantity": "2",
+        "unit": "large"
+      },
+      {
+        "name": "Turnip (Shalgam)",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Black Pepper",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Oregano",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bitnoon (Black Salt)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice carrots and turnips thin",
+        "text": "Peel carrots and turnips, slice paper-thin on a hand slicer, and pat completely dry on a kitchen towel.",
+        "minutes": 10
+      },
+      {
+        "section": "Fry gently and season",
+        "text": "Deep-fry in medium-low oil in small batches until crisp and lightly golden. Drain, cool 2 minutes to crisp up, and toss with oregano, black pepper, bitnoon, and salt.",
+        "minutes": 14
+      }
+    ],
+    "notes": "Colorful winter root chips with herbal pepper seasoning."
   },
   {
     "id": "static-0806",
@@ -38309,6 +38540,50 @@
     "notes": "A rustic Italian pasta-stew; cooking the small ditalini directly in the rich tomato-bean broth yields concentrated, heartwarming flavor."
   },
   {
+    "id": "static-2071",
+    "name": "Classic Salted Potato Chips / Aloo Wafers (Crispy Thin-Sliced Homestyle Potato Chips)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Potato",
+        "quantity": "4",
+        "unit": "large"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice thin and rinse starch",
+        "text": "Peel potatoes and slice paper-thin using a hand slicer or sharp knife. Rinse slices in cold water 2-3 times until the water runs clear, then soak in lightly salted water for 10 minutes.",
+        "minutes": 10
+      },
+      {
+        "section": "Pat completely dry",
+        "text": "Drain and spread potato slices on a clean cotton kitchen towel and pat completely dry.",
+        "minutes": 5
+      },
+      {
+        "section": "Fry crisp in batches",
+        "text": "Deep-fry in medium-hot oil in small batches, stirring gently until bubbling stops and chips turn crisp and pale golden. Drain on paper, sprinkle fine salt immediately while warm, and cool before storing.",
+        "minutes": 15
+      }
+    ],
+    "notes": "Thoroughly rinsing off surface starch and drying on a towel keeps homestyle potato chips light and crisp."
+  },
+  {
     "id": "static-1979",
     "name": "Classic Sooji Malai Toast / Rava Malai Bread Sandwich (Creamy Semolina & Veggie Pan Toast)",
     "category": "Sandwich",
@@ -50375,6 +50650,65 @@
       }
     ],
     "notes": "A heavenly, refreshing South Indian coastal dessert made with pure tender coconut and aromatic cardamom."
+  },
+  {
+    "id": "static-2081",
+    "name": "Elephant Foot Yam Chips / Suran & Ol Chips (Crispy Thin-Sliced Yam Wafers with Turmeric & Chaat Masala)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Elephant Foot Yam (Ol / Suran)",
+        "quantity": "350",
+        "unit": "g"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Lemon Juice",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice and soak yam in lemon-salt water",
+        "text": "Peel yam and slice thinly into flat chips. Soak in water mixed with lemon juice and salt for 10 minutes, drain, and pat dry.",
+        "minutes": 15
+      },
+      {
+        "section": "Fry crisp and season",
+        "text": "Deep-fry in medium-hot oil until golden and crisp. Toss warm chips with chaat masala, red chilli powder, turmeric, and salt.",
+        "minutes": 15
+      }
+    ],
+    "notes": "Savory, crunchy yam chips with zero throat irritation thanks to the lemon soak."
   },
   {
     "id": "static-1364",
@@ -75060,6 +75394,75 @@
     "notes": "Starter recipe: adjust spice, liquid and cooking time to suit the ingredient and your taste."
   },
   {
+    "id": "static-2082",
+    "name": "Lady's Finger Chips / Kurkuri Bhindi Chips (Crispy Spiced Okra Strips in Besan & Rice Flour)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 14,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Okra (Bhindi / Dherosh)",
+        "quantity": "250",
+        "unit": "g"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Rice Flour",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Kashmiri Red Chilli Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mango Powder (Amchur)",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice okra thinly and coat",
+        "text": "Wash and wipe bhindi completely dry, trim ends, slit lengthwise into thin quarters, and discard seeds. Toss with turmeric, chilli powder, amchur, besan, and rice flour (add salt right before frying so okra stays dry).",
+        "minutes": 15
+      },
+      {
+        "section": "Deep-fry until crackling crisp",
+        "text": "Sprinkle salt, toss once, and deep-fry in hot oil in batches until crisp and golden. Dust with chaat masala and serve.",
+        "minutes": 14
+      }
+    ],
+    "notes": "Addictively crunchy okra strips great as both a snack and a dal topper."
+  },
+  {
     "id": "static-1520",
     "name": "Lal Shak Bori Bhaja (Red Amaranth Greens Stir-Fried with Crushed Crispy Bori & Peanuts)",
     "category": "Vegetable",
@@ -77445,6 +77848,65 @@
       }
     ],
     "notes": "Festive Bengali bhoj-style long brinjal fry served with basanti polao or khichuri."
+  },
+  {
+    "id": "static-2083",
+    "name": "Lotus Stem Chips / Kamal Kakdi Chips (Crispy Thin-Sliced Lotus Root Wafers with Chilli & Amchur)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 14,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Lotus Stem (Kamal Kakdi)",
+        "quantity": "250",
+        "unit": "g"
+      },
+      {
+        "name": "Cornflour",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Kashmiri Red Chilli Powder",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mango Powder (Amchur)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice and blanch lotus stem",
+        "text": "Peel lotus stem, slice diagonally into thin lace-like discs, rinse well, blanch 2 minutes in boiling salted water, drain, and pat dry.",
+        "minutes": 15
+      },
+      {
+        "section": "Dust lightly and fry crisp",
+        "text": "Dust discs lightly with cornflour and deep-fry in hot oil until golden and crisp. Toss with Kashmiri chilli powder, amchur, black pepper, and salt.",
+        "minutes": 14
+      }
+    ],
+    "notes": "Lacy, delicate crunch with a lightly nutty lotus-root flavor."
   },
   {
     "id": "static-0010",
@@ -83506,6 +83968,65 @@
       }
     ],
     "notes": "Starter recipe: adjust spice, liquid and cooking time to suit the ingredient and your taste."
+  },
+  {
+    "id": "static-2072",
+    "name": "Masala Potato Chips / Spicy Aloo Wafers (Crispy Potato Wafers Tossed in Chaat & Chilli Masala)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Potato",
+        "quantity": "4",
+        "unit": "large"
+      },
+      {
+        "name": "Kashmiri Red Chilli Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mango Powder (Amchur)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bitnoon (Black Salt)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice, rinse, and dry potatoes",
+        "text": "Peel and thinly slice potatoes, rinse off excess starch in cold water, and pat completely dry on a clean cloth.",
+        "minutes": 12
+      },
+      {
+        "section": "Deep-fry crisp and toss in masala",
+        "text": "Deep-fry in medium-hot oil in batches until crisp and golden. Immediately toss warm chips in a bowl with Kashmiri red chilli powder, chaat masala, amchur, bitnoon, and regular salt.",
+        "minutes": 15
+      }
+    ],
+    "notes": "Tangy, smoky spice dust clings best when tossed within 30 seconds of draining."
   },
   {
     "id": "static-1292",
@@ -119648,6 +120169,104 @@
     "notes": "Goan and Karwar coastal favorite with a super-crunchy golden semolina crust."
   },
   {
+    "id": "static-2073",
+    "name": "Raw Banana Chips / Kerala Nendran Banana Chips (Crispy Coconut-Oil Fried Turmeric Plantain Wafers)",
+    "category": "Snacks",
+    "region": "South Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Raw Banana (Kanchkola)",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Coconut Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "1",
+        "unit": "tsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Peel bananas and prepare turmeric-salt water",
+        "text": "Peel green skin off raw bananas (Nendran or kanchkola) and soak peeled bananas in turmeric water for 5 minutes to prevent darkening. Dissolve 1 tsp salt and 1/4 tsp turmeric in 2 tbsp water in a small cup.",
+        "minutes": 8
+      },
+      {
+        "section": "Slice directly into hot oil",
+        "text": "Heat coconut oil in a kadhai on medium heat. Using a hand slicer, slice banana discs directly into the hot oil (or slice onto a towel and drop quickly).",
+        "minutes": 7
+      },
+      {
+        "section": "Finish with salted turmeric splash",
+        "text": "When chips are 80% crisp, carefully drizzle 1 tsp of the salted turmeric water into the oil (stand back as it sizzles) and fry another 30 seconds until bubbling stops. Drain crisp.",
+        "minutes": 8
+      }
+    ],
+    "notes": "Traditional Kerala method of splashing turmeric-salt water into the kadhai seasons every chip evenly."
+  },
+  {
+    "id": "static-2075",
+    "name": "Raw Jackfruit Chips / Kathal Chips (Crispy Thin-Sliced Unripe Jackfruit Wafers)",
+    "category": "Snacks",
+    "region": "South Indian",
+    "prepMinutes": 25,
+    "cookMinutes": 16,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Raw Jackfruit (Echor)",
+        "quantity": "400",
+        "unit": "g"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coconut Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prep and slice jackfruit bulbs",
+        "text": "Rub hands and knife with oil, remove core and seeds from unripe tender jackfruit, and slice the firm bulbs into thin even strips.",
+        "minutes": 18
+      },
+      {
+        "section": "Fry crisp and season",
+        "text": "Deep-fry strips in medium-hot coconut oil in batches until crisp and golden. Drain and toss immediately with salt, turmeric, and red chilli powder.",
+        "minutes": 16
+      }
+    ],
+    "notes": "Malabar and Konkan coastal specialty with a natural nutty crunch."
+  },
+  {
     "id": "static-0754",
     "name": "Reuben-Style Sandwich",
     "category": "Sandwich",
@@ -129972,6 +130591,60 @@
     "notes": "Lemon juice and chilli balance the natural sweetness of the sweet potato."
   },
   {
+    "id": "static-2076",
+    "name": "Sweet Potato Chips / Ranga Alur Chips (Crispy Chaat-Dusted Sweet Potato Wafers)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 14,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Sweet Potato (Shakarkand / Ranga Aloo)",
+        "quantity": "3",
+        "unit": "large"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bitnoon (Black Salt)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slice and dry sweet potatoes",
+        "text": "Peel sweet potatoes, slice paper-thin on a hand slicer, and pat thoroughly dry with a clean towel.",
+        "minutes": 10
+      },
+      {
+        "section": "Fry on medium-low heat",
+        "text": "Deep-fry in medium-low oil (sweet potatoes brown faster due to natural sugars) until crisp; drain and cool 2 minutes so they firm up, then dust with chaat masala, black pepper, and bitnoon.",
+        "minutes": 14
+      }
+    ],
+    "notes": "Natural caramel sweetness balanced with tangy chaat masala."
+  },
+  {
     "id": "static-1687",
     "name": "Sweet Potato Pudding / Shakarkandi Pudding (Spiced Roasted Sweet Potato & Condensed Milk Pudding)",
     "category": "Sweets",
@@ -130523,6 +131196,109 @@
       }
     ],
     "notes": "Tangra fish and fried bori enrich the light kalo-jeere broth with deep savory flavor."
+  },
+  {
+    "id": "static-2080",
+    "name": "Tapioca Chips / Cassava Chips (Crispy South Indian Chilli-Salted Wafers)",
+    "category": "Snacks",
+    "region": "South Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Tapioca / Cassava (Shimul Aloo)",
+        "quantity": "400",
+        "unit": "g"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coconut Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Peel and thinly slice tapioca",
+        "text": "Peel thick brown skin off tapioca, cut into thin uniform rounds or sticks, rinse, and pat completely dry.",
+        "minutes": 15
+      },
+      {
+        "section": "Deep-fry and toss with chilli-salt",
+        "text": "Deep-fry in medium-hot oil until crisp and pale golden. Drain and toss immediately with salt, turmeric, and red chilli powder.",
+        "minutes": 15
+      }
+    ],
+    "notes": "Stays extra crunchy for weeks in an airtight jar."
+  },
+  {
+    "id": "static-2079",
+    "name": "Taro Root Chips / Arbi & Kochur Mukhi Chips (Crispy Carom-Spiced Colocasia Wafers)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Taro Root (Arbi / Kochur Mukhi)",
+        "quantity": "350",
+        "unit": "g"
+      },
+      {
+        "name": "Carom Seeds (Ajwain)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Kashmiri Red Chilli Powder",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mango Powder (Amchur)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "for deep frying",
+        "unit": ""
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Peel, slice, and dry taro root",
+        "text": "Peel arbi/kochur mukhi with lightly oiled hands, slice thinly into coins, rinse quickly in salted water, and pat completely dry.",
+        "minutes": 12
+      },
+      {
+        "section": "Fry crisp and dust with ajwain spice",
+        "text": "Deep-fry in medium-hot oil until crisp and golden. Toss warm chips with crushed ajwain, Kashmiri chilli powder, amchur, and salt.",
+        "minutes": 15
+      }
+    ],
+    "notes": "Nutty, crisp wafers; ajwain aids digestion and pairs wonderfully with arbi."
   },
   {
     "id": "static-0296",
