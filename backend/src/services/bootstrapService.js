@@ -75,16 +75,99 @@ export async function seedApplication() {
     const hash = await bcrypt.hash(env.adminPassword, 12);
     await q(bootstrapSql.seedAdmin, [env.adminEmail, hash]);
   }
+  await deduplicateAjodhyaHowrahLocations();
   await backfillMissingLocationsToAjodhyaHowrah();
+}
+
+async function deduplicateAjodhyaHowrahLocations() {
+  const res = await q(
+    `SELECT ml.id,
+            ml.name,
+            ml.address,
+            ml.latitude,
+            ml.longitude,
+            (
+              (SELECT COUNT(*) FROM public.expenses e WHERE e.location_id = ml.id) +
+              (SELECT COUNT(*) FROM public.marketing_list_items m WHERE m.location_id = ml.id) +
+              (SELECT COUNT(*) FROM public.food_chart_entries f WHERE f.location_id = ml.id) +
+              (SELECT COUNT(*) FROM public.marketing_location_gps_logs g WHERE g.location_id = ml.id)
+            )::bigint AS usage_count
+       FROM public.marketing_locations ml
+      WHERE LOWER(ml.name) LIKE '%ajodhya%'
+        AND LOWER(ml.name) LIKE '%howrah%'
+      ORDER BY usage_count DESC,
+               CASE WHEN LOWER(TRIM(ml.name)) = 'ajodhya, howrah' THEN 0 ELSE 1 END,
+               ml.id ASC`,
+  );
+
+  const rows = res.rows || [];
+  if (rows.length < 2) return;
+
+  const primary = rows[0];
+  const duplicates = rows.slice(1);
+  const dupIds = duplicates.map((r) => r.id);
+  const dupIdStrings = dupIds.map((id) => String(id));
+
+  const fallbackAddr = duplicates.find((r) => r.address)?.address || null;
+  const fallbackLat = duplicates.find((r) => r.latitude != null)?.latitude ?? null;
+  const fallbackLng = duplicates.find((r) => r.longitude != null)?.longitude ?? null;
+  if ((!primary.address && fallbackAddr) || (primary.latitude == null && fallbackLat != null)) {
+    await q(
+      `UPDATE public.marketing_locations
+          SET address = COALESCE(address, $2),
+              latitude = COALESCE(latitude, $3),
+              longitude = COALESCE(longitude, $4),
+              updated_at = now()
+        WHERE id = $1`,
+      [primary.id, fallbackAddr, fallbackLat, fallbackLng],
+    );
+  }
+
+  await Promise.all([
+    q(`UPDATE public.expenses SET location_id = $1 WHERE location_id = ANY($2::bigint[])`, [
+      primary.id,
+      dupIds,
+    ]),
+    q(
+      `UPDATE public.marketing_list_items SET location_id = $1 WHERE location_id = ANY($2::bigint[])`,
+      [primary.id, dupIds],
+    ),
+    q(
+      `UPDATE public.food_chart_entries SET location_id = $1 WHERE location_id = ANY($2::bigint[])`,
+      [primary.id, dupIds],
+    ),
+    q(
+      `UPDATE public.marketing_location_gps_logs SET location_id = $1 WHERE location_id = ANY($2::bigint[])`,
+      [primary.id, dupIds],
+    ),
+    q(
+      `UPDATE public.price_trend_user_preferences SET location_id = $1 WHERE location_id = ANY($2::text[])`,
+      [String(primary.id), dupIdStrings],
+    ).catch(() => {}),
+    q(
+      `UPDATE public.order_frequency_user_preferences SET location_id = $1 WHERE location_id = ANY($2::text[])`,
+      [String(primary.id), dupIdStrings],
+    ).catch(() => {}),
+  ]);
+
+  await q(`DELETE FROM public.marketing_locations WHERE id = ANY($1::bigint[])`, [dupIds]);
 }
 
 async function backfillMissingLocationsToAjodhyaHowrah() {
   let locRes = await q(
-    `SELECT id
-       FROM public.marketing_locations
-      WHERE LOWER(TRIM(name)) = 'ajodhya, howrah'
-         OR (LOWER(name) LIKE '%ajodhya%' AND LOWER(name) LIKE '%howrah%')
-      ORDER BY CASE WHEN LOWER(TRIM(name)) = 'ajodhya, howrah' THEN 0 ELSE 1 END, id ASC
+    `SELECT ml.id,
+            (
+              (SELECT COUNT(*) FROM public.expenses e WHERE e.location_id = ml.id) +
+              (SELECT COUNT(*) FROM public.marketing_list_items m WHERE m.location_id = ml.id) +
+              (SELECT COUNT(*) FROM public.food_chart_entries f WHERE f.location_id = ml.id) +
+              (SELECT COUNT(*) FROM public.marketing_location_gps_logs g WHERE g.location_id = ml.id)
+            )::bigint AS usage_count
+       FROM public.marketing_locations ml
+      WHERE LOWER(TRIM(ml.name)) = 'ajodhya, howrah'
+         OR (LOWER(ml.name) LIKE '%ajodhya%' AND LOWER(ml.name) LIKE '%howrah%')
+      ORDER BY usage_count DESC,
+               CASE WHEN LOWER(TRIM(ml.name)) = 'ajodhya, howrah' THEN 0 ELSE 1 END,
+               ml.id ASC
       LIMIT 1`,
   );
 

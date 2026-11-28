@@ -1171,3 +1171,7 @@
   - Included `node_modules/scheduler/` inside the `react-vendor` manual chunk to prevent circular chunk initialization between `react-dom` and `index`.
 - **`frontend/src/main.jsx`**:
   - Added a top-level `AppErrorBoundary` around `<App />` with **Reload** and **Reset & Home** actions so any root-level render or chunk error displays a clear recovery card instead of a blank page.
+
+## 151. Deduplicate Ajodhya, Howrah Locations & Merge to Most-Used Entry
+- **`backend/src/services/bootstrapService.js`**:
+  - Added `deduplicateAjodhyaHowrahLocations()` before the `NULL` location backfill so if multiple `Ajodhya, Howrah` entries exist in `public.marketing_locations`, the most-used entry is kept (preserving any address/GPS coordinates), all references across `expenses`, `marketing_list_items`, `food_chart_entries`, `marketing_location_gps_logs`, `price_trend_user_preferences`, and `order_frequency_user_preferences` are reassigned to it, and the lesser-used duplicate row(s) are deleted.
