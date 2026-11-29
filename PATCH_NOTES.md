@@ -1360,3 +1360,8 @@
 ## 189. Bootstrap 5 Look-and-Feel Lock Across All Pages
 - **`frontend/src/styles.css`**:
   - Added Bootstrap 5 look-and-feel preservation rules so headings, paragraphs, `.btn` variants (`.date-nav-btn`, `.icon-button`, `.inventory-mini-btn`, sidebar/header buttons), `.form-control`, and `.form-select` keep the exact original sizing, spacing, borders, and light/dark colors.
+
+## 190. Fix Dark Mode Grey Buttons & Links Under Bootstrap 5
+- **`frontend/src/lib/bootstrapUi.js` & `frontend/src/styles.css`**:
+  - Stopped adding Bootstrap's `.btn-secondary` (which injected hardcoded `#6c757d` grey) and scoped `.btn` to form/action buttons so navigation, header, and icon buttons keep their exact theme colors.
+  - Mapped `--bs-btn-*` and `--bs-link-*` tokens to `--text`, `--soft`, `--soft-strong`, `--line`, `--primary`, and dark-mode WhatsApp colors so no button or link turns grey in dark mode.

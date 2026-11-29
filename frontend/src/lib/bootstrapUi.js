@@ -4,38 +4,36 @@ function syncBootstrapTheme() {
   root.setAttribute("data-bs-theme", isDark ? "dark" : "light");
 }
 
+function isActionButton(el) {
+  const cls = el.classList;
+  const type = String(el.getAttribute("type") || "").toLowerCase();
+  if (type === "submit" || type === "reset") return true;
+  return (
+    cls.contains("primary") ||
+    cls.contains("secondary") ||
+    cls.contains("danger") ||
+    cls.contains("diet-primary") ||
+    cls.contains("diet-secondary") ||
+    cls.contains("date-nav-btn") ||
+    cls.contains("inventory-mini-btn") ||
+    cls.contains("whatsapp-share-btn")
+  );
+}
+
 function enhanceElement(el) {
   if (!(el instanceof Element)) return;
 
   if (el.tagName === "BUTTON") {
-    if (!el.classList.contains("btn")) {
-      el.classList.add("btn");
-    }
-    if (
-      (el.classList.contains("primary") || el.classList.contains("diet-primary")) &&
-      !el.classList.contains("btn-primary")
-    ) {
-      el.classList.add("btn-primary");
-    } else if (
-      (el.classList.contains("danger") || el.classList.contains("danger-soft")) &&
-      !el.classList.contains("btn-danger")
-    ) {
-      el.classList.add("btn-danger");
-    } else if (el.classList.contains("link-button") && !el.classList.contains("btn-link")) {
-      el.classList.add("btn-link");
-    } else if (
-      (el.classList.contains("secondary") || el.classList.contains("diet-secondary")) &&
-      !el.classList.contains("btn-secondary")
-    ) {
-      el.classList.add("btn-secondary");
-    }
-    if (
-      (el.classList.contains("date-nav-btn") ||
-        el.classList.contains("inventory-mini-btn") ||
-        el.classList.contains("icon-button")) &&
-      !el.classList.contains("btn-sm")
-    ) {
-      el.classList.add("btn-sm");
+    if (isActionButton(el)) {
+      if (!el.classList.contains("btn")) {
+        el.classList.add("btn");
+      }
+      if (
+        (el.classList.contains("date-nav-btn") || el.classList.contains("inventory-mini-btn")) &&
+        !el.classList.contains("btn-sm")
+      ) {
+        el.classList.add("btn-sm");
+      }
     }
     return;
   }
