@@ -983,12 +983,8 @@ export default function Reports({ user }) {
       lines.push(`... and ${result.rows.length - maxRows} more rows`);
     }
 
-    const totalVal = result.totalAmount ?? result.grandTotal ?? result.total;
-    if (Number.isFinite(Number(totalVal)) && Number(totalVal) > 0 && result.mode === "summary") {
-      lines.push("", `Total rows: ${result.rows.length}`);
-    } else if (result.rows.length) {
-      lines.push("", `Total rows: ${result.rows.length}`);
-    }
+    const totalExpense = Number(result.total ?? result.totalAmount ?? result.grandTotal ?? 0);
+    lines.push("", `*Total expenses: ₹${totalExpense.toFixed(2)}*`);
 
     void shareOnWhatsApp(lines.join("\n"));
   };

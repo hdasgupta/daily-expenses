@@ -1302,3 +1302,7 @@
 ## 177. Reports Page — Share Summarised Report on WhatsApp
 - **`frontend/src/pages/Reports.jsx`**:
   - Added a **Share WhatsApp** button in the **Export & Email** action bar to format the active report (summarised or detailed) into a clean WhatsApp message and open WhatsApp via `shareOnWhatsApp()`.
+
+## 178. Reports Page — Show Total Expenses in WhatsApp Share Footer
+- **`frontend/src/pages/Reports.jsx`**:
+  - Replaced `Total rows: ...` with `*Total expenses: ₹X.XX*` at the bottom of the WhatsApp report summary.
