@@ -1250,3 +1250,7 @@
 ## 166. Cache-Busting Chunk Reload Recovery on Mobile & Web
 - **`frontend/src/App.jsx` & `frontend/src/components/RouteErrorBoundary.jsx`**:
   - Updated `lazyWithRetry` and `RouteErrorBoundary.handleReload` to reload with a `?_v=<timestamp>` query parameter via `window.location.replace(...)` when a dynamic module chunk is stale after a new Vercel deployment, bypassing mobile browser cache cleanly.
+
+## 167. Inventory Page — Auto-Format Quantities `< 1` (`kg → g`, `L → ml`)
+- **`frontend/src/pages/Inventory.jsx`**:
+  - Added `formatInventoryAmount` (matching `OrderFrequency.jsx`) so any quantity `> 0` and `< 1` in **Kilogram** or **Litre** displays automatically in **g** or **ml** across **Stock On Hand**, **Reorder Level**, and **Recent Stock Movements**.

@@ -25,6 +25,29 @@ import Pagination from "../components/Pagination";
 import { formatDateKolkata, todayKolkata } from "../utils/dates";
 import "./inventory.css";
 
+const KG_UNIT_NAMES = new Set(["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"]);
+const LITRE_UNIT_NAMES = new Set(["l", "ltr", "ltrs", "liter", "liters", "litre", "litres"]);
+
+function formatInventoryAmount(value, unitName = "") {
+  let num = Number(value || 0);
+  let displayUnit = String(unitName || "").trim();
+  const normUnit = displayUnit.toLowerCase().replace(/[^a-z]/g, "");
+
+  if (num > 0 && num < 1) {
+    if (KG_UNIT_NAMES.has(normUnit)) {
+      num = num * 1000;
+      displayUnit = "g";
+    } else if (LITRE_UNIT_NAMES.has(normUnit)) {
+      num = num * 1000;
+      displayUnit = "ml";
+    }
+  }
+
+  const rounded = Number(num.toFixed(2));
+  const formatted = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+  return displayUnit ? `${formatted} ${displayUnit}` : formatted;
+}
+
 const SOURCE_LABELS = {
   marketing_purchase: "Marketing List",
   direct_expense: "Add Expense",
@@ -579,11 +602,11 @@ export default function Inventory() {
                     <td>{row.location_name || "All"}</td>
                     <td>
                       <strong>
-                        {row.quantity_on_hand} {row.unit_name || ""}
+                        {formatInventoryAmount(row.quantity_on_hand, row.unit_name)}
                       </strong>
                     </td>
                     <td>
-                      {row.reorder_level > 0 ? `${row.reorder_level} ${row.unit_name || ""}` : "—"}
+                      {row.reorder_level > 0 ? formatInventoryAmount(row.reorder_level, row.unit_name) : "—"}
                     </td>
                     <td>
                       <div className="inventory-row-actions">
@@ -769,7 +792,7 @@ export default function Inventory() {
                     <td>
                       <strong>
                         {txn.txn_type === "stock_in" ? "+" : txn.txn_type === "stock_out" ? "-" : ""}
-                        {txn.quantity} {txn.unit_name || ""}
+                        {formatInventoryAmount(txn.quantity, txn.unit_name)}
                       </strong>
                     </td>
                     <td>{SOURCE_LABELS[txn.source_type] || txn.source_type}</td>
