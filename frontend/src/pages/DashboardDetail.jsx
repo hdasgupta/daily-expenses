@@ -970,9 +970,16 @@ export default function DashboardDetail({ navigate, user }) {
       lines.push(`Survivors: ${scheduleFilters.survivorLabels.join(", ")}`);
     }
 
+    const seriesList = Array.isArray(chartModel?.series) ? chartModel.series : [];
+    const isMultiSeries = Boolean(chartModel?.multiSeries) && seriesList.length > 0;
     const periodPoints = (Array.isArray(chartData) ? chartData : []).map((pt) => {
-      const val = Number(pt.total ?? pt.amount ?? 0);
-      return { label: String(pt.label || pt.period || ""), total: val };
+      const val = isMultiSeries
+        ? seriesList.reduce((acc, s) => acc + Number(pt[s.dataKey] || 0), 0)
+        : Number(pt.chartValue ?? pt.total ?? pt.amount ?? 0);
+      return {
+        label: String(pt.chartLabel || pt.label || pt.period || "Period"),
+        total: Math.round(val * 100) / 100,
+      };
     });
     const nonZeroPoints = periodPoints.filter((p) => p.total > 0);
     const avgVal = periodPoints.length ? totalVal / periodPoints.length : 0;
@@ -989,23 +996,54 @@ export default function DashboardDetail({ navigate, user }) {
       lines.push(`*Highest:* ${peakPoint.label} (${money(peakPoint.total)})`);
     }
 
-    // Group breakdown if multi-series (e.g. survivor or category breakdown)
-    const seriesList = Array.isArray(chartModel?.series) ? chartModel.series : [];
-    if (seriesList.length > 1 && totalVal > 0) {
-      const seriesTotals = seriesList
-        .map((s) => {
-          const sum = (chartData || []).reduce((acc, pt) => acc + Number(pt[s.key] || 0), 0);
-          return { label: s.label || s.key, sum };
-        })
-        .filter((s) => s.sum > 0)
-        .sort((a, b) => b.sum - a.sum);
+    // Group breakdown if multi-series (e.g. survivor and/or category breakdown)
+    if (isMultiSeries && totalVal > 0) {
+      const hasBoth = Boolean(seriesList[0]?.category && seriesList[0]?.survivor);
+      if (hasBoth) {
+        const byCat = new Map();
+        const bySurv = new Map();
+        for (const s of seriesList) {
+          const sum = (chartData || []).reduce((acc, pt) => acc + Number(pt[s.dataKey] || 0), 0);
+          if (sum <= 0) continue;
+          byCat.set(s.label, (byCat.get(s.label) || 0) + sum);
+          bySurv.set(s.survivor, (bySurv.get(s.survivor) || 0) + sum);
+        }
+        const catRows = [...byCat.entries()]
+          .map(([label, sum]) => ({ label, sum }))
+          .sort((a, b) => b.sum - a.sum);
+        const survRows = [...bySurv.entries()]
+          .map(([label, sum]) => ({ label, sum }))
+          .sort((a, b) => b.sum - a.sum);
+        if (catRows.length) {
+          lines.push("", "*By Category:*");
+          catRows.slice(0, 12).forEach((c) => {
+            const pct = Math.round((c.sum / totalVal) * 100);
+            lines.push(`• ${c.label}: ${money(c.sum)} (${pct}%)`);
+          });
+        }
+        if (survRows.length) {
+          lines.push("", "*By Survivor:*");
+          survRows.slice(0, 15).forEach((s) => {
+            const pct = Math.round((s.sum / totalVal) * 100);
+            lines.push(`• ${s.label}: ${money(s.sum)} (${pct}%)`);
+          });
+        }
+      } else {
+        const seriesTotals = seriesList
+          .map((s) => {
+            const sum = (chartData || []).reduce((acc, pt) => acc + Number(pt[s.dataKey] || 0), 0);
+            return { label: s.label || s.dataKey, sum };
+          })
+          .filter((s) => s.sum > 0)
+          .sort((a, b) => b.sum - a.sum);
 
-      if (seriesTotals.length) {
-        lines.push("", "*Breakdown:*");
-        seriesTotals.slice(0, 15).forEach((s) => {
-          const pct = Math.round((s.sum / totalVal) * 100);
-          lines.push(`• ${s.label}: ${money(s.sum)} (${pct}%)`);
-        });
+        if (seriesTotals.length) {
+          lines.push("", "*Breakdown:*");
+          seriesTotals.slice(0, 15).forEach((s) => {
+            const pct = Math.round((s.sum / totalVal) * 100);
+            lines.push(`• ${s.label}: ${money(s.sum)} (${pct}%)`);
+          });
+        }
       }
     }
 

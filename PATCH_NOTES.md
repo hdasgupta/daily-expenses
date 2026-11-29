@@ -1314,3 +1314,7 @@
 ## 180. Dashboard Details — Smart WhatsApp Summary Share
 - **`frontend/src/pages/DashboardDetail.jsx`**:
   - Added a **WhatsApp** share button in the Dashboard Detail toolbar that formats a smart summary including period, active category/survivor filters, **Total Expenses**, **Average / Period**, **Highest** period, **Breakdown** with `%` share (when grouped by category or survivor), and **Period Summary**.
+
+## 181. Dashboard Details — Fix WhatsApp Period Summary & Breakdown Mapping
+- **`frontend/src/pages/DashboardDetail.jsx`**:
+  - Fixed `handleShareWhatsApp()` to read `pt.chartLabel`, `pt.chartValue`, and `s.dataKey` (matching `buildChartModel`), summing multi-series bars accurately and formatting separate **By Category** and **By Survivor** breakdowns with `%` shares.
