@@ -1356,3 +1356,7 @@
   - Added Bootstrap 5.3.3 CSS & Bundle JS (`bootstrap.bundle.min.js`) via `index.html` (keeping `package-lock.json` / `npm ci` intact).
   - Added `initBootstrapReactBridge()` to automatically enhance all buttons (`.btn`, `.btn-primary`, `.btn-secondary`, `.btn-danger`, `.btn-sm`), inputs & date/month fields (`.form-control`), selects (`.form-select`), checkboxes (`.form-check-input`), and sync `data-bs-theme` (`light`/`dark`).
   - Mapped `--bs-*` Bootstrap CSS variables directly to existing `--bg`, `--card`, `--text`, `--line`, `--primary`, `--danger`, and `--success` tokens so light and dark themes look identical.
+
+## 189. Bootstrap 5 Look-and-Feel Lock Across All Pages
+- **`frontend/src/styles.css`**:
+  - Added Bootstrap 5 look-and-feel preservation rules so headings, paragraphs, `.btn` variants (`.date-nav-btn`, `.icon-button`, `.inventory-mini-btn`, sidebar/header buttons), `.form-control`, and `.form-select` keep the exact original sizing, spacing, borders, and light/dark colors.
