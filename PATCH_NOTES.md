@@ -1369,3 +1369,7 @@
 ## 191. Pre-Mount Entry Script Reload Recovery (`index.html`)
 - **`frontend/index.html`**:
   - Added a capture-phase script load error listener before `/src/main.jsx` so if a browser holds a stale `index.html` pointing to an old `/assets/index-*.js` hash after a Vercel deployment, it automatically performs a cache-busting reload instead of showing a blank page.
+
+## 192. Restore Exact Original UI Formatting While Keeping Bootstrap 5 JS
+- **`frontend/index.html`, `frontend/src/lib/bootstrapUi.js`, & `frontend/src/styles.css`**:
+  - Removed global `bootstrap.min.css` (whose Reboot resets altered headings, labels, spacing, and button/input formatting) while keeping `bootstrap.bundle.min.js` (`window.bootstrap`) and `data-bs-theme` sync so the exact original light/dark theme, colors, and formatting are 100% preserved.
