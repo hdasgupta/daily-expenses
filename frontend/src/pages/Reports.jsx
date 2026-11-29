@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api";
 import { downloadPdf } from "../lib/download";
+import { shareOnWhatsApp } from "../lib/whatsappShare";
 import { openRemoteFile } from "../lib/download";
 import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
@@ -951,6 +952,47 @@ export default function Reports({ user }) {
     setShowChart(false);
   };
 
+  const shareReportWhatsApp = () => {
+    if (!result?.rows?.length) {
+      void shareOnWhatsApp("", "Run a report first to share it on WhatsApp.");
+      return;
+    }
+    const isSummary = result.mode === "summary";
+    const cols = Array.isArray(result.columns) && result.columns.length
+      ? result.columns
+      : Object.keys(result.rows[0] || {});
+    const lines = [
+      isSummary ? "*Summarised Expense Report*" : "*Expense Report*",
+    ];
+    if (config.groupBy?.length) {
+      lines.push(`Grouped by: ${config.groupBy.join(", ")}`);
+    }
+    lines.push("");
+
+    const maxRows = 60;
+    const rowsToPrint = result.rows.slice(0, maxRows);
+    rowsToPrint.forEach((row, idx) => {
+      const parts = cols.map((col) => {
+        const val = renderCell ? renderCell(row, col) : row[col];
+        return String(val ?? "").trim();
+      }).filter(Boolean);
+      lines.push(`${idx + 1}. ${parts.join(" — ")}`);
+    });
+
+    if (result.rows.length > maxRows) {
+      lines.push(`... and ${result.rows.length - maxRows} more rows`);
+    }
+
+    const totalVal = result.totalAmount ?? result.grandTotal ?? result.total;
+    if (Number.isFinite(Number(totalVal)) && Number(totalVal) > 0 && result.mode === "summary") {
+      lines.push("", `Total rows: ${result.rows.length}`);
+    } else if (result.rows.length) {
+      lines.push("", `Total rows: ${result.rows.length}`);
+    }
+
+    void shareOnWhatsApp(lines.join("\n"));
+  };
+
   const exportPdf = async () => {
     if (!result?.rows?.length) {
       return;
@@ -1327,6 +1369,17 @@ export default function Reports({ user }) {
               <button className="secondary" type="button" onClick={openScheduleEmail}>
                 <CalendarClock size={16} />
                 Schedule email
+              </button>
+
+              <button
+                className="secondary whatsapp-share-btn"
+                type="button"
+                disabled={!result?.rows?.length}
+                onClick={shareReportWhatsApp}
+                title="Share this report summary on WhatsApp"
+              >
+                <Share2 size={16} />
+                Share WhatsApp
               </button>
             </div>
           </div>

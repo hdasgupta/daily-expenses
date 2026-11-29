@@ -1298,3 +1298,7 @@
 ## 176. Marketing List — Keep "Select all pending items" on One Line
 - **`frontend/src/pages/marketing.css`**:
   - Added `white-space: nowrap; flex-shrink: 0;` to `.marketing-select-all` and `width: auto; flex-shrink: 0;` to its checkbox input so "Select all pending items" never wraps onto multiple lines.
+
+## 177. Reports Page — Share Summarised Report on WhatsApp
+- **`frontend/src/pages/Reports.jsx`**:
+  - Added a **Share WhatsApp** button in the **Export & Email** action bar to format the active report (summarised or detailed) into a clean WhatsApp message and open WhatsApp via `shareOnWhatsApp()`.
