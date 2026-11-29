@@ -1343,3 +1343,10 @@
 ## 186. Fix Dark Mode Contrast on Category Breakdown Chips
 - **`frontend/src/pages/inventory.css`**:
   - Replaced `var(--surface, #fff)` (which fell back to `#fff` in dark mode) on `.smr-cat-chip` with `var(--soft)` and `var(--text)` so category breakdown badges are crisp and readable in both light and dark modes.
+
+## 187. Item-Wise Inventory Visibility Within Categories
+- **`backend/scripts/sql/schemaSql.js`, `masterDataSql.js`, `masterDataModel.js`, `masterDataService.js`, `masterDataController.js`, `inventoryService.js`, `inventoryController.js`, & `routes/index.js`**:
+  - Added `show_in_inventory BOOLEAN NOT NULL DEFAULT true` to `public.items` and filtered `listInventoryBalances`, `listInventoryTransactions`, and `autoRecordPurchaseStockIn` by both category and item visibility.
+  - Added `GET /api/inventory/item-visibility` and `PUT /api/inventory/item-visibility`.
+- **`frontend/src/pages/Inventory.jsx` & `CategoriesItems.jsx`**:
+  - Added **Items** drilldown inside **Inventory → Visibility** (with sliding toggles per item inside any category) and added a **Show this item in Inventory** sliding toggle in **Add Items → Add/Update Item**.

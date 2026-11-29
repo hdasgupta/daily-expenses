@@ -6,6 +6,7 @@ async function ensureCategoryVisibilitySchema() {
   if (!categoryVisibilitySchemaPromise) {
     categoryVisibilitySchemaPromise = q(
       "ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true",
+    ).then(() => q("ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true")
     ).catch((err) => {
       categoryVisibilitySchemaPromise = null;
       console.error("Failed to ensure public.categories.show_in_inventory", err);
@@ -34,6 +35,7 @@ export async function deleteCategory(id) {
 }
 
 export async function listItems({ categoryId, page, pageSize, search, sortColumn, sortDirection }) {
+  await ensureCategoryVisibilitySchema();
   const sort = sortColumn === "category" ? "c.name" : "i.name";
   const dir = sortDirection === "desc" ? "DESC" : "ASC";
   const conditions = [masterDataSql.itemSearchCondition];
@@ -52,12 +54,14 @@ export async function listItems({ categoryId, page, pageSize, search, sortColumn
   );
   return { rows: rows.rows, total: Number(count.rows[0].count), page, pageSize };
 }
-export async function createItem(categoryId, name) {
-  const result = await q(masterDataSql.addItem, [categoryId, name]);
+export async function createItem(categoryId, name, showInInventory = true) {
+  await ensureCategoryVisibilitySchema();
+  const result = await q(masterDataSql.addItem, [categoryId, name, showInInventory !== false]);
   return result.rows[0];
 }
-export async function updateItem(id, categoryId, name) {
-  const result = await q(masterDataSql.updateItem, [categoryId, name, id]);
+export async function updateItem(id, categoryId, name, showInInventory = true) {
+  await ensureCategoryVisibilitySchema();
+  const result = await q(masterDataSql.updateItem, [categoryId, name, showInInventory !== false, id]);
   return result.rows[0] || null;
 }
 export async function deleteItem(id) {
@@ -88,6 +92,7 @@ export async function listCategoriesForMeta() {
   return listCategories();
 }
 export async function listItemsForMeta(categoryId) {
+  await ensureCategoryVisibilitySchema();
   const result = await q(masterDataSql.metaItems, [categoryId]);
   return result.rows;
 }

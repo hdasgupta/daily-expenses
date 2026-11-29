@@ -34,10 +34,12 @@ export async function items(req, res) {
   res.json(await service.listItems({ ...paging(req), categoryId: req.query.categoryId || null }));
 }
 export async function addItem(req, res) {
-  res.status(201).json(await service.addItem(req.body?.categoryId, req.body?.name));
+  const showInInv = req.body?.showInInventory !== false && req.body?.show_in_inventory !== false;
+  res.status(201).json(await service.addItem(req.body?.categoryId, req.body?.name, showInInv));
 }
 export async function updateItem(req, res) {
-  const result = await service.editItem(req.params.id, req.body?.categoryId, req.body?.name);
+  const showInInv = req.body?.showInInventory !== false && req.body?.show_in_inventory !== false;
+  const result = await service.editItem(req.params.id, req.body?.categoryId, req.body?.name, showInInv);
   if (!result) return res.status(404).json({ error: "Item not found" });
   res.json(result);
 }

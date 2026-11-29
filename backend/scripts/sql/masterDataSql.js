@@ -8,10 +8,10 @@ export const masterDataSql = {
   itemCategoryCondition: (index) => `i.category_id=$${index}`,
   itemCount: (where) => `SELECT COUNT(*) FROM public.items i WHERE ${where}`,
   items: (where, orderBy, limitParam, offsetParam) =>
-    `SELECT i.id,i.name,i.category_id,c.name AS category FROM public.items i JOIN public.categories c ON c.id=i.category_id WHERE ${where} ORDER BY ${orderBy} LIMIT ${limitParam} OFFSET ${offsetParam}`,
-  addItem: "INSERT INTO public.items(category_id,name) VALUES($1,$2) RETURNING id,category_id,name",
+    `SELECT i.id,i.name,i.category_id,c.name AS category,COALESCE(i.show_in_inventory,true) AS show_in_inventory FROM public.items i JOIN public.categories c ON c.id=i.category_id WHERE ${where} ORDER BY ${orderBy} LIMIT ${limitParam} OFFSET ${offsetParam}`,
+  addItem: "INSERT INTO public.items(category_id,name,show_in_inventory) VALUES($1,$2,$3) RETURNING id,category_id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   updateItem:
-    "UPDATE public.items SET category_id=$1,name=$2,updated_at=now() WHERE id=$3 RETURNING id,category_id,name",
+    "UPDATE public.items SET category_id=$1,name=$2,show_in_inventory=$3,updated_at=now() WHERE id=$4 RETURNING id,category_id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   deleteItem: "DELETE FROM public.items WHERE id=$1",
   unitCount: "SELECT COUNT(*) FROM public.units WHERE name ILIKE $1",
   units: (sort, dir) =>
@@ -22,6 +22,7 @@ export const masterDataSql = {
   metaItems: `
     SELECT i.id,
            i.name,
+           COALESCE(i.show_in_inventory,true) AS show_in_inventory,
            COALESCE(m.order_count, 0)::int AS order_count,
            COALESCE(e.expense_count, 0)::int AS expense_count
       FROM public.items i

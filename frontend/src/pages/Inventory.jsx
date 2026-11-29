@@ -122,6 +122,10 @@ export default function Inventory() {
   const [savingOrder, setSavingOrder] = useState(false);
   const [catVisModalOpen, setCatVisModalOpen] = useState(false);
   const [savingCatId, setSavingCatId] = useState("");
+  const [visCat, setVisCat] = useState(null);
+  const [visItems, setVisItems] = useState([]);
+  const [visItemsLoading, setVisItemsLoading] = useState(false);
+  const [savingVisItemId, setSavingVisItemId] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -199,7 +203,7 @@ export default function Inventory() {
       return;
     }
     api(`/meta/items/${txnForm.categoryId}`, { silent: true })
-      .then((list) => setModalItems(Array.isArray(list) ? list : []))
+      .then((list) => setModalItems(Array.isArray(list) ? list.filter((it) => it.show_in_inventory !== false) : []))
       .catch(() => setModalItems([]));
   }, [txnForm.categoryId]);
 
@@ -504,10 +508,10 @@ export default function Inventory() {
             type="button"
             className="secondary"
             onClick={() => setCatVisModalOpen(true)}
-            title="Choose which categories are shown in Inventory"
+            title="Choose which categories or items are shown in Inventory"
           >
             <SlidersHorizontal size={15} />
-            Category Visibility
+            Visibility
           </button>
           <button
             type="button"
@@ -1057,73 +1061,173 @@ export default function Inventory() {
 
       <Modal
         open={catVisModalOpen}
-        title="Category Visibility in Inventory"
-        onClose={() => setCatVisModalOpen(false)}
+        title={visCat ? `Item Visibility — ${visCat.name}` : "Inventory Visibility (Categories & Items)"}
+        onClose={() => {
+          setVisCat(null);
+          setCatVisModalOpen(false);
+        }}
         footer={
-          <button type="button" className="primary" onClick={() => setCatVisModalOpen(false)}>
-            Done
-          </button>
+          <div style={{ display: "flex", gap: "8px", width: "100%", justifyContent: "space-between" }}>
+            {visCat ? (
+              <button type="button" className="secondary" onClick={() => setVisCat(null)}>
+                ← All Categories
+              </button>
+            ) : <span />}
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                setVisCat(null);
+                setCatVisModalOpen(false);
+              }}
+            >
+              Done
+            </button>
+          </div>
         }
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "55vh", overflowY: "auto" }}>
-          <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
-            Uncheck any category you do not want shown in Inventory.
-          </p>
-          {categories.map((cat) => {
-            const visible = cat.show_in_inventory !== false;
-            const busy = savingCatId === String(cat.id);
-            return (
-              <label
-                key={cat.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "8px 10px",
-                  border: "1px solid var(--line)",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                }}
-              >
-                <span>{cat.name}</span>
-                <span className="sliding-toggle">
-                  <input
-                    type="checkbox"
-                    checked={visible}
-                    disabled={busy}
-                    onChange={async (e) => {
-                    const nextVal = e.target.checked;
-                    setSavingCatId(String(cat.id));
-                    try {
-                      await api("/inventory/category-visibility", {
-                        method: "PUT",
-                        body: JSON.stringify({ categoryId: cat.id, showInInventory: nextVal }),
-                        silent: true,
-                      });
-                      setCategories((prev) =>
-                        prev.map((c) =>
-                          String(c.id) === String(cat.id)
-                            ? { ...c, show_in_inventory: nextVal }
-                            : c,
-                        ),
-                      );
-                      if (!nextVal && String(categoryId) === String(cat.id)) {
-                        setCategoryId("");
-                      }
-                      await loadInventory();
-                    } catch (err) {
-                      showToast(err.message || "Failed to update category visibility.", "error");
-                    } finally {
-                      setSavingCatId("");
-                    }
+        {!visCat ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "55vh", overflowY: "auto" }}>
+            <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
+              Toggle an entire category, or click <strong>Items</strong> to hide specific items inside a category.
+            </p>
+            {categories.map((cat) => {
+              const visible = cat.show_in_inventory !== false;
+              const busy = savingCatId === String(cat.id);
+              return (
+                <div
+                  key={cat.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "10px",
+                    padding: "8px 10px",
+                    border: "1px solid var(--line)",
+                    borderRadius: "8px",
                   }}
-                  />
-                  <span className="sliding-toggle-track" aria-hidden="true" />
-                </span>
-              </label>
-            );
-          })}
-        </div>
+                >
+                  <span style={{ flex: 1, fontWeight: 600 }}>{cat.name}</span>
+                  <button
+                    type="button"
+                    className="secondary inventory-mini-btn"
+                    onClick={async () => {
+                      setVisCat(cat);
+                      setVisItemsLoading(true);
+                      try {
+                        const list = await api(`/inventory/item-visibility?categoryId=${cat.id}`, {
+                          silent: true,
+                        });
+                        setVisItems(Array.isArray(list) ? list : []);
+                      } finally {
+                        setVisItemsLoading(false);
+                      }
+                    }}
+                  >
+                    Items
+                  </button>
+                  <label className="sliding-toggle" title="Show/hide whole category in Inventory">
+                    <input
+                      type="checkbox"
+                      checked={visible}
+                      disabled={busy}
+                      onChange={async (e) => {
+                        const nextVal = e.target.checked;
+                        setSavingCatId(String(cat.id));
+                        try {
+                          await api("/inventory/category-visibility", {
+                            method: "PUT",
+                            body: JSON.stringify({ categoryId: cat.id, showInInventory: nextVal }),
+                            silent: true,
+                          });
+                          setCategories((prev) =>
+                            prev.map((c) =>
+                              String(c.id) === String(cat.id)
+                                ? { ...c, show_in_inventory: nextVal }
+                                : c,
+                            ),
+                          );
+                          if (!nextVal && String(categoryId) === String(cat.id)) {
+                            setCategoryId("");
+                          }
+                          await loadInventory();
+                        } catch (err) {
+                          showToast(err.message || "Failed to update category visibility.", "error");
+                        } finally {
+                          setSavingCatId("");
+                        }
+                      }}
+                    />
+                    <span className="sliding-toggle-track" aria-hidden="true" />
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "55vh", overflowY: "auto" }}>
+            <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
+              Toggle individual items in <strong>{visCat.name}</strong> to show or hide them in Inventory.
+            </p>
+            {visItemsLoading ? (
+              <p style={{ color: "var(--muted)", margin: 0 }}>Loading items…</p>
+            ) : visItems.length ? (
+              visItems.map((it) => {
+                const visible = it.show_in_inventory !== false;
+                const busy = savingVisItemId === String(it.id);
+                return (
+                  <label
+                    key={it.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "8px 10px",
+                      border: "1px solid var(--line)",
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <span>{it.name}</span>
+                    <span className="sliding-toggle">
+                      <input
+                        type="checkbox"
+                        checked={visible}
+                        disabled={busy}
+                        onChange={async (e) => {
+                          const nextVal = e.target.checked;
+                          setSavingVisItemId(String(it.id));
+                          try {
+                            await api("/inventory/item-visibility", {
+                              method: "PUT",
+                              body: JSON.stringify({ itemId: it.id, showInInventory: nextVal }),
+                              silent: true,
+                            });
+                            setVisItems((prev) =>
+                              prev.map((x) =>
+                                String(x.id) === String(it.id)
+                                  ? { ...x, show_in_inventory: nextVal }
+                                  : x,
+                              ),
+                            );
+                            await loadInventory();
+                          } catch (err) {
+                            showToast(err.message || "Failed to update item visibility.", "error");
+                          } finally {
+                            setSavingVisItemId("");
+                          }
+                        }}
+                      />
+                      <span className="sliding-toggle-track" aria-hidden="true" />
+                    </span>
+                  </label>
+                );
+              })
+            ) : (
+              <p style={{ color: "var(--muted)", margin: 0 }}>No items in this category.</p>
+            )}
+          </div>
+        )}
       </Modal>
 
       <Modal

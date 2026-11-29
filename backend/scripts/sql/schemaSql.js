@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS public.items (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE(category_id, name)
 );
+ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true;
 CREATE TABLE IF NOT EXISTS public.units (
   id BIGSERIAL PRIMARY KEY,
   name VARCHAR(100) UNIQUE NOT NULL,

@@ -62,6 +62,7 @@ export async function ensureInventorySchema() {
   if (!inventorySchemaPromise) {
     inventorySchemaPromise = (async () => {
       await q(`ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`);
+      await q(`ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`);
       await q(`
         CREATE TABLE IF NOT EXISTS public.inventory_balances (
           id BIGSERIAL PRIMARY KEY,
@@ -147,6 +148,7 @@ export async function listInventoryBalances({
        LEFT JOIN public.units u ON u.id = b.unit_id
        LEFT JOIN public.marketing_locations ml ON ml.id = b.location_id
       WHERE COALESCE(c.show_in_inventory, true) = true
+        AND COALESCE(i.show_in_inventory, true) = true
         AND ($1 = '' OR b.location_id = NULLIF($1, '')::bigint)
         AND ($2 = '' OR i.category_id = NULLIF($2, '')::bigint)
         AND (
@@ -229,6 +231,7 @@ export async function listInventoryTransactions({
        LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
        LEFT JOIN public.users usr ON usr.id = t.created_by
       WHERE COALESCE(c.show_in_inventory, true) = true
+        AND COALESCE(i.show_in_inventory, true) = true
         AND ($1 = '' OR t.location_id = NULLIF($1, '')::bigint)
         AND ($2 = '' OR t.item_id = NULLIF($2, '')::bigint)
         AND ($3 = '' OR t.txn_type = $3)
@@ -460,15 +463,16 @@ export async function autoRecordPurchaseStockIn({
     }
     if (!resolvedItemId || !(Number(quantity) > 0)) return null;
     itemId = resolvedItemId;
-    const catCheck = await q(
-      `SELECT COALESCE(c.show_in_inventory, true) AS show_in_inventory
+    const visCheck = await q(
+      `SELECT COALESCE(c.show_in_inventory, true) AS cat_vis,
+              COALESCE(i.show_in_inventory, true) AS item_vis
          FROM public.items i
          JOIN public.categories c ON c.id = i.category_id
         WHERE i.id = $1::bigint
         LIMIT 1`,
       [itemId],
     );
-    if (catCheck.rows[0]?.show_in_inventory === false) return null;
+    if (visCheck.rows[0]?.cat_vis === false || visCheck.rows[0]?.item_vis === false) return null;
     return await recordInventoryTransaction({
       locationId,
       itemId,
@@ -688,6 +692,39 @@ export async function setCategoryInventoryVisibility({ categoryId, showInInvento
       WHERE id = $1
       RETURNING id, name, COALESCE(show_in_inventory, true) AS show_in_inventory`,
     [cleanCat, showInInventory !== false],
+  );
+  return res.rows[0] || null;
+}
+
+export async function listItemsVisibility({ categoryId }) {
+  await ensureInventorySchema();
+  const cleanCat = /^\d+$/.test(String(categoryId || "").trim()) ? Number(categoryId) : null;
+  if (!cleanCat) return [];
+  const res = await q(
+    `SELECT id, name, category_id, COALESCE(show_in_inventory, true) AS show_in_inventory
+       FROM public.items
+      WHERE category_id = $1
+      ORDER BY LOWER(name) ASC, id ASC`,
+    [cleanCat],
+  );
+  return res.rows || [];
+}
+
+export async function setItemInventoryVisibility({ itemId, showInInventory }) {
+  await ensureInventorySchema();
+  const cleanItem = /^\d+$/.test(String(itemId || "").trim()) ? Number(itemId) : null;
+  if (!cleanItem) {
+    const err = new Error("Valid item is required.");
+    err.status = 400;
+    throw err;
+  }
+  const res = await q(
+    `UPDATE public.items
+        SET show_in_inventory = $2,
+            updated_at = now()
+      WHERE id = $1
+      RETURNING id, name, category_id, COALESCE(show_in_inventory, true) AS show_in_inventory`,
+    [cleanItem, showInInventory !== false],
   );
   return res.rows[0] || null;
 }

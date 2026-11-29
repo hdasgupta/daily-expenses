@@ -19,6 +19,7 @@ export default function CategoriesItems() {
   const [itemModal, setItemModal] = useState(null);
   const [itemName, setItemName] = useState("");
   const [itemCategoryId, setItemCategoryId] = useState("");
+  const [itemShowInInventory, setItemShowInInventory] = useState(true);
   const [deleteCategoryId, setDeleteCategoryId] = useState(null);
   const [deleteItemId, setDeleteItemId] = useState(null);
 
@@ -76,13 +77,13 @@ export default function CategoriesItems() {
     if (itemModal?.mode === "edit")
       await api(`/items/${itemModal.id}`, {
         method: "PUT",
-        body: JSON.stringify({ categoryId: itemCategoryId, name: itemName }),
+        body: JSON.stringify({ categoryId: itemCategoryId, name: itemName, showInInventory: itemShowInInventory }),
         loadingMessage: "Updating item…",
       });
     else
       await api("/items", {
         method: "POST",
-        body: JSON.stringify({ categoryId: itemCategoryId, name: itemName }),
+        body: JSON.stringify({ categoryId: itemCategoryId, name: itemName, showInInventory: itemShowInInventory }),
         loadingMessage: "Adding item…",
       });
     setItemModal(null);
@@ -122,6 +123,7 @@ export default function CategoriesItems() {
   const addItem = () => {
     setItemName("");
     setItemCategoryId(categoryId);
+    setItemShowInInventory(true);
     setItemModal({ mode: "add" });
   };
 
@@ -181,7 +183,10 @@ export default function CategoriesItems() {
             {items.map((item) => (
               <article className="list-card" key={item.id}>
                 <div className="list-main">
-                  <strong>{item.name}</strong>
+                  <strong>
+                    {item.name}
+                    {item.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
+                  </strong>
                   <span>{item.category}</span>
                 </div>
                 <div className="row-actions">

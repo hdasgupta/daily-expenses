@@ -26,14 +26,14 @@ export async function editCategory(id, name, showInInventory = true) {
   return updateCategory(id, requiredText(name, "Category name"), showInInventory);
 }
 
-export async function addItem(categoryId, name) {
+export async function addItem(categoryId, name, showInInventory = true) {
   if (!categoryId) throw new Error("Category is required");
-  return createItem(categoryId, requiredText(name, "Item name"));
+  return createItem(categoryId, requiredText(name, "Item name"), showInInventory);
 }
 
-export async function editItem(id, categoryId, name) {
+export async function editItem(id, categoryId, name, showInInventory = true) {
   if (!categoryId) throw new Error("Category is required");
-  return updateItem(id, categoryId, requiredText(name, "Item name"));
+  return updateItem(id, categoryId, requiredText(name, "Item name"), showInInventory);
 }
 
 export async function addUnit(name) {

@@ -3,7 +3,9 @@ import {
   listInventoryBalances,
   listInventoryTransactions,
   recordInventoryTransaction,
+  listItemsVisibility,
   setCategoryInventoryVisibility,
+  setItemInventoryVisibility,
   syncRecentPurchasesToInventory,
   updateReorderLevel,
 } from "../services/inventoryService.js";
@@ -87,5 +89,20 @@ export async function updateCategoryVisibility(req, res) {
     showInInventory: b.showInInventory !== false,
   });
   if (!row) return res.status(404).json({ error: "Category not found" });
+  res.json(row);
+}
+
+export async function getItemVisibilityList(req, res) {
+  res.set("Cache-Control", "private, no-cache");
+  res.json(await listItemsVisibility({ categoryId: req.query.categoryId }));
+}
+
+export async function updateItemVisibility(req, res) {
+  const b = req.body || {};
+  const row = await setItemInventoryVisibility({
+    itemId: b.itemId,
+    showInInventory: b.showInInventory !== false,
+  });
+  if (!row) return res.status(404).json({ error: "Item not found" });
   res.json(row);
 }
