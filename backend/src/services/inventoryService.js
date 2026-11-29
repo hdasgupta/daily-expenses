@@ -433,6 +433,8 @@ export async function updateReorderLevel({
 export async function autoRecordPurchaseStockIn({
   locationId = null,
   itemId = null,
+  itemName = "",
+  categoryId = null,
   quantity = null,
   unitId = null,
   txnDate = null,
@@ -442,7 +444,22 @@ export async function autoRecordPurchaseStockIn({
   userId = null,
 }) {
   try {
-    if (!itemId || !(Number(quantity) > 0)) return null;
+    let resolvedItemId = /^\d+$/.test(String(itemId || "").trim()) ? Number(itemId) : null;
+    if (!resolvedItemId && String(itemName || "").trim()) {
+      const cleanCat = /^\d+$/.test(String(categoryId || "").trim()) ? Number(categoryId) : null;
+      const lookup = cleanCat
+        ? await q(
+            `SELECT id FROM public.items WHERE category_id = $1 AND LOWER(TRIM(name)) = LOWER(TRIM($2)) LIMIT 1`,
+            [cleanCat, String(itemName).trim()],
+          )
+        : await q(
+            `SELECT id FROM public.items WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) LIMIT 1`,
+            [String(itemName).trim()],
+          );
+      resolvedItemId = lookup.rows[0]?.id || null;
+    }
+    if (!resolvedItemId || !(Number(quantity) > 0)) return null;
+    itemId = resolvedItemId;
     const catCheck = await q(
       `SELECT COALESCE(c.show_in_inventory, true) AS show_in_inventory
          FROM public.items i

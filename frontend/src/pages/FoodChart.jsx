@@ -12,6 +12,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Share2,
   ShoppingBasket,
   Sparkles,
   Trash2,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
+import { shareOnWhatsApp } from "../lib/whatsappShare";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -874,6 +876,16 @@ export default function FoodChart() {
           >
             <Download size={15} />
             Weekly Food Chart PDF
+          </button>
+          <button
+            type="button"
+            className="diet-secondary whatsapp-share-btn"
+            disabled={loading || !entries.length}
+            onClick={handleShareMenuWhatsApp}
+            title="Share today's Food Chart menu on WhatsApp"
+          >
+            <Share2 size={15} />
+            WhatsApp
           </button>
         </div>
         {weekStatus.weekStart && weekStatus.weekEnd ? (

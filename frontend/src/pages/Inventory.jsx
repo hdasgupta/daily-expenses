@@ -7,6 +7,7 @@ import {
   Package,
   Plus,
   RefreshCw,
+  Share2,
   ShoppingBasket,
   SlidersHorizontal,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import {
 import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import { formatDateKolkata, formatLongDateWithWeekday, todayKolkata } from "../utils/dates";
+import { shareOnWhatsApp } from "../lib/whatsappShare";
 import "./inventory.css";
 
 const KG_UNIT_NAMES = new Set(["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"]);
@@ -454,6 +456,30 @@ export default function Inventory() {
     }
   };
 
+  const handleShareLowStockWhatsApp = () => {
+    const targetList = lowOrOutRows.length ? lowOrOutRows : activeTabRows;
+    if (!targetList.length) {
+      void shareOnWhatsApp("", "No low-stock or inventory items to share.");
+      return;
+    }
+    const locName = locationId
+      ? locations.find((l) => String(l.id) === String(locationId))?.name || "Selected location"
+      : "All locations";
+    const title = lowOrOutRows.length ? "Inventory Low / Out of Stock" : "Inventory Stock List";
+    const lines = [
+      `*${title} — ${formatDateKolkata(todayKolkata())}*`,
+      `Location: ${locName}`,
+      "",
+    ];
+    targetList.forEach((row, idx) => {
+      const onHand = formatInventoryAmount(row.quantity_on_hand, row.unit_name);
+      const reorder =
+        row.reorder_level > 0 ? ` (Min: ${formatInventoryAmount(row.reorder_level, row.unit_name)})` : "";
+      lines.push(`${idx + 1}. ${row.item_name} — ${onHand}${reorder}`);
+    });
+    void shareOnWhatsApp(lines.join("\n"));
+  };
+
   return (
     <div className="inventory-page">
       <div className="page-heading">
@@ -464,6 +490,16 @@ export default function Inventory() {
           </p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <button
+            type="button"
+            className="secondary whatsapp-share-btn"
+            disabled={!lowOrOutRows.length && !activeTabRows.length}
+            onClick={handleShareLowStockWhatsApp}
+            title="Share Low / Out of Stock list on WhatsApp"
+          >
+            <Share2 size={15} />
+            WhatsApp
+          </button>
           <button
             type="button"
             className="secondary"

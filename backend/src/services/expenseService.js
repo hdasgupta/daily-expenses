@@ -137,7 +137,7 @@ export async function saveExpense(input, userId, id = null) {
     return currentId;
   });
   if (!id && !input.fromMarketingList && data.itemId && Number(data.quantity) > 0 && data.unitId) {
-    void autoRecordPurchaseStockIn({
+    await autoRecordPurchaseStockIn({
       locationId: data.locationId,
       itemId: data.itemId,
       quantity: data.quantity,

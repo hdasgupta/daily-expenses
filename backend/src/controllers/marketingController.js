@@ -530,9 +530,11 @@ export async function markPurchased(req, res) {
     return res.status(409).json({ error: "Item is no longer pending or does not exist" });
   }
   const purchased = r.rows[0];
-  void autoRecordPurchaseStockIn({
+  await autoRecordPurchaseStockIn({
     locationId: purchased.location_id,
     itemId: purchased.item_id,
+    itemName: purchased.item_name,
+    categoryId: purchased.category_id,
     quantity: purchased.purchased_quantity ?? purchased.quantity,
     unitId: purchased.purchased_unit_id ?? purchased.unit_id,
     txnDate: purchased.purchase_date,
@@ -576,7 +578,7 @@ export async function markPurchasedBulk(req, res) {
          updated_by=$4, updated_at=now()
      WHERE id = ANY($1::bigint[]) AND status='pending'
        AND (SELECT COUNT(*) FROM public.marketing_list_items WHERE id = ANY($1::bigint[]) AND status='pending') = cardinality($1::bigint[])
-     RETURNING id, location_id, item_id, purchased_quantity, quantity, purchased_unit_id, unit_id, purchase_date`,
+     RETURNING id, location_id, category_id, item_id, item_name, purchased_quantity, quantity, purchased_unit_id, unit_id, purchase_date`,
     [ids, b.expenseId, Number(b.price || 0), req.user.id],
   );
   if (result.rowCount !== ids.length) {
@@ -586,9 +588,11 @@ export async function markPurchasedBulk(req, res) {
     });
   }
   for (const row of result.rows || []) {
-    void autoRecordPurchaseStockIn({
+    await autoRecordPurchaseStockIn({
       locationId: row.location_id,
       itemId: row.item_id,
+      itemName: row.item_name,
+      categoryId: row.category_id,
       quantity: row.purchased_quantity ?? row.quantity,
       unitId: row.purchased_unit_id ?? row.unit_id,
       txnDate: row.purchase_date,

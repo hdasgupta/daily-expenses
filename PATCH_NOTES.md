@@ -1283,3 +1283,14 @@
 ## 173. Inventory Page — Date Picker Modal When Ordering Low / Out-of-Stock Items
 - **`frontend/src/pages/Inventory.jsx`**:
   - Clicking **Order** on a low-stock or out-of-stock item now opens an **Order Item** popup to choose the target Marketing List **Purchase Date** (defaulting to today, with weekday preview) and adjust **Quantity** before adding to the Marketing List.
+
+## 174. Await Inventory Stock-In on Marketing Purchase & Expense Creation
+- **`backend/src/controllers/marketingController.js`, `expenseService.js`, & `inventoryService.js`**:
+  - Changed `autoRecordPurchaseStockIn` calls in `markPurchased`, `markPurchasedBulk`, and `saveExpense` from fire-and-forget `void` to `await` so Vercel serverless functions always commit inventory updates before responding.
+  - Added fallback item lookup by `itemName` + `categoryId` when a Marketing List entry has `item_id IS NULL`.
+
+## 175. One-Tap WhatsApp Share Across Marketing List, Inventory & Food Chart
+- **`frontend/src/lib/whatsappShare.js` & `frontend/src/styles.css`**:
+  - Added `shareOnWhatsApp()` helper that formats clean WhatsApp text, copies it to the clipboard as a fallback, and opens `https://wa.me/?text=...` on both Web and Android, styled with `.whatsapp-share-btn`.
+- **`frontend/src/pages/MarketingList.jsx`, `Inventory.jsx`, & `FoodChart.jsx`**:
+  - Added **WhatsApp** share buttons to share pending/filtered **Marketing List** items (with quantities and approximate costs), **Inventory Low / Out of Stock** items (with on-hand and min reorder levels), and **Food Chart** daily menus (grouped by Breakfast, Lunch, Evening Snacks, Dinner).

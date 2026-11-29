@@ -13,6 +13,7 @@ import {
   LocateFixed,
   Pencil,
   RotateCcw,
+  Share2,
   ShoppingBasket,
   Trash2,
   Wallet,
@@ -32,6 +33,7 @@ import Pagination from "../components/Pagination";
 import ProofViewer from "../components/ProofViewer";
 import { usePagination } from "../hooks/usePagination";
 import { formatLongDateWithWeekday, isOneWeekOldOrOlder, todayKolkata } from "../utils/dates.js";
+import { shareOnWhatsApp } from "../lib/whatsappShare";
 
 const empty = () => ({
   categoryId: "",
@@ -1573,6 +1575,50 @@ export default function MarketingList({ navigate }) {
       </div>
     ) : null;
 
+  const handleShareWhatsApp = () => {
+    const itemsToShare = pendingFilteredRows.length ? pendingFilteredRows : filteredRows;
+    if (!itemsToShare.length) {
+      void shareOnWhatsApp("", "No marketing list items to share for this view.");
+      return;
+    }
+    const locName = form.locationId
+      ? locations.find((l) => String(l.id) === String(form.locationId))?.name || "Selected location"
+      : "All locations";
+    const dateText = form.purchaseDate
+      ? formatLongDateWithWeekday(form.purchaseDate)
+      : "All dates";
+    const lines = [
+      `*Marketing List — ${dateText}*`,
+      `Location: ${locName}`,
+      "",
+    ];
+    let approxTotal = 0;
+    itemsToShare.forEach((row, idx) => {
+      const qty =
+        row.status === "purchased"
+          ? (row.purchased_quantity ?? row.quantity ?? "")
+          : (row.quantity ?? "");
+      const unit =
+        row.status === "purchased"
+          ? row.purchased_unit_name || row.unit_name || ""
+          : row.unit_name || "";
+      const approx = getEffectiveRowApproximateCost(row, rows, units);
+      if (approx !== null && approx > 0) approxTotal += approx;
+      const qtyText = [qty, unit].filter(Boolean).join(" ");
+      const costText = approx !== null && approx > 0 ? ` (~₹${approx.toFixed(0)})` : "";
+      const statusTag = row.status === "purchased" ? " [Purchased]" : "";
+      lines.push(
+        `${idx + 1}. ${row.item_name || "Item"}${qtyText ? ` — ${qtyText}` : ""}${costText}${statusTag}`,
+      );
+    });
+    if (approxTotal > 0) {
+      lines.push("", `Total items: ${itemsToShare.length} | Approx: ₹${approxTotal.toFixed(2)}`);
+    } else {
+      lines.push("", `Total items: ${itemsToShare.length}`);
+    }
+    void shareOnWhatsApp(lines.join("\n"));
+  };
+
   const siblingPurchasedItems = useMemo(() => {
     if (!detailItem?.expense_id) return [];
     return rows.filter((r) => String(r.expense_id || "") === String(detailItem.expense_id));
@@ -1920,6 +1966,16 @@ export default function MarketingList({ navigate }) {
                 </div>
               </div>
             )}
+            <button
+              type="button"
+              className="secondary whatsapp-share-btn"
+              disabled={!filteredRows.length}
+              onClick={handleShareWhatsApp}
+              title="Share this marketing list on WhatsApp"
+            >
+              <Share2 size={15} />
+              <span>WhatsApp</span>
+            </button>
             <div className="marketing-list-legend">
               <span>
                 <i className="status-dot pending-dot" /> Pending

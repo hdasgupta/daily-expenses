@@ -2371,3 +2371,16 @@ code {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+.whatsapp-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: color-mix(in srgb, #16a34a 45%, var(--line));
+  color: #15803d;
+  background: color-mix(in srgb, #16a34a 10%, var(--card, var(--surface, #fff)));
+}
+
+.whatsapp-share-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, #16a34a 18%, var(--card, var(--surface, #fff)));
+}
