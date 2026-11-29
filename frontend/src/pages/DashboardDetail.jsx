@@ -11,6 +11,7 @@ import {
   Save,
   Trash2,
   Search,
+  Share2,
   Tags,
   Users,
   X,
@@ -27,6 +28,7 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "../lib/api";
+import { shareOnWhatsApp } from "../lib/whatsappShare";
 import Modal from "../components/Modal";
 import ScheduledReportForm from "../components/ScheduledReportForm";
 import { getDashboardReports } from "./Dashboard";
@@ -949,6 +951,74 @@ export default function DashboardDetail({ navigate, user }) {
 
   const chartData = chartModel.data;
 
+  const handleShareWhatsApp = () => {
+    const rows = Array.isArray(filteredData?.rows) ? filteredData.rows : [];
+    const totalVal = Number(filteredData?.total || 0);
+    if (!rows.length && !(chartData && chartData.length)) {
+      void shareOnWhatsApp("", "No dashboard data to share yet.");
+      return;
+    }
+
+    const lines = [`*${report.label}*`];
+    if (filteredData?.rangeLabel) {
+      lines.push(`Period: ${filteredData.rangeLabel}`);
+    }
+    if (scheduleFilters.categoryLabels?.length) {
+      lines.push(`Categories: ${scheduleFilters.categoryLabels.join(", ")}`);
+    }
+    if (scheduleFilters.survivorLabels?.length) {
+      lines.push(`Survivors: ${scheduleFilters.survivorLabels.join(", ")}`);
+    }
+
+    const periodPoints = (Array.isArray(chartData) ? chartData : []).map((pt) => {
+      const val = Number(pt.total ?? pt.amount ?? 0);
+      return { label: String(pt.label || pt.period || ""), total: val };
+    });
+    const nonZeroPoints = periodPoints.filter((p) => p.total > 0);
+    const avgVal = periodPoints.length ? totalVal / periodPoints.length : 0;
+    const peakPoint = nonZeroPoints.reduce(
+      (best, cur) => (cur.total > (best?.total || 0) ? cur : best),
+      null,
+    );
+
+    lines.push("", `*Total Expenses:* ${money(totalVal)}`);
+    if (periodPoints.length > 1) {
+      lines.push(`*Average / Period:* ${money(avgVal)}`);
+    }
+    if (peakPoint) {
+      lines.push(`*Highest:* ${peakPoint.label} (${money(peakPoint.total)})`);
+    }
+
+    // Group breakdown if multi-series (e.g. survivor or category breakdown)
+    const seriesList = Array.isArray(chartModel?.series) ? chartModel.series : [];
+    if (seriesList.length > 1 && totalVal > 0) {
+      const seriesTotals = seriesList
+        .map((s) => {
+          const sum = (chartData || []).reduce((acc, pt) => acc + Number(pt[s.key] || 0), 0);
+          return { label: s.label || s.key, sum };
+        })
+        .filter((s) => s.sum > 0)
+        .sort((a, b) => b.sum - a.sum);
+
+      if (seriesTotals.length) {
+        lines.push("", "*Breakdown:*");
+        seriesTotals.slice(0, 15).forEach((s) => {
+          const pct = Math.round((s.sum / totalVal) * 100);
+          lines.push(`• ${s.label}: ${money(s.sum)} (${pct}%)`);
+        });
+      }
+    }
+
+    if (periodPoints.length) {
+      lines.push("", "*Period Summary:*");
+      periodPoints.slice(0, 31).forEach((p) => {
+        lines.push(`• ${p.label}: ${money(p.total)}`);
+      });
+    }
+
+    void shareOnWhatsApp(lines.join("\n"));
+  };
+
   const openInReports = () => {
     const groupBy =
       Array.isArray(data?.groupBy) && data.groupBy.length
@@ -1062,6 +1132,17 @@ export default function DashboardDetail({ navigate, user }) {
         </div>
 
         <div className="toolbar-actions">
+          <button
+            className="secondary whatsapp-share-btn"
+            type="button"
+            onClick={handleShareWhatsApp}
+            disabled={loading && !data}
+            title="Share smart summary on WhatsApp"
+          >
+            <Share2 size={17} />
+            WhatsApp
+          </button>
+
           {canOpenReports ? (
             <button
               className="secondary"

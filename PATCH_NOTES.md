@@ -1310,3 +1310,7 @@
 ## 179. App.jsx — Direct Static Imports for Core Pages (Prevent Stale Chunk Errors)
 - **`frontend/src/App.jsx`**:
   - Switched `Reports`, `Expense`, `MarketingList`, `FoodChart`, `CategoriesItems`, `PriceTrend`, and `OrderFrequency` (alongside `Inventory`) to direct static imports so navigating between core pages never fails with `Failed to fetch dynamically imported module` after a new deployment.
+
+## 180. Dashboard Details — Smart WhatsApp Summary Share
+- **`frontend/src/pages/DashboardDetail.jsx`**:
+  - Added a **WhatsApp** share button in the Dashboard Detail toolbar that formats a smart summary including period, active category/survivor filters, **Total Expenses**, **Average / Period**, **Highest** period, **Breakdown** with `%` share (when grouped by category or survivor), and **Period Summary**.
