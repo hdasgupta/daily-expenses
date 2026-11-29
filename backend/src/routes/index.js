@@ -11,6 +11,7 @@ import * as dashboardController from "../controllers/dashboardController.js";
 import * as priceTrendController from "../controllers/priceTrendController.js";
 import * as orderFrequencyController from "../controllers/orderFrequencyController.js";
 import * as inventoryController from "../controllers/inventoryController.js";
+import * as survivorMonthlyReportController from "../controllers/survivorMonthlyReportController.js";
 import * as bulkUploadController from "../controllers/bulkUploadController.js";
 import * as jobStatusController from "../controllers/jobStatusController.js";
 import * as scheduledReportController from "../controllers/scheduledReportController.js";
@@ -191,6 +192,8 @@ export function createRouter(maxUploadBytes) {
   router.get("/reports/preferences", auth, permit("report"), reportController.getPreference);
   router.put("/reports/preferences", auth, permit("report"), reportController.savePreference);
   router.post("/reports/export-pdf", auth, permit("report"), reportController.exportPdf);
+  router.get("/survivor-monthly-report", auth, permit("report"), survivorMonthlyReportController.getMonthlyReport);
+  router.post("/survivor-monthly-report/pdf", auth, permit("report"), survivorMonthlyReportController.exportMonthlyReportPdf);
   router.post("/reports/email-pdf", auth, permit("report"), reportController.emailReport);
   router.post("/reports/schedule-email", auth, permit("report"), reportController.scheduleEmail);
   router.delete(

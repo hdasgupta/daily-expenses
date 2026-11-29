@@ -74,6 +74,13 @@ const navItems = [
   },
   {
     group: "Manipulation",
+    path: "/survivor-monthly-report",
+    label: "Survivor Monthly",
+    icon: Users,
+    permission: "report",
+  },
+  {
+    group: "Manipulation",
     path: "/dashboard",
     label: "Dashboard",
     icon: Gauge,

@@ -1318,3 +1318,9 @@
 ## 181. Dashboard Details — Fix WhatsApp Period Summary & Breakdown Mapping
 - **`frontend/src/pages/DashboardDetail.jsx`**:
   - Fixed `handleShareWhatsApp()` to read `pt.chartLabel`, `pt.chartValue`, and `s.dataKey` (matching `buildChartModel`), summing multi-series bars accurately and formatting separate **By Category** and **By Survivor** breakdowns with `%` shares.
+
+## 182. Per-Survivor Monthly Cost & Meal Report
+- **`backend/src/services/survivorMonthlyReportService.js`, `survivorMonthlyReportPdfService.js`, `survivorMonthlyReportController.js`, & `routes/index.js`**:
+  - Added `GET /api/survivor-monthly-report` and `POST /api/survivor-monthly-report/pdf` combining monthly `expense_shares` per survivor (totals, `%` share, expense counts, top category, and category breakdown) with monthly `food_chart_entries` meal counts and top planned recipes.
+- **`frontend/src/pages/SurvivorMonthlyReport.jsx`, `Layout.jsx`, & `App.jsx`**:
+  - Added **Survivor Monthly** page under **Manipulation** with month navigation, KPI cards, per-survivor breakdown table, meal summary, **Export PDF**, and **Share WhatsApp**.

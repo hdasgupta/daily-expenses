@@ -48,6 +48,7 @@ import CategoriesItems from "./pages/CategoriesItems";
 const Units = lazyWithRetry(() => import("./pages/Units"));
 const BulkUpload = lazyWithRetry(() => import("./pages/BulkUpload"));
 import Reports from "./pages/Reports";
+import SurvivorMonthlyReport from "./pages/SurvivorMonthlyReport";
 const Dashboard = lazyWithRetry(() => import("./pages/Dashboard"));
 import PriceTrend from "./pages/PriceTrend";
 import OrderFrequency from "./pages/OrderFrequency";
@@ -103,6 +104,10 @@ const routes = {
   },
   "/report": {
     component: Reports,
+    permission: "report",
+  },
+  "/survivor-monthly-report": {
+    component: SurvivorMonthlyReport,
     permission: "report",
   },
   "/dashboard": {
