@@ -42,7 +42,7 @@ function lazyWithRetry(importer) {
 }
 
 const Expense = lazyWithRetry(() => import("./pages/Expense"));
-const Inventory = lazyWithRetry(() => import("./pages/Inventory"));
+import Inventory from "./pages/Inventory";
 const Survivors = lazyWithRetry(() => import("./pages/Survivors"));
 const CategoriesItems = lazyWithRetry(() => import("./pages/CategoriesItems"));
 const Units = lazyWithRetry(() => import("./pages/Units"));

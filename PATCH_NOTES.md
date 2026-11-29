@@ -1258,3 +1258,7 @@
 ## 168. Inventory Page — Default Stock On Hand Tab to Low / Out of Stock
 - **`frontend/src/pages/Inventory.jsx`**:
   - Changed initial `activeTab` state from `"in_stock"` to `"low_out"` so **Low / Out of Stock** is selected by default when opening the Inventory page.
+
+## 169. App.jsx — Direct Import for Inventory Page
+- **`frontend/src/App.jsx`**:
+  - Switched `Inventory` from `lazyWithRetry(() => import("./pages/Inventory"))` to a direct static import (`import Inventory from "./pages/Inventory";`) so `/inventory` never fails with a dynamic chunk fetch error on mobile or Vercel deployments.
