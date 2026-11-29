@@ -1,7 +1,16 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Download, Share2, Users, Utensils, Wallet } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Download, LocateFixed, Share2, Users, Utensils, Wallet } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+  pickBestLocation,
+  recordLocationSelection,
+} from "../lib/locationTracker";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
 import { todayKolkata } from "../utils/dates";
 
@@ -19,13 +28,59 @@ function shiftMonth(ym, delta) {
 
 export default function SurvivorMonthlyReport() {
   const [month, setMonth] = useState(() => todayKolkata().slice(0, 7));
+  const [locations, setLocations] = useState([]);
+  const [locationId, setLocationId] = useState("");
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [currentCoords, setCurrentCoords] = useState(null);
+  const [autoLocationHint, setAutoLocationHint] = useState("");
+  const userChoseLocationRef = useRef(false);
+
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchLocationsWithGps({ silent: true, fastInitial: true })
+      .then((locBundle) => {
+        if (cancelled) return;
+        const locs = Array.isArray(locBundle?.locations) ? locBundle.locations : [];
+        setLocations(locs);
+        if (isValidCoordinates(locBundle?.coords)) {
+          setCurrentCoords(locBundle.coords);
+        }
+        if (!userChoseLocationRef.current && locBundle?.bestLocation) {
+          setLocationId(String(locBundle.bestLocation.id));
+          setAutoLocationHint(describeAutoMatchReason(locBundle.bestLocation));
+        }
+        if (!userChoseLocationRef.current) {
+          getCurrentGpsPosition({ timeout: 6000 })
+            .then(async (liveCoords) => {
+              if (cancelled || !isValidCoordinates(liveCoords)) return;
+              setCurrentCoords(liveCoords);
+              const refreshed = await fetchLocationsWithGps({ coords: liveCoords, silent: true }).catch(() => null);
+              if (!cancelled && Array.isArray(refreshed?.locations) && refreshed.locations.length) {
+                setLocations(refreshed.locations);
+                if (!userChoseLocationRef.current && refreshed.bestLocation) {
+                  setLocationId(String(refreshed.bestLocation.id));
+                  setAutoLocationHint(describeAutoMatchReason(refreshed.bestLocation));
+                }
+              }
+            })
+            .catch(() => {});
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api(`/survivor-monthly-report?month=${encodeURIComponent(month)}`, {
+      const qs = new URLSearchParams({ month });
+      if (locationId) qs.set("locationId", locationId);
+      const data = await api(`/survivor-monthly-report?${qs.toString()}`, {
         silent: true,
       });
       setReport(data);
@@ -34,17 +89,41 @@ export default function SurvivorMonthlyReport() {
     } finally {
       setLoading(false);
     }
-  }, [month]);
+  }, [month, locationId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const handleUseGps = async () => {
+    setDetectingGps(true);
+    try {
+      const coords = await getCurrentGpsPosition({ timeout: 6000 });
+      if (isValidCoordinates(coords)) {
+        setCurrentCoords(coords);
+        const bundle = await fetchLocationsWithGps({ coords, silent: true });
+        const locs = Array.isArray(bundle?.locations) ? bundle.locations : [];
+        if (locs.length) {
+          setLocations(locs);
+          const best = pickBestLocation(locs);
+          if (best) {
+            userChoseLocationRef.current = false;
+            setLocationId(String(best.id));
+            setAutoLocationHint(describeAutoMatchReason(best));
+          }
+        }
+      }
+    } finally {
+      setDetectingGps(false);
+    }
+  };
 
   const handleShareWhatsApp = () => {
     if (!report) return;
     const lines = [
       `*Per-Survivor Monthly Cost & Meal Report — ${report.monthLabel}*`,
       `Period: ${report.monthStart} to ${report.monthEnd}`,
+      `Location: ${report.locationName || "All locations"}`,
       "",
       `*Total Monthly Spend:* ${money(report.totalSpend)}`,
       `*Active Survivors:* ${report.survivorCount}`,
@@ -71,6 +150,9 @@ export default function SurvivorMonthlyReport() {
     void shareOnWhatsApp(lines.join("\n"));
   };
 
+  const matrixCategories = report?.matrix?.categories || [];
+  const matrixColumnTotals = report?.matrix?.columnTotals || {};
+
   return (
     <section className="inventory-page">
       <div className="page-heading">
@@ -95,7 +177,7 @@ export default function SurvivorMonthlyReport() {
             onClick={() =>
               void downloadPdf(
                 "/survivor-monthly-report/pdf",
-                { month },
+                { month, locationId },
                 "Generating survivor monthly report PDF…",
               )
             }
@@ -106,9 +188,47 @@ export default function SurvivorMonthlyReport() {
         </div>
       </div>
 
-      <div className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "10px" }}>
-        <label style={{ minWidth: "190px" }}>
-          Select Month
+      <div className="card inventory-toolbar">
+        <label>
+          <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span>Location</span>
+            <button
+              type="button"
+              className="secondary"
+              style={{ padding: "2px 7px", fontSize: "11px" }}
+              disabled={detectingGps || !locations.length}
+              onClick={() => void handleUseGps()}
+            >
+              <LocateFixed size={12} /> {detectingGps ? "…" : "GPS"}
+            </button>
+          </span>
+          <select
+            value={locationId}
+            onChange={(e) => {
+              const val = e.target.value;
+              userChoseLocationRef.current = Boolean(val);
+              setAutoLocationHint("");
+              setLocationId(val);
+              if (val) {
+                void recordLocationSelection(val, {
+                  coords: currentCoords,
+                  source: "survivor_monthly_report_select",
+                });
+              }
+            }}
+          >
+            <option value="">All locations</option>
+            {locations.map((loc) => (
+              <option key={loc.id} value={loc.id}>
+                {formatLocationOptionLabel(loc)}
+              </option>
+            ))}
+          </select>
+          {autoLocationHint ? <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small> : null}
+        </label>
+
+        <label>
+          <span>Select Month</span>
           <input
             type="month"
             value={month}
@@ -116,7 +236,8 @@ export default function SurvivorMonthlyReport() {
             onChange={(e) => setMonth(e.target.value || todayKolkata().slice(0, 7))}
           />
         </label>
-        <div className="date-nav-row" style={{ marginTop: 0 }}>
+
+        <div className="date-nav-row" style={{ marginTop: 0, paddingBottom: "4px" }}>
           <button
             type="button"
             className="secondary date-nav-btn"
@@ -158,6 +279,60 @@ export default function SurvivorMonthlyReport() {
           </div>
         </div>
       </div>
+
+      <section className="card">
+        <h2 style={{ marginTop: 0 }}>
+          Survivor vs Category Total Cost ({report?.monthLabel || month})
+        </h2>
+        {report?.survivors?.length && matrixCategories.length ? (
+          <div className="inventory-table-wrap">
+            <table className="inventory-table">
+              <thead>
+                <tr>
+                  <th>Survivor</th>
+                  {matrixCategories.map((cat) => (
+                    <th key={cat}>{cat}</th>
+                  ))}
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.survivors.map((s) => (
+                  <tr key={s.survivorId}>
+                    <td>
+                      <strong>{s.survivorName}</strong>
+                    </td>
+                    {matrixCategories.map((cat) => {
+                      const val = Number(s.categoryMap?.[cat] || 0);
+                      return (
+                        <td key={cat} style={{ color: val > 0 ? "inherit" : "var(--muted)" }}>
+                          {val > 0 ? money(val) : "—"}
+                        </td>
+                      );
+                    })}
+                    <td>
+                      <strong>{money(s.totalAmount)}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Total</th>
+                  {matrixCategories.map((cat) => (
+                    <th key={cat}>{money(matrixColumnTotals[cat] || 0)}</th>
+                  ))}
+                  <th>{money(report?.totalSpend || 0)}</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <p style={{ color: "var(--muted)", margin: 0 }}>
+            {loading ? "Loading…" : "No survivor vs category expenses recorded for this selection."}
+          </p>
+        )}
+      </section>
 
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Per-Survivor Cost Breakdown ({report?.monthLabel || month})</h2>

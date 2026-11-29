@@ -42,7 +42,7 @@ export async function buildSurvivorMonthlyReportPdf(report) {
       .font("Helvetica")
       .fontSize(9.5)
       .text(
-        `Month: ${report.monthLabel} (${report.monthStart} to ${report.monthEnd})   |   Generated: ${generatedAtIndia()} IST`,
+        `Month: ${report.monthLabel} (${report.monthStart} to ${report.monthEnd})   |   Location: ${report.locationName || "All locations"}   |   Generated: ${generatedAtIndia()} IST`,
         margin,
         margin + 22,
       );

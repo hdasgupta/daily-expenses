@@ -16,9 +16,10 @@ function formatMonthLabel(ym) {
   }).format(new Date(Date.UTC(y, m - 1, 15, 12)));
 }
 
-export async function getSurvivorMonthlyReport({ month = "" } = {}) {
+export async function getSurvivorMonthlyReport({ month = "", locationId = "" } = {}) {
   const ym = normalizeMonth(month);
   const monthStart = `${ym}-01`;
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
 
   const boundsRes = await q(
     `SELECT ($1::date)::text AS month_start,
@@ -27,11 +28,11 @@ export async function getSurvivorMonthlyReport({ month = "" } = {}) {
   );
   const monthEnd = boundsRes.rows[0]?.month_end || monthStart;
 
-  const [shareRes, mealRes] = await Promise.all([
+  const [shareRes, mealRes, locRes] = await Promise.all([
     q(
       `SELECT s.id AS survivor_id,
               s.full_name AS survivor_name,
-              c.name AS category_name,
+              COALESCE(c.name, 'Uncategorized') AS category_name,
               COUNT(DISTINCT e.id)::int AS expense_count,
               COALESCE(SUM(es.amount), 0)::float8 AS total_amount
          FROM public.survivors s
@@ -39,9 +40,10 @@ export async function getSurvivorMonthlyReport({ month = "" } = {}) {
          JOIN public.expenses e ON e.id = es.expense_id
          LEFT JOIN public.categories c ON c.id = e.category_id
         WHERE e.expense_date BETWEEN $1::date AND $2::date
-        GROUP BY s.id, s.full_name, c.name
+          AND ($3 = '' OR e.location_id = NULLIF($3, '')::bigint)
+        GROUP BY s.id, s.full_name, COALESCE(c.name, 'Uncategorized')
         ORDER BY LOWER(s.full_name) ASC, total_amount DESC`,
-      [monthStart, monthEnd],
+      [monthStart, monthEnd, cleanLoc],
     ),
     q(
       `SELECT chart_date::text AS chart_date,
@@ -50,18 +52,28 @@ export async function getSurvivorMonthlyReport({ month = "" } = {}) {
               servings::float8 AS servings
          FROM public.food_chart_entries
         WHERE chart_date BETWEEN $1::date AND $2::date
+          AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)
         ORDER BY chart_date ASC, meal ASC, sort_order ASC, id ASC`,
-      [monthStart, monthEnd],
+      [monthStart, monthEnd, cleanLoc],
     ),
+    cleanLoc
+      ? q(`SELECT name FROM public.marketing_locations WHERE id = $1`, [cleanLoc])
+      : Promise.resolve({ rows: [] }),
   ]);
 
+  const locationName = locRes.rows[0]?.name || "All locations";
+
   const survivorMap = new Map();
+  const categoryTotals = new Map();
   let totalSpend = 0;
 
   for (const row of shareRes.rows || []) {
     const sid = String(row.survivor_id);
     const amt = Number(row.total_amount || 0);
+    const catName = row.category_name || "Uncategorized";
     totalSpend += amt;
+    categoryTotals.set(catName, (categoryTotals.get(catName) || 0) + amt);
+
     if (!survivorMap.has(sid)) {
       survivorMap.set(sid, {
         survivorId: sid,
@@ -69,15 +81,18 @@ export async function getSurvivorMonthlyReport({ month = "" } = {}) {
         totalAmount: 0,
         expenseCount: 0,
         categories: [],
+        categoryMap: {},
       });
     }
     const entry = survivorMap.get(sid);
     entry.totalAmount += amt;
     entry.expenseCount += Number(row.expense_count || 0);
+    const roundedAmt = Math.round(amt * 100) / 100;
     entry.categories.push({
-      categoryName: row.category_name || "Uncategorized",
-      amount: Math.round(amt * 100) / 100,
+      categoryName: catName,
+      amount: roundedAmt,
     });
+    entry.categoryMap[catName] = Math.round(((entry.categoryMap[catName] || 0) + amt) * 100) / 100;
   }
 
   const survivors = [...survivorMap.values()]
@@ -92,6 +107,15 @@ export async function getSurvivorMonthlyReport({ month = "" } = {}) {
       };
     })
     .sort((a, b) => b.totalAmount - a.totalAmount);
+
+  const matrixCategories = [...categoryTotals.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name]) => name);
+
+  const matrixColumnTotals = {};
+  for (const cat of matrixCategories) {
+    matrixColumnTotals[cat] = Math.round((categoryTotals.get(cat) || 0) * 100) / 100;
+  }
 
   const mealDates = new Set();
   const byMeal = {
@@ -121,9 +145,15 @@ export async function getSurvivorMonthlyReport({ month = "" } = {}) {
     monthLabel: formatMonthLabel(ym),
     monthStart,
     monthEnd,
+    locationId: cleanLoc,
+    locationName,
     totalSpend: Math.round(totalSpend * 100) / 100,
     survivorCount: survivors.length,
     survivors,
+    matrix: {
+      categories: matrixCategories,
+      columnTotals: matrixColumnTotals,
+    },
     meals: {
       plannedDays: mealDates.size,
       totalEntries: (mealRes.rows || []).length,

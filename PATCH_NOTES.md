@@ -1324,3 +1324,9 @@
   - Added `GET /api/survivor-monthly-report` and `POST /api/survivor-monthly-report/pdf` combining monthly `expense_shares` per survivor (totals, `%` share, expense counts, top category, and category breakdown) with monthly `food_chart_entries` meal counts and top planned recipes.
 - **`frontend/src/pages/SurvivorMonthlyReport.jsx`, `Layout.jsx`, & `App.jsx`**:
   - Added **Survivor Monthly** page under **Manipulation** with month navigation, KPI cards, per-survivor breakdown table, meal summary, **Export PDF**, and **Share WhatsApp**.
+
+## 183. Survivor Monthly Report — GPS Location Filter & Survivor vs Category Matrix
+- **`backend/src/services/survivorMonthlyReportService.js`, `survivorMonthlyReportController.js`, & `survivorMonthlyReportPdfService.js`**:
+  - Added `locationId` filtering and `matrix` (`categories` + `columnTotals` + per-survivor `categoryMap`) to the Survivor Monthly Cost & Meal Report API and PDF.
+- **`frontend/src/pages/SurvivorMonthlyReport.jsx`**:
+  - Added **Location** dropdown with automatic nearest-GPS selection (plus **GPS** button) and a **Survivor vs Category Total Cost** pivot table with column totals.

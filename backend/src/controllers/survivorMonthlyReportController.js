@@ -3,12 +3,18 @@ import { buildSurvivorMonthlyReportPdf } from "../services/survivorMonthlyReport
 
 export async function getMonthlyReport(req, res) {
   res.set("Cache-Control", "private, no-cache");
-  res.json(await getSurvivorMonthlyReport({ month: req.query.month }));
+  res.json(
+    await getSurvivorMonthlyReport({
+      month: req.query.month,
+      locationId: req.query.locationId,
+    }),
+  );
 }
 
 export async function exportMonthlyReportPdf(req, res) {
   const month = req.body?.month || req.query?.month || "";
-  const report = await getSurvivorMonthlyReport({ month });
+  const locationId = req.body?.locationId ?? req.query?.locationId ?? "";
+  const report = await getSurvivorMonthlyReport({ month, locationId });
   const pdfBuffer = await buildSurvivorMonthlyReportPdf(report);
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader(
