@@ -15,6 +15,7 @@ export default function CategoriesItems() {
   const [page, setPage] = useState(1);
   const [categoryModal, setCategoryModal] = useState(null);
   const [categoryName, setCategoryName] = useState("");
+  const [categoryShowInInventory, setCategoryShowInInventory] = useState(true);
   const [itemModal, setItemModal] = useState(null);
   const [itemName, setItemName] = useState("");
   const [itemCategoryId, setItemCategoryId] = useState("");
@@ -56,13 +57,13 @@ export default function CategoriesItems() {
     if (categoryModal?.mode === "edit")
       await api(`/categories/${categoryModal.id}`, {
         method: "PUT",
-        body: JSON.stringify({ name: categoryName }),
+        body: JSON.stringify({ name: categoryName, showInInventory: categoryShowInInventory }),
         loadingMessage: "Updating category…",
       });
     else
       await api("/categories", {
         method: "POST",
-        body: JSON.stringify({ name: categoryName }),
+        body: JSON.stringify({ name: categoryName, showInInventory: categoryShowInInventory }),
         loadingMessage: "Adding category…",
       });
     await loadCategories();
@@ -109,11 +110,13 @@ export default function CategoriesItems() {
 
   const addCategory = () => {
     setCategoryName("");
+    setCategoryShowInInventory(true);
     setCategoryModal({ mode: "add" });
   };
   const editCategory = () => {
     const category = categories.find((item) => String(item.id) === String(categoryId));
     setCategoryName(category?.name || "");
+    setCategoryShowInInventory(category?.show_in_inventory !== false);
     setCategoryModal({ mode: "edit", id: categoryId });
   };
   const addItem = () => {
@@ -137,7 +140,7 @@ export default function CategoriesItems() {
             <option value="">Select category</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
-                {category.name}
+                {category.name}{category.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
               </option>
             ))}
           </select>

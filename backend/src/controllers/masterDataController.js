@@ -16,10 +16,12 @@ export async function categories(req, res) {
   res.json(await service.listCategories());
 }
 export async function addCategory(req, res) {
-  res.status(201).json(await service.addCategory(req.body?.name));
+  const showInInv = req.body?.showInInventory !== false && req.body?.show_in_inventory !== false;
+  res.status(201).json(await service.addCategory(req.body?.name, showInInv));
 }
 export async function updateCategory(req, res) {
-  const result = await service.editCategory(req.params.id, req.body?.name);
+  const showInInv = req.body?.showInInventory !== false && req.body?.show_in_inventory !== false;
+  const result = await service.editCategory(req.params.id, req.body?.name, showInInv);
   if (!result) return res.status(404).json({ error: "Category not found" });
   res.json(result);
 }

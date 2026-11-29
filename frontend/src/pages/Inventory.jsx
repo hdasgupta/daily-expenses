@@ -195,6 +195,11 @@ export default function Inventory() {
       .catch(() => setModalItems([]));
   }, [txnForm.categoryId]);
 
+  const inventoryCategories = useMemo(
+    () => categories.filter((c) => c.show_in_inventory !== false),
+    [categories],
+  );
+
   const inStockRows = useMemo(
     () => rows.filter((r) => r.status === "in_stock"),
     [rows],
@@ -531,7 +536,7 @@ export default function Inventory() {
             }}
           >
             <option value="">All categories</option>
-            {categories.map((cat) => (
+            {inventoryCategories.map((cat) => (
               <option key={cat.id} value={cat.id}>
                 {cat.name}
               </option>
@@ -879,7 +884,7 @@ export default function Inventory() {
               }
             >
               <option value="">Select category</option>
-              {categories.map((cat) => (
+              {inventoryCategories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
                 </option>

@@ -1,16 +1,32 @@
 import { q } from "../db/index.js";
 import { masterDataSql } from "../../scripts/sql/masterDataSql.js";
 
+let categoryVisibilitySchemaPromise = null;
+async function ensureCategoryVisibilitySchema() {
+  if (!categoryVisibilitySchemaPromise) {
+    categoryVisibilitySchemaPromise = q(
+      "ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true",
+    ).catch((err) => {
+      categoryVisibilitySchemaPromise = null;
+      console.error("Failed to ensure public.categories.show_in_inventory", err);
+    });
+  }
+  await categoryVisibilitySchemaPromise;
+}
+
 export async function listCategories() {
+  await ensureCategoryVisibilitySchema();
   const result = await q(masterDataSql.categories);
   return result.rows;
 }
-export async function createCategory(name) {
-  const result = await q(masterDataSql.addCategory, [name]);
+export async function createCategory(name, showInInventory = true) {
+  await ensureCategoryVisibilitySchema();
+  const result = await q(masterDataSql.addCategory, [name, showInInventory !== false]);
   return result.rows[0];
 }
-export async function updateCategory(id, name) {
-  const result = await q(masterDataSql.updateCategory, [name, id]);
+export async function updateCategory(id, name, showInInventory = true) {
+  await ensureCategoryVisibilitySchema();
+  const result = await q(masterDataSql.updateCategory, [name, showInInventory !== false, id]);
   return result.rows[0] || null;
 }
 export async function deleteCategory(id) {

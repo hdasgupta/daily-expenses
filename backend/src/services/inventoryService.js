@@ -61,6 +61,7 @@ let inventorySchemaPromise = null;
 export async function ensureInventorySchema() {
   if (!inventorySchemaPromise) {
     inventorySchemaPromise = (async () => {
+      await q(`ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`);
       await q(`
         CREATE TABLE IF NOT EXISTS public.inventory_balances (
           id BIGSERIAL PRIMARY KEY,
@@ -145,7 +146,8 @@ export async function listInventoryBalances({
        JOIN public.categories c ON c.id = i.category_id
        LEFT JOIN public.units u ON u.id = b.unit_id
        LEFT JOIN public.marketing_locations ml ON ml.id = b.location_id
-      WHERE ($1 = '' OR b.location_id = NULLIF($1, '')::bigint)
+      WHERE COALESCE(c.show_in_inventory, true) = true
+        AND ($1 = '' OR b.location_id = NULLIF($1, '')::bigint)
         AND ($2 = '' OR i.category_id = NULLIF($2, '')::bigint)
         AND (
           $3 = ''
@@ -226,7 +228,8 @@ export async function listInventoryTransactions({
        LEFT JOIN public.units u ON u.id = t.unit_id
        LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
        LEFT JOIN public.users usr ON usr.id = t.created_by
-      WHERE ($1 = '' OR t.location_id = NULLIF($1, '')::bigint)
+      WHERE COALESCE(c.show_in_inventory, true) = true
+        AND ($1 = '' OR t.location_id = NULLIF($1, '')::bigint)
         AND ($2 = '' OR t.item_id = NULLIF($2, '')::bigint)
         AND ($3 = '' OR t.txn_type = $3)
       ORDER BY t.txn_date DESC, t.id DESC
@@ -440,6 +443,15 @@ export async function autoRecordPurchaseStockIn({
 }) {
   try {
     if (!itemId || !(Number(quantity) > 0)) return null;
+    const catCheck = await q(
+      `SELECT COALESCE(c.show_in_inventory, true) AS show_in_inventory
+         FROM public.items i
+         JOIN public.categories c ON c.id = i.category_id
+        WHERE i.id = $1::bigint
+        LIMIT 1`,
+      [itemId],
+    );
+    if (catCheck.rows[0]?.show_in_inventory === false) return null;
     return await recordInventoryTransaction({
       locationId,
       itemId,

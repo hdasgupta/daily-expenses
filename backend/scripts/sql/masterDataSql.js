@@ -1,8 +1,8 @@
 export const masterDataSql = {
-  categories: "SELECT id,name FROM public.categories ORDER BY name",
-  addCategory: "INSERT INTO public.categories(name) VALUES($1) RETURNING id,name",
+  categories: "SELECT id,name,COALESCE(show_in_inventory,true) AS show_in_inventory FROM public.categories ORDER BY name",
+  addCategory: "INSERT INTO public.categories(name,show_in_inventory) VALUES($1,$2) RETURNING id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   updateCategory:
-    "UPDATE public.categories SET name=$1,updated_at=now() WHERE id=$2 RETURNING id,name",
+    "UPDATE public.categories SET name=$1,show_in_inventory=$2,updated_at=now() WHERE id=$3 RETURNING id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   deleteCategory: "DELETE FROM public.categories WHERE id=$1",
   itemSearchCondition: "i.name ILIKE $1",
   itemCategoryCondition: (index) => `i.category_id=$${index}`,

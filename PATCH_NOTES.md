@@ -1262,3 +1262,10 @@
 ## 169. App.jsx — Direct Import for Inventory Page
 - **`frontend/src/App.jsx`**:
   - Switched `Inventory` from `lazyWithRetry(() => import("./pages/Inventory"))` to a direct static import (`import Inventory from "./pages/Inventory";`) so `/inventory` never fails with a dynamic chunk fetch error on mobile or Vercel deployments.
+
+## 170. Category Visibility Toggle for Inventory (`show_in_inventory`)
+- **`backend/scripts/sql/schemaSql.js`, `masterDataSql.js`, `masterDataModel.js`, `masterDataService.js`, `masterDataController.js`, & `inventoryService.js`**:
+  - Added `show_in_inventory BOOLEAN NOT NULL DEFAULT true` to `public.categories`.
+  - Filtered `listInventoryBalances`, `listInventoryTransactions`, and `autoRecordPurchaseStockIn` so categories marked `show_in_inventory = false` are excluded from Inventory.
+- **`frontend/src/pages/CategoriesItems.jsx` & `Inventory.jsx`**:
+  - Added a **Show this category in Inventory** checkbox in the Add/Update Category modal (and `(Hidden in Inventory)` label in the category dropdown) and filtered Inventory category selectors to visible categories only.

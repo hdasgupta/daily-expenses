@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS public.categories (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true;
 CREATE TABLE IF NOT EXISTS public.items (
   id BIGSERIAL PRIMARY KEY,
   category_id BIGINT NOT NULL REFERENCES public.categories(id) ON DELETE CASCADE,

@@ -18,12 +18,12 @@ import { requiredText } from "../utils/validation.js";
 
 export { listCategories, listItems, listItemsForMeta, listUnits, listUnitsForMeta };
 
-export async function addCategory(name) {
-  return createCategory(requiredText(name, "Category name"));
+export async function addCategory(name, showInInventory = true) {
+  return createCategory(requiredText(name, "Category name"), showInInventory);
 }
 
-export async function editCategory(id, name) {
-  return updateCategory(id, requiredText(name, "Category name"));
+export async function editCategory(id, name, showInInventory = true) {
+  return updateCategory(id, requiredText(name, "Category name"), showInInventory);
 }
 
 export async function addItem(categoryId, name) {
