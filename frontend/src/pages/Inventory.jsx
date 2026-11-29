@@ -55,6 +55,7 @@ export default function Inventory() {
   const [stockSortDir, setStockSortDir] = useState("asc");
 
   // Pagination & sorting for Recent Stock Movements
+  const [txnTab, setTxnTab] = useState("stock_in");
   const [txnPage, setTxnPage] = useState(1);
   const [txnPageSize, setTxnPageSize] = useState(10);
   const [txnSearch, setTxnSearch] = useState("");
@@ -210,10 +211,29 @@ export default function Inventory() {
     safeStockPage * stockPageSize,
   );
 
+  const stockInTxns = useMemo(
+    () => transactions.filter((t) => t.txn_type === "stock_in"),
+    [transactions],
+  );
+  const stockOutTxns = useMemo(
+    () => transactions.filter((t) => t.txn_type === "stock_out"),
+    [transactions],
+  );
+  const adjustmentTxns = useMemo(
+    () => transactions.filter((t) => t.txn_type === "adjustment"),
+    [transactions],
+  );
+
   const filteredTxns = useMemo(() => {
+    const baseTxns =
+      txnTab === "stock_in"
+        ? stockInTxns
+        : txnTab === "stock_out"
+          ? stockOutTxns
+          : adjustmentTxns;
     const term = txnSearch.trim().toLowerCase();
     const filtered = term
-      ? transactions.filter(
+      ? baseTxns.filter(
           (t) =>
             String(t.item_name || "").toLowerCase().includes(term) ||
             String(t.category_name || "").toLowerCase().includes(term) ||
@@ -222,7 +242,7 @@ export default function Inventory() {
               .toLowerCase()
               .includes(term),
         )
-      : transactions;
+      : baseTxns;
 
     const dir = txnSortDir === "asc" ? 1 : -1;
     return [...filtered].sort((a, b) => {
@@ -237,7 +257,7 @@ export default function Inventory() {
       const vb = String(b[txnSortCol] || "").toLowerCase();
       return va.localeCompare(vb) * dir;
     });
-  }, [transactions, txnSearch, txnSortCol, txnSortDir]);
+  }, [txnTab, stockInTxns, stockOutTxns, adjustmentTxns, txnSearch, txnSortCol, txnSortDir]);
 
   const txnPageCount = Math.max(1, Math.ceil(filteredTxns.length / txnPageSize));
   const safeTxnPage = Math.min(txnPage, txnPageCount);
@@ -672,6 +692,51 @@ export default function Inventory() {
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
             {filteredTxns.length} movement{filteredTxns.length === 1 ? "" : "s"}
           </span>
+        </div>
+
+        <div className="inventory-tabs" role="tablist" aria-label="Stock movement type tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={txnTab === "stock_in"}
+            className={`inventory-tab-btn${txnTab === "stock_in" ? " is-active" : ""}`}
+            onClick={() => {
+              setTxnTab("stock_in");
+              setTxnPage(1);
+            }}
+          >
+            <ArrowUpCircle size={15} />
+            <span>Stock In</span>
+            <span className="inventory-tab-count">{stockInTxns.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={txnTab === "stock_out"}
+            className={`inventory-tab-btn${txnTab === "stock_out" ? " is-active" : ""}`}
+            onClick={() => {
+              setTxnTab("stock_out");
+              setTxnPage(1);
+            }}
+          >
+            <ArrowDownCircle size={15} />
+            <span>Stock Out</span>
+            <span className="inventory-tab-count">{stockOutTxns.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={txnTab === "adjustment"}
+            className={`inventory-tab-btn${txnTab === "adjustment" ? " is-active" : ""}`}
+            onClick={() => {
+              setTxnTab("adjustment");
+              setTxnPage(1);
+            }}
+          >
+            <SlidersHorizontal size={15} />
+            <span>Adjustments</span>
+            <span className="inventory-tab-count">{adjustmentTxns.length}</span>
+          </button>
         </div>
         {visibleTxns.length ? (
           <div className="inventory-table-wrap">

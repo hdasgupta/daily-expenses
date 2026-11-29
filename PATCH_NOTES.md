@@ -1242,3 +1242,7 @@
   - Added full `<Pagination />` (search, page size, sort, and page controls) to both **Stock On Hand** tabs and **Recent Stock Movements**.
 - **`backend/src/services/inventoryService.js`**:
   - Increased `listInventoryTransactions` default limit to `500` to support full paginated movement history.
+
+## 165. Inventory Page — Stock In, Stock Out & Adjustments Tabs in Recent Stock Movements
+- **`frontend/src/pages/Inventory.jsx`**:
+  - Added **Stock In**, **Stock Out**, and **Adjustments** tabs (with movement counts) inside **Recent Stock Movements**, each wired to its own paginated/searchable/sortable view.
