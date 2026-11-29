@@ -15,7 +15,15 @@ export default class RouteErrorBoundary extends React.Component {
 ${errorInfo?.componentStack || ""}`,
     });
   }
-  handleReload = () => window.location.reload();
+  handleReload = () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("_v", String(Date.now()));
+      window.location.replace(url.toString());
+    } catch {
+      window.location.reload();
+    }
+  };
   handleReturnHome = () => {
     window.history.replaceState({}, "", "/");
     window.dispatchEvent(new PopStateEvent("popstate"));

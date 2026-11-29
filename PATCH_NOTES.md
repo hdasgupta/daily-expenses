@@ -1246,3 +1246,7 @@
 ## 165. Inventory Page — Stock In, Stock Out & Adjustments Tabs in Recent Stock Movements
 - **`frontend/src/pages/Inventory.jsx`**:
   - Added **Stock In**, **Stock Out**, and **Adjustments** tabs (with movement counts) inside **Recent Stock Movements**, each wired to its own paginated/searchable/sortable view.
+
+## 166. Cache-Busting Chunk Reload Recovery on Mobile & Web
+- **`frontend/src/App.jsx` & `frontend/src/components/RouteErrorBoundary.jsx`**:
+  - Updated `lazyWithRetry` and `RouteErrorBoundary.handleReload` to reload with a `?_v=<timestamp>` query parameter via `window.location.replace(...)` when a dynamic module chunk is stale after a new Vercel deployment, bypassing mobile browser cache cleanly.

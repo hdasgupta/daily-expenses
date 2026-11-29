@@ -27,7 +27,9 @@ function lazyWithRetry(importer) {
           const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
           if (!lastReload || Date.now() - lastReload > 10000) {
             sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
-            window.location.reload();
+            const url = new URL(window.location.href);
+            url.searchParams.set("_v", String(Date.now()));
+            window.location.replace(url.toString());
             return new Promise(() => {});
           }
         } catch {
