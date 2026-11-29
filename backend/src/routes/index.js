@@ -125,6 +125,7 @@ export function createRouter(maxUploadBytes) {
   router.put("/inventory/reorder-level", auth, permit("add-expense"), inventoryController.saveReorderLevel);
   router.post("/inventory/sync-purchases", auth, permit("add-expense"), inventoryController.syncPurchases);
   router.post("/inventory/deduct-food-chart", auth, permit("add-expense"), inventoryController.deductFoodChart);
+  router.put("/inventory/category-visibility", auth, permit("add-expense"), inventoryController.updateCategoryVisibility);
   router.get("/marketing-locations", auth, marketingController.listLocations);
   router.post("/marketing-locations", auth, marketingController.createLocation);
   router.post(

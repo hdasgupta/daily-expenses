@@ -1269,3 +1269,9 @@
   - Filtered `listInventoryBalances`, `listInventoryTransactions`, and `autoRecordPurchaseStockIn` so categories marked `show_in_inventory = false` are excluded from Inventory.
 - **`frontend/src/pages/CategoriesItems.jsx` & `Inventory.jsx`**:
   - Added a **Show this category in Inventory** checkbox in the Add/Update Category modal (and `(Hidden in Inventory)` label in the category dropdown) and filtered Inventory category selectors to visible categories only.
+
+## 171. Fix Category Visibility Checkbox in `CategoriesItems.jsx` & Add Quick Toggle on Inventory Page
+- **`frontend/src/pages/CategoriesItems.jsx`**:
+  - Fixed the **Show this category in Inventory** checkbox inside the Add/Update Category modal so it renders and saves properly.
+- **`backend/src/services/inventoryService.js`, `inventoryController.js`, `routes/index.js`, & `frontend/src/pages/Inventory.jsx`**:
+  - Added `PUT /api/inventory/category-visibility` and a **Category Visibility** button/modal directly on the Inventory page so you can check or uncheck categories without leaving Inventory.

@@ -3,6 +3,7 @@ import {
   listInventoryBalances,
   listInventoryTransactions,
   recordInventoryTransaction,
+  setCategoryInventoryVisibility,
   syncRecentPurchasesToInventory,
   updateReorderLevel,
 } from "../services/inventoryService.js";
@@ -77,4 +78,14 @@ export async function deductFoodChart(req, res) {
     userId: req.user?.id || null,
   });
   res.json(result);
+}
+
+export async function updateCategoryVisibility(req, res) {
+  const b = req.body || {};
+  const row = await setCategoryInventoryVisibility({
+    categoryId: b.categoryId,
+    showInInventory: b.showInInventory !== false,
+  });
+  if (!row) return res.status(404).json({ error: "Category not found" });
+  res.json(row);
 }

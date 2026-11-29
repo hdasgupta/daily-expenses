@@ -262,6 +262,14 @@ export default function CategoriesItems() {
               onChange={(e) => setCategoryName(e.target.value)}
             />
           </label>
+          <label style={{ flexDirection: "row", alignItems: "center", gap: "8px", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={categoryShowInInventory}
+              onChange={(e) => setCategoryShowInInventory(e.target.checked)}
+            />
+            <span>Show this category in Inventory</span>
+          </label>
         </form>
       </Modal>
       <Modal

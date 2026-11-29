@@ -655,3 +655,22 @@ export async function deductFoodChartDayFromInventory({ date, locationId = "", u
     unmatchedCount: unmatchedIngredients.size,
   };
 }
+
+export async function setCategoryInventoryVisibility({ categoryId, showInInventory }) {
+  await ensureInventorySchema();
+  const cleanCat = /^\d+$/.test(String(categoryId || "").trim()) ? Number(categoryId) : null;
+  if (!cleanCat) {
+    const err = new Error("Valid category is required.");
+    err.status = 400;
+    throw err;
+  }
+  const res = await q(
+    `UPDATE public.categories
+        SET show_in_inventory = $2,
+            updated_at = now()
+      WHERE id = $1
+      RETURNING id, name, COALESCE(show_in_inventory, true) AS show_in_inventory`,
+    [cleanCat, showInInventory !== false],
+  );
+  return res.rows[0] || null;
+}

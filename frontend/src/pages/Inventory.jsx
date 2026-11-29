@@ -114,6 +114,8 @@ export default function Inventory() {
   const [reorderModal, setReorderModal] = useState(null);
   const [reorderInput, setReorderInput] = useState("");
   const [savingReorder, setSavingReorder] = useState(false);
+  const [catVisModalOpen, setCatVisModalOpen] = useState(false);
+  const [savingCatId, setSavingCatId] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -440,6 +442,15 @@ export default function Inventory() {
           </p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setCatVisModalOpen(true)}
+            title="Choose which categories are shown in Inventory"
+          >
+            <SlidersHorizontal size={15} />
+            Category Visibility
+          </button>
           <button
             type="button"
             className="secondary"
@@ -984,6 +995,74 @@ export default function Inventory() {
             />
           </label>
         </form>
+      </Modal>
+
+      <Modal
+        open={catVisModalOpen}
+        title="Category Visibility in Inventory"
+        onClose={() => setCatVisModalOpen(false)}
+        footer={
+          <button type="button" className="primary" onClick={() => setCatVisModalOpen(false)}>
+            Done
+          </button>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "55vh", overflowY: "auto" }}>
+          <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
+            Uncheck any category you do not want shown in Inventory.
+          </p>
+          {categories.map((cat) => {
+            const visible = cat.show_in_inventory !== false;
+            const busy = savingCatId === String(cat.id);
+            return (
+              <label
+                key={cat.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "8px 10px",
+                  border: "1px solid var(--line)",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                }}
+              >
+                <span>{cat.name}</span>
+                <input
+                  type="checkbox"
+                  checked={visible}
+                  disabled={busy}
+                  onChange={async (e) => {
+                    const nextVal = e.target.checked;
+                    setSavingCatId(String(cat.id));
+                    try {
+                      await api("/inventory/category-visibility", {
+                        method: "PUT",
+                        body: JSON.stringify({ categoryId: cat.id, showInInventory: nextVal }),
+                        silent: true,
+                      });
+                      setCategories((prev) =>
+                        prev.map((c) =>
+                          String(c.id) === String(cat.id)
+                            ? { ...c, show_in_inventory: nextVal }
+                            : c,
+                        ),
+                      );
+                      if (!nextVal && String(categoryId) === String(cat.id)) {
+                        setCategoryId("");
+                      }
+                      await loadInventory();
+                    } catch (err) {
+                      showToast(err.message || "Failed to update category visibility.", "error");
+                    } finally {
+                      setSavingCatId("");
+                    }
+                  }}
+                />
+              </label>
+            );
+          })}
+        </div>
       </Modal>
     </div>
   );
