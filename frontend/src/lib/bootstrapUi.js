@@ -1,15 +1,25 @@
 function syncBootstrapTheme() {
-  const root = document.documentElement;
-  const isDark = root.classList.contains("dark");
-  root.setAttribute("data-bs-theme", isDark ? "dark" : "light");
+  try {
+    const root = document.documentElement;
+    if (!root) return;
+    const isDark = root.classList.contains("dark");
+    root.setAttribute("data-bs-theme", isDark ? "dark" : "light");
+  } catch {
+    // ignore theme sync errors
+  }
 }
 
 function safeGetOrCreate(Ctor, el, options) {
-  if (!Ctor || !(el instanceof Element)) return null;
+  if (!Ctor || !(el instanceof Element) || el.dataset.bsBound === "1") return null;
   try {
-    return options !== undefined
-      ? Ctor.getOrCreateInstance(el, options)
-      : Ctor.getOrCreateInstance(el);
+    const inst =
+      options !== undefined
+        ? Ctor.getOrCreateInstance(el, options)
+        : Ctor.getOrCreateInstance(el);
+    if (inst) {
+      el.dataset.bsBound = "1";
+    }
+    return inst;
   } catch {
     return null;
   }
@@ -30,9 +40,7 @@ function safeDispose(Ctor, el) {
 function bindTooltip(bs, el) {
   if (!bs.Tooltip || !(el instanceof Element)) return;
   if (el.hasAttribute("data-bs-no-tooltip")) return;
-  const hasBsToggle = el.getAttribute("data-bs-toggle") === "tooltip";
-  const title = el.getAttribute("title");
-  if (!hasBsToggle && !title) return;
+  if (el.getAttribute("data-bs-toggle") !== "tooltip") return;
 
   const inst = safeGetOrCreate(bs.Tooltip, el, {
     trigger: "hover",
@@ -78,7 +86,7 @@ function enhanceWithBootstrapJs(rootNode) {
   }
 
   if (bs.Tab) {
-    for (const el of collect('[data-bs-toggle="tab"], [data-bs-toggle="pill"], [role="tab"], .inventory-tabs > button')) {
+    for (const el of collect('[data-bs-toggle="tab"], [data-bs-toggle="pill"], [role="tab"]')) {
       safeGetOrCreate(bs.Tab, el);
     }
   }
@@ -90,13 +98,13 @@ function enhanceWithBootstrapJs(rootNode) {
   }
 
   if (bs.Collapse) {
-    for (const el of collect('[data-bs-toggle="collapse"], .collapse')) {
+    for (const el of collect('[data-bs-toggle="collapse"]')) {
       safeGetOrCreate(bs.Collapse, el, { toggle: false });
     }
   }
 
   if (bs.Modal) {
-    for (const el of collect('.modal, [role="dialog"]')) {
+    for (const el of collect(".modal[data-bs-backdrop]")) {
       safeGetOrCreate(bs.Modal, el, { backdrop: false, keyboard: true });
     }
   }
@@ -108,7 +116,7 @@ function enhanceWithBootstrapJs(rootNode) {
   }
 
   if (bs.Toast) {
-    for (const el of collect(".toast, .toast-stack > *")) {
+    for (const el of collect(".toast")) {
       safeGetOrCreate(bs.Toast, el, { autohide: false });
     }
   }
@@ -126,7 +134,7 @@ function enhanceWithBootstrapJs(rootNode) {
   }
 
   if (bs.Tooltip) {
-    for (const el of collect('[data-bs-toggle="tooltip"], [title]')) {
+    for (const el of collect('[data-bs-toggle="tooltip"]')) {
       bindTooltip(bs, el);
     }
   }
@@ -150,9 +158,17 @@ function disposeBootstrapJs(rootNode) {
     bs.Alert,
   ].filter(Boolean);
 
-  const nodes = [rootNode, ...rootNode.querySelectorAll("*")];
-  for (let i = 0; i < nodes.length; i += 1) {
-    const el = nodes[i];
+  const boundNodes = [];
+  if (rootNode.dataset?.bsBound === "1") {
+    boundNodes.push(rootNode);
+  }
+  const found = rootNode.querySelectorAll('[data-bs-bound="1"]');
+  for (let i = 0; i < found.length; i += 1) {
+    boundNodes.push(found[i]);
+  }
+
+  for (let i = 0; i < boundNodes.length; i += 1) {
+    const el = boundNodes[i];
     for (let j = 0; j < ctors.length; j += 1) {
       safeDispose(ctors[j], el);
     }
@@ -160,43 +176,53 @@ function disposeBootstrapJs(rootNode) {
 }
 
 export function initBootstrapReactBridge() {
-  if (typeof document === "undefined") return;
+  try {
+    if (typeof document === "undefined") return;
 
-  syncBootstrapTheme();
-
-  const htmlObserver = new MutationObserver(() => {
     syncBootstrapTheme();
-  });
-  htmlObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
 
-  const rootEl = document.getElementById("root") || document.body;
-  enhanceWithBootstrapJs(rootEl);
+    const htmlObserver = new MutationObserver(() => {
+      syncBootstrapTheme();
+    });
+    htmlObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
 
-  let rafId = 0;
-  const pendingRoots = new Set();
-  const domObserver = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      for (const node of m.removedNodes) {
-        if (node instanceof Element) disposeBootstrapJs(node);
-      }
-      for (const node of m.addedNodes) {
-        if (node instanceof Element) pendingRoots.add(node);
-      }
-    }
-    if (!rafId && pendingRoots.size) {
-      rafId = window.requestAnimationFrame(() => {
-        rafId = 0;
-        const batch = [...pendingRoots];
-        pendingRoots.clear();
-        for (const node of batch) {
-          if (node.isConnected) enhanceWithBootstrapJs(node);
+    const rootEl = document.getElementById("root") || document.body;
+    if (!rootEl) return;
+
+    enhanceWithBootstrapJs(rootEl);
+
+    let rafId = 0;
+    const pendingRoots = new Set();
+    const domObserver = new MutationObserver((mutations) => {
+      try {
+        for (const m of mutations) {
+          for (const node of m.removedNodes) {
+            if (node instanceof Element) disposeBootstrapJs(node);
+          }
+          for (const node of m.addedNodes) {
+            if (node instanceof Element) pendingRoots.add(node);
+          }
         }
-      });
-    }
-  });
+        if (!rafId && pendingRoots.size) {
+          rafId = window.requestAnimationFrame(() => {
+            rafId = 0;
+            const batch = [...pendingRoots];
+            pendingRoots.clear();
+            for (const node of batch) {
+              if (node.isConnected) enhanceWithBootstrapJs(node);
+            }
+          });
+        }
+      } catch {
+        // never let observer errors interrupt React rendering
+      }
+    });
 
-  domObserver.observe(rootEl, { childList: true, subtree: true });
+    domObserver.observe(rootEl, { childList: true, subtree: true });
+  } catch {
+    // never block React root mount
+  }
 }
