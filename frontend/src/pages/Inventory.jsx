@@ -1028,11 +1028,12 @@ export default function Inventory() {
                 }}
               >
                 <span>{cat.name}</span>
-                <input
-                  type="checkbox"
-                  checked={visible}
-                  disabled={busy}
-                  onChange={async (e) => {
+                <span className="sliding-toggle">
+                  <input
+                    type="checkbox"
+                    checked={visible}
+                    disabled={busy}
+                    onChange={async (e) => {
                     const nextVal = e.target.checked;
                     setSavingCatId(String(cat.id));
                     try {
@@ -1058,7 +1059,9 @@ export default function Inventory() {
                       setSavingCatId("");
                     }
                   }}
-                />
+                  />
+                  <span className="sliding-toggle-track" aria-hidden="true" />
+                </span>
               </label>
             );
           })}

@@ -1275,3 +1275,7 @@
   - Fixed the **Show this category in Inventory** checkbox inside the Add/Update Category modal so it renders and saves properly.
 - **`backend/src/services/inventoryService.js`, `inventoryController.js`, `routes/index.js`, & `frontend/src/pages/Inventory.jsx`**:
   - Added `PUT /api/inventory/category-visibility` and a **Category Visibility** button/modal directly on the Inventory page so you can check or uncheck categories without leaving Inventory.
+
+## 172. Inventory Category Visibility — Sliding Toggle Switch
+- **`frontend/src/styles.css`, `Inventory.jsx`, & `CategoriesItems.jsx`**:
+  - Replaced the category visibility checkboxes in both **Inventory → Category Visibility** and **Add Items → Add/Update Category** with smooth `.sliding-toggle` switch controls.

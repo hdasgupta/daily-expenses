@@ -262,13 +262,25 @@ export default function CategoriesItems() {
               onChange={(e) => setCategoryName(e.target.value)}
             />
           </label>
-          <label style={{ flexDirection: "row", alignItems: "center", gap: "8px", cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={categoryShowInInventory}
-              onChange={(e) => setCategoryShowInInventory(e.target.checked)}
-            />
+          <label
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              cursor: "pointer",
+            }}
+          >
             <span>Show this category in Inventory</span>
+            <span className="sliding-toggle">
+              <input
+                type="checkbox"
+                checked={categoryShowInInventory}
+                onChange={(e) => setCategoryShowInInventory(e.target.checked)}
+              />
+              <span className="sliding-toggle-track" aria-hidden="true" />
+            </span>
           </label>
         </form>
       </Modal>

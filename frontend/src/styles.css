@@ -2320,3 +2320,54 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+.sliding-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.sliding-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.sliding-toggle-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted, #64748b) 38%, transparent);
+  transition: background-color 0.2s ease;
+}
+
+.sliding-toggle-track::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease;
+}
+
+.sliding-toggle input:checked + .sliding-toggle-track {
+  background: var(--primary, #2563eb);
+}
+
+.sliding-toggle input:checked + .sliding-toggle-track::before {
+  transform: translateX(20px);
+}
+
+.sliding-toggle input:disabled + .sliding-toggle-track {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
