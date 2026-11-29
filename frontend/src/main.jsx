@@ -13,6 +13,23 @@ class AppErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("Root rendering error", error, errorInfo);
+    const msg = String(error?.message || error || "").toLowerCase();
+    if (
+      (msg.includes("dynamically imported module") ||
+        msg.includes("importing a module script failed") ||
+        msg.includes("loading chunk")) &&
+      typeof window !== "undefined"
+    ) {
+      try {
+        const key = "daily-expenses:root-chunk-reload-at";
+        const last = Number(sessionStorage.getItem(key) || 0);
+        if (!last || Date.now() - last > 10000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+          return;
+        }
+      } catch {}
+    }
     void reportClientError({
       category: "frontend-root-error",
       error,

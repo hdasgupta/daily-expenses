@@ -1217,3 +1217,7 @@
   - Automatically records `stock_in` when Marketing List items are marked purchased or unlinked direct Expenses are created, and feeds in-stock items into **Weekly Auto Add Recipe**.
 - **Frontend (`frontend/src/pages/Inventory.jsx`, `inventory.css`, `Layout.jsx`, `App.jsx`, `FoodChart.jsx`, `Expense.jsx`)**:
   - Added **Inventory** page under **Add Data** with GPS location filtering, KPI cards, Stock In / Stock Out / Adjustment modal, Reorder Level alerts, one-click **Order** (to Marketing List), **Sync Recent Purchases**, transaction ledger, and a **Deduct Inventory** button on Food Chart.
+
+## 160. Fix Stale Chunk Error on `VoiceAssistant` After Deployments
+- **`frontend/src/components/Layout.jsx` & `frontend/src/main.jsx`**:
+  - Wrapped `VoiceAssistant` in a dedicated `VoiceErrorBoundary` and added automatic chunk-reload recovery (with a 10-second loop guard) so a stale cached `index.html` after a Vercel deployment reloads cleanly instead of failing on an old `VoiceAssistant-*.js` chunk.
