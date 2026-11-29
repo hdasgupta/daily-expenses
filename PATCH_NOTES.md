@@ -1306,3 +1306,7 @@
 ## 178. Reports Page — Show Total Expenses in WhatsApp Share Footer
 - **`frontend/src/pages/Reports.jsx`**:
   - Replaced `Total rows: ...` with `*Total expenses: ₹X.XX*` at the bottom of the WhatsApp report summary.
+
+## 179. App.jsx — Direct Static Imports for Core Pages (Prevent Stale Chunk Errors)
+- **`frontend/src/App.jsx`**:
+  - Switched `Reports`, `Expense`, `MarketingList`, `FoodChart`, `CategoriesItems`, `PriceTrend`, and `OrderFrequency` (alongside `Inventory`) to direct static imports so navigating between core pages never fails with `Failed to fetch dynamically imported module` after a new deployment.

@@ -41,23 +41,23 @@ function lazyWithRetry(importer) {
   });
 }
 
-const Expense = lazyWithRetry(() => import("./pages/Expense"));
+import Expense from "./pages/Expense";
 import Inventory from "./pages/Inventory";
 const Survivors = lazyWithRetry(() => import("./pages/Survivors"));
-const CategoriesItems = lazyWithRetry(() => import("./pages/CategoriesItems"));
+import CategoriesItems from "./pages/CategoriesItems";
 const Units = lazyWithRetry(() => import("./pages/Units"));
 const BulkUpload = lazyWithRetry(() => import("./pages/BulkUpload"));
-const Reports = lazyWithRetry(() => import("./pages/Reports"));
+import Reports from "./pages/Reports";
 const Dashboard = lazyWithRetry(() => import("./pages/Dashboard"));
-const PriceTrend = lazyWithRetry(() => import("./pages/PriceTrend"));
-const OrderFrequency = lazyWithRetry(() => import("./pages/OrderFrequency"));
+import PriceTrend from "./pages/PriceTrend";
+import OrderFrequency from "./pages/OrderFrequency";
 const DashboardDetail = lazyWithRetry(() => import("./pages/DashboardDetail"));
 const DashboardDrilldown = lazyWithRetry(() => import("./pages/DashboardDrilldown"));
 const Users = lazyWithRetry(() => import("./pages/Users"));
 const JobStatus = lazyWithRetry(() => import("./pages/JobStatus"));
-const MarketingList = lazyWithRetry(() => import("./pages/MarketingList"));
+import MarketingList from "./pages/MarketingList";
 const MarketingLocations = lazyWithRetry(() => import("./pages/MarketingLocations"));
-const FoodChart = lazyWithRetry(() => import("./pages/FoodChart"));
+import FoodChart from "./pages/FoodChart";
 const RecipeMaster = lazyWithRetry(() => import("./pages/RecipeMaster"));
 import { api } from "./lib/api";
 import {
