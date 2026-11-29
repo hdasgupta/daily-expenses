@@ -14,6 +14,27 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      window.addEventListener(
+        "error",
+        function (ev) {
+          var t = ev && ev.target;
+          if (t && t.tagName === "SCRIPT" && t.src && t.src.indexOf("/assets/") !== -1) {
+            try {
+              var k = "daily-expenses:entry-reload";
+              var last = Number(sessionStorage.getItem(k) || 0);
+              if (!last || Date.now() - last > 10000) {
+                sessionStorage.setItem(k, String(Date.now()));
+                var u = new URL(window.location.href);
+                u.searchParams.set("_v", String(Date.now()));
+                window.location.replace(u.toString());
+              }
+            } catch (e) {}
+          }
+        },
+        true
+      );
+    </script>
     <script
       src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
       crossorigin="anonymous"

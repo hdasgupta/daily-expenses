@@ -1365,3 +1365,7 @@
 - **`frontend/src/lib/bootstrapUi.js` & `frontend/src/styles.css`**:
   - Stopped adding Bootstrap's `.btn-secondary` (which injected hardcoded `#6c757d` grey) and scoped `.btn` to form/action buttons so navigation, header, and icon buttons keep their exact theme colors.
   - Mapped `--bs-btn-*` and `--bs-link-*` tokens to `--text`, `--soft`, `--soft-strong`, `--line`, `--primary`, and dark-mode WhatsApp colors so no button or link turns grey in dark mode.
+
+## 191. Pre-Mount Entry Script Reload Recovery (`index.html`)
+- **`frontend/index.html`**:
+  - Added a capture-phase script load error listener before `/src/main.jsx` so if a browser holds a stale `index.html` pointing to an old `/assets/index-*.js` hash after a Vercel deployment, it automatically performs a cache-busting reload instead of showing a blank page.
