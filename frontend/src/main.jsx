@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles.css";
 import { reportClientError } from "./lib/clientErrorReporter";
+import { initBootstrapReactBridge } from "./lib/bootstrapUi";
 
 class AppErrorBoundary extends React.Component {
   state = { error: null };
@@ -95,6 +96,7 @@ window.addEventListener("unhandledrejection", (e) => {
     path: window.location.pathname,
   });
 });
+initBootstrapReactBridge();
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <AppErrorBoundary>

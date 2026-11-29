@@ -1350,3 +1350,9 @@
   - Added `GET /api/inventory/item-visibility` and `PUT /api/inventory/item-visibility`.
 - **`frontend/src/pages/Inventory.jsx` & `CategoriesItems.jsx`**:
   - Added **Items** drilldown inside **Inventory → Visibility** (with sliding toggles per item inside any category) and added a **Show this item in Inventory** sliding toggle in **Add Items → Add/Update Item**.
+
+## 188. Integrate Bootstrap 5.3 CSS & JS Across Entire React UI (Preserving Existing Theme & Colors)
+- **`frontend/index.html`, `frontend/src/lib/bootstrapUi.js`, `frontend/src/main.jsx`, & `frontend/src/styles.css`**:
+  - Added Bootstrap 5.3.3 CSS & Bundle JS (`bootstrap.bundle.min.js`) via `index.html` (keeping `package-lock.json` / `npm ci` intact).
+  - Added `initBootstrapReactBridge()` to automatically enhance all buttons (`.btn`, `.btn-primary`, `.btn-secondary`, `.btn-danger`, `.btn-sm`), inputs & date/month fields (`.form-control`), selects (`.form-select`), checkboxes (`.form-check-input`), and sync `data-bs-theme` (`light`/`dark`).
+  - Mapped `--bs-*` Bootstrap CSS variables directly to existing `--bg`, `--card`, `--text`, `--line`, `--primary`, `--danger`, and `--success` tokens so light and dark themes look identical.
