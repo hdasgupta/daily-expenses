@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Download, LocateFixed, Share2, Users, Utensils, Wallet } from "lucide-react";
+import { Download, LocateFixed, Users, Utensils, Wallet } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
 import {
@@ -12,6 +12,7 @@ import {
   recordLocationSelection,
 } from "../lib/locationTracker";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
+import WhatsAppIcon from "../components/WhatsAppIcon";
 import { todayKolkata } from "../utils/dates";
 import "./inventory.css";
 
@@ -168,7 +169,7 @@ export default function SurvivorMonthlyReport() {
             disabled={loading || !report}
             onClick={handleShareWhatsApp}
           >
-            <Share2 size={15} />
+            <WhatsAppIcon size={15} />
             Share WhatsApp
           </button>
           <button

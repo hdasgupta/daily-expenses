@@ -11,7 +11,6 @@ import {
   Save,
   Trash2,
   Search,
-  Share2,
   Tags,
   Users,
   X,
@@ -29,6 +28,7 @@ import {
 } from "recharts";
 import { api } from "../lib/api";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
+import WhatsAppIcon from "../components/WhatsAppIcon";
 import Modal from "../components/Modal";
 import ScheduledReportForm from "../components/ScheduledReportForm";
 import { getDashboardReports } from "./Dashboard";
@@ -1177,7 +1177,7 @@ export default function DashboardDetail({ navigate, user }) {
             disabled={loading && !data}
             title="Share smart summary on WhatsApp"
           >
-            <Share2 size={17} />
+            <WhatsAppIcon size={17} />
             WhatsApp
           </button>
 

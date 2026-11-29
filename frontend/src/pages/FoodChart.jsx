@@ -12,7 +12,6 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Share2,
   ShoppingBasket,
   Sparkles,
   Trash2,
@@ -21,6 +20,7 @@ import {
 import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
+import WhatsAppIcon from "../components/WhatsAppIcon";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -910,7 +910,7 @@ export default function FoodChart() {
             onClick={handleShareMenuWhatsApp}
             title="Share today's Food Chart menu on WhatsApp"
           >
-            <Share2 size={15} />
+            <WhatsAppIcon size={15} />
             WhatsApp
           </button>
         </div>

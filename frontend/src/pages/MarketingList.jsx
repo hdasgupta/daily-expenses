@@ -13,7 +13,6 @@ import {
   LocateFixed,
   Pencil,
   RotateCcw,
-  Share2,
   ShoppingBasket,
   Trash2,
   Wallet,
@@ -34,6 +33,7 @@ import ProofViewer from "../components/ProofViewer";
 import { usePagination } from "../hooks/usePagination";
 import { formatLongDateWithWeekday, isOneWeekOldOrOlder, todayKolkata } from "../utils/dates.js";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
+import WhatsAppIcon from "../components/WhatsAppIcon";
 
 const empty = () => ({
   categoryId: "",
@@ -1973,7 +1973,7 @@ export default function MarketingList({ navigate }) {
               onClick={handleShareWhatsApp}
               title="Share this marketing list on WhatsApp"
             >
-              <Share2 size={15} />
+              <WhatsAppIcon size={15} />
               <span>WhatsApp</span>
             </button>
             <div className="marketing-list-legend">

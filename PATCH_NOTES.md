@@ -1373,3 +1373,7 @@
 ## 192. Restore Exact Original UI Formatting While Keeping Bootstrap 5 JS
 - **`frontend/index.html`, `frontend/src/lib/bootstrapUi.js`, & `frontend/src/styles.css`**:
   - Removed global `bootstrap.min.css` (whose Reboot resets altered headings, labels, spacing, and button/input formatting) while keeping `bootstrap.bundle.min.js` (`window.bootstrap`) and `data-bs-theme` sync so the exact original light/dark theme, colors, and formatting are 100% preserved.
+
+## 193 - WhatsApp Logo Icon on All WhatsApp Share Buttons
+- Added `frontend/src/components/WhatsAppIcon.jsx` with the WhatsApp logo SVG.
+- Replaced the generic `Share2` icon with `<WhatsAppIcon />` on all `.whatsapp-share-btn` buttons across `Inventory.jsx`, `Reports.jsx`, `MarketingList.jsx`, `FoodChart.jsx`, `DashboardDetail.jsx`, and `SurvivorMonthlyReport.jsx`.

@@ -7,7 +7,6 @@ import {
   Package,
   Plus,
   RefreshCw,
-  Share2,
   ShoppingBasket,
   SlidersHorizontal,
 } from "lucide-react";
@@ -25,6 +24,7 @@ import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import { formatDateKolkata, formatLongDateWithWeekday, todayKolkata } from "../utils/dates";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
+import WhatsAppIcon from "../components/WhatsAppIcon";
 import "./inventory.css";
 
 const KG_UNIT_NAMES = new Set(["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"]);
@@ -501,7 +501,7 @@ export default function Inventory() {
             onClick={handleShareLowStockWhatsApp}
             title="Share Low / Out of Stock list on WhatsApp"
           >
-            <Share2 size={15} />
+            <WhatsAppIcon size={15} />
             WhatsApp
           </button>
           <button

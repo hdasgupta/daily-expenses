@@ -32,6 +32,7 @@ import {
 import { api } from "../lib/api";
 import { downloadPdf } from "../lib/download";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
+import WhatsAppIcon from "../components/WhatsAppIcon";
 import { openRemoteFile } from "../lib/download";
 import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
@@ -1374,7 +1375,7 @@ export default function Reports({ user }) {
                 onClick={shareReportWhatsApp}
                 title="Share this report summary on WhatsApp"
               >
-                <Share2 size={16} />
+                <WhatsAppIcon size={16} />
                 Share WhatsApp
               </button>
             </div>
