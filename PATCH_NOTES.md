@@ -1294,3 +1294,7 @@
   - Added `shareOnWhatsApp()` helper that formats clean WhatsApp text, copies it to the clipboard as a fallback, and opens `https://wa.me/?text=...` on both Web and Android, styled with `.whatsapp-share-btn`.
 - **`frontend/src/pages/MarketingList.jsx`, `Inventory.jsx`, & `FoodChart.jsx`**:
   - Added **WhatsApp** share buttons to share pending/filtered **Marketing List** items (with quantities and approximate costs), **Inventory Low / Out of Stock** items (with on-hand and min reorder levels), and **Food Chart** daily menus (grouped by Breakfast, Lunch, Evening Snacks, Dinner).
+
+## 176. Marketing List — Keep "Select all pending items" on One Line
+- **`frontend/src/pages/marketing.css`**:
+  - Added `white-space: nowrap; flex-shrink: 0;` to `.marketing-select-all` and `width: auto; flex-shrink: 0;` to its checkbox input so "Select all pending items" never wraps onto multiple lines.

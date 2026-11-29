@@ -987,9 +987,13 @@
   color: var(--text);
   cursor: pointer;
   user-select: none;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .marketing-list-page .marketing-select-all input {
   margin: 0;
+  width: auto;
+  flex-shrink: 0;
   cursor: pointer;
   accent-color: var(--primary, #2563eb);
 }
