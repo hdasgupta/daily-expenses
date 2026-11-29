@@ -1339,3 +1339,7 @@
 - **`frontend/src/pages/SurvivorMonthlyReport.jsx` & `frontend/src/pages/inventory.css`**:
   - Added missing `import "./inventory.css"` in `SurvivorMonthlyReport.jsx` so KPI cards, toolbar, and table styles always load independently.
   - Added `.smr-toolbar`, `.smr-matrix-table` (right-aligned numeric columns, hover row highlight, and styled `tfoot` totals), wrapped `.smr-cat-chips` category badges, `.smr-meal-grid` cards, and `.smr-recipe-pills`.
+
+## 186. Fix Dark Mode Contrast on Category Breakdown Chips
+- **`frontend/src/pages/inventory.css`**:
+  - Replaced `var(--surface, #fff)` (which fell back to `#fff` in dark mode) on `.smr-cat-chip` with `var(--soft)` and `var(--text)` so category breakdown badges are crisp and readable in both light and dark modes.

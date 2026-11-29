@@ -17,7 +17,7 @@
   padding: 14px 16px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: var(--card, var(--surface));
+  background: var(--card);
 }
 
 .inventory-kpi-card strong {
@@ -250,7 +250,7 @@
 
 .smr-matrix-table tfoot th,
 .smr-matrix-table tfoot td {
-  background: color-mix(in srgb, var(--primary, #2563eb) 9%, var(--card, var(--surface)));
+  background: color-mix(in srgb, var(--primary, #2563eb) 9%, var(--card));
   border-top: 2px solid var(--line);
   border-bottom: none;
   font-weight: 700;
@@ -276,7 +276,8 @@
   border-radius: 6px;
   font-size: 0.78rem;
   border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface, #fff) 85%, transparent);
+  background: var(--soft, rgba(127, 127, 127, 0.12));
+  color: var(--text, inherit);
 }
 
 .smr-meal-grid {
@@ -290,7 +291,7 @@
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--primary, #2563eb) 4%, var(--card, var(--surface)));
+  background: color-mix(in srgb, var(--primary, #2563eb) 4%, var(--card));
   display: flex;
   flex-direction: column;
   gap: 2px;
