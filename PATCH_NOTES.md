@@ -1377,3 +1377,7 @@
 ## 193 - WhatsApp Logo Icon on All WhatsApp Share Buttons
 - Added `frontend/src/components/WhatsAppIcon.jsx` with the WhatsApp logo SVG.
 - Replaced the generic `Share2` icon with `<WhatsAppIcon />` on all `.whatsapp-share-btn` buttons across `Inventory.jsx`, `Reports.jsx`, `MarketingList.jsx`, `FoodChart.jsx`, `DashboardDetail.jsx`, and `SurvivorMonthlyReport.jsx`.
+
+## 194 - Full Bootstrap 5 JS Controller Bridge
+- Expanded `frontend/src/lib/bootstrapUi.js` to bind Bootstrap 5 JS controllers (`Button`, `Tab`, `Dropdown`, `Collapse`, `Modal`, `Offcanvas`, `Toast`, `Alert`, `Popover`, and `Tooltip`) across React-rendered DOM elements and dispose instances cleanly on unmount.
+- Added scoped theme-matched `.tooltip` and `.popover` CSS in `frontend/src/styles.css` so Bootstrap JS tooltips/popovers render cleanly without loading `bootstrap.min.css` or altering existing UI formatting.

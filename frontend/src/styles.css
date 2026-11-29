@@ -2390,3 +2390,65 @@ code {
 .dark input[type="time"] {
   color-scheme: dark;
 }
+
+/* Scoped Bootstrap JS Tooltip & Popover */
+.tooltip {
+  position: absolute;
+  z-index: 1080;
+  display: block;
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.tooltip.show {
+  opacity: 1;
+}
+
+.tooltip-inner {
+  max-width: 260px;
+  padding: 5px 10px;
+  color: var(--text, #0f172a);
+  text-align: center;
+  background-color: var(--card, #ffffff);
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.35));
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+}
+
+.popover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1070;
+  display: block;
+  max-width: 280px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  background-color: var(--card, #ffffff);
+  color: var(--text, #0f172a);
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.35));
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+}
+
+.popover-header {
+  padding: 8px 12px;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background-color: var(--soft, rgba(148, 163, 184, 0.12));
+  border-bottom: 1px solid var(--line, rgba(148, 163, 184, 0.25));
+  border-top-left-radius: 9px;
+  border-top-right-radius: 9px;
+}
+
+.popover-body {
+  padding: 10px 12px;
+}
