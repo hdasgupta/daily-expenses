@@ -1254,3 +1254,7 @@
 ## 167. Inventory Page — Auto-Format Quantities `< 1` (`kg → g`, `L → ml`)
 - **`frontend/src/pages/Inventory.jsx`**:
   - Added `formatInventoryAmount` (matching `OrderFrequency.jsx`) so any quantity `> 0` and `< 1` in **Kilogram** or **Litre** displays automatically in **g** or **ml** across **Stock On Hand**, **Reorder Level**, and **Recent Stock Movements**.
+
+## 168. Inventory Page — Default Stock On Hand Tab to Low / Out of Stock
+- **`frontend/src/pages/Inventory.jsx`**:
+  - Changed initial `activeTab` state from `"in_stock"` to `"low_out"` so **Low / Out of Stock** is selected by default when opening the Inventory page.

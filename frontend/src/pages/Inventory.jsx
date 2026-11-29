@@ -68,7 +68,7 @@ export default function Inventory() {
 
   const [locationId, setLocationId] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [activeTab, setActiveTab] = useState("in_stock");
+  const [activeTab, setActiveTab] = useState("low_out");
 
   // Pagination & sorting for Stock On Hand
   const [stockPage, setStockPage] = useState(1);
