@@ -1330,3 +1330,7 @@
   - Added `locationId` filtering and `matrix` (`categories` + `columnTotals` + per-survivor `categoryMap`) to the Survivor Monthly Cost & Meal Report API and PDF.
 - **`frontend/src/pages/SurvivorMonthlyReport.jsx`**:
   - Added **Location** dropdown with automatic nearest-GPS selection (plus **GPS** button) and a **Survivor vs Category Total Cost** pivot table with column totals.
+
+## 184. Fix Blank Pages (Restore `lazyWithRetry` & Remove Circular `charts` Chunk)
+- **`frontend/src/App.jsx` & `frontend/vite.config.js`**:
+  - Restored `lazyWithRetry` (with `?_v=<timestamp>` cache-busting reload) for page components and removed the separate `charts` manual chunk in `vite.config.js` to eliminate circular `recharts` chunk initialization that caused blank screens on load.
