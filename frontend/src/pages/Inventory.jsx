@@ -439,7 +439,6 @@ export default function Inventory() {
                   <th>Location</th>
                   <th>On Hand</th>
                   <th>Reorder Level</th>
-                  <th>Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -447,7 +446,17 @@ export default function Inventory() {
                 {rows.map((row) => (
                   <tr key={row.id}>
                     <td>
-                      <strong>{row.item_name}</strong>
+                      <div className="inventory-item-cell">
+                        <strong>{row.item_name}</strong>
+                        <span className={`inventory-status-pill ${row.status}`}>
+                          <span className="inventory-status-dot" />
+                          {row.status === "in_stock"
+                            ? "In Stock"
+                            : row.status === "low_stock"
+                              ? "Low Stock"
+                              : "Out of Stock"}
+                        </span>
+                      </div>
                     </td>
                     <td>{row.category_name}</td>
                     <td>{row.location_name || "All"}</td>
@@ -458,15 +467,6 @@ export default function Inventory() {
                     </td>
                     <td>
                       {row.reorder_level > 0 ? `${row.reorder_level} ${row.unit_name || ""}` : "—"}
-                    </td>
-                    <td>
-                      <span className={`inventory-status-pill ${row.status}`}>
-                        {row.status === "in_stock"
-                          ? "In Stock"
-                          : row.status === "low_stock"
-                            ? "Low Stock"
-                            : "Out of Stock"}
-                      </span>
                     </td>
                     <td>
                       <div className="inventory-row-actions">

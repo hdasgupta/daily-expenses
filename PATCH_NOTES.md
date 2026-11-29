@@ -1231,3 +1231,7 @@
 ## 162. Inventory Page — Single-Line (No-Wrap) Stock On Hand Rows
 - **`frontend/src/pages/inventory.css`**:
   - Added `white-space: nowrap` on `.inventory-table th, .inventory-table td` and `flex-wrap: nowrap` on `.inventory-row-actions` so every item row and its action buttons stay on a single line with horizontal scroll inside `.inventory-table-wrap`.
+
+## 163. Inventory Page — Inline Status Pill Inside Item Column
+- **`frontend/src/pages/Inventory.jsx` & `frontend/src/pages/inventory.css`**:
+  - Removed the separate **Status** column from **Stock On Hand** and placed the formatted status pill (with indicator dot and border) inline beside each item name inside the **Item** column.
