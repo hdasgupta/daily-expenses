@@ -176,3 +176,42 @@
 .inventory-status-pill {
   border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
 }
+
+.inventory-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.inventory-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inventory-tab-btn.is-active {
+  background: var(--primary, #2563eb);
+  border-color: var(--primary, #2563eb);
+  color: #ffffff;
+}
+
+.inventory-tab-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  background: rgba(127, 127, 127, 0.16);
+}
+
+.inventory-tab-btn.is-active .inventory-tab-count {
+  background: rgba(255, 255, 255, 0.22);
+}

@@ -193,7 +193,7 @@ export async function listInventoryTransactions({
   locationId = "",
   itemId = "",
   txnType = "",
-  limit = 60,
+  limit = 500,
 }) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
@@ -201,7 +201,7 @@ export async function listInventoryTransactions({
   const cleanType = ["stock_in", "stock_out", "adjustment"].includes(String(txnType || "").trim())
     ? String(txnType).trim()
     : "";
-  const safeLimit = Math.min(200, Math.max(10, Number(limit) || 60));
+  const safeLimit = Math.min(500, Math.max(10, Number(limit) || 500));
 
   const res = await q(
     `SELECT t.id,

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowDownCircle,
@@ -21,6 +21,7 @@ import {
   recordLocationSelection,
 } from "../lib/locationTracker";
 import Modal from "../components/Modal";
+import Pagination from "../components/Pagination";
 import { formatDateKolkata, todayKolkata } from "../utils/dates";
 import "./inventory.css";
 
@@ -41,12 +42,24 @@ export default function Inventory() {
   const [locations, setLocations] = useState([]);
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
-  const [items, setItems] = useState([]);
 
   const [locationId, setLocationId] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [search, setSearch] = useState("");
-  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [activeTab, setActiveTab] = useState("in_stock");
+
+  // Pagination & sorting for Stock On Hand
+  const [stockPage, setStockPage] = useState(1);
+  const [stockPageSize, setStockPageSize] = useState(10);
+  const [stockSearch, setStockSearch] = useState("");
+  const [stockSortCol, setStockSortCol] = useState("item_name");
+  const [stockSortDir, setStockSortDir] = useState("asc");
+
+  // Pagination & sorting for Recent Stock Movements
+  const [txnPage, setTxnPage] = useState(1);
+  const [txnPageSize, setTxnPageSize] = useState(10);
+  const [txnSearch, setTxnSearch] = useState("");
+  const [txnSortCol, setTxnSortCol] = useState("txn_date");
+  const [txnSortDir, setTxnSortDir] = useState("desc");
 
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({ totalTracked: 0, lowStockCount: 0, outOfStockCount: 0 });
@@ -126,10 +139,8 @@ export default function Inventory() {
       const qs = new URLSearchParams();
       if (locationId) qs.set("locationId", locationId);
       if (categoryId) qs.set("categoryId", categoryId);
-      if (search.trim()) qs.set("search", search.trim());
-      if (lowStockOnly) qs.set("lowStockOnly", "true");
 
-      const txnQs = new URLSearchParams({ limit: "40" });
+      const txnQs = new URLSearchParams({ limit: "500" });
       if (locationId) txnQs.set("locationId", locationId);
 
       const [balRes, txnRes] = await Promise.all([
@@ -144,7 +155,7 @@ export default function Inventory() {
     } finally {
       setLoading(false);
     }
-  }, [locationId, categoryId, search, lowStockOnly]);
+  }, [locationId, categoryId]);
 
   useEffect(() => {
     void loadInventory();
@@ -159,6 +170,81 @@ export default function Inventory() {
       .then((list) => setModalItems(Array.isArray(list) ? list : []))
       .catch(() => setModalItems([]));
   }, [txnForm.categoryId]);
+
+  const inStockRows = useMemo(
+    () => rows.filter((r) => r.status === "in_stock"),
+    [rows],
+  );
+  const lowOrOutRows = useMemo(
+    () => rows.filter((r) => r.status === "low_stock" || r.status === "out_of_stock"),
+    [rows],
+  );
+
+  const activeTabRows = useMemo(() => {
+    const baseList = activeTab === "in_stock" ? inStockRows : lowOrOutRows;
+    const term = stockSearch.trim().toLowerCase();
+    const filtered = term
+      ? baseList.filter(
+          (r) =>
+            String(r.item_name || "").toLowerCase().includes(term) ||
+            String(r.category_name || "").toLowerCase().includes(term) ||
+            String(r.location_name || "").toLowerCase().includes(term),
+        )
+      : baseList;
+
+    const dir = stockSortDir === "desc" ? -1 : 1;
+    return [...filtered].sort((a, b) => {
+      if (stockSortCol === "quantity_on_hand" || stockSortCol === "reorder_level") {
+        return (Number(a[stockSortCol] || 0) - Number(b[stockSortCol] || 0)) * dir;
+      }
+      const va = String(a[stockSortCol] || "").toLowerCase();
+      const vb = String(b[stockSortCol] || "").toLowerCase();
+      return va.localeCompare(vb) * dir;
+    });
+  }, [activeTab, inStockRows, lowOrOutRows, stockSearch, stockSortCol, stockSortDir]);
+
+  const stockPageCount = Math.max(1, Math.ceil(activeTabRows.length / stockPageSize));
+  const safeStockPage = Math.min(stockPage, stockPageCount);
+  const visibleStockRows = activeTabRows.slice(
+    (safeStockPage - 1) * stockPageSize,
+    safeStockPage * stockPageSize,
+  );
+
+  const filteredTxns = useMemo(() => {
+    const term = txnSearch.trim().toLowerCase();
+    const filtered = term
+      ? transactions.filter(
+          (t) =>
+            String(t.item_name || "").toLowerCase().includes(term) ||
+            String(t.category_name || "").toLowerCase().includes(term) ||
+            String(t.notes || "").toLowerCase().includes(term) ||
+            String(SOURCE_LABELS[t.source_type] || t.source_type || "")
+              .toLowerCase()
+              .includes(term),
+        )
+      : transactions;
+
+    const dir = txnSortDir === "asc" ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      if (txnSortCol === "quantity") {
+        return (Number(a.quantity || 0) - Number(b.quantity || 0)) * dir;
+      }
+      if (txnSortCol === "txn_date") {
+        const cmp = String(a.txn_date || "").localeCompare(String(b.txn_date || ""));
+        return (cmp !== 0 ? cmp : Number(a.id) - Number(b.id)) * dir;
+      }
+      const va = String(a[txnSortCol] || "").toLowerCase();
+      const vb = String(b[txnSortCol] || "").toLowerCase();
+      return va.localeCompare(vb) * dir;
+    });
+  }, [transactions, txnSearch, txnSortCol, txnSortDir]);
+
+  const txnPageCount = Math.max(1, Math.ceil(filteredTxns.length / txnPageSize));
+  const safeTxnPage = Math.min(txnPage, txnPageCount);
+  const visibleTxns = filteredTxns.slice(
+    (safeTxnPage - 1) * txnPageSize,
+    safeTxnPage * txnPageSize,
+  );
 
   const handleUseGps = async () => {
     setDetectingGps(true);
@@ -372,6 +458,8 @@ export default function Inventory() {
               userChoseLocationRef.current = Boolean(val);
               setAutoLocationHint("");
               setLocationId(val);
+              setStockPage(1);
+              setTxnPage(1);
               if (val) {
                 void recordLocationSelection(val, {
                   coords: currentCoords,
@@ -392,7 +480,13 @@ export default function Inventory() {
 
         <label>
           <span>Category</span>
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <select
+            value={categoryId}
+            onChange={(e) => {
+              setCategoryId(e.target.value);
+              setStockPage(1);
+            }}
+          >
             <option value="">All categories</option>
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
@@ -401,35 +495,48 @@ export default function Inventory() {
             ))}
           </select>
         </label>
-
-        <label>
-          <span>Search item</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by item or category…"
-          />
-        </label>
-
-        <label className="inventory-check-label">
-          <input
-            type="checkbox"
-            checked={lowStockOnly}
-            onChange={(e) => setLowStockOnly(e.target.checked)}
-          />
-          <span>Low / Out of stock only</span>
-        </label>
       </div>
 
       <section className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
           <h2 style={{ margin: 0 }}>Stock On Hand</h2>
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-            {loading ? "Loading…" : `${rows.length} item${rows.length === 1 ? "" : "s"}`}
+            {loading ? "Loading…" : `${activeTabRows.length} item${activeTabRows.length === 1 ? "" : "s"}`}
           </span>
         </div>
-        {rows.length ? (
+
+        <div className="inventory-tabs" role="tablist" aria-label="Stock status tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "in_stock"}
+            className={`inventory-tab-btn${activeTab === "in_stock" ? " is-active" : ""}`}
+            onClick={() => {
+              setActiveTab("in_stock");
+              setStockPage(1);
+            }}
+          >
+            <Package size={15} />
+            <span>In Stock</span>
+            <span className="inventory-tab-count">{inStockRows.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "low_out"}
+            className={`inventory-tab-btn${activeTab === "low_out" ? " is-active" : ""}`}
+            onClick={() => {
+              setActiveTab("low_out");
+              setStockPage(1);
+            }}
+          >
+            <AlertTriangle size={15} />
+            <span>Low / Out of Stock</span>
+            <span className="inventory-tab-count">{lowOrOutRows.length}</span>
+          </button>
+        </div>
+
+        {visibleStockRows.length ? (
           <div className="inventory-table-wrap">
             <table className="inventory-table">
               <thead>
@@ -443,20 +550,10 @@ export default function Inventory() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {visibleStockRows.map((row) => (
                   <tr key={row.id}>
                     <td>
-                      <div className="inventory-item-cell">
-                        <strong>{row.item_name}</strong>
-                        <span className={`inventory-status-pill ${row.status}`}>
-                          <span className="inventory-status-dot" />
-                          {row.status === "in_stock"
-                            ? "In Stock"
-                            : row.status === "low_stock"
-                              ? "Low Stock"
-                              : "Out of Stock"}
-                        </span>
-                      </div>
+                      <strong>{row.item_name}</strong>
                     </td>
                     <td>{row.category_name}</td>
                     <td>{row.location_name || "All"}</td>
@@ -530,14 +627,53 @@ export default function Inventory() {
           </div>
         ) : (
           <p style={{ color: "var(--muted)", margin: "8px 0" }}>
-            No inventory items yet. Click <strong>Sync Recent Purchases</strong> to import your last 30 days of purchased items, or click <strong>Record Stock Movement</strong>.
+            {rows.length === 0
+              ? 'No inventory items yet. Click "Sync Recent Purchases" to import your last 30 days of purchased items, or click "Record Stock Movement".'
+              : activeTab === "in_stock"
+                ? "No in-stock items match your filters."
+                : "No low-stock or out-of-stock items."}
           </p>
         )}
+
+        <Pagination
+          page={safeStockPage}
+          setPage={setStockPage}
+          total={activeTabRows.length}
+          pageSize={stockPageSize}
+          setPageSize={(next) => {
+            setStockPageSize(next);
+            setStockPage(1);
+          }}
+          search={stockSearch}
+          setSearch={(val) => {
+            setStockSearch(val);
+            setStockPage(1);
+          }}
+          sortColumn={stockSortCol}
+          sortDirection={stockSortDir}
+          setSort={(col, dir) => {
+            setStockSortCol(col);
+            setStockSortDir(dir);
+            setStockPage(1);
+          }}
+          sortOptions={[
+            { value: "item_name", label: "Item" },
+            { value: "category_name", label: "Category" },
+            { value: "location_name", label: "Location" },
+            { value: "quantity_on_hand", label: "On Hand" },
+            { value: "reorder_level", label: "Reorder Level" },
+          ]}
+        />
       </section>
 
       <section className="card">
-        <h2 style={{ marginTop: 0, marginBottom: "10px" }}>Recent Stock Movements</h2>
-        {transactions.length ? (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+          <h2 style={{ margin: 0 }}>Recent Stock Movements</h2>
+          <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+            {filteredTxns.length} movement{filteredTxns.length === 1 ? "" : "s"}
+          </span>
+        </div>
+        {visibleTxns.length ? (
           <div className="inventory-table-wrap">
             <table className="inventory-table">
               <thead>
@@ -551,14 +687,14 @@ export default function Inventory() {
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((txn) => (
+                {visibleTxns.map((txn) => (
                   <tr key={txn.id}>
                     <td>{formatDateKolkata(txn.txn_date)}</td>
                     <td>
                       <strong>{txn.item_name}</strong>
-                      <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
-                        {txn.category_name}
-                      </div>
+                      <span style={{ marginLeft: "6px", fontSize: "0.78rem", color: "var(--muted)" }}>
+                        ({txn.category_name})
+                      </span>
                     </td>
                     <td>
                       <span className={`inventory-txn-badge ${txn.txn_type}`}>
@@ -581,6 +717,36 @@ export default function Inventory() {
         ) : (
           <p style={{ color: "var(--muted)", margin: 0 }}>No stock movements recorded yet.</p>
         )}
+
+        <Pagination
+          page={safeTxnPage}
+          setPage={setTxnPage}
+          total={filteredTxns.length}
+          pageSize={txnPageSize}
+          setPageSize={(next) => {
+            setTxnPageSize(next);
+            setTxnPage(1);
+          }}
+          search={txnSearch}
+          setSearch={(val) => {
+            setTxnSearch(val);
+            setTxnPage(1);
+          }}
+          sortColumn={txnSortCol}
+          sortDirection={txnSortDir}
+          setSort={(col, dir) => {
+            setTxnSortCol(col);
+            setTxnSortDir(dir);
+            setTxnPage(1);
+          }}
+          sortOptions={[
+            { value: "txn_date", label: "Date" },
+            { value: "item_name", label: "Item" },
+            { value: "txn_type", label: "Type" },
+            { value: "quantity", label: "Quantity" },
+            { value: "source_type", label: "Source" },
+          ]}
+        />
       </section>
 
       <Modal

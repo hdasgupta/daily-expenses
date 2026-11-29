@@ -1235,3 +1235,10 @@
 ## 163. Inventory Page — Inline Status Pill Inside Item Column
 - **`frontend/src/pages/Inventory.jsx` & `frontend/src/pages/inventory.css`**:
   - Removed the separate **Status** column from **Stock On Hand** and placed the formatted status pill (with indicator dot and border) inline beside each item name inside the **Item** column.
+
+## 164. Inventory Page — Stock Status Tabs & Pagination for Stock On Hand and Movements
+- **`frontend/src/pages/Inventory.jsx` & `frontend/src/pages/inventory.css`**:
+  - Removed the inline status pill from the **Item** column and split **Stock On Hand** into two tabs: **In Stock** and **Low / Out of Stock** (with item counts).
+  - Added full `<Pagination />` (search, page size, sort, and page controls) to both **Stock On Hand** tabs and **Recent Stock Movements**.
+- **`backend/src/services/inventoryService.js`**:
+  - Increased `listInventoryTransactions` default limit to `500` to support full paginated movement history.
