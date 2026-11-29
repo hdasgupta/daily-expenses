@@ -1,38 +1,6 @@
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { APP_VERSION } from "../lib/appVersion";
 
-class VoiceErrorBoundary extends React.Component {
-  state = { hasError: false };
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  render() {
-    return this.state.hasError ? null : this.props.children;
-  }
-}
-
-const VoiceAssistant = lazy(async () => {
-  try {
-    return await import("./VoiceAssistant");
-  } catch (err) {
-    const msg = String(err?.message || err || "").toLowerCase();
-    if (
-      (msg.includes("dynamically imported module") || msg.includes("loading chunk")) &&
-      typeof window !== "undefined"
-    ) {
-      try {
-        const key = "daily-expenses:chunk-reload-at";
-        const last = Number(sessionStorage.getItem(key) || 0);
-        if (!last || Date.now() - last > 10000) {
-          sessionStorage.setItem(key, String(Date.now()));
-          window.location.reload();
-          return new Promise(() => {});
-        }
-      } catch {}
-    }
-    throw err;
-  }
-});
 import {
   ChevronDown,
   ClipboardList,
@@ -518,12 +486,6 @@ export default function Layout({
       </aside>
 
       <main className="main-content">{children}</main>
-      <VoiceErrorBoundary>
-        <VoiceErrorBoundary>
-        <Suspense fallback={null}>
-          <VoiceAssistant user={user} path={path} navigate={navigate} onSetDark={setDark} />
-      </Suspense>
-      </VoiceErrorBoundary>
     </div>
   );
 }

@@ -1221,3 +1221,9 @@
 ## 160. Fix Stale Chunk Error on `VoiceAssistant` After Deployments
 - **`frontend/src/components/Layout.jsx` & `frontend/src/main.jsx`**:
   - Wrapped `VoiceAssistant` in a dedicated `VoiceErrorBoundary` and added automatic chunk-reload recovery (with a 10-second loop guard) so a stale cached `index.html` after a Vercel deployment reloads cleanly instead of failing on an old `VoiceAssistant-*.js` chunk.
+
+## 161. Remove Voice Assistance Module
+- **`frontend/src/components/Layout.jsx`**:
+  - Removed `VoiceAssistant` lazy import, `VoiceErrorBoundary`, and the `<VoiceAssistant />` component from `Layout.jsx`.
+- **Deleted Files**:
+  - Removed `frontend/src/components/VoiceAssistant.jsx` and `frontend/src/components/voiceAssistant.css`.
