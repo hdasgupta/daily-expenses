@@ -762,6 +762,32 @@ export default function FoodChart() {
     (entry) => !locationId || !entry.locationId || String(entry.locationId) === String(locationId),
   );
 
+  const handleShareMenuWhatsApp = () => {
+    if (!entries.length) {
+      void shareOnWhatsApp("", "No recipes planned for this date to share.");
+      return;
+    }
+    const locName = locationId
+      ? locations.find((l) => String(l.id) === String(locationId))?.name || "Selected location"
+      : "All locations";
+    const lines = [
+      `*Food Chart — ${formatLongDateWithWeekday(date)}*`,
+      `Location: ${locName}`,
+      "",
+    ];
+    for (const m of meals) {
+      const mealEntries = entries.filter((e) => e.meal === m);
+      if (!mealEntries.length) continue;
+      lines.push(`*${m}:*`);
+      for (const entry of mealEntries) {
+        const srv = Number(entry.servings) || 0;
+        lines.push(`• ${entry.recipe?.name || "Recipe"}${srv > 0 ? ` (${srv} srv)` : ""}`);
+      }
+      lines.push("");
+    }
+    void shareOnWhatsApp(lines.join("\n"));
+  };
+
   return (
     <main className="diet-page">
       <div className="diet-page-heading">
