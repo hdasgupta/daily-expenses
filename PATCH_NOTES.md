@@ -1227,3 +1227,7 @@
   - Removed `VoiceAssistant` lazy import, `VoiceErrorBoundary`, and the `<VoiceAssistant />` component from `Layout.jsx`.
 - **Deleted Files**:
   - Removed `frontend/src/components/VoiceAssistant.jsx` and `frontend/src/components/voiceAssistant.css`.
+
+## 162. Inventory Page — Single-Line (No-Wrap) Stock On Hand Rows
+- **`frontend/src/pages/inventory.css`**:
+  - Added `white-space: nowrap` on `.inventory-table th, .inventory-table td` and `flex-wrap: nowrap` on `.inventory-row-actions` so every item row and its action buttons stay on a single line with horizontal scroll inside `.inventory-table-wrap`.

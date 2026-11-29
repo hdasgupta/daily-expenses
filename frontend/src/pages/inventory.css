@@ -82,6 +82,7 @@
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
+  white-space: nowrap;
 }
 
 .inventory-table th {
@@ -119,7 +120,7 @@
 .inventory-row-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
 }
 
