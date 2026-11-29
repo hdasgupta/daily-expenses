@@ -1279,3 +1279,7 @@
 ## 172. Inventory Category Visibility — Sliding Toggle Switch
 - **`frontend/src/styles.css`, `Inventory.jsx`, & `CategoriesItems.jsx`**:
   - Replaced the category visibility checkboxes in both **Inventory → Category Visibility** and **Add Items → Add/Update Category** with smooth `.sliding-toggle` switch controls.
+
+## 173. Inventory Page — Date Picker Modal When Ordering Low / Out-of-Stock Items
+- **`frontend/src/pages/Inventory.jsx`**:
+  - Clicking **Order** on a low-stock or out-of-stock item now opens an **Order Item** popup to choose the target Marketing List **Purchase Date** (defaulting to today, with weekday preview) and adjust **Quantity** before adding to the Marketing List.

@@ -22,7 +22,7 @@ import {
 } from "../lib/locationTracker";
 import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
-import { formatDateKolkata, todayKolkata } from "../utils/dates";
+import { formatDateKolkata, formatLongDateWithWeekday, todayKolkata } from "../utils/dates";
 import "./inventory.css";
 
 const KG_UNIT_NAMES = new Set(["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"]);
@@ -114,6 +114,10 @@ export default function Inventory() {
   const [reorderModal, setReorderModal] = useState(null);
   const [reorderInput, setReorderInput] = useState("");
   const [savingReorder, setSavingReorder] = useState(false);
+  const [orderModal, setOrderModal] = useState(null);
+  const [orderDate, setOrderDate] = useState(todayKolkata());
+  const [orderQty, setOrderQty] = useState("1");
+  const [savingOrder, setSavingOrder] = useState(false);
   const [catVisModalOpen, setCatVisModalOpen] = useState(false);
   const [savingCatId, setSavingCatId] = useState("");
 
@@ -410,25 +414,43 @@ export default function Inventory() {
     }
   };
 
-  const handleAddToMarketingList = async (row) => {
+  const openOrderModal = (row) => {
+    const qty = row.reorder_level > 0 ? row.reorder_level : 1;
+    setOrderModal(row);
+    setOrderDate(todayKolkata());
+    setOrderQty(String(qty));
+  };
+
+  const submitOrderToMarketingList = async (e) => {
+    e.preventDefault();
+    if (!orderModal || !orderDate) return;
+    const qty = Number(orderQty);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      showToast("Enter a valid quantity.", "error");
+      return;
+    }
+    setSavingOrder(true);
     try {
-      const qty = row.reorder_level > 0 ? row.reorder_level : 1;
       await api("/marketing-list", {
         method: "POST",
         body: JSON.stringify({
-          categoryId: row.category_id,
-          itemId: row.item_id,
-          itemName: row.item_name,
+          categoryId: orderModal.category_id,
+          itemId: orderModal.item_id,
+          itemName: orderModal.item_name,
           quantity: qty,
-          unitId: row.unit_id || "",
-          purchaseDate: todayKolkata(),
-          locationId: row.location_id || locationId || "",
+          unitId: orderModal.unit_id || "",
+          purchaseDate: orderDate,
+          locationId: orderModal.location_id || locationId || "",
         }),
         loadingMessage: "Adding to Marketing List…",
       });
-      showToast(`Added ${row.item_name} to today's Marketing List.`, "success");
+      const itemName = orderModal.item_name;
+      setOrderModal(null);
+      showToast(`Added ${itemName} to Marketing List for ${formatDateKolkata(orderDate)}.`, "success");
     } catch (err) {
       showToast(err.message || "Could not add to Marketing List.", "error");
+    } finally {
+      setSavingOrder(false);
     }
   };
 
@@ -671,8 +693,8 @@ export default function Inventory() {
                           <button
                             type="button"
                             className="primary inventory-mini-btn"
-                            onClick={() => void handleAddToMarketingList(row)}
-                            title="Add to today's Marketing List"
+                            onClick={() => openOrderModal(row)}
+                            title="Choose date and add to Marketing List"
                           >
                             <ShoppingBasket size={13} /> Order
                           </button>
@@ -1066,6 +1088,53 @@ export default function Inventory() {
             );
           })}
         </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(orderModal)}
+        title={`Order Item — ${orderModal?.item_name || ""}`}
+        onClose={() => setOrderModal(null)}
+        footer={
+          <>
+            <button type="button" className="secondary" onClick={() => setOrderModal(null)}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="inventory-order-form"
+              className="primary"
+              disabled={savingOrder}
+            >
+              {savingOrder ? "Adding…" : "Add to Marketing List"}
+            </button>
+          </>
+        }
+      >
+        <form id="inventory-order-form" className="form-grid" onSubmit={submitOrderToMarketingList}>
+          <label>
+            Purchase Date
+            <input
+              type="date"
+              required
+              value={orderDate}
+              onChange={(e) => setOrderDate(e.target.value)}
+            />
+            {orderDate ? (
+              <span className="date-long-preview">{formatLongDateWithWeekday(orderDate)}</span>
+            ) : null}
+          </label>
+          <label>
+            Quantity ({orderModal?.unit_name || "units"})
+            <input
+              type="number"
+              step="0.001"
+              min="0.001"
+              required
+              value={orderQty}
+              onChange={(e) => setOrderQty(e.target.value)}
+            />
+          </label>
+        </form>
       </Modal>
     </div>
   );
