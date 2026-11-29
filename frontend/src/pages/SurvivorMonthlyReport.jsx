@@ -13,6 +13,7 @@ import {
 } from "../lib/locationTracker";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
 import { todayKolkata } from "../utils/dates";
+import "./inventory.css";
 
 function money(val) {
   return `₹${Number(val || 0).toFixed(2)}`;
@@ -188,7 +189,7 @@ export default function SurvivorMonthlyReport() {
         </div>
       </div>
 
-      <div className="card inventory-toolbar">
+      <div className="card smr-toolbar">
         <label>
           <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Location</span>
@@ -237,7 +238,7 @@ export default function SurvivorMonthlyReport() {
           />
         </label>
 
-        <div className="date-nav-row" style={{ marginTop: 0, paddingBottom: "4px" }}>
+        <div className="date-nav-row smr-toolbar-nav" style={{ marginTop: 0 }}>
           <button
             type="button"
             className="secondary date-nav-btn"
@@ -286,14 +287,14 @@ export default function SurvivorMonthlyReport() {
         </h2>
         {report?.survivors?.length && matrixCategories.length ? (
           <div className="inventory-table-wrap">
-            <table className="inventory-table">
+            <table className="inventory-table smr-matrix-table">
               <thead>
                 <tr>
                   <th>Survivor</th>
                   {matrixCategories.map((cat) => (
-                    <th key={cat}>{cat}</th>
+                    <th key={cat} className="num">{cat}</th>
                   ))}
-                  <th>Total</th>
+                  <th className="num">Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -305,12 +306,16 @@ export default function SurvivorMonthlyReport() {
                     {matrixCategories.map((cat) => {
                       const val = Number(s.categoryMap?.[cat] || 0);
                       return (
-                        <td key={cat} style={{ color: val > 0 ? "inherit" : "var(--muted)" }}>
+                        <td
+                          key={cat}
+                          className="num"
+                          style={{ color: val > 0 ? "inherit" : "var(--muted)" }}
+                        >
                           {val > 0 ? money(val) : "—"}
                         </td>
                       );
                     })}
-                    <td>
+                    <td className="num">
                       <strong>{money(s.totalAmount)}</strong>
                     </td>
                   </tr>
@@ -320,9 +325,9 @@ export default function SurvivorMonthlyReport() {
                 <tr>
                   <th>Total</th>
                   {matrixCategories.map((cat) => (
-                    <th key={cat}>{money(matrixColumnTotals[cat] || 0)}</th>
+                    <th key={cat} className="num">{money(matrixColumnTotals[cat] || 0)}</th>
                   ))}
-                  <th>{money(report?.totalSpend || 0)}</th>
+                  <th className="num">{money(report?.totalSpend || 0)}</th>
                 </tr>
               </tfoot>
             </table>
@@ -338,13 +343,13 @@ export default function SurvivorMonthlyReport() {
         <h2 style={{ marginTop: 0 }}>Per-Survivor Cost Breakdown ({report?.monthLabel || month})</h2>
         {report?.survivors?.length ? (
           <div className="inventory-table-wrap">
-            <table className="inventory-table">
+            <table className="inventory-table smr-matrix-table">
               <thead>
                 <tr>
                   <th>Survivor</th>
-                  <th>Total Share</th>
-                  <th>% Share</th>
-                  <th>Expenses</th>
+                  <th className="num">Total Share</th>
+                  <th className="num">% Share</th>
+                  <th className="num">Expenses</th>
                   <th>Top Category</th>
                   <th>Category Breakdown</th>
                 </tr>
@@ -355,14 +360,21 @@ export default function SurvivorMonthlyReport() {
                     <td>
                       <strong>{s.survivorName}</strong>
                     </td>
-                    <td>
+                    <td className="num">
                       <strong>{money(s.totalAmount)}</strong>
                     </td>
-                    <td>{s.sharePct}%</td>
-                    <td>{s.expenseCount}</td>
+                    <td className="num">{s.sharePct}%</td>
+                    <td className="num">{s.expenseCount}</td>
                     <td>{s.topCategory}</td>
                     <td>
-                      {s.categories.map((c) => `${c.categoryName}: ${money(c.amount)}`).join(" · ")}
+                      <div className="smr-cat-chips">
+                        {s.categories.map((c) => (
+                          <span className="smr-cat-chip" key={c.categoryName}>
+                            <span>{c.categoryName}:</span>
+                            <strong>{money(c.amount)}</strong>
+                          </span>
+                        ))}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -378,34 +390,18 @@ export default function SurvivorMonthlyReport() {
 
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Monthly Meal Summary</h2>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "14px" }}>
+        <div className="smr-meal-grid">
           {Object.entries(report?.meals?.byMeal || {}).map(([meal, cnt]) => (
-            <div
-              key={meal}
-              style={{
-                padding: "8px 14px",
-                border: "1px solid var(--line)",
-                borderRadius: "9px",
-                fontSize: "0.88rem",
-              }}
-            >
-              <span>{meal}: </span>
+            <div className="smr-meal-stat" key={meal}>
+              <span>{meal}</span>
               <strong>{cnt} recipes</strong>
             </div>
           ))}
         </div>
         {report?.meals?.topRecipes?.length ? (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <div className="smr-recipe-pills">
             {report.meals.topRecipes.map((r) => (
-              <span
-                key={r.name}
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: "999px",
-                  background: "color-mix(in srgb, var(--primary, #2563eb) 10%, transparent)",
-                  fontSize: "0.82rem",
-                }}
-              >
+              <span className="smr-recipe-pill" key={r.name}>
                 {r.name} ({r.count}x)
               </span>
             ))}

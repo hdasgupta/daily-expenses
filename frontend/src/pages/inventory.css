@@ -215,3 +215,107 @@
 .inventory-tab-btn.is-active .inventory-tab-count {
   background: rgba(255, 255, 255, 0.22);
 }
+
+/* Survivor Monthly Cost & Meal Report */
+.smr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.smr-toolbar > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 190px;
+  flex: 1 1 210px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.smr-toolbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 2px;
+}
+
+.smr-matrix-table th.num,
+.smr-matrix-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.smr-matrix-table tfoot th,
+.smr-matrix-table tfoot td {
+  background: color-mix(in srgb, var(--primary, #2563eb) 9%, var(--card, var(--surface)));
+  border-top: 2px solid var(--line);
+  border-bottom: none;
+  font-weight: 700;
+}
+
+.smr-matrix-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--primary, #2563eb) 4%, transparent);
+}
+
+.smr-cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  white-space: normal;
+  min-width: 240px;
+}
+
+.smr-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface, #fff) 85%, transparent);
+}
+
+.smr-meal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.smr-meal-stat {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary, #2563eb) 4%, var(--card, var(--surface)));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.smr-meal-stat span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.smr-meal-stat strong {
+  font-size: 1.05rem;
+}
+
+.smr-recipe-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.smr-recipe-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary, #2563eb) 11%, transparent);
+  color: var(--primary, #2563eb);
+  font-size: 0.8rem;
+  font-weight: 600;
+}

@@ -1334,3 +1334,8 @@
 ## 184. Fix Blank Pages (Restore `lazyWithRetry` & Remove Circular `charts` Chunk)
 - **`frontend/src/App.jsx` & `frontend/vite.config.js`**:
   - Restored `lazyWithRetry` (with `?_v=<timestamp>` cache-busting reload) for page components and removed the separate `charts` manual chunk in `vite.config.js` to eliminate circular `recharts` chunk initialization that caused blank screens on load.
+
+## 185. Fix CSS & Table Formatting on Per-Survivor Monthly Cost & Meal Report Page
+- **`frontend/src/pages/SurvivorMonthlyReport.jsx` & `frontend/src/pages/inventory.css`**:
+  - Added missing `import "./inventory.css"` in `SurvivorMonthlyReport.jsx` so KPI cards, toolbar, and table styles always load independently.
+  - Added `.smr-toolbar`, `.smr-matrix-table` (right-aligned numeric columns, hover row highlight, and styled `tfoot` totals), wrapped `.smr-cat-chips` category badges, `.smr-meal-grid` cards, and `.smr-recipe-pills`.
