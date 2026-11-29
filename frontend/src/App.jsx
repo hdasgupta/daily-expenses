@@ -40,6 +40,7 @@ function lazyWithRetry(importer) {
 }
 
 const Expense = lazyWithRetry(() => import("./pages/Expense"));
+const Inventory = lazyWithRetry(() => import("./pages/Inventory"));
 const Survivors = lazyWithRetry(() => import("./pages/Survivors"));
 const CategoriesItems = lazyWithRetry(() => import("./pages/CategoriesItems"));
 const Units = lazyWithRetry(() => import("./pages/Units"));
@@ -70,6 +71,10 @@ import {
 const routes = {
   "/add-expense": {
     component: Expense,
+    permission: "add-expense",
+  },
+  "/inventory": {
+    component: Inventory,
     permission: "add-expense",
   },
   "/add-survivor": {

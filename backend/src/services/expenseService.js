@@ -9,6 +9,7 @@ import {
 } from "../models/expenseModel.js";
 import { optionalText, positiveOrZero, requiredText } from "../utils/validation.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
+import { autoRecordPurchaseStockIn } from "./inventoryService.js";
 
 function normalizeShares(totalCost, inputShares) {
   if (!Array.isArray(inputShares) || inputShares.length === 0) {
@@ -135,6 +136,19 @@ export async function saveExpense(input, userId, id = null) {
     await replaceExpenseShares(client, currentId, shares);
     return currentId;
   });
+  if (!id && !input.fromMarketingList && data.itemId && Number(data.quantity) > 0 && data.unitId) {
+    void autoRecordPurchaseStockIn({
+      locationId: data.locationId,
+      itemId: data.itemId,
+      quantity: data.quantity,
+      unitId: data.unitId,
+      txnDate: data.expenseDate,
+      sourceType: "direct_expense",
+      sourceId: expenseId,
+      notes: "Recorded from Add Expense",
+      userId,
+    });
+  }
   return findExpense(expenseId);
 }
 

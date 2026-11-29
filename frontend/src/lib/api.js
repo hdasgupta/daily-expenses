@@ -229,6 +229,9 @@ function inferLoadingMessage(path, method = "GET") {
     if (verb === "GET") return "Loading recipe catalogue…";
     return "Saving recipe changes…";
   }
+  if (cleanPath.startsWith("/inventory")) {
+    return verb === "GET" ? "Loading inventory…" : "Updating inventory…";
+  }
   if (cleanPath.startsWith("/price-trend")) {
     return "Calculating 1-unit approximate price trend…";
   }

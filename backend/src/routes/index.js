@@ -10,6 +10,7 @@ import * as reportController from "../controllers/reportController.js";
 import * as dashboardController from "../controllers/dashboardController.js";
 import * as priceTrendController from "../controllers/priceTrendController.js";
 import * as orderFrequencyController from "../controllers/orderFrequencyController.js";
+import * as inventoryController from "../controllers/inventoryController.js";
 import * as bulkUploadController from "../controllers/bulkUploadController.js";
 import * as jobStatusController from "../controllers/jobStatusController.js";
 import * as scheduledReportController from "../controllers/scheduledReportController.js";
@@ -117,6 +118,13 @@ export function createRouter(maxUploadBytes) {
   router.post("/marketing-list/purchased-bulk", auth, marketingController.markPurchasedBulk);
   router.post("/marketing-list/remove-bulk", auth, marketingController.removeItemsBulk);
   router.post("/marketing-list/change-date-bulk", auth, marketingController.changeDateBulk);
+
+  router.get("/inventory", auth, permit("add-expense"), inventoryController.listBalances);
+  router.get("/inventory/transactions", auth, permit("add-expense"), inventoryController.listTransactions);
+  router.post("/inventory/transactions", auth, permit("add-expense"), inventoryController.addTransaction);
+  router.put("/inventory/reorder-level", auth, permit("add-expense"), inventoryController.saveReorderLevel);
+  router.post("/inventory/sync-purchases", auth, permit("add-expense"), inventoryController.syncPurchases);
+  router.post("/inventory/deduct-food-chart", auth, permit("add-expense"), inventoryController.deductFoodChart);
   router.get("/marketing-locations", auth, marketingController.listLocations);
   router.post("/marketing-locations", auth, marketingController.createLocation);
   router.post(

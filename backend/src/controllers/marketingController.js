@@ -1,3 +1,4 @@
+import { autoRecordPurchaseStockIn } from "../services/inventoryService.js";
 import { isOneWeekOldOrOlder } from "../utils/dates.js";
 import crypto from "node:crypto";
 import { q } from "../db/index.js";
@@ -528,7 +529,19 @@ export async function markPurchased(req, res) {
   if (!r.rowCount) {
     return res.status(409).json({ error: "Item is no longer pending or does not exist" });
   }
-  res.json(r.rows[0]);
+  const purchased = r.rows[0];
+  void autoRecordPurchaseStockIn({
+    locationId: purchased.location_id,
+    itemId: purchased.item_id,
+    quantity: purchased.purchased_quantity ?? purchased.quantity,
+    unitId: purchased.purchased_unit_id ?? purchased.unit_id,
+    txnDate: purchased.purchase_date,
+    sourceType: "marketing_purchase",
+    sourceId: purchased.id,
+    notes: "Purchased from Marketing List",
+    userId: req.user?.id || null,
+  });
+  res.json(purchased);
 }
 
 export async function markPurchasedBulk(req, res) {
@@ -563,13 +576,26 @@ export async function markPurchasedBulk(req, res) {
          updated_by=$4, updated_at=now()
      WHERE id = ANY($1::bigint[]) AND status='pending'
        AND (SELECT COUNT(*) FROM public.marketing_list_items WHERE id = ANY($1::bigint[]) AND status='pending') = cardinality($1::bigint[])
-     RETURNING id`,
+     RETURNING id, location_id, item_id, purchased_quantity, quantity, purchased_unit_id, unit_id, purchase_date`,
     [ids, b.expenseId, Number(b.price || 0), req.user.id],
   );
   if (result.rowCount !== ids.length) {
     return res.status(409).json({
       error:
         "One or more selected items are no longer pending. Refresh the Marketing List and try again.",
+    });
+  }
+  for (const row of result.rows || []) {
+    void autoRecordPurchaseStockIn({
+      locationId: row.location_id,
+      itemId: row.item_id,
+      quantity: row.purchased_quantity ?? row.quantity,
+      unitId: row.purchased_unit_id ?? row.unit_id,
+      txnDate: row.purchase_date,
+      sourceType: "marketing_purchase",
+      sourceId: row.id,
+      notes: "Bulk purchased from Marketing List",
+      userId: req.user?.id || null,
     });
   }
   res.json({

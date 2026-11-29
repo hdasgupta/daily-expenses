@@ -19,6 +19,7 @@ import {
   MapPin,
   Menu,
   Moon,
+  Package,
   Plus,
   RefreshCw,
   Sun,
@@ -42,6 +43,13 @@ const navItems = [
     path: "/add-expense",
     label: "Add Expense",
     icon: IndianRupee,
+    permission: "add-expense",
+  },
+  {
+    group: "Add Data",
+    path: "/inventory",
+    label: "Inventory",
+    icon: Package,
     permission: "add-expense",
   },
   {

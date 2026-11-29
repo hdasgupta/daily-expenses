@@ -1180,7 +1180,14 @@ export default function Expense() {
       return;
     }
 
-    const payload = { ...form };
+    let hasMarketingPrefill = false;
+    try {
+      const mp = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
+      hasMarketingPrefill = Boolean(mp?.marketingItemId || Array.isArray(mp?.marketingItemIds));
+    } catch {
+      hasMarketingPrefill = false;
+    }
+    const payload = { ...form, fromMarketingList: hasMarketingPrefill };
     delete payload.proofFile;
 
     const result = await api(editingId ? `/expenses/${editingId}` : "/expenses", {

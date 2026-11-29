@@ -1,0 +1,80 @@
+import {
+  deductFoodChartDayFromInventory,
+  listInventoryBalances,
+  listInventoryTransactions,
+  recordInventoryTransaction,
+  syncRecentPurchasesToInventory,
+  updateReorderLevel,
+} from "../services/inventoryService.js";
+
+export async function listBalances(req, res) {
+  res.set("Cache-Control", "private, no-cache");
+  res.json(
+    await listInventoryBalances({
+      locationId: req.query.locationId,
+      categoryId: req.query.categoryId,
+      search: req.query.search,
+      lowStockOnly: req.query.lowStockOnly === "true",
+    }),
+  );
+}
+
+export async function listTransactions(req, res) {
+  res.set("Cache-Control", "private, no-cache");
+  res.json(
+    await listInventoryTransactions({
+      locationId: req.query.locationId,
+      itemId: req.query.itemId,
+      txnType: req.query.txnType,
+      limit: req.query.limit,
+    }),
+  );
+}
+
+export async function addTransaction(req, res) {
+  const b = req.body || {};
+  const result = await recordInventoryTransaction({
+    locationId: b.locationId,
+    itemId: b.itemId,
+    txnType: b.txnType,
+    quantity: b.quantity,
+    unitId: b.unitId,
+    txnDate: b.txnDate,
+    notes: b.notes,
+    sourceType: "manual",
+    userId: req.user?.id || null,
+  });
+  res.status(201).json(result);
+}
+
+export async function saveReorderLevel(req, res) {
+  const b = req.body || {};
+  const row = await updateReorderLevel({
+    locationId: b.locationId,
+    itemId: b.itemId,
+    unitId: b.unitId,
+    reorderLevel: b.reorderLevel,
+    userId: req.user?.id || null,
+  });
+  res.json(row);
+}
+
+export async function syncPurchases(req, res) {
+  const b = req.body || {};
+  const result = await syncRecentPurchasesToInventory({
+    locationId: b.locationId,
+    userId: req.user?.id || null,
+    days: b.days || 30,
+  });
+  res.json(result);
+}
+
+export async function deductFoodChart(req, res) {
+  const b = req.body || {};
+  const result = await deductFoodChartDayFromInventory({
+    date: b.date,
+    locationId: b.locationId,
+    userId: req.user?.id || null,
+  });
+  res.json(result);
+}

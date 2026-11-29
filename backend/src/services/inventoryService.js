@@ -1,0 +1,645 @@
+import { q } from "../db/index.js";
+import { todayIso } from "../utils/dates.js";
+
+const UNIT_FAMILY = {
+  kg: { family: "mass", toBase: 1000 },
+  kilogram: { family: "mass", toBase: 1000 },
+  kilograms: { family: "mass", toBase: 1000 },
+  kilo: { family: "mass", toBase: 1000 },
+  g: { family: "mass", toBase: 1 },
+  gm: { family: "mass", toBase: 1 },
+  gms: { family: "mass", toBase: 1 },
+  gram: { family: "mass", toBase: 1 },
+  grams: { family: "mass", toBase: 1 },
+  l: { family: "volume", toBase: 1000 },
+  ltr: { family: "volume", toBase: 1000 },
+  liter: { family: "volume", toBase: 1000 },
+  liters: { family: "volume", toBase: 1000 },
+  litre: { family: "volume", toBase: 1000 },
+  litres: { family: "volume", toBase: 1000 },
+  ml: { family: "volume", toBase: 1 },
+  milliliter: { family: "volume", toBase: 1 },
+  millilitre: { family: "volume", toBase: 1 },
+  milliliters: { family: "volume", toBase: 1 },
+  millilitres: { family: "volume", toBase: 1 },
+  doz: { family: "count", toBase: 12 },
+  dozen: { family: "count", toBase: 12 },
+  dozens: { family: "count", toBase: 12 },
+  pc: { family: "count", toBase: 1 },
+  pcs: { family: "count", toBase: 1 },
+  piece: { family: "count", toBase: 1 },
+  pieces: { family: "count", toBase: 1 },
+  no: { family: "count", toBase: 1 },
+  nos: { family: "count", toBase: 1 },
+  unit: { family: "count", toBase: 1 },
+  units: { family: "count", toBase: 1 },
+};
+
+function normalizeUnitName(name) {
+  return String(name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+}
+
+function convertQty(quantity, sourceUnitId, sourceUnitName, targetUnitId, targetUnitName) {
+  const qty = Number(quantity);
+  if (!Number.isFinite(qty) || qty < 0) return null;
+  if (!targetUnitId || String(sourceUnitId || "") === String(targetUnitId || "")) {
+    return qty;
+  }
+  const srcMeta = UNIT_FAMILY[normalizeUnitName(sourceUnitName)];
+  const tgtMeta = UNIT_FAMILY[normalizeUnitName(targetUnitName)];
+  if (srcMeta && tgtMeta && srcMeta.family === tgtMeta.family) {
+    return (qty * srcMeta.toBase) / tgtMeta.toBase;
+  }
+  return qty;
+}
+
+let inventorySchemaPromise = null;
+
+export async function ensureInventorySchema() {
+  if (!inventorySchemaPromise) {
+    inventorySchemaPromise = (async () => {
+      await q(`
+        CREATE TABLE IF NOT EXISTS public.inventory_balances (
+          id BIGSERIAL PRIMARY KEY,
+          location_id BIGINT REFERENCES public.marketing_locations(id) ON DELETE CASCADE,
+          item_id BIGINT NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
+          unit_id BIGINT REFERENCES public.units(id) ON DELETE SET NULL,
+          quantity_on_hand NUMERIC(12,3) NOT NULL DEFAULT 0,
+          reorder_level NUMERIC(12,3) NOT NULL DEFAULT 0,
+          updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+      await q(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_balances_loc_item
+          ON public.inventory_balances(location_id, item_id)
+          WHERE location_id IS NOT NULL
+      `);
+      await q(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_balances_null_loc_item
+          ON public.inventory_balances(item_id)
+          WHERE location_id IS NULL
+      `);
+      await q(`
+        CREATE TABLE IF NOT EXISTS public.inventory_transactions (
+          id BIGSERIAL PRIMARY KEY,
+          location_id BIGINT REFERENCES public.marketing_locations(id) ON DELETE CASCADE,
+          item_id BIGINT NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
+          txn_type VARCHAR(20) NOT NULL CHECK (txn_type IN ('stock_in','stock_out','adjustment')),
+          quantity NUMERIC(12,3) NOT NULL,
+          unit_id BIGINT REFERENCES public.units(id) ON DELETE SET NULL,
+          source_type VARCHAR(40) NOT NULL DEFAULT 'manual',
+          source_id BIGINT,
+          txn_date DATE NOT NULL DEFAULT CURRENT_DATE,
+          notes TEXT,
+          created_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+      await q(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_txn_source_unique
+          ON public.inventory_transactions(source_type, source_id, item_id)
+          WHERE source_id IS NOT NULL
+      `);
+      await q(`
+        CREATE INDEX IF NOT EXISTS idx_inventory_txn_date_desc
+          ON public.inventory_transactions(txn_date DESC, id DESC)
+      `);
+    })().catch((err) => {
+      inventorySchemaPromise = null;
+      console.error("Failed to ensure inventory schema", err);
+    });
+  }
+  await inventorySchemaPromise;
+}
+
+export async function listInventoryBalances({
+  locationId = "",
+  categoryId = "",
+  search = "",
+  lowStockOnly = false,
+}) {
+  await ensureInventorySchema();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+  const cleanCat = /^\d+$/.test(String(categoryId || "").trim()) ? String(categoryId).trim() : "";
+  const cleanSearch = String(search || "").trim().toLowerCase();
+
+  const res = await q(
+    `SELECT b.id,
+            b.location_id,
+            ml.name AS location_name,
+            b.item_id,
+            i.name AS item_name,
+            i.category_id,
+            c.name AS category_name,
+            b.unit_id,
+            u.name AS unit_name,
+            b.quantity_on_hand::float8 AS quantity_on_hand,
+            b.reorder_level::float8 AS reorder_level,
+            b.updated_at
+       FROM public.inventory_balances b
+       JOIN public.items i ON i.id = b.item_id
+       JOIN public.categories c ON c.id = i.category_id
+       LEFT JOIN public.units u ON u.id = b.unit_id
+       LEFT JOIN public.marketing_locations ml ON ml.id = b.location_id
+      WHERE ($1 = '' OR b.location_id = NULLIF($1, '')::bigint)
+        AND ($2 = '' OR i.category_id = NULLIF($2, '')::bigint)
+        AND (
+          $3 = ''
+          OR LOWER(i.name) LIKE ('%' || $3 || '%')
+          OR LOWER(c.name) LIKE ('%' || $3 || '%')
+        )
+      ORDER BY
+        CASE
+          WHEN b.quantity_on_hand <= 0 THEN 0
+          WHEN b.reorder_level > 0 AND b.quantity_on_hand <= b.reorder_level THEN 1
+          ELSE 2
+        END ASC,
+        LOWER(i.name) ASC,
+        b.id ASC`,
+    [cleanLoc, cleanCat, cleanSearch],
+  );
+
+  const allRows = (res.rows || []).map((row) => {
+    const qty = Number(row.quantity_on_hand || 0);
+    const reorder = Number(row.reorder_level || 0);
+    const status =
+      qty <= 0 ? "out_of_stock" : reorder > 0 && qty <= reorder ? "low_stock" : "in_stock";
+    return {
+      ...row,
+      quantity_on_hand: Math.round(qty * 1000) / 1000,
+      reorder_level: Math.round(reorder * 1000) / 1000,
+      status,
+    };
+  });
+
+  const filteredRows = lowStockOnly
+    ? allRows.filter((r) => r.status === "low_stock" || r.status === "out_of_stock")
+    : allRows;
+
+  const summary = {
+    totalTracked: allRows.length,
+    lowStockCount: allRows.filter((r) => r.status === "low_stock").length,
+    outOfStockCount: allRows.filter((r) => r.status === "out_of_stock").length,
+  };
+
+  return { rows: filteredRows, summary };
+}
+
+export async function listInventoryTransactions({
+  locationId = "",
+  itemId = "",
+  txnType = "",
+  limit = 60,
+}) {
+  await ensureInventorySchema();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+  const cleanItem = /^\d+$/.test(String(itemId || "").trim()) ? String(itemId).trim() : "";
+  const cleanType = ["stock_in", "stock_out", "adjustment"].includes(String(txnType || "").trim())
+    ? String(txnType).trim()
+    : "";
+  const safeLimit = Math.min(200, Math.max(10, Number(limit) || 60));
+
+  const res = await q(
+    `SELECT t.id,
+            t.location_id,
+            ml.name AS location_name,
+            t.item_id,
+            i.name AS item_name,
+            c.name AS category_name,
+            t.txn_type,
+            t.quantity::float8 AS quantity,
+            t.unit_id,
+            u.name AS unit_name,
+            t.source_type,
+            t.source_id,
+            t.txn_date::text AS txn_date,
+            t.notes,
+            usr.full_name AS created_by_name,
+            t.created_at
+       FROM public.inventory_transactions t
+       JOIN public.items i ON i.id = t.item_id
+       JOIN public.categories c ON c.id = i.category_id
+       LEFT JOIN public.units u ON u.id = t.unit_id
+       LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
+       LEFT JOIN public.users usr ON usr.id = t.created_by
+      WHERE ($1 = '' OR t.location_id = NULLIF($1, '')::bigint)
+        AND ($2 = '' OR t.item_id = NULLIF($2, '')::bigint)
+        AND ($3 = '' OR t.txn_type = $3)
+      ORDER BY t.txn_date DESC, t.id DESC
+      LIMIT $4`,
+    [cleanLoc, cleanItem, cleanType, safeLimit],
+  );
+  return res.rows || [];
+}
+
+export async function recordInventoryTransaction({
+  locationId = null,
+  itemId,
+  txnType = "stock_in",
+  quantity,
+  unitId = null,
+  txnDate = null,
+  notes = "",
+  sourceType = "manual",
+  sourceId = null,
+  userId = null,
+}) {
+  await ensureInventorySchema();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? Number(locationId) : null;
+  const cleanItem = /^\d+$/.test(String(itemId || "").trim()) ? Number(itemId) : null;
+  const cleanUnit = /^\d+$/.test(String(unitId || "").trim()) ? Number(unitId) : null;
+  const cleanType = ["stock_in", "stock_out", "adjustment"].includes(txnType) ? txnType : "stock_in";
+  const numQty = Number(quantity);
+
+  if (!cleanItem || !Number.isFinite(numQty) || numQty < 0 || (cleanType !== "adjustment" && numQty <= 0)) {
+    const err = new Error("Valid item and quantity are required.");
+    err.status = 400;
+    throw err;
+  }
+
+  const cleanDate =
+    txnDate && /^\d{4}-\d{2}-\d{2}$/.test(String(txnDate).slice(0, 10))
+      ? String(txnDate).slice(0, 10)
+      : todayIso();
+
+  // Check idempotency if sourceId is provided
+  if (sourceId != null && sourceType) {
+    const dup = await q(
+      `SELECT id FROM public.inventory_transactions
+        WHERE source_type = $1 AND source_id = $2::bigint AND item_id = $3::bigint
+        LIMIT 1`,
+      [sourceType, sourceId, cleanItem],
+    );
+    if (dup.rowCount > 0) {
+      return { skipped: true, reason: "duplicate_source" };
+    }
+  }
+
+  const existingBalRes = cleanLoc
+    ? await q(
+        `SELECT b.*, u.name AS unit_name
+           FROM public.inventory_balances b
+           LEFT JOIN public.units u ON u.id = b.unit_id
+          WHERE b.location_id = $1::bigint AND b.item_id = $2::bigint
+          LIMIT 1`,
+        [cleanLoc, cleanItem],
+      )
+    : await q(
+        `SELECT b.*, u.name AS unit_name
+           FROM public.inventory_balances b
+           LEFT JOIN public.units u ON u.id = b.unit_id
+          WHERE b.location_id IS NULL AND b.item_id = $1::bigint
+          LIMIT 1`,
+        [cleanItem],
+      );
+
+  const srcUnitRes = cleanUnit
+    ? await q(`SELECT id, name FROM public.units WHERE id = $1`, [cleanUnit])
+    : { rows: [] };
+  const srcUnitName = srcUnitRes.rows[0]?.name || "";
+
+  let balanceRow = existingBalRes.rows[0] || null;
+  let effectiveQty = numQty;
+  let effectiveUnitId = cleanUnit;
+
+  if (balanceRow) {
+    if (balanceRow.unit_id && cleanUnit) {
+      const converted = convertQty(
+        numQty,
+        cleanUnit,
+        srcUnitName,
+        balanceRow.unit_id,
+        balanceRow.unit_name,
+      );
+      if (converted !== null) {
+        effectiveQty = converted;
+        effectiveUnitId = balanceRow.unit_id;
+      }
+    } else if (balanceRow.unit_id && !cleanUnit) {
+      effectiveUnitId = balanceRow.unit_id;
+    }
+
+    const prevQty = Number(balanceRow.quantity_on_hand || 0);
+    let nextQty = prevQty;
+    if (cleanType === "stock_in") nextQty = prevQty + effectiveQty;
+    else if (cleanType === "stock_out") nextQty = Math.max(0, prevQty - effectiveQty);
+    else nextQty = effectiveQty;
+
+    nextQty = Math.round(nextQty * 1000) / 1000;
+
+    const updated = await q(
+      `UPDATE public.inventory_balances
+          SET quantity_on_hand = $2,
+              unit_id = COALESCE(unit_id, $3),
+              updated_by = $4,
+              updated_at = now()
+        WHERE id = $1
+        RETURNING *`,
+      [balanceRow.id, nextQty, effectiveUnitId, userId],
+    );
+    balanceRow = updated.rows[0];
+  } else {
+    const initialQty =
+      cleanType === "stock_out" ? 0 : Math.round(effectiveQty * 1000) / 1000;
+    const inserted = await q(
+      `INSERT INTO public.inventory_balances (location_id, item_id, unit_id, quantity_on_hand, reorder_level, updated_by)
+       VALUES ($1, $2, $3, $4, 0, $5)
+       RETURNING *`,
+      [cleanLoc, cleanItem, effectiveUnitId, initialQty, userId],
+    );
+    balanceRow = inserted.rows[0];
+  }
+
+  const txn = await q(
+    `INSERT INTO public.inventory_transactions
+      (location_id, item_id, txn_type, quantity, unit_id, source_type, source_id, txn_date, notes, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10)
+     RETURNING *`,
+    [
+      cleanLoc,
+      cleanItem,
+      cleanType,
+      Math.round(effectiveQty * 1000) / 1000,
+      effectiveUnitId,
+      sourceType,
+      sourceId ? Number(sourceId) : null,
+      cleanDate,
+      String(notes || "").trim() || null,
+      userId,
+    ],
+  );
+
+  return { balance: balanceRow, transaction: txn.rows[0] };
+}
+
+export async function updateReorderLevel({
+  locationId = null,
+  itemId,
+  unitId = null,
+  reorderLevel,
+  userId = null,
+}) {
+  await ensureInventorySchema();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? Number(locationId) : null;
+  const cleanItem = /^\d+$/.test(String(itemId || "").trim()) ? Number(itemId) : null;
+  const cleanUnit = /^\d+$/.test(String(unitId || "").trim()) ? Number(unitId) : null;
+  const numReorder = Math.max(0, Number(reorderLevel) || 0);
+  if (!cleanItem) {
+    const err = new Error("Valid item is required.");
+    err.status = 400;
+    throw err;
+  }
+
+  const existing = cleanLoc
+    ? await q(
+        `SELECT id FROM public.inventory_balances WHERE location_id = $1::bigint AND item_id = $2::bigint LIMIT 1`,
+        [cleanLoc, cleanItem],
+      )
+    : await q(
+        `SELECT id FROM public.inventory_balances WHERE location_id IS NULL AND item_id = $1::bigint LIMIT 1`,
+        [cleanItem],
+      );
+
+  if (existing.rowCount > 0) {
+    const res = await q(
+      `UPDATE public.inventory_balances
+          SET reorder_level = $2,
+              unit_id = COALESCE(unit_id, $3),
+              updated_by = $4,
+              updated_at = now()
+        WHERE id = $1
+        RETURNING *`,
+      [existing.rows[0].id, numReorder, cleanUnit, userId],
+    );
+    return res.rows[0];
+  }
+
+  const res = await q(
+    `INSERT INTO public.inventory_balances (location_id, item_id, unit_id, quantity_on_hand, reorder_level, updated_by)
+     VALUES ($1, $2, $3, 0, $4, $5)
+     RETURNING *`,
+    [cleanLoc, cleanItem, cleanUnit, numReorder, userId],
+  );
+  return res.rows[0];
+}
+
+export async function autoRecordPurchaseStockIn({
+  locationId = null,
+  itemId = null,
+  quantity = null,
+  unitId = null,
+  txnDate = null,
+  sourceType = "manual",
+  sourceId = null,
+  notes = "",
+  userId = null,
+}) {
+  try {
+    if (!itemId || !(Number(quantity) > 0)) return null;
+    return await recordInventoryTransaction({
+      locationId,
+      itemId,
+      txnType: "stock_in",
+      quantity: Number(quantity),
+      unitId,
+      txnDate,
+      notes,
+      sourceType,
+      sourceId,
+      userId,
+    });
+  } catch (err) {
+    console.error("autoRecordPurchaseStockIn skipped:", err?.message || err);
+    return null;
+  }
+}
+
+export async function syncRecentPurchasesToInventory({ locationId = "", userId = null, days = 30 }) {
+  await ensureInventorySchema();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+  const safeDays = Math.min(90, Math.max(1, Number(days) || 30));
+
+  const mktRes = await q(
+    `SELECT m.id,
+            m.location_id,
+            m.item_id,
+            COALESCE(NULLIF(m.purchased_quantity, 0), m.quantity) AS qty,
+            COALESCE(m.purchased_unit_id, m.unit_id) AS unit_id,
+            m.purchase_date::text AS txn_date,
+            m.item_name
+       FROM public.marketing_list_items m
+      WHERE m.status = 'purchased'
+        AND m.item_id IS NOT NULL
+        AND COALESCE(NULLIF(m.purchased_quantity, 0), m.quantity) > 0
+        AND m.purchase_date >= ((now() AT TIME ZONE 'Asia/Kolkata')::date - ($2 || ' days')::interval)::date
+        AND ($1 = '' OR m.location_id = NULLIF($1, '')::bigint)
+      ORDER BY m.purchase_date ASC, m.id ASC`,
+    [cleanLoc, safeDays],
+  );
+
+  const expRes = await q(
+    `SELECT e.id,
+            e.location_id,
+            e.item_id,
+            e.quantity AS qty,
+            e.unit_id,
+            e.expense_date::text AS txn_date
+       FROM public.expenses e
+      WHERE e.item_id IS NOT NULL
+        AND e.quantity > 0
+        AND e.expense_date >= ((now() AT TIME ZONE 'Asia/Kolkata')::date - ($2 || ' days')::interval)::date
+        AND ($1 = '' OR e.location_id = NULLIF($1, '')::bigint)
+        AND NOT EXISTS (
+          SELECT 1
+            FROM public.marketing_list_items m
+           WHERE m.expense_id = e.id
+             AND m.status = 'purchased'
+        )
+      ORDER BY e.expense_date ASC, e.id ASC`,
+    [cleanLoc, safeDays],
+  );
+
+  let syncedCount = 0;
+  for (const row of mktRes.rows || []) {
+    const res = await autoRecordPurchaseStockIn({
+      locationId: row.location_id,
+      itemId: row.item_id,
+      quantity: row.qty,
+      unitId: row.unit_id,
+      txnDate: row.txn_date,
+      sourceType: "marketing_purchase",
+      sourceId: row.id,
+      notes: "Synced from Marketing List purchase",
+      userId,
+    });
+    if (res && !res.skipped) syncedCount += 1;
+  }
+
+  for (const row of expRes.rows || []) {
+    const res = await autoRecordPurchaseStockIn({
+      locationId: row.location_id,
+      itemId: row.item_id,
+      quantity: row.qty,
+      unitId: row.unit_id,
+      txnDate: row.txn_date,
+      sourceType: "direct_expense",
+      sourceId: row.id,
+      notes: "Synced from Direct Expense",
+      userId,
+    });
+    if (res && !res.skipped) syncedCount += 1;
+  }
+
+  return { syncedCount };
+}
+
+export async function deductFoodChartDayFromInventory({ date, locationId = "", userId = null }) {
+  await ensureInventorySchema();
+  const cleanDate = String(date || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+    const err = new Error("Valid date (YYYY-MM-DD) is required.");
+    err.status = 400;
+    throw err;
+  }
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+
+  const [entriesRes, balancesRes, unitsRes] = await Promise.all([
+    cleanLoc
+      ? q(
+          `SELECT id, location_id, recipe_snapshot AS recipe, servings
+             FROM public.food_chart_entries
+            WHERE chart_date = $1::date
+              AND (location_id = $2::bigint OR location_id IS NULL)`,
+          [cleanDate, cleanLoc],
+        )
+      : q(
+          `SELECT id, location_id, recipe_snapshot AS recipe, servings
+             FROM public.food_chart_entries
+            WHERE chart_date = $1::date`,
+          [cleanDate],
+        ),
+    q(
+      `SELECT b.item_id, b.location_id, b.unit_id, i.name AS item_name
+         FROM public.inventory_balances b
+         JOIN public.items i ON i.id = b.item_id
+        WHERE ($1 = '' OR b.location_id = NULLIF($1, '')::bigint OR b.location_id IS NULL)
+          AND b.quantity_on_hand > 0`,
+      [cleanLoc],
+    ),
+    q(`SELECT id, name FROM public.units`),
+  ]);
+
+  const unitByName = new Map();
+  for (const u of unitsRes.rows || []) {
+    unitByName.set(normalizeUnitName(u.name), u.id);
+  }
+
+  const balanceByItemName = new Map();
+  for (const b of balancesRes.rows || []) {
+    const norm = String(b.item_name || "").trim().toLowerCase();
+    if (norm && !balanceByItemName.has(norm)) {
+      balanceByItemName.set(norm, b);
+    }
+  }
+
+  let deductedCount = 0;
+  let skippedAlreadyDeducted = 0;
+  const unmatchedIngredients = new Set();
+
+  for (const entry of entriesRes.rows || []) {
+    const recipe = entry.recipe || {};
+    const baseServings = Math.max(1, Number(recipe.servings) || 2);
+    const ratio = Math.max(0.25, Number(entry.servings) || baseServings) / baseServings;
+    const ingredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
+
+    for (const ing of ingredients) {
+      const ingName = String(ing?.name || "").trim().toLowerCase();
+      const rawQty = Number(ing?.quantity);
+      if (!ingName || !Number.isFinite(rawQty) || rawQty <= 0) continue;
+
+      let matched = balanceByItemName.get(ingName);
+      if (!matched) {
+        for (const [bName, bRow] of balanceByItemName.entries()) {
+          if (ingName.includes(bName) || bName.includes(ingName)) {
+            matched = bRow;
+            break;
+          }
+        }
+      }
+      if (!matched) {
+        unmatchedIngredients.add(ing.name);
+        continue;
+      }
+
+      const scaledQty = Math.round(rawQty * ratio * 1000) / 1000;
+      const ingUnitId = unitByName.get(normalizeUnitName(ing?.unit)) || matched.unit_id;
+      const res = await recordInventoryTransaction({
+        locationId: entry.location_id || (cleanLoc ? Number(cleanLoc) : matched.location_id),
+        itemId: matched.item_id,
+        txnType: "stock_out",
+        quantity: scaledQty,
+        unitId: ingUnitId,
+        txnDate: cleanDate,
+        notes: `Food Chart: ${recipe.name || "Recipe"}`,
+        sourceType: "food_chart",
+        sourceId: entry.id,
+        userId,
+      });
+      if (res?.skipped) {
+        skippedAlreadyDeducted += 1;
+      } else {
+        deductedCount += 1;
+      }
+    }
+  }
+
+  return {
+    deductedCount,
+    skippedAlreadyDeducted,
+    unmatchedCount: unmatchedIngredients.size,
+  };
+}

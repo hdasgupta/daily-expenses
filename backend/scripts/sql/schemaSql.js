@@ -389,4 +389,40 @@ CREATE INDEX IF NOT EXISTS idx_expenses_date_id_desc ON public.expenses(expense_
 CREATE INDEX IF NOT EXISTS idx_marketing_list_item_status ON public.marketing_list_items(item_id, status);
 CREATE INDEX IF NOT EXISTS idx_marketing_list_location_date ON public.marketing_list_items(location_id, purchase_date DESC);
 CREATE INDEX IF NOT EXISTS idx_marketing_list_expense_id ON public.marketing_list_items(expense_id) WHERE expense_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS public.inventory_balances (
+  id BIGSERIAL PRIMARY KEY,
+  location_id BIGINT REFERENCES public.marketing_locations(id) ON DELETE CASCADE,
+  item_id BIGINT NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
+  unit_id BIGINT REFERENCES public.units(id) ON DELETE SET NULL,
+  quantity_on_hand NUMERIC(12,3) NOT NULL DEFAULT 0,
+  reorder_level NUMERIC(12,3) NOT NULL DEFAULT 0,
+  updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_balances_loc_item
+  ON public.inventory_balances(location_id, item_id)
+  WHERE location_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_balances_null_loc_item
+  ON public.inventory_balances(item_id)
+  WHERE location_id IS NULL;
+CREATE TABLE IF NOT EXISTS public.inventory_transactions (
+  id BIGSERIAL PRIMARY KEY,
+  location_id BIGINT REFERENCES public.marketing_locations(id) ON DELETE CASCADE,
+  item_id BIGINT NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
+  txn_type VARCHAR(20) NOT NULL CHECK (txn_type IN ('stock_in','stock_out','adjustment')),
+  quantity NUMERIC(12,3) NOT NULL,
+  unit_id BIGINT REFERENCES public.units(id) ON DELETE SET NULL,
+  source_type VARCHAR(40) NOT NULL DEFAULT 'manual',
+  source_id BIGINT,
+  txn_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  notes TEXT,
+  created_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_txn_source_unique
+  ON public.inventory_transactions(source_type, source_id, item_id)
+  WHERE source_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_inventory_txn_date_desc
+  ON public.inventory_transactions(txn_date DESC, id DESC);
 `;

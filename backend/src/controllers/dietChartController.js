@@ -687,8 +687,18 @@ export async function autoAddWeeklyFoodChartRecipes(req, res) {
         AND COALESCE(m.item_name, i.name, '') <> ''`,
     [weekStart, weekEnd, locationId],
   );
+  const invRes = await q(
+    `SELECT DISTINCT LOWER(TRIM(i.name)) AS ing_name
+       FROM public.inventory_balances b
+       JOIN public.items i ON i.id = b.item_id
+      WHERE b.quantity_on_hand > 0
+        AND ($1 = '' OR b.location_id = NULLIF($1, '')::bigint OR b.location_id IS NULL)`,
+    [locationId],
+  ).catch(() => ({ rows: [] }));
   const availableTokens = new Set(
-    (mktRes.rows || []).map((r) => String(r.ing_name || "").trim()).filter(Boolean),
+    [...(mktRes.rows || []), ...(invRes.rows || [])]
+      .map((r) => String(r.ing_name || "").trim())
+      .filter(Boolean),
   );
 
   // Fetch historical weekday + meal usage outside this target week

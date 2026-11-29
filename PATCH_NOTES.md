@@ -1207,3 +1207,13 @@
   - Added `POST /api/food-chart/weekly-pdf` to generate a landscape A4 Sunday–Saturday Food Chart PDF grid (Day/Date × Breakfast, Lunch, Evening Snacks, Dinner) with recipe names, servings, location, and IST generation timestamp.
 - **`frontend/src/pages/FoodChart.jsx`**:
   - Added **Weekly Food Chart PDF** button next to **Weekly Auto Add Recipe** using `downloadPdf` (supports both Web and Android).
+
+## 159. Full-Stack Inventory Management (Under "Add Data")
+- **`backend/scripts/sql/schemaSql.js` & `backend/src/services/inventoryService.js`**:
+  - Added `public.inventory_balances` and `public.inventory_transactions` with idempotent source deduplication (`idx_inventory_txn_source_unique`) and automatic unit conversions (`kg ↔ g`, `L ↔ ml`, `dozen ↔ pcs`).
+- **`backend/src/controllers/inventoryController.js` & `backend/src/routes/index.js`**:
+  - Added `/api/inventory`, `/api/inventory/transactions`, `/api/inventory/reorder-level`, `/api/inventory/sync-purchases` (30-day backfill), and `/api/inventory/deduct-food-chart`.
+- **Auto-Hooks (`marketingController.js`, `expenseService.js`, `dietChartController.js`)**:
+  - Automatically records `stock_in` when Marketing List items are marked purchased or unlinked direct Expenses are created, and feeds in-stock items into **Weekly Auto Add Recipe**.
+- **Frontend (`frontend/src/pages/Inventory.jsx`, `inventory.css`, `Layout.jsx`, `App.jsx`, `FoodChart.jsx`, `Expense.jsx`)**:
+  - Added **Inventory** page under **Add Data** with GPS location filtering, KPI cards, Stock In / Stock Out / Adjustment modal, Reorder Level alerts, one-click **Order** (to Marketing List), **Sync Recent Purchases**, transaction ledger, and a **Deduct Inventory** button on Food Chart.
