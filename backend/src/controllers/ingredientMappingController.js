@@ -26,8 +26,9 @@ export async function getIngredientMappings(req, res, next) {
 
 export async function saveIngredientMapping(req, res, next) {
   try {
-    const ingredientKey = decodeURIComponent(String(req.params.ingredientKey || ""));
-    const { action, itemId } = req.body || {};
+    const body = req.body || {};
+    const ingredientKey = String(body.ingredientKey ?? req.params.ingredientKey ?? "");
+    const { action, itemId } = body;
     const result = await updateIngredientMapping({
       ingredientKey,
       action,

@@ -1407,3 +1407,6 @@
 ## 200 - Hide Skipped Ingredients in Recipe Master Search
 - Added `GET /api/ingredient-mappings/skipped` (`getSkippedIngredientKeys`) returning all ingredient keys marked `skipped`.
 - Updated `RecipeMaster.jsx` to exclude skipped ingredients from the ingredient search dropdown.
+
+## 201 - Fix URI Malformed Error When Skipping or Mapping Ingredients
+- Removed redundant `decodeURIComponent` on `req.params.ingredientKey` (which threw `URI malformed` for ingredients containing `%`) and added `PUT /api/ingredient-mappings` accepting `ingredientKey` in the JSON request body.

@@ -98,9 +98,9 @@ export default function IngredientMappings() {
   const updateRowMapping = async (ingredientKey, payload) => {
     setSavingKey(ingredientKey);
     try {
-      await api(`/ingredient-mappings/${encodeURIComponent(ingredientKey)}`, {
+      await api("/ingredient-mappings", {
         method: "PUT",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ingredientKey, ...payload }),
         loadingMessage: "Saving mapping…",
       });
       await loadMappings({ silent: true });
