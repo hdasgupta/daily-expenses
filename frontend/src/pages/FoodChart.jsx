@@ -7,7 +7,6 @@ import {
   Download,
   LocateFixed,
   MapPin,
-  PackageMinus,
   Pencil,
   Plus,
   RotateCcw,
@@ -232,7 +231,6 @@ export default function FoodChart() {
   const [addingToMarketing, setAddingToMarketing] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [deductingInv, setDeductingInv] = useState(false);
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);
   const [weekStatus, setWeekStatus] = useState({
@@ -845,34 +843,6 @@ export default function FoodChart() {
             title="Remove all recipes in Breakfast, Lunch, Evening Snacks, and Dinner for the selected date and location"
           >
             <RotateCcw size={16} /> {resetting ? "Resetting…" : "Reset"}
-          </button>
-          <button
-            type="button"
-            className="diet-secondary"
-            disabled={deductingInv || loading || !entries.length}
-            onClick={async () => {
-              setDeductingInv(true);
-              try {
-                const res = await api("/inventory/deduct-food-chart", {
-                  method: "POST",
-                  body: JSON.stringify({ date, locationId }),
-                  loadingMessage: "Deducting planned ingredients from inventory…",
-                });
-                showToast(
-                  res?.deductedCount > 0
-                    ? `Deducted ${res.deductedCount} ingredient entr${res.deductedCount === 1 ? "y" : "ies"} from Inventory.`
-                    : "No new tracked ingredients to deduct for this date.",
-                  "success",
-                );
-              } catch (err) {
-                showToast(err.message || "Failed to deduct from inventory.", "error");
-              } finally {
-                setDeductingInv(false);
-              }
-            }}
-            title="Deduct this day's planned recipe ingredients from Inventory"
-          >
-            <PackageMinus size={16} /> {deductingInv ? "Deducting…" : "Deduct Inventory"}
           </button>
         </div>
       </div>

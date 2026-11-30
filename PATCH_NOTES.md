@@ -1440,3 +1440,6 @@
 ## 209 - Fix Cannot Read 'default' on Lazy Route Load
 - Moved `event.preventDefault()` inside the reload branch of `vite:preloadError` in `main.jsx` so throttled chunk errors never resolve `import()` to `undefined`.
 - Added a `!mod?.default` guard in `lazyWithRetry` (`App.jsx`) to treat empty lazy-loaded modules as recoverable chunk errors.
+
+## 210 - Remove Deduct Inventory Button from Food Chart
+- Removed the **Deduct Inventory** button, `deductingInv` state, and unused `PackageMinus` icon import from `frontend/src/pages/FoodChart.jsx`.
