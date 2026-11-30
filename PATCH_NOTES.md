@@ -1443,3 +1443,7 @@
 
 ## 210 - Remove Deduct Inventory Button from Food Chart
 - Removed the **Deduct Inventory** button, `deductingInv` state, and unused `PackageMinus` icon import from `frontend/src/pages/FoodChart.jsx`.
+
+## 211 - Delete Today's Stock Out with Auto-Adjusted Inventory
+- Added `deleteTodayStockOutTransaction` (`DELETE /api/inventory/transactions/:id`) in `inventoryService.js`, `inventoryController.js`, and `routes/index.js` to allow deleting today's `stock_out` movements and automatically restoring the deducted quantity (with unit conversion) to `public.inventory_balances`.
+- Added a Delete button and confirmation dialog on today's **Stock Out** rows in `Inventory.jsx`.

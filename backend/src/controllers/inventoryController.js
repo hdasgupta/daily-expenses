@@ -1,5 +1,6 @@
 import {
   deductFoodChartDayFromInventory,
+  deleteTodayStockOutTransaction,
   listInventoryBalances,
   listInventoryTransactions,
   recordInventoryTransaction,
@@ -105,4 +106,12 @@ export async function updateItemVisibility(req, res) {
   });
   if (!row) return res.status(404).json({ error: "Item not found" });
   res.json(row);
+}
+
+export async function deleteStockOut(req, res) {
+  const result = await deleteTodayStockOutTransaction({
+    transactionId: req.params.id,
+    userId: req.user?.id || null,
+  });
+  res.json(result);
 }

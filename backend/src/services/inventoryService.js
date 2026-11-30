@@ -744,3 +744,113 @@ export async function setItemInventoryVisibility({ itemId, showInInventory }) {
   );
   return res.rows[0] || null;
 }
+
+export async function deleteTodayStockOutTransaction({ transactionId, userId = null }) {
+  await ensureInventorySchema();
+  const cleanId = /^\d+$/.test(String(transactionId || "").trim()) ? Number(transactionId) : null;
+  if (!cleanId) {
+    const err = new Error("Valid stock movement ID is required.");
+    err.status = 400;
+    throw err;
+  }
+
+  const txnRes = await q(
+    `SELECT t.id,
+            t.location_id,
+            t.item_id,
+            t.txn_type,
+            t.quantity,
+            t.unit_id,
+            TO_CHAR(t.txn_date, 'YYYY-MM-DD') AS txn_date_iso,
+            u.name AS unit_name
+       FROM public.inventory_transactions t
+       LEFT JOIN public.units u ON u.id = t.unit_id
+      WHERE t.id = $1
+      LIMIT 1`,
+    [cleanId],
+  );
+  const txn = txnRes.rows?.[0];
+  if (!txn) {
+    const err = new Error("Stock movement not found.");
+    err.status = 404;
+    throw err;
+  }
+  if (txn.txn_type !== "stock_out") {
+    const err = new Error("Only Stock Out movements can be deleted.");
+    err.status = 400;
+    throw err;
+  }
+  if (txn.txn_date_iso !== todayIso()) {
+    const err = new Error("Only today's Stock Out movements can be deleted.");
+    err.status = 400;
+    throw err;
+  }
+
+  const cleanLoc = txn.location_id ? Number(txn.location_id) : null;
+  const cleanItem = Number(txn.item_id);
+  const txnQty = Number(txn.quantity || 0);
+
+  const existingBalRes = cleanLoc
+    ? await q(
+        `SELECT b.*, u.name AS unit_name
+           FROM public.inventory_balances b
+           LEFT JOIN public.units u ON u.id = b.unit_id
+          WHERE b.location_id = $1::bigint AND b.item_id = $2::bigint
+          LIMIT 1`,
+        [cleanLoc, cleanItem],
+      )
+    : await q(
+        `SELECT b.*, u.name AS unit_name
+           FROM public.inventory_balances b
+           LEFT JOIN public.units u ON u.id = b.unit_id
+          WHERE b.location_id IS NULL AND b.item_id = $1::bigint
+          LIMIT 1`,
+        [cleanItem],
+      );
+
+  let balanceRow = existingBalRes.rows?.[0] || null;
+  let restoreQty = txnQty;
+
+  if (balanceRow) {
+    if (balanceRow.unit_id && txn.unit_id) {
+      const converted = convertQty(
+        txnQty,
+        txn.unit_id,
+        txn.unit_name,
+        balanceRow.unit_id,
+        balanceRow.unit_name,
+      );
+      if (converted !== null) {
+        restoreQty = converted;
+      }
+    }
+    const nextQty = Math.round((Number(balanceRow.quantity_on_hand || 0) + restoreQty) * 1000) / 1000;
+    const updated = await q(
+      `UPDATE public.inventory_balances
+          SET quantity_on_hand = $2,
+              updated_by = $3,
+              updated_at = now()
+        WHERE id = $1
+        RETURNING *`,
+      [balanceRow.id, nextQty, userId],
+    );
+    balanceRow = updated.rows[0];
+  } else {
+    const initialQty = Math.round(restoreQty * 1000) / 1000;
+    const inserted = await q(
+      `INSERT INTO public.inventory_balances (location_id, item_id, unit_id, quantity_on_hand, reorder_level, updated_by)
+       VALUES ($1, $2, $3, $4, 0, $5)
+       RETURNING *`,
+      [cleanLoc, cleanItem, txn.unit_id || null, initialQty, userId],
+    );
+    balanceRow = inserted.rows[0];
+  }
+
+  await q(`DELETE FROM public.inventory_transactions WHERE id = $1`, [cleanId]);
+
+  return {
+    deletedId: cleanId,
+    restoredQuantity: Math.round(restoreQty * 1000) / 1000,
+    balance: balanceRow,
+  };
+}

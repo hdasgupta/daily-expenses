@@ -9,6 +9,7 @@ import {
   RefreshCw,
   ShoppingBasket,
   SlidersHorizontal,
+  Trash2,
 } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import {
@@ -21,6 +22,7 @@ import {
   recordLocationSelection,
 } from "../lib/locationTracker";
 import Modal from "../components/Modal";
+import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
 import { formatDateKolkata, formatLongDateWithWeekday, todayKolkata } from "../utils/dates";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
@@ -92,6 +94,8 @@ export default function Inventory() {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [deleteStockOutTarget, setDeleteStockOutTarget] = useState(null);
+  const [deletingStockOutId, setDeletingStockOutId] = useState("");
 
   const [detectingGps, setDetectingGps] = useState(false);
   const [currentCoords, setCurrentCoords] = useState(null);
@@ -850,33 +854,55 @@ export default function Inventory() {
                   <th>Quantity</th>
                   <th>Source</th>
                   <th>Notes</th>
+                  {txnTab === "stock_out" ? <th>Action</th> : null}
                 </tr>
               </thead>
               <tbody>
-                {visibleTxns.map((txn) => (
-                  <tr key={txn.id}>
-                    <td>{formatDateKolkata(txn.txn_date)}</td>
-                    <td>
-                      <strong>{txn.item_name}</strong>
-                      <span style={{ marginLeft: "6px", fontSize: "0.78rem", color: "var(--muted)" }}>
-                        ({txn.category_name})
-                      </span>
-                    </td>
-                    <td>
-                      <span className={`inventory-txn-badge ${txn.txn_type}`}>
-                        {TXN_LABELS[txn.txn_type] || txn.txn_type}
-                      </span>
-                    </td>
-                    <td>
-                      <strong>
-                        {txn.txn_type === "stock_in" ? "+" : txn.txn_type === "stock_out" ? "-" : ""}
-                        {formatInventoryAmount(txn.quantity, txn.unit_name)}
-                      </strong>
-                    </td>
-                    <td>{SOURCE_LABELS[txn.source_type] || txn.source_type}</td>
-                    <td style={{ color: "var(--muted)" }}>{txn.notes || "—"}</td>
-                  </tr>
-                ))}
+                {visibleTxns.map((txn) => {
+                  const txnDateIso = String(txn.txn_date || "").slice(0, 10);
+                  const canDeleteToday = txn.txn_type === "stock_out" && txnDateIso === todayKolkata();
+                  return (
+                    <tr key={txn.id}>
+                      <td>{formatDateKolkata(txn.txn_date)}</td>
+                      <td>
+                        <strong>{txn.item_name}</strong>
+                        <span style={{ marginLeft: "6px", fontSize: "0.78rem", color: "var(--muted)" }}>
+                          ({txn.category_name})
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`inventory-txn-badge ${txn.txn_type}`}>
+                          {TXN_LABELS[txn.txn_type] || txn.txn_type}
+                        </span>
+                      </td>
+                      <td>
+                        <strong>
+                          {txn.txn_type === "stock_in" ? "+" : txn.txn_type === "stock_out" ? "-" : ""}
+                          {formatInventoryAmount(txn.quantity, txn.unit_name)}
+                        </strong>
+                      </td>
+                      <td>{SOURCE_LABELS[txn.source_type] || txn.source_type}</td>
+                      <td style={{ color: "var(--muted)" }}>{txn.notes || "—"}</td>
+                      {txnTab === "stock_out" ? (
+                        <td>
+                          {canDeleteToday ? (
+                            <button
+                              type="button"
+                              className="icon-button danger-soft"
+                              disabled={deletingStockOutId === String(txn.id)}
+                              title="Delete today's stock out & restore inventory"
+                              onClick={() => setDeleteStockOutTarget(txn)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          ) : (
+                            <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>—</span>
+                          )}
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -1276,6 +1302,35 @@ export default function Inventory() {
           </label>
         </form>
       </Modal>
+      <ConfirmDialog
+        open={Boolean(deleteStockOutTarget)}
+        title="Delete Today's Stock Out"
+        message={
+          deleteStockOutTarget
+            ? `Delete Stock Out of ${formatInventoryAmount(deleteStockOutTarget.quantity, deleteStockOutTarget.unit_name)} for ${deleteStockOutTarget.item_name}? Inventory stock will automatically be restored.`
+            : ""
+        }
+        confirmText="Delete & Restore"
+        onCancel={() => setDeleteStockOutTarget(null)}
+        onConfirm={async () => {
+          const target = deleteStockOutTarget;
+          if (!target) return;
+          setDeleteStockOutTarget(null);
+          setDeletingStockOutId(String(target.id));
+          try {
+            await api(`/inventory/transactions/${target.id}`, {
+              method: "DELETE",
+              loadingMessage: "Deleting stock out & restoring inventory…",
+            });
+            showToast("Stock Out deleted and inventory restored.", "success");
+            await loadInventory();
+          } catch (err) {
+            showToast(err.message || "Failed to delete stock out.", "error");
+          } finally {
+            setDeletingStockOutId("");
+          }
+        }}
+      />
     </div>
   );
 }
