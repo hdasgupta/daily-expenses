@@ -445,6 +445,7 @@ export default function RecipeMaster({ user }) {
   const [selectedIngredients, setSelectedIngredients] = useState([]);
   const [skippedIngredientKeys, setSkippedIngredientKeys] = useState([]);
   const [mappedItemsByIngredient, setMappedItemsByIngredient] = useState({});
+  const [ingredientMetaLoaded, setIngredientMetaLoaded] = useState(false);
   const [ingredientSearch, setIngredientSearch] = useState("");
   const [ingredientDropdownOpen, setIngredientDropdownOpen] = useState(false);
   const ingredientPickerRef = useRef(null);
@@ -584,7 +585,10 @@ export default function RecipeMaster({ user }) {
           setMappedItemsByIngredient(res.mappedItems);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        setIngredientMetaLoaded(true);
+      });
   }, [loadRecipesData]);
 
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
@@ -614,6 +618,7 @@ export default function RecipeMaster({ user }) {
       if (skippedIngredientSet.has(normalizedKey)) continue;
       if (selectedSet.has(ing.toLowerCase())) continue;
       const mapped = mappedItemsByIngredient[normalizedKey];
+      if (ingredientMetaLoaded && !mapped?.itemName) continue;
       const mappedText = mapped
         ? `${mapped.itemName || ""} ${mapped.categoryName || ""}`.toLowerCase()
         : "";
@@ -629,6 +634,7 @@ export default function RecipeMaster({ user }) {
     ingredientSearch,
     skippedIngredientSet,
     mappedItemsByIngredient,
+    ingredientMetaLoaded,
   ]);
 
   const getRecipeUsageCount = useCallback(

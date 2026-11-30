@@ -1417,3 +1417,6 @@
 ## 203 - Show Mapped Database Items in Recipe Master Ingredient Search
 - Extended `GET /api/ingredient-mappings/skipped` (`getRecipeSearchIngredientMeta`) to return `mappedItems` keyed by ingredient alongside `skippedKeys`.
 - Updated `RecipeMaster.jsx` ingredient search dropdown to display `→ <Mapped Item Name>` beside mapped ingredients and allow searching by mapped item name.
+
+## 204 - Hide Unmapped Ingredients in Recipe Master Choose Ingredients
+- Updated `RecipeMaster.jsx` `filteredIngredientOptions` to exclude unmapped ingredients (in addition to skipped ones) so only ingredients mapped to a database item appear with `→ <Mapped Item Name>`.
