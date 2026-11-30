@@ -532,3 +532,13 @@ export async function getIngredientMappingLookup() {
   }
   return byKey;
 }
+
+export async function getSkippedIngredientKeys() {
+  await ensureIngredientMappingSchema();
+  const res = await q(
+    `SELECT ingredient_key
+       FROM public.recipe_ingredient_item_mappings
+      WHERE mapping_status = 'skipped'`,
+  );
+  return (res.rows || []).map((row) => row.ingredient_key);
+}

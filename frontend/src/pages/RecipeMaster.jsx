@@ -443,6 +443,7 @@ export default function RecipeMaster({ user }) {
 
   const [category, setCategory] = useState("All");
   const [selectedIngredients, setSelectedIngredients] = useState([]);
+  const [skippedIngredientKeys, setSkippedIngredientKeys] = useState([]);
   const [ingredientSearch, setIngredientSearch] = useState("");
   const [ingredientDropdownOpen, setIngredientDropdownOpen] = useState(false);
   const ingredientPickerRef = useRef(null);
@@ -573,11 +574,30 @@ export default function RecipeMaster({ user }) {
 
   useEffect(() => {
     void loadRecipesData();
+    api("/ingredient-mappings/skipped", { silent: true })
+      .then((res) => {
+        if (Array.isArray(res?.skippedKeys)) {
+          setSkippedIngredientKeys(res.skippedKeys);
+        }
+      })
+      .catch(() => {});
   }, [loadRecipesData]);
 
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
   const categoryList = useMemo(() => extractCategories(recipes), [recipes]);
   const ingredientOptions = useMemo(() => extractIngredients(recipes), [recipes]);
+  const skippedIngredientSet = useMemo(
+    () =>
+      new Set(
+        skippedIngredientKeys.map((item) =>
+          String(item || "")
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, " "),
+        ),
+      ),
+    [skippedIngredientKeys],
+  );
   const filteredIngredientOptions = useMemo(() => {
     const selectedSet = new Set(selectedIngredients.map((item) => item.toLowerCase()));
     const term = String(ingredientSearch || "")
@@ -586,6 +606,8 @@ export default function RecipeMaster({ user }) {
     const matches = [];
     for (let i = 0; i < ingredientOptions.length; i++) {
       const ing = ingredientOptions[i];
+      const normalizedKey = ing.trim().toLowerCase().replace(/\s+/g, " ");
+      if (skippedIngredientSet.has(normalizedKey)) continue;
       if (selectedSet.has(ing.toLowerCase())) continue;
       if (!term || ing.toLowerCase().includes(term)) {
         matches.push(ing);
@@ -593,7 +615,7 @@ export default function RecipeMaster({ user }) {
       }
     }
     return matches;
-  }, [ingredientOptions, selectedIngredients, ingredientSearch]);
+  }, [ingredientOptions, selectedIngredients, ingredientSearch, skippedIngredientSet]);
 
   const getRecipeUsageCount = useCallback(
     (recipe) => {

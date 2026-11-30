@@ -1403,3 +1403,7 @@
 ## 199 - Auto-Map Only Unmapped Ingredients
 - Restricted `runAutoMapIngredients` (`POST /api/ingredient-mappings/auto-map`) to process only `unmapped` ingredients, leaving existing `auto`, `manual`, and `skipped` mappings untouched.
 - Updated the button label and tooltip on `IngredientMappings.jsx` to **Auto-Map Unmapped**.
+
+## 200 - Hide Skipped Ingredients in Recipe Master Search
+- Added `GET /api/ingredient-mappings/skipped` (`getSkippedIngredientKeys`) returning all ingredient keys marked `skipped`.
+- Updated `RecipeMaster.jsx` to exclude skipped ingredients from the ingredient search dropdown.

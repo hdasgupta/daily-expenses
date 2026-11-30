@@ -159,6 +159,7 @@ export function createRouter(maxUploadBytes) {
   router.put("/items/:id", auth, permit("add-item"), masterDataController.updateItem);
   router.delete("/items/:id", auth, permit("add-item"), masterDataController.removeItem);
   router.get("/ingredient-mappings", auth, permit("add-item"), ingredientMappingController.getIngredientMappings);
+  router.get("/ingredient-mappings/skipped", auth, ingredientMappingController.listSkippedIngredients);
   router.post("/ingredient-mappings/auto-map", auth, permit("add-item"), ingredientMappingController.autoMapIngredients);
   router.put("/ingredient-mappings/category-visibility", auth, permit("add-item"), ingredientMappingController.updateCategoryVisibility);
   router.put("/ingredient-mappings/:ingredientKey", auth, permit("add-item"), ingredientMappingController.saveIngredientMapping);
