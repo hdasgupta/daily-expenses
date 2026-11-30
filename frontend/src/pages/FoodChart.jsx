@@ -123,7 +123,7 @@ function resolveEntryRecipe(entry, recipesMap) {
   };
 }
 
-function RecipeViewer({ entry, recipe, onClose, onAddIngredient }) {
+function RecipeViewer({ entry, recipe, onClose, onAddIngredient, mappedItemsByIngredient = {} }) {
   if (!entry || !recipe) return null;
   const ratio = Number(entry.servings || recipe.servings || 2) / Number(recipe.servings || 2);
   return (
@@ -144,9 +144,17 @@ function RecipeViewer({ entry, recipe, onClose, onAddIngredient }) {
         </p>
         <h3>Ingredients</h3>
         <div className="diet-ingredients">
-          {(recipe.ingredients || []).map((x, i) => (
+          {(recipe.ingredients || []).map((x, i) => {
+            const ingKey = String(x.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+            const mapped = mappedItemsByIngredient?.[ingKey];
+            return (
             <div className="diet-view-ingredient" key={i}>
-              <span>{x.name}</span>
+              <span>
+                {x.name}
+                {mapped?.itemName ? (
+                  <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                ) : null}
+              </span>
               <strong>
                 {[x.quantity, x.unit].filter(Boolean).join(" ") || "As needed"}
                 {x.quantity && Number.isFinite(Number(x.quantity)) ? ` × ${ratio.toFixed(2)}` : ""}
@@ -169,7 +177,8 @@ function RecipeViewer({ entry, recipe, onClose, onAddIngredient }) {
                 <Plus size={17} />
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
         <h3>Preparation</h3>
         <ol className="diet-steps">
@@ -203,6 +212,7 @@ export default function FoodChart() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [entries, setEntries] = useState([]);
   const [recipes, setRecipes] = useState(readCachedRecipes);
+  const [mappedItemsByIngredient, setMappedItemsByIngredient] = useState({});
   const [recipesLoading, setRecipesLoading] = useState(false);
   const [localUsage, setLocalUsage] = useState(readLocalRecipeUsage);
   const [loading, setLoading] = useState(true);
@@ -257,6 +267,13 @@ export default function FoodChart() {
   useEffect(() => {
     let active = true;
     void loadRecipesCatalogue(true);
+    api("/ingredient-mappings/skipped", { silent: true })
+      .then((res) => {
+        if (active && res?.mappedItems && typeof res.mappedItems === "object") {
+          setMappedItemsByIngredient(res.mappedItems);
+        }
+      })
+      .catch(() => {});
 
     (async () => {
       try {
@@ -1271,6 +1288,7 @@ export default function FoodChart() {
         recipe={viewer ? resolveEntryRecipe(viewer, recipesMap) : null}
         onClose={() => setViewer(null)}
         onAddIngredient={openAddIngredient}
+        mappedItemsByIngredient={mappedItemsByIngredient}
       />
       <AddIngredientToMarketingModal
         ingredient={addIngredient}

@@ -53,7 +53,7 @@ function incrementLocalRecipeUsage(recipeId) {
   return next;
 }
 
-function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart }) {
+function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, mappedItemsByIngredient = {} }) {
   if (!recipe) return null;
   return (
     <div
@@ -96,9 +96,17 @@ function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart }) {
         </p>
         <h3>Ingredients</h3>
         <div className="diet-ingredients">
-          {(recipe.ingredients || []).map((ingredient, i) => (
+          {(recipe.ingredients || []).map((ingredient, i) => {
+            const ingKey = String(ingredient.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+            const mapped = mappedItemsByIngredient?.[ingKey];
+            return (
             <div className="diet-view-ingredient" key={i}>
-              <span>{ingredient.name}</span>
+              <span>
+                {ingredient.name}
+                {mapped?.itemName ? (
+                  <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                ) : null}
+              </span>
               <strong>
                 {[ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") || "As needed"}
               </strong>
@@ -112,7 +120,8 @@ function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart }) {
                 <Plus size={17} />
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
         <h3>Preparation</h3>
         <ol className="diet-steps">
@@ -1143,6 +1152,7 @@ export default function RecipeMaster({ user }) {
         onClose={() => setViewer(null)}
         onAddIngredient={openAddIngredient}
         onAddToFoodChart={openAddToFoodChart}
+        mappedItemsByIngredient={mappedItemsByIngredient}
       />
       <AddIngredientToMarketingModal
         ingredient={addIngredient}

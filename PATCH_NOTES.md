@@ -1428,3 +1428,7 @@
 ## 206 - Prevent Stale Chunk Errors After Deployments
 - Updated `frontend/vercel.json` to send `Cache-Control: no-cache, no-store, must-revalidate` on all SPA HTML routes (`/((?!assets/|.*\.).*)`), preventing stale `index.html` chunk references after new deployments.
 - Added `vite:preloadError` auto-reload handling in `main.jsx` and chunk-error auto-recovery in `RouteErrorBoundary.jsx`.
+
+## 207 - Show Mapped Database Items Beside Ingredients in Recipe Details
+- Updated `RecipeDetails` in `RecipeMaster.jsx` and `RecipeViewer` in `FoodChart.jsx` to display a `→ <Mapped Item Name>` pill beside each mapped ingredient.
+- Added `.diet-mapped-item-tag` styling in `dietChart.css`.
