@@ -1447,3 +1447,6 @@
 ## 211 - Delete Today's Stock Out with Auto-Adjusted Inventory
 - Added `deleteTodayStockOutTransaction` (`DELETE /api/inventory/transactions/:id`) in `inventoryService.js`, `inventoryController.js`, and `routes/index.js` to allow deleting today's `stock_out` movements and automatically restoring the deducted quantity (with unit conversion) to `public.inventory_balances`.
 - Added a Delete button and confirmation dialog on today's **Stock Out** rows in `Inventory.jsx`.
+
+## 212 - Separate Low Stock and Out of Stock Tabs in Inventory
+- Split the **Low / Out of Stock** tab in `Inventory.jsx` into two distinct tabs: **Low Stock** (`low_stock`, default) and **Out of Stock** (`out_of_stock`), alongside **In Stock**.

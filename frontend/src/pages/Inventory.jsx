@@ -5,6 +5,7 @@ import {
   ArrowUpCircle,
   LocateFixed,
   Package,
+  PackageX,
   Plus,
   RefreshCw,
   ShoppingBasket,
@@ -72,7 +73,7 @@ export default function Inventory() {
 
   const [locationId, setLocationId] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [activeTab, setActiveTab] = useState("low_out");
+  const [activeTab, setActiveTab] = useState("low_stock");
 
   // Pagination & sorting for Stock On Hand
   const [stockPage, setStockPage] = useState(1);
@@ -220,13 +221,22 @@ export default function Inventory() {
     () => rows.filter((r) => r.status === "in_stock"),
     [rows],
   );
-  const lowOrOutRows = useMemo(
-    () => rows.filter((r) => r.status === "low_stock" || r.status === "out_of_stock"),
+  const lowStockRows = useMemo(
+    () => rows.filter((r) => r.status === "low_stock"),
+    [rows],
+  );
+  const outOfStockRows = useMemo(
+    () => rows.filter((r) => r.status === "out_of_stock"),
     [rows],
   );
 
   const activeTabRows = useMemo(() => {
-    const baseList = activeTab === "in_stock" ? inStockRows : lowOrOutRows;
+    const baseList =
+      activeTab === "in_stock"
+        ? inStockRows
+        : activeTab === "out_of_stock"
+          ? outOfStockRows
+          : lowStockRows;
     const term = stockSearch.trim().toLowerCase();
     const filtered = term
       ? baseList.filter(
@@ -246,7 +256,7 @@ export default function Inventory() {
       const vb = String(b[stockSortCol] || "").toLowerCase();
       return va.localeCompare(vb) * dir;
     });
-  }, [activeTab, inStockRows, lowOrOutRows, stockSearch, stockSortCol, stockSortDir]);
+  }, [activeTab, inStockRows, lowStockRows, outOfStockRows, stockSearch, stockSortCol, stockSortDir]);
 
   const stockPageCount = Math.max(1, Math.ceil(activeTabRows.length / stockPageSize));
   const safeStockPage = Math.min(stockPage, stockPageCount);
@@ -465,15 +475,21 @@ export default function Inventory() {
   };
 
   const handleShareLowStockWhatsApp = () => {
-    const targetList = lowOrOutRows.length ? lowOrOutRows : activeTabRows;
+    const combinedLowOut = [...lowStockRows, ...outOfStockRows];
+    const targetList = activeTabRows.length ? activeTabRows : combinedLowOut;
     if (!targetList.length) {
-      void shareOnWhatsApp("", "No low-stock or inventory items to share.");
+      void shareOnWhatsApp("", "No inventory items to share.");
       return;
     }
     const locName = locationId
       ? locations.find((l) => String(l.id) === String(locationId))?.name || "Selected location"
       : "All locations";
-    const title = lowOrOutRows.length ? "Inventory Low / Out of Stock" : "Inventory Stock List";
+    const title =
+      activeTab === "out_of_stock"
+        ? "Inventory Out of Stock"
+        : activeTab === "low_stock"
+          ? "Inventory Low Stock"
+          : "Inventory In Stock";
     const lines = [
       `*${title} — ${formatDateKolkata(todayKolkata())}*`,
       `Location: ${locName}`,
@@ -501,7 +517,7 @@ export default function Inventory() {
           <button
             type="button"
             className="secondary whatsapp-share-btn"
-            disabled={!lowOrOutRows.length && !activeTabRows.length}
+            disabled={!lowStockRows.length && !outOfStockRows.length && !activeTabRows.length}
             onClick={handleShareLowStockWhatsApp}
             title="Share Low / Out of Stock list on WhatsApp"
           >
@@ -648,16 +664,30 @@ export default function Inventory() {
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === "low_out"}
-            className={`inventory-tab-btn${activeTab === "low_out" ? " is-active" : ""}`}
+            aria-selected={activeTab === "low_stock"}
+            className={`inventory-tab-btn${activeTab === "low_stock" ? " is-active" : ""}`}
             onClick={() => {
-              setActiveTab("low_out");
+              setActiveTab("low_stock");
               setStockPage(1);
             }}
           >
             <AlertTriangle size={15} />
-            <span>Low / Out of Stock</span>
-            <span className="inventory-tab-count">{lowOrOutRows.length}</span>
+            <span>Low Stock</span>
+            <span className="inventory-tab-count">{lowStockRows.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "out_of_stock"}
+            className={`inventory-tab-btn${activeTab === "out_of_stock" ? " is-active" : ""}`}
+            onClick={() => {
+              setActiveTab("out_of_stock");
+              setStockPage(1);
+            }}
+          >
+            <PackageX size={15} />
+            <span>Out of Stock</span>
+            <span className="inventory-tab-count">{outOfStockRows.length}</span>
           </button>
         </div>
 
