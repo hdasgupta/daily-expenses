@@ -154,10 +154,10 @@ export default function IngredientMappings() {
               className="secondary"
               disabled={autoMapping}
               onClick={handleRunAutoMap}
-              title="Re-run automatic matching for unmapped and auto-mapped ingredients (keeps manual & skipped)"
+              title="Run automatic matching only for unmapped ingredients"
             >
               <Sparkles size={15} />
-              {autoMapping ? "Auto-Mapping…" : "Re-run Auto-Map"}
+              {autoMapping ? "Auto-Mapping…" : "Auto-Map Unmapped"}
             </button>
           </div>
         </div>

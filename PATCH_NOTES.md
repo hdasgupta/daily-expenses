@@ -1399,3 +1399,7 @@
 ## 198 - Fix Category Toggle Route Order in Ingredient Mapping
 - Moved `PUT /api/ingredient-mappings/category-visibility` before `PUT /api/ingredient-mappings/:ingredientKey` in `backend/src/routes/index.js` so Express routes category visibility updates correctly instead of matching `:ingredientKey`.
 - Removed `silent: true` from the category toggle request in `IngredientMappings.jsx`.
+
+## 199 - Auto-Map Only Unmapped Ingredients
+- Restricted `runAutoMapIngredients` (`POST /api/ingredient-mappings/auto-map`) to process only `unmapped` ingredients, leaving existing `auto`, `manual`, and `skipped` mappings untouched.
+- Updated the button label and tooltip on `IngredientMappings.jsx` to **Auto-Map Unmapped**.

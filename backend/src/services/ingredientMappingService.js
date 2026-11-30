@@ -224,10 +224,7 @@ async function syncMissingIngredientMappings(dbItems, { reRunAuto = false, userI
         itemId: matched ? matched.id : null,
         mappingStatus: matched ? "auto" : "unmapped",
       });
-    } else if (
-      reRunAuto &&
-      (existing.mapping_status === "unmapped" || existing.mapping_status === "auto")
-    ) {
+    } else if (reRunAuto && existing.mapping_status === "unmapped") {
       const matched = findBestAutoMatch(ing.ingredientName, dbItems);
       const nextItemId = matched ? matched.id : null;
       const nextStatus = matched ? "auto" : "unmapped";
@@ -272,7 +269,7 @@ async function syncMissingIngredientMappings(dbItems, { reRunAuto = false, userI
               updated_by = $4,
               updated_at = now()
         WHERE ingredient_key = $1
-          AND mapping_status IN ('unmapped', 'auto')`,
+          AND mapping_status = 'unmapped'`,
       [row.ingredientKey, row.itemId, row.mappingStatus, userId],
     );
   }
