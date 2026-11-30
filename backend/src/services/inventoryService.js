@@ -1,5 +1,6 @@
 import { q } from "../db/index.js";
 import { todayIso } from "../utils/dates.js";
+import { getIngredientMappingLookup } from "./ingredientMappingService.js";
 
 const UNIT_FAMILY = {
   kg: { family: "mass", toBase: 1000 },
@@ -606,6 +607,14 @@ export async function deductFoodChartDayFromInventory({ date, locationId = "", u
     q(`SELECT id, name FROM public.units`),
   ]);
 
+  const [mappingLookup] = await Promise.all([getIngredientMappingLookup()]);
+  const balanceByItemId = new Map();
+  for (const b of balancesRes.rows || []) {
+    if (!balanceByItemId.has(Number(b.item_id))) {
+      balanceByItemId.set(Number(b.item_id), b);
+    }
+  }
+
   const unitByName = new Map();
   for (const u of unitsRes.rows || []) {
     unitByName.set(normalizeUnitName(u.name), u.id);
@@ -634,7 +643,14 @@ export async function deductFoodChartDayFromInventory({ date, locationId = "", u
       const rawQty = Number(ing?.quantity);
       if (!ingName || !Number.isFinite(rawQty) || rawQty <= 0) continue;
 
-      let matched = balanceByItemName.get(ingName);
+      const mappedEntry = mappingLookup.get(ingName);
+      if (mappedEntry?.mappingStatus === "skipped") {
+        continue;
+      }
+      let matched = mappedEntry?.itemId ? balanceByItemId.get(mappedEntry.itemId) : null;
+      if (!matched) {
+        matched = balanceByItemName.get(ingName);
+      }
       if (!matched) {
         for (const [bName, bRow] of balanceByItemName.entries()) {
           if (ingName.includes(bName) || bName.includes(ingName)) {

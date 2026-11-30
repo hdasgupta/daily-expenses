@@ -1,0 +1,50 @@
+import {
+  listIngredientMappings,
+  runAutoMapIngredients,
+  updateIngredientMapping,
+} from "../services/ingredientMappingService.js";
+
+export async function getIngredientMappings(req, res, next) {
+  try {
+    res.set("Cache-Control", "private, no-cache");
+    const data = await listIngredientMappings({
+      page: req.query.page,
+      pageSize: req.query.pageSize,
+      search: req.query.search,
+      status: req.query.status,
+      sortColumn: req.query.sortColumn,
+      sortDirection: req.query.sortDirection,
+      userId: req.user?.id || null,
+    });
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function saveIngredientMapping(req, res, next) {
+  try {
+    const ingredientKey = decodeURIComponent(String(req.params.ingredientKey || ""));
+    const { action, itemId } = req.body || {};
+    const result = await updateIngredientMapping({
+      ingredientKey,
+      action,
+      itemId,
+      userId: req.user?.id || null,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function autoMapIngredients(req, res, next) {
+  try {
+    const result = await runAutoMapIngredients({
+      userId: req.user?.id || null,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}

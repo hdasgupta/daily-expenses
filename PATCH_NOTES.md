@@ -1385,3 +1385,9 @@
 ## 195 - Hardened Bootstrap JS Bridge Against Blank-Page / Observer Failures
 - Wrapped `initBootstrapReactBridge` and `MutationObserver` callbacks in `try/catch` so Bootstrap JS initialization can never block React mounting or route transitions.
 - Scoped `disposeBootstrapJs` to `[data-bs-bound="1"]` elements and narrowed Modal/Toast/Tooltip/Collapse selectors so Bootstrap JS never mutates custom React dialogs, toasts, or native `title` attributes.
+
+## 196 - Metadata Ingredient Mapping Page
+- Added `public.recipe_ingredient_item_mappings` table and `backend/src/services/ingredientMappingService.js` to extract all unique ingredients from Recipe Master (`recipes.json`) and automatically map them to `public.items` on initial load (and via Re-run Auto-Map).
+- Added `GET /api/ingredient-mappings`, `PUT /api/ingredient-mappings/:ingredientKey` (`manual`, `skip`, `unmap`), and `POST /api/ingredient-mappings/auto-map` in `ingredientMappingController.js` and `routes/index.js`.
+- Added `frontend/src/pages/IngredientMappings.jsx` under **Metadata → Ingredient Mapping** (`/ingredient-mappings`) with status filter cards, pagination, search/sort, inline category-grouped item selector, searchable item picker modal, and Skip/Unskip actions.
+- Integrated saved ingredient mappings and skipped flags into `deductInventoryFromFoodChart` in `inventoryService.js`.

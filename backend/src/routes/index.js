@@ -3,6 +3,7 @@ import multer from "multer";
 import * as authController from "../controllers/authController.js";
 import * as survivorController from "../controllers/survivorController.js";
 import * as masterDataController from "../controllers/masterDataController.js";
+import * as ingredientMappingController from "../controllers/ingredientMappingController.js";
 import * as expenseController from "../controllers/expenseController.js";
 import * as paginationController from "../controllers/paginationController.js";
 import * as userController from "../controllers/userController.js";
@@ -157,6 +158,9 @@ export function createRouter(maxUploadBytes) {
   router.post("/items", auth, permit("add-item"), masterDataController.addItem);
   router.put("/items/:id", auth, permit("add-item"), masterDataController.updateItem);
   router.delete("/items/:id", auth, permit("add-item"), masterDataController.removeItem);
+  router.get("/ingredient-mappings", auth, permit("add-item"), ingredientMappingController.getIngredientMappings);
+  router.put("/ingredient-mappings/:ingredientKey", auth, permit("add-item"), ingredientMappingController.saveIngredientMapping);
+  router.post("/ingredient-mappings/auto-map", auth, permit("add-item"), ingredientMappingController.autoMapIngredients);
   router.get("/units", auth, permit("add-unit"), masterDataController.units);
   router.post("/units", auth, permit("add-unit"), masterDataController.addUnit);
   router.put("/units/:id", auth, permit("add-unit"), masterDataController.updateUnit);
