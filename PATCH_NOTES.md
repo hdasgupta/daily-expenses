@@ -1395,3 +1395,7 @@
 ## 197 - Accepted Categories Toggle in Ingredient Mapping
 - Added `show_in_ingredient_mapping` column to `public.categories` and `PUT /api/ingredient-mappings/category-visibility` to persist accepted categories for ingredient mapping.
 - Added an **Accepted Categories** button and modal with `.sliding-toggle` switches on `IngredientMappings.jsx` so auto-mapping and manual item selection only include items from accepted categories.
+
+## 198 - Fix Category Toggle Route Order in Ingredient Mapping
+- Moved `PUT /api/ingredient-mappings/category-visibility` before `PUT /api/ingredient-mappings/:ingredientKey` in `backend/src/routes/index.js` so Express routes category visibility updates correctly instead of matching `:ingredientKey`.
+- Removed `silent: true` from the category toggle request in `IngredientMappings.jsx`.

@@ -382,7 +382,7 @@ export default function IngredientMappings() {
                           await api("/ingredient-mappings/category-visibility", {
                             method: "PUT",
                             body: JSON.stringify({ categoryId: cat.id, accepted: nextVal }),
-                            silent: true,
+                            loadingMessage: "Updating accepted categories…",
                           });
                           setCategories((prev) =>
                             prev.map((c) =>
