@@ -97,18 +97,18 @@ window.addEventListener("unhandledrejection", (e) => {
   });
 });
 window.addEventListener("vite:preloadError", (event) => {
-  event.preventDefault();
   try {
     const k = "daily-expenses:vite-preload-reload";
     const last = Number(sessionStorage.getItem(k) || 0);
     if (!last || Date.now() - last > 10000) {
+      event.preventDefault();
       sessionStorage.setItem(k, String(Date.now()));
       const url = new URL(window.location.href);
       url.searchParams.set("_v", String(Date.now()));
       window.location.replace(url.toString());
     }
   } catch {
-    window.location.reload();
+    // Let lazyWithRetry / RouteErrorBoundary handle it cleanly
   }
 });
 initBootstrapReactBridge();

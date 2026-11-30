@@ -20,7 +20,11 @@ function isChunkLoadError(error) {
 function lazyWithRetry(importer) {
   return lazy(async () => {
     try {
-      return await importer();
+      const mod = await importer();
+      if (!mod || !mod.default) {
+        throw new Error("Failed to fetch dynamically imported module: empty module");
+      }
+      return mod;
     } catch (error) {
       if (isChunkLoadError(error) && typeof window !== "undefined") {
         try {
