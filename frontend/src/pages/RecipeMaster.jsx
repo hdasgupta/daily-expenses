@@ -594,48 +594,42 @@ export default function RecipeMaster({ user }) {
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
   const categoryList = useMemo(() => extractCategories(recipes), [recipes]);
   const ingredientOptions = useMemo(() => extractIngredients(recipes), [recipes]);
-  const skippedIngredientSet = useMemo(
-    () =>
-      new Set(
-        skippedIngredientKeys.map((item) =>
-          String(item || "")
-            .trim()
-            .toLowerCase()
-            .replace(/\s+/g, " "),
-        ),
-      ),
-    [skippedIngredientKeys],
-  );
+  const { uniqueMappedItemOptions, mappedItemAliases } = useMemo(() => {
+    const byLowerItem = new Map();
+    const aliases = new Map();
+    for (const [ingKey, mapped] of Object.entries(mappedItemsByIngredient || {})) {
+      const itemName = String(mapped?.itemName || "").trim();
+      if (!itemName) continue;
+      const lower = itemName.toLowerCase();
+      if (!byLowerItem.has(lower)) {
+        byLowerItem.set(lower, itemName);
+      }
+      if (!aliases.has(lower)) {
+        aliases.set(lower, new Set());
+      }
+      aliases.get(lower).add(ingKey);
+    }
+    const sorted = Array.from(byLowerItem.values()).sort((a, b) => a.localeCompare(b));
+    return { uniqueMappedItemOptions: sorted, mappedItemAliases: aliases };
+  }, [mappedItemsByIngredient]);
+
   const filteredIngredientOptions = useMemo(() => {
     const selectedSet = new Set(selectedIngredients.map((item) => item.toLowerCase()));
     const term = String(ingredientSearch || "")
       .trim()
       .toLowerCase();
+    const sourceList = ingredientMetaLoaded ? uniqueMappedItemOptions : [];
     const matches = [];
-    for (let i = 0; i < ingredientOptions.length; i++) {
-      const ing = ingredientOptions[i];
-      const normalizedKey = ing.trim().toLowerCase().replace(/\s+/g, " ");
-      if (skippedIngredientSet.has(normalizedKey)) continue;
-      if (selectedSet.has(ing.toLowerCase())) continue;
-      const mapped = mappedItemsByIngredient[normalizedKey];
-      if (ingredientMetaLoaded && !mapped?.itemName) continue;
-      const mappedText = mapped
-        ? `${mapped.itemName || ""} ${mapped.categoryName || ""}`.toLowerCase()
-        : "";
-      if (!term || ing.toLowerCase().includes(term) || mappedText.includes(term)) {
-        matches.push(ing);
+    for (let i = 0; i < sourceList.length; i++) {
+      const itemName = sourceList[i];
+      if (selectedSet.has(itemName.toLowerCase())) continue;
+      if (!term || itemName.toLowerCase().includes(term)) {
+        matches.push(itemName);
         if (matches.length >= 40) break;
       }
     }
     return matches;
-  }, [
-    ingredientOptions,
-    selectedIngredients,
-    ingredientSearch,
-    skippedIngredientSet,
-    mappedItemsByIngredient,
-    ingredientMetaLoaded,
-  ]);
+  }, [uniqueMappedItemOptions, selectedIngredients, ingredientSearch, ingredientMetaLoaded]);
 
   const getRecipeUsageCount = useCallback(
     (recipe) => {
@@ -654,6 +648,7 @@ export default function RecipeMaster({ user }) {
       sortColumn,
       sortDirection,
       getUsageCount: getRecipeUsageCount,
+      mappedItemAliases,
     });
   }, [
     indexedRecipes,
@@ -663,6 +658,7 @@ export default function RecipeMaster({ user }) {
     sortColumn,
     sortDirection,
     getRecipeUsageCount,
+    mappedItemAliases,
   ]);
 
   const visibleRecipes = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
@@ -972,29 +968,17 @@ export default function RecipeMaster({ user }) {
           {ingredientDropdownOpen && (
             <div className="diet-ingredient-dropdown">
               {filteredIngredientOptions.length > 0 ? (
-                filteredIngredientOptions.map((ing) => {
-                  const normalizedKey = ing.trim().toLowerCase().replace(/\s+/g, " ");
-                  const mapped = mappedItemsByIngredient[normalizedKey];
-                  return (
-                    <button
-                      key={ing}
-                      type="button"
-                      className="diet-ingredient-option"
-                      onClick={() => handleToggleIngredient(ing)}
-                    >
-                      <Plus size={14} />
-                      <span>{ing}</span>
-                      {mapped?.itemName ? (
-                        <span
-                          className="diet-muted"
-                          style={{ marginLeft: "auto", fontSize: "0.78rem", paddingLeft: "8px" }}
-                        >
-                          → {mapped.itemName}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })
+                filteredIngredientOptions.map((itemName) => (
+                  <button
+                    key={itemName}
+                    type="button"
+                    className="diet-ingredient-option"
+                    onClick={() => handleToggleIngredient(itemName)}
+                  >
+                    <Plus size={14} />
+                    <span>{itemName}</span>
+                  </button>
+                ))
               ) : (
                 <span className="diet-muted" style={{ fontSize: "0.82rem", padding: "4px 6px" }}>
                   No matching ingredients

@@ -85,16 +85,25 @@ export function extractIngredients(recipes = []) {
   return Array.from(byLower.values()).sort((a, b) => a.localeCompare(b));
 }
 
-function matchRecipeIngredients(recipe, selectedIngredients) {
+function matchRecipeIngredients(recipe, selectedIngredients, mappedItemAliases = null) {
   const matchedNames = [];
   const namesSet = recipe._ingredientNamesSet;
   const namesList = recipe._ingredientNamesLower || [];
 
   for (let i = 0; i < selectedIngredients.length; i++) {
     const sel = selectedIngredients[i];
-    const matched =
+    const aliases = mappedItemAliases ? mappedItemAliases.get(sel.lower) : null;
+    let matched =
       (namesSet && namesSet.has(sel.lower)) ||
       namesList.some((ing) => ing.includes(sel.lower));
+    if (!matched && aliases && aliases.size > 0) {
+      for (const aliasKey of aliases) {
+        if (namesSet && namesSet.has(aliasKey)) {
+          matched = true;
+          break;
+        }
+      }
+    }
     if (matched) {
       matchedNames.push(sel.label);
     }
@@ -126,6 +135,7 @@ export function searchAndRankRecipes(indexedRecipes = [], options = {}) {
     sortColumn = "usageCount",
     sortDirection = "desc",
     getUsageCount = null,
+    mappedItemAliases = null,
   } = options;
 
   const rawQuery = String(query || "").trim();
@@ -159,7 +169,7 @@ export function searchAndRankRecipes(indexedRecipes = [], options = {}) {
     // Ingredient filter check: require ALL selected ingredients
     let ingredientMatch = null;
     if (hasIngredientFilter) {
-      const matchedNames = matchRecipeIngredients(r, normalizedSelected);
+      const matchedNames = matchRecipeIngredients(r, normalizedSelected, mappedItemAliases);
       if (matchedNames.length < normalizedSelected.length) {
         continue;
       }

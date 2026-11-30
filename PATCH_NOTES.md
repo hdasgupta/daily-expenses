@@ -1420,3 +1420,7 @@
 
 ## 204 - Hide Unmapped Ingredients in Recipe Master Choose Ingredients
 - Updated `RecipeMaster.jsx` `filteredIngredientOptions` to exclude unmapped ingredients (in addition to skipped ones) so only ingredients mapped to a database item appear with `→ <Mapped Item Name>`.
+
+## 205 - Show Only Unique Mapped Database Items in Recipe Master Choose Ingredients
+- Updated `RecipeMaster.jsx` so **Choose Ingredients** lists only unique mapped database item names (hiding raw/duplicate ingredient strings).
+- Updated `recipeSearch.js` (`matchRecipeIngredients`) to match recipes via `mappedItemAliases` whenever any ingredient in a recipe is mapped to the selected database item.
