@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Ban, CheckCircle2, Link2, RotateCcw, Search, Sparkles, X } from "lucide-react";
+import { Ban, CheckCircle2, Link2, RotateCcw, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
@@ -26,6 +26,9 @@ export default function IngredientMappings() {
     unmapped: 0,
   });
   const [dbItems, setDbItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [savingCatId, setSavingCatId] = useState("");
   const [savingKey, setSavingKey] = useState("");
   const [autoMapping, setAutoMapping] = useState(false);
 
@@ -51,6 +54,7 @@ export default function IngredientMappings() {
     setTotal(Number(res?.total || 0));
     if (res?.summary) setSummary(res.summary);
     if (Array.isArray(res?.items)) setDbItems(res.items);
+    if (Array.isArray(res?.categories)) setCategories(res.categories);
   };
 
   useEffect(() => {
@@ -133,6 +137,18 @@ export default function IngredientMappings() {
             </p>
           </div>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setCatModalOpen(true)}
+              title="Choose which categories are accepted for ingredient mapping"
+            >
+              <SlidersHorizontal size={15} />
+              Accepted Categories
+              {categories.length
+                ? ` (${categories.filter((c) => c.accepted).length}/${categories.length})`
+                : ""}
+            </button>
             <button
               type="button"
               className="secondary"
@@ -317,6 +333,76 @@ export default function IngredientMappings() {
           </table>
         </div>
       </div>
+
+      <Modal
+        open={catModalOpen}
+        title="Accepted Categories for Ingredients"
+        onClose={() => setCatModalOpen(false)}
+        footer={
+          <button type="button" className="primary" onClick={() => setCatModalOpen(false)}>
+            Done
+          </button>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "58vh", overflowY: "auto" }}>
+          <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
+            Toggle which categories are available for automatic and manual ingredient mapping.
+          </p>
+          {categories.length === 0 ? (
+            <p className="muted" style={{ margin: 0 }}>No categories found.</p>
+          ) : (
+            categories.map((cat) => {
+              const busy = savingCatId === String(cat.id);
+              return (
+                <div
+                  key={cat.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "12px",
+                    padding: "8px 10px",
+                    border: "1px solid var(--line)",
+                    borderRadius: "8px",
+                  }}
+                >
+                  <span style={{ fontWeight: 600 }}>{cat.name}</span>
+                  <label
+                    className="sliding-toggle"
+                    title={cat.accepted ? "Accepted for ingredient mapping" : "Excluded from ingredient mapping"}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(cat.accepted)}
+                      disabled={busy}
+                      onChange={async (e) => {
+                        const nextVal = e.target.checked;
+                        setSavingCatId(String(cat.id));
+                        try {
+                          await api("/ingredient-mappings/category-visibility", {
+                            method: "PUT",
+                            body: JSON.stringify({ categoryId: cat.id, accepted: nextVal }),
+                            silent: true,
+                          });
+                          setCategories((prev) =>
+                            prev.map((c) =>
+                              String(c.id) === String(cat.id) ? { ...c, accepted: nextVal } : c,
+                            ),
+                          );
+                          await loadMappings({ silent: true });
+                        } finally {
+                          setSavingCatId("");
+                        }
+                      }}
+                    />
+                    <span className="sliding-toggle-track" aria-hidden="true" />
+                  </label>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </Modal>
 
       <Modal
         open={Boolean(pickerRow)}

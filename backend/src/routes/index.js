@@ -161,6 +161,7 @@ export function createRouter(maxUploadBytes) {
   router.get("/ingredient-mappings", auth, permit("add-item"), ingredientMappingController.getIngredientMappings);
   router.put("/ingredient-mappings/:ingredientKey", auth, permit("add-item"), ingredientMappingController.saveIngredientMapping);
   router.post("/ingredient-mappings/auto-map", auth, permit("add-item"), ingredientMappingController.autoMapIngredients);
+  router.put("/ingredient-mappings/category-visibility", auth, permit("add-item"), ingredientMappingController.updateCategoryVisibility);
   router.get("/units", auth, permit("add-unit"), masterDataController.units);
   router.post("/units", auth, permit("add-unit"), masterDataController.addUnit);
   router.put("/units/:id", auth, permit("add-unit"), masterDataController.updateUnit);

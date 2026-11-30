@@ -50,6 +50,10 @@ export async function ensureIngredientMappingSchema() {
   if (!schemaPromise) {
     schemaPromise = (async () => {
       await q(`
+        ALTER TABLE public.categories
+          ADD COLUMN IF NOT EXISTS show_in_ingredient_mapping BOOLEAN NOT NULL DEFAULT true
+      `);
+      await q(`
         CREATE TABLE IF NOT EXISTS public.recipe_ingredient_item_mappings (
           id BIGSERIAL PRIMARY KEY,
           ingredient_key VARCHAR(255) NOT NULL UNIQUE,
@@ -166,11 +170,25 @@ function findBestAutoMatch(ingredientName, dbItems) {
   return bestItem;
 }
 
+async function loadAllCategoriesForMapping() {
+  const res = await q(
+    `SELECT id, name, COALESCE(show_in_ingredient_mapping, true) AS accepted
+       FROM public.categories
+      ORDER BY LOWER(name) ASC, id ASC`,
+  );
+  return (res.rows || []).map((row) => ({
+    id: Number(row.id),
+    name: row.name,
+    accepted: row.accepted !== false,
+  }));
+}
+
 async function loadPreparedDbItems() {
   const res = await q(
     `SELECT i.id, i.name, i.category_id, c.name AS category_name
        FROM public.items i
        JOIN public.categories c ON c.id = i.category_id
+      WHERE COALESCE(c.show_in_ingredient_mapping, true) = true
       ORDER BY LOWER(i.name) ASC, i.id ASC`,
   );
   return (res.rows || []).map((row) => ({
@@ -275,7 +293,10 @@ export async function listIngredientMappings({
   userId = null,
 } = {}) {
   await ensureIngredientMappingSchema();
-  const dbItems = await loadPreparedDbItems();
+  const [dbItems, categories] = await Promise.all([
+    loadPreparedDbItems(),
+    loadAllCategoriesForMapping(),
+  ]);
   await syncMissingIngredientMappings(dbItems, { reRunAuto: false, userId });
 
   const dbItemById = new Map(dbItems.map((it) => [it.id, it]));
@@ -373,6 +394,53 @@ export async function listIngredientMappings({
       categoryId: it.categoryId,
       categoryName: it.categoryName,
     })),
+    categories,
+  };
+}
+
+export async function setIngredientMappingCategoryAccepted({
+  categoryId,
+  accepted,
+  userId = null,
+}) {
+  await ensureIngredientMappingSchema();
+  const cleanCatId = /^\d+$/.test(String(categoryId || "").trim()) ? Number(categoryId) : null;
+  if (!cleanCatId) {
+    const err = new Error("Valid category is required.");
+    err.status = 400;
+    throw err;
+  }
+  const nextAccepted = Boolean(accepted);
+  const catRes = await q(
+    `UPDATE public.categories
+        SET show_in_ingredient_mapping = $2
+      WHERE id = $1
+      RETURNING id, name, show_in_ingredient_mapping AS accepted`,
+    [cleanCatId, nextAccepted],
+  );
+  if (!catRes.rows?.length) {
+    const err = new Error("Category not found.");
+    err.status = 404;
+    throw err;
+  }
+  if (!nextAccepted) {
+    await q(
+      `UPDATE public.recipe_ingredient_item_mappings m
+          SET item_id = NULL,
+              mapping_status = 'unmapped',
+              updated_by = $2,
+              updated_at = now()
+         FROM public.items i
+        WHERE m.item_id = i.id
+          AND i.category_id = $1
+          AND m.mapping_status = 'auto'`,
+      [cleanCatId, userId],
+    );
+  }
+  return {
+    categoryId: Number(catRes.rows[0].id),
+    name: catRes.rows[0].name,
+    accepted: catRes.rows[0].accepted !== false,
   };
 }
 

@@ -1391,3 +1391,7 @@
 - Added `GET /api/ingredient-mappings`, `PUT /api/ingredient-mappings/:ingredientKey` (`manual`, `skip`, `unmap`), and `POST /api/ingredient-mappings/auto-map` in `ingredientMappingController.js` and `routes/index.js`.
 - Added `frontend/src/pages/IngredientMappings.jsx` under **Metadata → Ingredient Mapping** (`/ingredient-mappings`) with status filter cards, pagination, search/sort, inline category-grouped item selector, searchable item picker modal, and Skip/Unskip actions.
 - Integrated saved ingredient mappings and skipped flags into `deductInventoryFromFoodChart` in `inventoryService.js`.
+
+## 197 - Accepted Categories Toggle in Ingredient Mapping
+- Added `show_in_ingredient_mapping` column to `public.categories` and `PUT /api/ingredient-mappings/category-visibility` to persist accepted categories for ingredient mapping.
+- Added an **Accepted Categories** button and modal with `.sliding-toggle` switches on `IngredientMappings.jsx` so auto-mapping and manual item selection only include items from accepted categories.

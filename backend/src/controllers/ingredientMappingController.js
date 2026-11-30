@@ -1,6 +1,7 @@
 import {
   listIngredientMappings,
   runAutoMapIngredients,
+  setIngredientMappingCategoryAccepted,
   updateIngredientMapping,
 } from "../services/ingredientMappingService.js";
 
@@ -41,6 +42,20 @@ export async function saveIngredientMapping(req, res, next) {
 export async function autoMapIngredients(req, res, next) {
   try {
     const result = await runAutoMapIngredients({
+      userId: req.user?.id || null,
+    });
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateCategoryVisibility(req, res, next) {
+  try {
+    const { categoryId, accepted } = req.body || {};
+    const result = await setIngredientMappingCategoryAccepted({
+      categoryId,
+      accepted,
       userId: req.user?.id || null,
     });
     res.json(result);
