@@ -560,7 +560,24 @@ export async function getRecipeSearchIngredientMeta() {
       };
     }
   }
-  return { skippedKeys, mappedItems };
+  let inStockItemIds = [];
+  let inStockItemNames = [];
+  try {
+    const stockRes = await q(
+      `SELECT DISTINCT b.item_id, LOWER(i.name) AS item_name
+         FROM public.inventory_balances b
+         JOIN public.items i ON i.id = b.item_id
+         JOIN public.categories c ON c.id = i.category_id
+        WHERE b.quantity_on_hand > 0
+          AND COALESCE(c.show_in_inventory, true) = true
+          AND COALESCE(i.show_in_inventory, true) = true`,
+    );
+    inStockItemIds = (stockRes.rows || []).map((r) => Number(r.item_id));
+    inStockItemNames = (stockRes.rows || []).map((r) => String(r.item_name || "").trim()).filter(Boolean);
+  } catch {
+    // inventory_balances may not exist yet on fresh DBs before Inventory is opened
+  }
+  return { skippedKeys, mappedItems, inStockItemIds, inStockItemNames };
 }
 
 export async function getSkippedIngredientKeys() {

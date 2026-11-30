@@ -455,6 +455,9 @@ export default function RecipeMaster({ user }) {
   const [skippedIngredientKeys, setSkippedIngredientKeys] = useState([]);
   const [mappedItemsByIngredient, setMappedItemsByIngredient] = useState({});
   const [ingredientMetaLoaded, setIngredientMetaLoaded] = useState(false);
+  const [inStockItemIds, setInStockItemIds] = useState([]);
+  const [inStockItemNames, setInStockItemNames] = useState([]);
+  const [recipeByInventory, setRecipeByInventory] = useState(false);
   const [ingredientSearch, setIngredientSearch] = useState("");
   const [ingredientDropdownOpen, setIngredientDropdownOpen] = useState(false);
   const ingredientPickerRef = useRef(null);
@@ -593,6 +596,12 @@ export default function RecipeMaster({ user }) {
         if (res?.mappedItems && typeof res.mappedItems === "object") {
           setMappedItemsByIngredient(res.mappedItems);
         }
+        if (Array.isArray(res?.inStockItemIds)) {
+          setInStockItemIds(res.inStockItemIds.map((id) => Number(id)));
+        }
+        if (Array.isArray(res?.inStockItemNames)) {
+          setInStockItemNames(res.inStockItemNames);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -649,8 +658,26 @@ export default function RecipeMaster({ user }) {
     [localUsage],
   );
 
+  const skippedIngredientSet = useMemo(
+    () =>
+      new Set(
+        skippedIngredientKeys.map((item) =>
+          String(item || "")
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, " "),
+        ),
+      ),
+    [skippedIngredientKeys],
+  );
+  const inStockItemIdSet = useMemo(() => new Set(inStockItemIds), [inStockItemIds]);
+  const inStockItemNameSet = useMemo(
+    () => new Set(inStockItemNames.map((n) => String(n || "").trim().toLowerCase())),
+    [inStockItemNames],
+  );
+
   const filtered = useMemo(() => {
-    return searchAndRankRecipes(indexedRecipes, {
+    const base = searchAndRankRecipes(indexedRecipes, {
       query,
       category,
       selectedIngredients,
@@ -658,6 +685,27 @@ export default function RecipeMaster({ user }) {
       sortDirection,
       getUsageCount: getRecipeUsageCount,
       mappedItemAliases,
+    });
+    if (!recipeByInventory) return base;
+    return base.filter((recipe) => {
+      const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
+      if (!ingredients.length) return false;
+      let hasCheckableIngredient = false;
+      for (let i = 0; i < ingredients.length; i += 1) {
+        const key = String(ingredients[i]?.name || "")
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, " ");
+        if (!key || skippedIngredientSet.has(key)) continue;
+        hasCheckableIngredient = true;
+        const mapped = mappedItemsByIngredient[key];
+        const inStockByMappedId = mapped?.itemId ? inStockItemIdSet.has(Number(mapped.itemId)) : false;
+        const inStockByName = inStockItemNameSet.has(key);
+        if (!inStockByMappedId && !inStockByName) {
+          return false;
+        }
+      }
+      return hasCheckableIngredient;
     });
   }, [
     indexedRecipes,
@@ -668,6 +716,11 @@ export default function RecipeMaster({ user }) {
     sortDirection,
     getRecipeUsageCount,
     mappedItemAliases,
+    recipeByInventory,
+    skippedIngredientSet,
+    mappedItemsByIngredient,
+    inStockItemIdSet,
+    inStockItemNameSet,
   ]);
 
   const visibleRecipes = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
@@ -723,6 +776,7 @@ export default function RecipeMaster({ user }) {
     setSelectedIngredients([]);
     setIngredientSearch("");
     setIngredientDropdownOpen(false);
+    setRecipeByInventory(false);
     setVisibleCount(30);
   };
 
@@ -1017,9 +1071,35 @@ export default function RecipeMaster({ user }) {
               ? ` with ${selectedIngredients.join(", ")}`
               : ""}
             {query ? ` matching "${query}"` : ""}
+            {recipeByInventory ? " · Using inventory items" : ""}
           </span>
           <div className="diet-sort-bar">
-            {(query || category !== "All" || selectedIngredients.length > 0) && (
+            <label
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                cursor: "pointer",
+                fontSize: "0.86rem",
+                fontWeight: 600,
+                whiteSpace: "nowrap",
+              }}
+              title="Show only recipes that can be prepared with items currently in Inventory"
+            >
+              <span>Recipe by Inventory</span>
+              <span className="sliding-toggle">
+                <input
+                  type="checkbox"
+                  checked={recipeByInventory}
+                  onChange={(e) => {
+                    setRecipeByInventory(e.target.checked);
+                    setVisibleCount(30);
+                  }}
+                />
+                <span className="sliding-toggle-track" aria-hidden="true" />
+              </span>
+            </label>
+            {(query || category !== "All" || selectedIngredients.length > 0 || recipeByInventory) && (
               <button type="button" className="diet-clear-filters-btn" onClick={handleClearFilters}>
                 Clear filters
               </button>

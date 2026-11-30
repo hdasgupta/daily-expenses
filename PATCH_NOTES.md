@@ -1432,3 +1432,7 @@
 ## 207 - Show Mapped Database Items Beside Ingredients in Recipe Details
 - Updated `RecipeDetails` in `RecipeMaster.jsx` and `RecipeViewer` in `FoodChart.jsx` to display a `→ <Mapped Item Name>` pill beside each mapped ingredient.
 - Added `.diet-mapped-item-tag` styling in `dietChart.css`.
+
+## 208 - Recipe by Inventory Toggle in Recipe Master
+- Extended `GET /api/ingredient-mappings/skipped` (`getRecipeSearchIngredientMeta`) to return `inStockItemIds` and `inStockItemNames` from `public.inventory_balances` (`quantity_on_hand > 0`).
+- Added a **Recipe by Inventory** `.sliding-toggle` button in `RecipeMaster.jsx` that filters recipes to only those whose non-skipped ingredients are currently in stock in Inventory.
