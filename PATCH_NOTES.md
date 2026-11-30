@@ -1410,3 +1410,10 @@
 
 ## 201 - Fix URI Malformed Error When Skipping or Mapping Ingredients
 - Removed redundant `decodeURIComponent` on `req.params.ingredientKey` (which threw `URI malformed` for ingredients containing `%`) and added `PUT /api/ingredient-mappings` accepting `ingredientKey` in the JSON request body.
+
+## 202 - Restrict Detailed 5xx Failure Messages to Admin Only
+- Updated `backend/src/middleware/errorHandler.js` so `500+` internal failure messages are emailed to `ADMIN_EMAIL` via `notifyAdminFailure` and returned in the API response only when the authenticated user has `role === 'admin'` (non-admin users receive a generic message).
+
+## 203 - Show Mapped Database Items in Recipe Master Ingredient Search
+- Extended `GET /api/ingredient-mappings/skipped` (`getRecipeSearchIngredientMeta`) to return `mappedItems` keyed by ingredient alongside `skippedKeys`.
+- Updated `RecipeMaster.jsx` ingredient search dropdown to display `→ <Mapped Item Name>` beside mapped ingredients and allow searching by mapped item name.

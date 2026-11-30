@@ -1,5 +1,5 @@
 import {
-  getSkippedIngredientKeys,
+  getRecipeSearchIngredientMeta,
   listIngredientMappings,
   runAutoMapIngredients,
   setIngredientMappingCategoryAccepted,
@@ -69,8 +69,8 @@ export async function updateCategoryVisibility(req, res, next) {
 export async function listSkippedIngredients(req, res, next) {
   try {
     res.set("Cache-Control", "private, no-cache");
-    const skippedKeys = await getSkippedIngredientKeys();
-    res.json({ skippedKeys });
+    const meta = await getRecipeSearchIngredientMeta();
+    res.json(meta);
   } catch (error) {
     next(error);
   }

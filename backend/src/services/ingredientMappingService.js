@@ -533,12 +533,37 @@ export async function getIngredientMappingLookup() {
   return byKey;
 }
 
-export async function getSkippedIngredientKeys() {
+export async function getRecipeSearchIngredientMeta() {
   await ensureIngredientMappingSchema();
   const res = await q(
-    `SELECT ingredient_key
-       FROM public.recipe_ingredient_item_mappings
-      WHERE mapping_status = 'skipped'`,
+    `SELECT m.ingredient_key,
+            m.mapping_status,
+            m.item_id,
+            i.name AS item_name,
+            c.name AS category_name
+       FROM public.recipe_ingredient_item_mappings m
+       LEFT JOIN public.items i ON i.id = m.item_id
+       LEFT JOIN public.categories c ON c.id = i.category_id
+      WHERE m.mapping_status = 'skipped'
+         OR (m.mapping_status IN ('auto', 'manual') AND i.id IS NOT NULL)`,
   );
-  return (res.rows || []).map((row) => row.ingredient_key);
+  const skippedKeys = [];
+  const mappedItems = {};
+  for (const row of res.rows || []) {
+    if (row.mapping_status === "skipped") {
+      skippedKeys.push(row.ingredient_key);
+    } else if (row.item_id && row.item_name) {
+      mappedItems[row.ingredient_key] = {
+        itemId: Number(row.item_id),
+        itemName: row.item_name,
+        categoryName: row.category_name || "",
+      };
+    }
+  }
+  return { skippedKeys, mappedItems };
+}
+
+export async function getSkippedIngredientKeys() {
+  const { skippedKeys } = await getRecipeSearchIngredientMeta();
+  return skippedKeys;
 }
