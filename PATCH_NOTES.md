@@ -1424,3 +1424,7 @@
 ## 205 - Show Only Unique Mapped Database Items in Recipe Master Choose Ingredients
 - Updated `RecipeMaster.jsx` so **Choose Ingredients** lists only unique mapped database item names (hiding raw/duplicate ingredient strings).
 - Updated `recipeSearch.js` (`matchRecipeIngredients`) to match recipes via `mappedItemAliases` whenever any ingredient in a recipe is mapped to the selected database item.
+
+## 206 - Prevent Stale Chunk Errors After Deployments
+- Updated `frontend/vercel.json` to send `Cache-Control: no-cache, no-store, must-revalidate` on all SPA HTML routes (`/((?!assets/|.*\.).*)`), preventing stale `index.html` chunk references after new deployments.
+- Added `vite:preloadError` auto-reload handling in `main.jsx` and chunk-error auto-recovery in `RouteErrorBoundary.jsx`.

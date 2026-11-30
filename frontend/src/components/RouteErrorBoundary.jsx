@@ -1,5 +1,16 @@
 import React from "react";
 import { reportClientError } from "../lib/clientErrorReporter";
+
+function isChunkError(error) {
+  const msg = String(error?.message || error || "").toLowerCase();
+  return (
+    msg.includes("failed to fetch dynamically imported module") ||
+    msg.includes("importing a module script failed") ||
+    msg.includes("error loading dynamically imported module") ||
+    msg.includes("loading chunk")
+  );
+}
+
 export default class RouteErrorBoundary extends React.Component {
   state = { error: null, errorInfo: null };
   static getDerivedStateFromError(error) {
@@ -7,6 +18,21 @@ export default class RouteErrorBoundary extends React.Component {
   }
   componentDidCatch(error, errorInfo) {
     console.error("Route rendering error", error, errorInfo);
+    if (isChunkError(error)) {
+      try {
+        const k = "daily-expenses:reb-chunk-reload";
+        const last = Number(sessionStorage.getItem(k) || 0);
+        if (!last || Date.now() - last > 10000) {
+          sessionStorage.setItem(k, String(Date.now()));
+          this.handleReload();
+          return;
+        }
+      } catch {
+        // fall through to show Reload button
+      }
+      this.setState({ errorInfo });
+      return;
+    }
     this.setState({ errorInfo });
     void reportClientError({
       category: "frontend-render-error",
@@ -30,11 +56,14 @@ ${errorInfo?.componentStack || ""}`,
   };
   render() {
     if (!this.state.error) return this.props.children;
-    const msg = this.state.error?.message || String(this.state.error),
-      stack = this.state.errorInfo?.componentStack || "";
+    const chunkErr = isChunkError(this.state.error);
+    const msg = chunkErr
+      ? "A new version of the app was deployed. Tap Reload to load the latest page."
+      : this.state.error?.message || String(this.state.error);
+    const stack = chunkErr ? "" : this.state.errorInfo?.componentStack || "";
     return (
       <div className="card">
-        <h2>Page error</h2>
+        <h2>{chunkErr ? "App updated" : "Page error"}</h2>
         <p>{msg}</p>
         {stack ? (
           <details>
