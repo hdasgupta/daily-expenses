@@ -1473,3 +1473,8 @@
 ## 218 - Block All Outbound Emails to wbffmh@gmail.com
 - Added `BLOCKED_RECIPIENT_EMAILS` filtering (`wbffmh@gmail.com`) in `mailService.js` (`postEmail`) across `to`, `cc`, and `bcc` fields so no email can be sent to `wbffmh@gmail.com`.
 - Added a fallback guard in `adminAlertService.js` so `ADMIN_EMAIL` pointing to `wbffmh@gmail.com` redirects to `himaghna.dasgupta@gmail.com`.
+
+## 219 - Similar Items Across Categories (Unified Item Equivalence)
+- Added `public.item_equivalence_groups` and `public.item_equivalence_members` tables via `backend/src/services/itemEquivalenceService.js` (`GET/POST/PUT/DELETE /api/similar-items`).
+- Added **Metadata → Similar Items** (`/similar-items`, `frontend/src/pages/SimilarItems.jsx`) where users can link similar items across categories (with automatic multi-category name-match suggestions) and pick a primary unified item.
+- Integrated equivalence resolution across `inventoryService.js` (merging balances and routing stock movements/reorder levels to the canonical item), `ingredientMappingService.js` (sharing stock status across linked items), `priceTrendService.js`, and `orderFrequencyService.js`.

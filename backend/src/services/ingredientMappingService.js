@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
+import { getEquivalenceMaps } from "./itemEquivalenceService.js";
 
 const staticRecipes = JSON.parse(
   readFileSync(new URL("../data/recipes.json", import.meta.url), "utf8"),
@@ -596,6 +597,22 @@ export async function getRecipeSearchIngredientMeta() {
       if (totalQty > 0) {
         inStockItemIds.push(itemId);
         if (itemName) inStockItemNames.push(itemName);
+      }
+    }
+    const { memberIdsByItemId } = await getEquivalenceMaps();
+    for (const [itemId, eqIds] of memberIdsByItemId.entries()) {
+      const existing = stockStatusByItemId[String(itemId)];
+      if (!existing) {
+        const siblingWithStock = eqIds
+          .map((id) => stockStatusByItemId[String(id)])
+          .find((info) => info && Number(info.totalQty || 0) > 0) ||
+          eqIds.map((id) => stockStatusByItemId[String(id)]).find(Boolean);
+        if (siblingWithStock) {
+          stockStatusByItemId[String(itemId)] = siblingWithStock;
+          if (Number(siblingWithStock.totalQty || 0) > 0 && !inStockItemIds.includes(itemId)) {
+            inStockItemIds.push(itemId);
+          }
+        }
       }
     }
   } catch {

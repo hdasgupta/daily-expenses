@@ -50,6 +50,7 @@ const Inventory = lazyWithRetry(() => import("./pages/Inventory"));
 const Survivors = lazyWithRetry(() => import("./pages/Survivors"));
 const CategoriesItems = lazyWithRetry(() => import("./pages/CategoriesItems"));
 const IngredientMappings = lazyWithRetry(() => import("./pages/IngredientMappings"));
+const SimilarItems = lazyWithRetry(() => import("./pages/SimilarItems"));
 const Units = lazyWithRetry(() => import("./pages/Units"));
 const BulkUpload = lazyWithRetry(() => import("./pages/BulkUpload"));
 const Reports = lazyWithRetry(() => import("./pages/Reports"));
@@ -95,6 +96,10 @@ const routes = {
   },
   "/ingredient-mappings": {
     component: IngredientMappings,
+    permission: "add-item",
+  },
+  "/similar-items": {
+    component: SimilarItems,
     permission: "add-item",
   },
   "/add-unit": {

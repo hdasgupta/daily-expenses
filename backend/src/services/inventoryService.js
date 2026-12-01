@@ -1,6 +1,7 @@
 import { q } from "../db/index.js";
 import { todayIso } from "../utils/dates.js";
 import { getIngredientMappingLookup } from "./ingredientMappingService.js";
+import { resolveCanonicalItemId } from "./itemEquivalenceService.js";
 
 const UNIT_FAMILY = {
   kg: { family: "mass", toBase: 1000 },
@@ -257,7 +258,8 @@ export async function recordInventoryTransaction({
 }) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? Number(locationId) : null;
-  const cleanItem = /^\d+$/.test(String(itemId || "").trim()) ? Number(itemId) : null;
+  const rawItem = /^\d+$/.test(String(itemId || "").trim()) ? Number(itemId) : null;
+  const cleanItem = rawItem ? await resolveCanonicalItemId(rawItem) : null;
   const cleanUnit = /^\d+$/.test(String(unitId || "").trim()) ? Number(unitId) : null;
   const cleanType = ["stock_in", "stock_out", "adjustment"].includes(txnType) ? txnType : "stock_in";
   const numQty = Number(quantity);
@@ -392,7 +394,8 @@ export async function updateReorderLevel({
 }) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? Number(locationId) : null;
-  const cleanItem = /^\d+$/.test(String(itemId || "").trim()) ? Number(itemId) : null;
+  const rawItem = /^\d+$/.test(String(itemId || "").trim()) ? Number(itemId) : null;
+  const cleanItem = rawItem ? await resolveCanonicalItemId(rawItem) : null;
   const cleanUnit = /^\d+$/.test(String(unitId || "").trim()) ? Number(unitId) : null;
   const numReorder = Math.max(0, Number(reorderLevel) || 0);
   if (!cleanItem) {

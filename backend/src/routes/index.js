@@ -4,6 +4,7 @@ import * as authController from "../controllers/authController.js";
 import * as survivorController from "../controllers/survivorController.js";
 import * as masterDataController from "../controllers/masterDataController.js";
 import * as ingredientMappingController from "../controllers/ingredientMappingController.js";
+import * as itemEquivalenceController from "../controllers/itemEquivalenceController.js";
 import * as expenseController from "../controllers/expenseController.js";
 import * as paginationController from "../controllers/paginationController.js";
 import * as userController from "../controllers/userController.js";
@@ -165,6 +166,10 @@ export function createRouter(maxUploadBytes) {
   router.put("/ingredient-mappings/category-visibility", auth, permit("add-item"), ingredientMappingController.updateCategoryVisibility);
   router.put("/ingredient-mappings", auth, permit("add-item"), ingredientMappingController.saveIngredientMapping);
   router.put("/ingredient-mappings/:ingredientKey", auth, permit("add-item"), ingredientMappingController.saveIngredientMapping);
+  router.get("/similar-items", auth, permit("add-item"), itemEquivalenceController.getSimilarItems);
+  router.post("/similar-items", auth, permit("add-item"), itemEquivalenceController.createSimilarItemGroup);
+  router.put("/similar-items/:id", auth, permit("add-item"), itemEquivalenceController.updateSimilarItemGroup);
+  router.delete("/similar-items/:id", auth, permit("add-item"), itemEquivalenceController.removeSimilarItemGroup);
   router.get("/units", auth, permit("add-unit"), masterDataController.units);
   router.post("/units", auth, permit("add-unit"), masterDataController.addUnit);
   router.put("/units/:id", auth, permit("add-unit"), masterDataController.updateUnit);

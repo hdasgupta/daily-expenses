@@ -1,4 +1,5 @@
 import { q } from "../db/index.js";
+import { getEquivalentItemIds } from "./itemEquivalenceService.js";
 
 const UNIT_FAMILY = {
   kg: { family: "mass", toBase: 1000 },
@@ -98,6 +99,7 @@ export async function getItemPriceTrend({
 
   const targetUnitName = unitRow.name;
   const targetItemName = itemRow.name;
+  const equivalentItemIds = await getEquivalentItemIds(cleanItemId);
   const locationName = locRes.rows[0]?.name || "All locations";
 
   const marketingQuery = cleanLocationId
@@ -115,7 +117,7 @@ export async function getItemPriceTrend({
         WHERE m.location_id = $1::bigint
           AND m.status = 'purchased'
           AND (
-            m.item_id = $2::bigint
+            m.item_id = ANY($2::bigint[])
             OR (
               m.category_id = $3::bigint
               AND lower(trim(m.item_name)) = lower(trim($4))
@@ -140,7 +142,7 @@ export async function getItemPriceTrend({
          LEFT JOIN public.marketing_locations ml ON ml.id = m.location_id
         WHERE m.status = 'purchased'
           AND (
-            m.item_id = $1::bigint
+            m.item_id = ANY($1::bigint[])
             OR (
               m.category_id = $2::bigint
               AND lower(trim(m.item_name)) = lower(trim($3))
@@ -154,8 +156,8 @@ export async function getItemPriceTrend({
         LIMIT 100`;
 
   const marketingParams = cleanLocationId
-    ? [cleanLocationId, cleanItemId, cleanCategoryId, targetItemName]
-    : [cleanItemId, cleanCategoryId, targetItemName];
+    ? [cleanLocationId, equivalentItemIds, cleanCategoryId, targetItemName]
+    : [equivalentItemIds, cleanCategoryId, targetItemName];
 
   const expenseQuery = cleanLocationId
     ? `SELECT e.id,
@@ -170,7 +172,7 @@ export async function getItemPriceTrend({
          LEFT JOIN public.marketing_locations ml ON ml.id = e.location_id
         WHERE (e.location_id = $1::bigint OR e.location_id IS NULL)
           AND (
-            e.item_id = $2::bigint
+            e.item_id = ANY($2::bigint[])
             OR (
               e.category_id = $3::bigint
               AND e.item_id IS NULL
@@ -201,7 +203,7 @@ export async function getItemPriceTrend({
          LEFT JOIN public.units u ON u.id = e.unit_id
          LEFT JOIN public.marketing_locations ml ON ml.id = e.location_id
         WHERE (
-            e.item_id = $1::bigint
+            e.item_id = ANY($1::bigint[])
             OR (
               e.category_id = $2::bigint
               AND e.item_id IS NULL
@@ -356,7 +358,7 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
               AND m.status <> 'removed'
               AND m.unit_id IS NOT NULL
               AND (
-                m.item_id = $2::bigint
+                m.item_id = ANY($2::bigint[])
                 OR ($3 <> '' AND m.category_id = $3::bigint AND lower(trim(m.item_name)) = lower(trim($4)))
               )
             GROUP BY m.unit_id, u.name
@@ -371,7 +373,7 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
             WHERE m.status <> 'removed'
               AND m.unit_id IS NOT NULL
               AND (
-                m.item_id = $1::bigint
+                m.item_id = ANY($1::bigint[])
                 OR ($2 <> '' AND m.category_id = $2::bigint AND lower(trim(m.item_name)) = lower(trim($3)))
               )
             GROUP BY m.unit_id, u.name
@@ -393,7 +395,7 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
       `SELECT e.unit_id, u.name AS unit_name, COUNT(*)::int AS usage_count
          FROM public.expenses e
          JOIN public.units u ON u.id = e.unit_id
-        WHERE e.item_id = $1::bigint
+        WHERE e.item_id = ANY($1::bigint[])
           AND e.unit_id IS NOT NULL
         GROUP BY e.unit_id, u.name
         ORDER BY usage_count DESC, MAX(e.expense_date) DESC

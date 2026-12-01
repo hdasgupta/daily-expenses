@@ -14,6 +14,7 @@ import {
   Gauge,
   IndianRupee,
   KeyRound,
+  Layers,
   Link2,
   LogOut,
   MapPin,
@@ -110,6 +111,7 @@ const navItems = [
   },
   { group: "Metadata", path: "/add-item", label: "Add Items", icon: Tags, permission: "add-item" },
   { group: "Metadata", path: "/ingredient-mappings", label: "Ingredient Mapping", icon: Link2, permission: "add-item" },
+  { group: "Metadata", path: "/similar-items", label: "Similar Items", icon: Layers, permission: "add-item" },
   {
     group: "Metadata",
     path: "/add-unit",

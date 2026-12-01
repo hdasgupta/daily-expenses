@@ -1,4 +1,5 @@
 import { q } from "../db/index.js";
+import { getEquivalentItemIds } from "./itemEquivalenceService.js";
 
 const UNIT_FAMILY = {
   kg: { family: "mass", toBase: 1000 },
@@ -138,6 +139,7 @@ export async function getItemOrderFrequency({
   const targetUnitName = unitRow.name;
   const targetItemName = itemRow.name;
   const locationName = locRes.rows[0]?.name || "All locations";
+  const equivalentItemIds = isOtherItem ? [] : await getEquivalentItemIds(numericItemId);
 
   const [rowsRes, expenseRowsRes] = await Promise.all([
     q(
@@ -157,7 +159,7 @@ export async function getItemOrderFrequency({
         WHERE ($1 = '' OR m.location_id = NULLIF($1, '')::bigint)
           AND m.status = 'purchased'
           AND (
-            m.item_id = $2::bigint
+            m.item_id = ANY($2::bigint[])
             OR (
               m.category_id = $3::bigint
               AND lower(trim(m.item_name)) = lower(trim($4))
@@ -169,7 +171,7 @@ export async function getItemOrderFrequency({
           )
         ORDER BY m.purchase_date DESC, m.id DESC
         LIMIT 500`,
-      [cleanLocationId, numericItemId, cleanCategoryId, targetItemName],
+      [cleanLocationId, equivalentItemIds, cleanCategoryId, targetItemName],
     ),
     q(
       `SELECT e.id,
@@ -186,7 +188,7 @@ export async function getItemOrderFrequency({
          LEFT JOIN public.units u ON u.id = e.unit_id
         WHERE ($1 = '' OR e.location_id = NULLIF($1, '')::bigint OR e.location_id IS NULL)
           AND (
-            e.item_id = $2::bigint
+            e.item_id = ANY($2::bigint[])
             OR (
               e.category_id = $3::bigint
               AND (e.item_id IS NULL OR $2::bigint = 0)
@@ -204,7 +206,7 @@ export async function getItemOrderFrequency({
           )
         ORDER BY e.expense_date DESC, e.id DESC
         LIMIT 500`,
-      [cleanLocationId, numericItemId, cleanCategoryId, targetItemName],
+      [cleanLocationId, equivalentItemIds, cleanCategoryId, targetItemName],
     ),
   ]);
   const combinedRows = [...(rowsRes.rows || []), ...(expenseRowsRes.rows || [])];
