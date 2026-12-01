@@ -2372,17 +2372,49 @@ code {
   cursor: not-allowed;
 }
 
-.whatsapp-share-btn {
+.whatsapp-share-btn,
+button.secondary.whatsapp-share-btn,
+button.diet-secondary.whatsapp-share-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-color: color-mix(in srgb, #16a34a 45%, var(--line));
+  border-color: color-mix(in srgb, #16a34a 55%, var(--line));
   color: #15803d;
-  background: color-mix(in srgb, #16a34a 10%, var(--card, var(--surface, #fff)));
+  background: color-mix(in srgb, #25d366 16%, var(--card, var(--surface, #fff)));
 }
 
-.whatsapp-share-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, #16a34a 18%, var(--card, var(--surface, #fff)));
+.whatsapp-share-btn svg,
+button.secondary.whatsapp-share-btn svg,
+button.diet-secondary.whatsapp-share-btn svg {
+  color: #16a34a;
+}
+
+.whatsapp-share-btn:hover:not(:disabled),
+button.secondary.whatsapp-share-btn:hover:not(:disabled),
+button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, #25d366 25%, var(--card, var(--surface, #fff)));
+  border-color: #16a34a;
+}
+
+.dark .whatsapp-share-btn,
+.dark button.secondary.whatsapp-share-btn,
+.dark button.diet-secondary.whatsapp-share-btn {
+  border-color: rgba(37, 211, 102, 0.5);
+  color: #4ade80;
+  background: rgba(37, 211, 102, 0.14);
+}
+
+.dark .whatsapp-share-btn svg,
+.dark button.secondary.whatsapp-share-btn svg,
+.dark button.diet-secondary.whatsapp-share-btn svg {
+  color: #25d366;
+}
+
+.dark .whatsapp-share-btn:hover:not(:disabled),
+.dark button.secondary.whatsapp-share-btn:hover:not(:disabled),
+.dark button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
+  background: rgba(37, 211, 102, 0.24);
+  border-color: #25d366;
 }
 
 .dark input[type="date"],

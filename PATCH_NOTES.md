@@ -1450,3 +1450,7 @@
 
 ## 212 - Separate Low Stock and Out of Stock Tabs in Inventory
 - Split the **Low / Out of Stock** tab in `Inventory.jsx` into two distinct tabs: **Low Stock** (`low_stock`, default) and **Out of Stock** (`out_of_stock`), alongside **In Stock**.
+
+## 213 - Green Icon, Font, and Greenish Background on All WhatsApp Buttons
+- Increased specificity on `.whatsapp-share-btn` (`button.secondary.whatsapp-share-btn`, `button.diet-secondary.whatsapp-share-btn`) in `styles.css` so `.diet-secondary` on `FoodChart.jsx` and `.secondary` never override the green styling.
+- Styled WhatsApp button SVG icon, text, border, and greenish tint across both light and dark modes.
