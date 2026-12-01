@@ -1469,3 +1469,7 @@
 
 ## 217 - Binary In Stock / Out of Stock Status in Recipe Details
 - Simplified `resolveIngredientStockStatus` (`recipeStockStatus.js`) so any ingredient whose item has stock in Inventory (`totalQty > 0`) is marked **In Stock**, and **Out of Stock** otherwise.
+
+## 218 - Block All Outbound Emails to wbffmh@gmail.com
+- Added `BLOCKED_RECIPIENT_EMAILS` filtering (`wbffmh@gmail.com`) in `mailService.js` (`postEmail`) across `to`, `cc`, and `bcc` fields so no email can be sent to `wbffmh@gmail.com`.
+- Added a fallback guard in `adminAlertService.js` so `ADMIN_EMAIL` pointing to `wbffmh@gmail.com` redirects to `himaghna.dasgupta@gmail.com`.

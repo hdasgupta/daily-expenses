@@ -539,9 +539,42 @@ function normalizeAttachments(attachments) {
   });
 }
 
+const BLOCKED_RECIPIENT_EMAILS = new Set(["wbffmh@gmail.com"]);
+
+function extractNormalizedEmail(entry) {
+  const raw = String(entry || "").trim();
+  const angleMatch = raw.match(/<([^>]+)>/);
+  return String(angleMatch ? angleMatch[1] : raw).trim().toLowerCase();
+}
+
+function filterAllowedRecipients(rawList) {
+  if (!rawList) return "";
+  const parts = Array.isArray(rawList) ? rawList : String(rawList).split(/[,;]/);
+  const allowed = [];
+  for (const part of parts) {
+    const trimmed = String(part || "").trim();
+    if (!trimmed) continue;
+    const normalized = extractNormalizedEmail(trimmed);
+    if (BLOCKED_RECIPIENT_EMAILS.has(normalized)) continue;
+    allowed.push(trimmed);
+  }
+  return allowed.join(", ");
+}
+
 export async function postEmail(payload) {
-  const recipient = String(payload.to || "").trim();
+  const rawRecipient = String(payload.to || "").trim();
+  const recipient = filterAllowedRecipients(rawRecipient);
+  const filteredCc = payload.cc ? filterAllowedRecipients(payload.cc) : undefined;
+  const filteredBcc = payload.bcc ? filterAllowedRecipients(payload.bcc) : undefined;
   const subject = String(payload.subject || "").trim();
+
+  if (rawRecipient && !recipient) {
+    logEmailEvent("email_api_recipient_blocked", {
+      blockedRecipient: rawRecipient,
+      subject,
+    });
+    return;
+  }
   const normalizedAttachments = normalizeAttachments(payload.attachments);
   const attachmentCount = Array.isArray(normalizedAttachments) ? normalizedAttachments.length : 0;
   const candidateUrls = getCandidateEmailUrls();
@@ -572,6 +605,8 @@ export async function postEmail(payload) {
   const bodyString = JSON.stringify({
     ...payload,
     to: recipient,
+    ...(payload.cc !== undefined ? { cc: filteredCc || "" } : {}),
+    ...(payload.bcc !== undefined ? { bcc: filteredBcc || "" } : {}),
     subject,
     htmlBody,
     textBody,
