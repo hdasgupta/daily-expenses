@@ -1485,3 +1485,6 @@
 ## 221 - Share Selected Items (or All Items) on WhatsApp in Marketing List
 - Updated `MarketingList.jsx` (`handleShareWhatsApp`) to share only checked/selected items when any are selected, and all filtered items when none are selected.
 - Updated the WhatsApp button label and tooltip to reflect the selected item count when items are checked.
+
+## 222 - Group Marketing List WhatsApp Share by Category
+- Updated `handleShareWhatsApp` in `frontend/src/pages/MarketingList.jsx` to group shared items alphabetically by `category_name` with bold `*Category*` section headers.

@@ -1598,23 +1598,38 @@ export default function MarketingList({ navigate }) {
       "",
     ];
     let approxTotal = 0;
-    itemsToShare.forEach((row, idx) => {
-      const qty =
-        row.status === "purchased"
-          ? (row.purchased_quantity ?? row.quantity ?? "")
-          : (row.quantity ?? "");
-      const unit =
-        row.status === "purchased"
-          ? row.purchased_unit_name || row.unit_name || ""
-          : row.unit_name || "";
-      const approx = getEffectiveRowApproximateCost(row, rows, units);
-      if (approx !== null && approx > 0) approxTotal += approx;
-      const qtyText = [qty, unit].filter(Boolean).join(" ");
-      const costText = approx !== null && approx > 0 ? ` (~₹${approx.toFixed(0)})` : "";
-      const statusTag = row.status === "purchased" ? " [Purchased]" : "";
-      lines.push(
-        `${idx + 1}. ${row.item_name || "Item"}${qtyText ? ` — ${qtyText}` : ""}${costText}${statusTag}`,
-      );
+    const groupedByCategory = new Map();
+    itemsToShare.forEach((row) => {
+      const catName = String(row.category_name || "Uncategorized").trim() || "Uncategorized";
+      if (!groupedByCategory.has(catName)) {
+        groupedByCategory.set(catName, []);
+      }
+      groupedByCategory.get(catName).push(row);
+    });
+    const sortedCategories = Array.from(groupedByCategory.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0]),
+    );
+    sortedCategories.forEach(([catName, catRows], catIdx) => {
+      if (catIdx > 0) lines.push("");
+      lines.push(`*${catName}*`);
+      catRows.forEach((row, idx) => {
+        const qty =
+          row.status === "purchased"
+            ? (row.purchased_quantity ?? row.quantity ?? "")
+            : (row.quantity ?? "");
+        const unit =
+          row.status === "purchased"
+            ? row.purchased_unit_name || row.unit_name || ""
+            : row.unit_name || "";
+        const approx = getEffectiveRowApproximateCost(row, rows, units);
+        if (approx !== null && approx > 0) approxTotal += approx;
+        const qtyText = [qty, unit].filter(Boolean).join(" ");
+        const costText = approx !== null && approx > 0 ? ` (~₹${approx.toFixed(0)})` : "";
+        const statusTag = row.status === "purchased" ? " [Purchased]" : "";
+        lines.push(
+          `${idx + 1}. ${row.item_name || "Item"}${qtyText ? ` — ${qtyText}` : ""}${costText}${statusTag}`,
+        );
+      });
     });
     if (approxTotal > 0) {
       lines.push("", `Total items: ${itemsToShare.length} | Approx: ₹${approxTotal.toFixed(2)}`);
