@@ -66,26 +66,41 @@ const TXN_LABELS = {
   adjustment: "Adjustment",
 };
 
-export default function Inventory() {
+const INVENTORY_PREFS_PREFIX = "daily-expenses:inventory-prefs:";
+
+function readLocalInventoryPrefs(userId) {
+  try {
+    const raw = localStorage.getItem(`${INVENTORY_PREFS_PREFIX}${userId || "anon"}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function Inventory({ user }) {
+  const initialPrefs = readLocalInventoryPrefs(user?.id);
   const [locations, setLocations] = useState([]);
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
 
   const [locationId, setLocationId] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [activeTab, setActiveTab] = useState("low_stock");
+  const [activeTab, setActiveTab] = useState(initialPrefs?.stockTab || "low_stock");
 
   // Pagination & sorting for Stock On Hand
   const [stockPage, setStockPage] = useState(1);
-  const [stockPageSize, setStockPageSize] = useState(10);
+  const [stockPageSize, setStockPageSize] = useState(Number(initialPrefs?.stockPageSize) || 10);
   const [stockSearch, setStockSearch] = useState("");
   const [stockSortCol, setStockSortCol] = useState("item_name");
   const [stockSortDir, setStockSortDir] = useState("asc");
 
   // Pagination & sorting for Recent Stock Movements
-  const [txnTab, setTxnTab] = useState("stock_in");
+  const [txnTab, setTxnTab] = useState(initialPrefs?.txnTab || "stock_in");
   const [txnPage, setTxnPage] = useState(1);
-  const [txnPageSize, setTxnPageSize] = useState(10);
+  const [txnPageSize, setTxnPageSize] = useState(Number(initialPrefs?.txnPageSize) || 10);
+  const [prefsReady, setPrefsReady] = useState(false);
   const [txnSearch, setTxnSearch] = useState("");
   const [txnSortCol, setTxnSortCol] = useState("txn_date");
   const [txnSortDir, setTxnSortDir] = useState("desc");
@@ -201,6 +216,59 @@ export default function Inventory() {
   useEffect(() => {
     void loadInventory();
   }, [loadInventory]);
+
+  useEffect(() => {
+    let active = true;
+    const localPrefs = readLocalInventoryPrefs(user?.id);
+    if (localPrefs) {
+      if (localPrefs.stockTab) setActiveTab(localPrefs.stockTab);
+      if (localPrefs.stockPageSize) setStockPageSize(Number(localPrefs.stockPageSize) || 10);
+      if (localPrefs.txnTab) setTxnTab(localPrefs.txnTab);
+      if (localPrefs.txnPageSize) setTxnPageSize(Number(localPrefs.txnPageSize) || 10);
+    }
+    api("/inventory/preferences", { silent: true })
+      .then((res) => {
+        if (!active || !res) return;
+        if (res.stockTab) setActiveTab(res.stockTab);
+        if (res.stockPageSize) setStockPageSize(Number(res.stockPageSize) || 10);
+        if (res.txnTab) setTxnTab(res.txnTab);
+        if (res.txnPageSize) setTxnPageSize(Number(res.txnPageSize) || 10);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setPrefsReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!prefsReady) return undefined;
+    const payload = {
+      stockTab: activeTab,
+      stockPageSize: Number(stockPageSize) || 10,
+      txnTab,
+      txnPageSize: Number(txnPageSize) || 10,
+    };
+    try {
+      localStorage.setItem(
+        `${INVENTORY_PREFS_PREFIX}${user?.id || "anon"}`,
+        JSON.stringify(payload),
+      );
+    } catch {
+      // ignore storage errors
+    }
+    const timer = setTimeout(() => {
+      api("/inventory/preferences", {
+        method: "PUT",
+        body: JSON.stringify(payload),
+        silent: true,
+        silentToast: true,
+      }).catch(() => {});
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [prefsReady, activeTab, stockPageSize, txnTab, txnPageSize, user?.id]);
 
   useEffect(() => {
     if (!txnForm.categoryId) {

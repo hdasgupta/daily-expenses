@@ -132,6 +132,8 @@ export function createRouter(maxUploadBytes) {
   router.put("/inventory/category-visibility", auth, permit("add-expense"), inventoryController.updateCategoryVisibility);
   router.get("/inventory/item-visibility", auth, permit("add-expense"), inventoryController.getItemVisibilityList);
   router.put("/inventory/item-visibility", auth, permit("add-expense"), inventoryController.updateItemVisibility);
+  router.get("/inventory/preferences", auth, permit("add-expense"), inventoryController.getPreferences);
+  router.put("/inventory/preferences", auth, permit("add-expense"), inventoryController.updatePreferences);
   router.get("/marketing-locations", auth, marketingController.listLocations);
   router.post("/marketing-locations", auth, marketingController.createLocation);
   router.post(

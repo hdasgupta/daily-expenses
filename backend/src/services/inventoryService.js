@@ -66,6 +66,16 @@ export async function ensureInventorySchema() {
       await q(`ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`);
       await q(`ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`);
       await q(`
+        CREATE TABLE IF NOT EXISTS public.inventory_user_preferences (
+          user_id BIGINT PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+          stock_tab VARCHAR(32) NOT NULL DEFAULT 'low_stock',
+          stock_page_size INT NOT NULL DEFAULT 10,
+          txn_tab VARCHAR(32) NOT NULL DEFAULT 'stock_in',
+          txn_page_size INT NOT NULL DEFAULT 10,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+      await q(`
         CREATE TABLE IF NOT EXISTS public.inventory_balances (
           id BIGSERIAL PRIMARY KEY,
           location_id BIGINT REFERENCES public.marketing_locations(id) ON DELETE CASCADE,
@@ -855,5 +865,77 @@ export async function deleteTodayStockOutTransaction({ transactionId, userId = n
     deletedId: cleanId,
     restoredQuantity: Math.round(restoreQty * 1000) / 1000,
     balance: balanceRow,
+  };
+}
+
+const VALID_STOCK_TABS = new Set(["in_stock", "low_stock", "out_of_stock"]);
+const VALID_TXN_TABS = new Set(["stock_in", "stock_out", "adjustment"]);
+const VALID_PAGE_SIZES = new Set([5, 10, 20, 50, 100]);
+
+export async function getInventoryUserPreferences(userId) {
+  await ensureInventorySchema();
+  if (!userId) {
+    return {
+      stockTab: "low_stock",
+      stockPageSize: 10,
+      txnTab: "stock_in",
+      txnPageSize: 10,
+    };
+  }
+  const res = await q(
+    `SELECT stock_tab, stock_page_size, txn_tab, txn_page_size
+       FROM public.inventory_user_preferences
+      WHERE user_id = $1`,
+    [userId],
+  );
+  const row = res.rows?.[0];
+  if (!row) {
+    return {
+      stockTab: "low_stock",
+      stockPageSize: 10,
+      txnTab: "stock_in",
+      txnPageSize: 10,
+    };
+  }
+  return {
+    stockTab: VALID_STOCK_TABS.has(row.stock_tab) ? row.stock_tab : "low_stock",
+    stockPageSize: VALID_PAGE_SIZES.has(Number(row.stock_page_size))
+      ? Number(row.stock_page_size)
+      : 10,
+    txnTab: VALID_TXN_TABS.has(row.txn_tab) ? row.txn_tab : "stock_in",
+    txnPageSize: VALID_PAGE_SIZES.has(Number(row.txn_page_size))
+      ? Number(row.txn_page_size)
+      : 10,
+  };
+}
+
+export async function saveInventoryUserPreferences(
+  userId,
+  { stockTab = "low_stock", stockPageSize = 10, txnTab = "stock_in", txnPageSize = 10 } = {},
+) {
+  await ensureInventorySchema();
+  if (!userId) return null;
+  const cleanStockTab = VALID_STOCK_TABS.has(stockTab) ? stockTab : "low_stock";
+  const cleanStockSize = VALID_PAGE_SIZES.has(Number(stockPageSize)) ? Number(stockPageSize) : 10;
+  const cleanTxnTab = VALID_TXN_TABS.has(txnTab) ? txnTab : "stock_in";
+  const cleanTxnSize = VALID_PAGE_SIZES.has(Number(txnPageSize)) ? Number(txnPageSize) : 10;
+
+  await q(
+    `INSERT INTO public.inventory_user_preferences
+       (user_id, stock_tab, stock_page_size, txn_tab, txn_page_size, updated_at)
+     VALUES ($1, $2, $3, $4, $5, now())
+     ON CONFLICT (user_id) DO UPDATE SET
+       stock_tab = EXCLUDED.stock_tab,
+       stock_page_size = EXCLUDED.stock_page_size,
+       txn_tab = EXCLUDED.txn_tab,
+       txn_page_size = EXCLUDED.txn_page_size,
+       updated_at = now()`,
+    [userId, cleanStockTab, cleanStockSize, cleanTxnTab, cleanTxnSize],
+  );
+  return {
+    stockTab: cleanStockTab,
+    stockPageSize: cleanStockSize,
+    txnTab: cleanTxnTab,
+    txnPageSize: cleanTxnSize,
   };
 }

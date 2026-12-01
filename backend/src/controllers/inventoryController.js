@@ -1,6 +1,8 @@
 import {
   deductFoodChartDayFromInventory,
   deleteTodayStockOutTransaction,
+  getInventoryUserPreferences,
+  saveInventoryUserPreferences,
   listInventoryBalances,
   listInventoryTransactions,
   recordInventoryTransaction,
@@ -114,4 +116,14 @@ export async function deleteStockOut(req, res) {
     userId: req.user?.id || null,
   });
   res.json(result);
+}
+
+export async function getPreferences(req, res) {
+  res.set("Cache-Control", "private, no-cache");
+  res.json(await getInventoryUserPreferences(req.user?.id || null));
+}
+
+export async function updatePreferences(req, res) {
+  const saved = await saveInventoryUserPreferences(req.user?.id || null, req.body || {});
+  res.json(saved || {});
 }
