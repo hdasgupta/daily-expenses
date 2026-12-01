@@ -1466,3 +1466,6 @@
 ## 216 - Unit-Aware Ingredient Stock Status with Main-Status Fallback
 - Added `frontend/src/lib/recipeStockStatus.js` (`resolveIngredientStockStatus`) and returned `totalQty` in `stockStatusByItemId` / `stockStatusByItemName`.
 - When an ingredient's unit matches/converts to the inventory item's stock unit, available quantity is checked against required quantity; when units do not match, the ingredient's stock status falls back directly to the item's main inventory stock status (`in_stock`, `low_stock`, `out_of_stock`).
+
+## 217 - Binary In Stock / Out of Stock Status in Recipe Details
+- Simplified `resolveIngredientStockStatus` (`recipeStockStatus.js`) so any ingredient whose item has stock in Inventory (`totalQty > 0`) is marked **In Stock**, and **Out of Stock** otherwise.
