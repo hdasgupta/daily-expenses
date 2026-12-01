@@ -1575,8 +1575,13 @@ export default function MarketingList({ navigate }) {
       </div>
     ) : null;
 
+  const selectedShareRows = useMemo(
+    () => filteredRows.filter((row) => selectedIds.includes(String(row.id))),
+    [filteredRows, selectedIds],
+  );
+
   const handleShareWhatsApp = () => {
-    const itemsToShare = pendingFilteredRows.length ? pendingFilteredRows : filteredRows;
+    const itemsToShare = selectedShareRows.length ? selectedShareRows : filteredRows;
     if (!itemsToShare.length) {
       void shareOnWhatsApp("", "No marketing list items to share for this view.");
       return;
@@ -1971,10 +1976,16 @@ export default function MarketingList({ navigate }) {
               className="secondary whatsapp-share-btn"
               disabled={!filteredRows.length}
               onClick={handleShareWhatsApp}
-              title="Share this marketing list on WhatsApp"
+              title={
+                selectedShareRows.length
+                  ? `Share ${selectedShareRows.length} selected item(s) on WhatsApp`
+                  : "Share all marketing list items on WhatsApp"
+              }
             >
               <WhatsAppIcon size={15} />
-              <span>WhatsApp</span>
+              <span>
+                {selectedShareRows.length ? `WhatsApp (${selectedShareRows.length})` : "WhatsApp"}
+              </span>
             </button>
             <div className="marketing-list-legend">
               <span>

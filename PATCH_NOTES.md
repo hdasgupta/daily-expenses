@@ -1481,3 +1481,7 @@
 
 ## 220 - Fix Smart Unit Auto-Selection on Price Trend Page
 - Updated `getSmartUnitForItem` in `backend/src/services/priceTrendService.js` to pass `equivalentItemIds` array (instead of scalar `cleanItemId`) into the `= ANY($...::bigint[])` queries.
+
+## 221 - Share Selected Items (or All Items) on WhatsApp in Marketing List
+- Updated `MarketingList.jsx` (`handleShareWhatsApp`) to share only checked/selected items when any are selected, and all filtered items when none are selected.
+- Updated the WhatsApp button label and tooltip to reflect the selected item count when items are checked.
