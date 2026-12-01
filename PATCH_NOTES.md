@@ -1458,3 +1458,7 @@
 ## 214 - Show In Stock / Out of Stock Status Beside Mapped Items in Recipe Details
 - Passed `inStockItemIdSet` and `inStockItemNameSet` to `RecipeDetails` (`RecipeMaster.jsx`) and `RecipeViewer` (`FoodChart.jsx`) to render an **In Stock** or **Out of Stock** badge beside each mapped ingredient item.
 - Added `.diet-stock-badge.in-stock` and `.diet-stock-badge.out-of-stock` light/dark mode styles in `dietChart.css`.
+
+## 215 - Use Item's Main Stock Status for Recipe Detail Stock Badges
+- Extended `getRecipeSearchIngredientMeta` in `ingredientMappingService.js` to return `stockStatusByItemId` and `stockStatusByItemName` (`in_stock`, `low_stock`, `out_of_stock`) from `inventory_balances`.
+- Updated `RecipeMaster.jsx` and `FoodChart.jsx` (`renderMainStockBadge`) so recipe detail stock badges always reflect the mapped item's main inventory stock status even when ingredient units differ from the stock unit.

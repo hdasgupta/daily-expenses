@@ -53,7 +53,31 @@ function incrementLocalRecipeUsage(recipeId) {
   return next;
 }
 
-function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, mappedItemsByIngredient = {}, inStockItemIdSet = new Set(), inStockItemNameSet = new Set() }) {
+function renderMainStockBadge({ mapped, ingKey, stockStatusByItemId, stockStatusByItemName, inStockItemIdSet, inStockItemNameSet }) {
+  const mappedIdKey = mapped?.itemId ? String(mapped.itemId) : "";
+  const statusInfo =
+    (mappedIdKey && stockStatusByItemId?.[mappedIdKey]) ||
+    stockStatusByItemName?.[ingKey] ||
+    null;
+
+  let status = statusInfo?.status || null;
+  if (!status) {
+    if (
+      (mapped?.itemId && inStockItemIdSet?.has(Number(mapped.itemId))) ||
+      inStockItemNameSet?.has(ingKey)
+    ) {
+      status = "in_stock";
+    } else if (mapped?.itemName) {
+      status = "out_of_stock";
+    }
+  }
+  if (!status) return null;
+  if (status === "in_stock") return <span className="diet-stock-badge in-stock">In Stock</span>;
+  if (status === "low_stock") return <span className="diet-stock-badge low-stock">Low Stock</span>;
+  return <span className="diet-stock-badge out-of-stock">Out of Stock</span>;
+}
+
+function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, mappedItemsByIngredient = {}, inStockItemIdSet = new Set(), inStockItemNameSet = new Set(), stockStatusByItemId = {}, stockStatusByItemName = {} }) {
   if (!recipe) return null;
   return (
     <div
@@ -104,17 +128,16 @@ function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, map
               <span>
                 {ingredient.name}
                 {mapped?.itemName ? (
-                  <>
-                    <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
-                    {inStockItemIdSet.has(Number(mapped.itemId)) || inStockItemNameSet.has(ingKey) ? (
-                      <span className="diet-stock-badge in-stock">In Stock</span>
-                    ) : (
-                      <span className="diet-stock-badge out-of-stock">Out of Stock</span>
-                    )}
-                  </>
-                ) : inStockItemNameSet.has(ingKey) ? (
-                  <span className="diet-stock-badge in-stock">In Stock</span>
+                  <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
                 ) : null}
+                {renderMainStockBadge({
+                  mapped,
+                  ingKey,
+                  stockStatusByItemId,
+                  stockStatusByItemName,
+                  inStockItemIdSet,
+                  inStockItemNameSet,
+                })}
               </span>
               <strong>
                 {[ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") || "As needed"}
@@ -466,6 +489,8 @@ export default function RecipeMaster({ user }) {
   const [ingredientMetaLoaded, setIngredientMetaLoaded] = useState(false);
   const [inStockItemIds, setInStockItemIds] = useState([]);
   const [inStockItemNames, setInStockItemNames] = useState([]);
+  const [stockStatusByItemId, setStockStatusByItemId] = useState({});
+  const [stockStatusByItemName, setStockStatusByItemName] = useState({});
   const [recipeByInventory, setRecipeByInventory] = useState(false);
   const [ingredientSearch, setIngredientSearch] = useState("");
   const [ingredientDropdownOpen, setIngredientDropdownOpen] = useState(false);
@@ -610,6 +635,12 @@ export default function RecipeMaster({ user }) {
         }
         if (Array.isArray(res?.inStockItemNames)) {
           setInStockItemNames(res.inStockItemNames);
+        }
+        if (res?.stockStatusByItemId && typeof res.stockStatusByItemId === "object") {
+          setStockStatusByItemId(res.stockStatusByItemId);
+        }
+        if (res?.stockStatusByItemName && typeof res.stockStatusByItemName === "object") {
+          setStockStatusByItemName(res.stockStatusByItemName);
         }
       })
       .catch(() => {})
@@ -1244,6 +1275,8 @@ export default function RecipeMaster({ user }) {
         mappedItemsByIngredient={mappedItemsByIngredient}
         inStockItemIdSet={inStockItemIdSet}
         inStockItemNameSet={inStockItemNameSet}
+        stockStatusByItemId={stockStatusByItemId}
+        stockStatusByItemName={stockStatusByItemName}
       />
       <AddIngredientToMarketingModal
         ingredient={addIngredient}

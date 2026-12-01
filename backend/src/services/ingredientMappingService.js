@@ -562,22 +562,53 @@ export async function getRecipeSearchIngredientMeta() {
   }
   let inStockItemIds = [];
   let inStockItemNames = [];
+  const stockStatusByItemId = {};
+  const stockStatusByItemName = {};
   try {
     const stockRes = await q(
-      `SELECT DISTINCT b.item_id, LOWER(i.name) AS item_name
+      `SELECT b.item_id,
+              LOWER(i.name) AS item_name,
+              SUM(b.quantity_on_hand)::numeric AS total_qty,
+              MAX(b.reorder_level)::numeric AS max_reorder,
+              MAX(u.name) AS unit_name
          FROM public.inventory_balances b
          JOIN public.items i ON i.id = b.item_id
          JOIN public.categories c ON c.id = i.category_id
-        WHERE b.quantity_on_hand > 0
-          AND COALESCE(c.show_in_inventory, true) = true
-          AND COALESCE(i.show_in_inventory, true) = true`,
+         LEFT JOIN public.units u ON u.id = b.unit_id
+        WHERE COALESCE(c.show_in_inventory, true) = true
+          AND COALESCE(i.show_in_inventory, true) = true
+        GROUP BY b.item_id, LOWER(i.name)`,
     );
-    inStockItemIds = (stockRes.rows || []).map((r) => Number(r.item_id));
-    inStockItemNames = (stockRes.rows || []).map((r) => String(r.item_name || "").trim()).filter(Boolean);
+    for (const r of stockRes.rows || []) {
+      const itemId = Number(r.item_id);
+      const itemName = String(r.item_name || "").trim();
+      const totalQty = Number(r.total_qty || 0);
+      const maxReorder = Number(r.max_reorder || 0);
+      const status =
+        totalQty <= 0
+          ? "out_of_stock"
+          : maxReorder > 0 && totalQty <= maxReorder
+            ? "low_stock"
+            : "in_stock";
+      const info = { status, unitName: r.unit_name || "" };
+      stockStatusByItemId[String(itemId)] = info;
+      if (itemName) stockStatusByItemName[itemName] = info;
+      if (totalQty > 0) {
+        inStockItemIds.push(itemId);
+        if (itemName) inStockItemNames.push(itemName);
+      }
+    }
   } catch {
     // inventory_balances may not exist yet on fresh DBs before Inventory is opened
   }
-  return { skippedKeys, mappedItems, inStockItemIds, inStockItemNames };
+  return {
+    skippedKeys,
+    mappedItems,
+    inStockItemIds,
+    inStockItemNames,
+    stockStatusByItemId,
+    stockStatusByItemName,
+  };
 }
 
 export async function getSkippedIngredientKeys() {

@@ -986,3 +986,12 @@
 .dark .diet-stock-badge.out-of-stock {
   color: #f87171;
 }
+
+.diet-stock-badge.low-stock {
+  color: #b45309;
+  background: color-mix(in srgb, #d97706 16%, var(--card));
+}
+
+.dark .diet-stock-badge.low-stock {
+  color: #fbbf24;
+}
