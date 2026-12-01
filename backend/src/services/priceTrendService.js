@@ -338,9 +338,10 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
     return { unitId: "", unitName: "" };
   }
 
-  const [itemRes, unitsRes] = await Promise.all([
+  const [itemRes, unitsRes, equivalentItemIds] = await Promise.all([
     q(`SELECT id, name, category_id FROM public.items WHERE id = $1`, [cleanItemId]),
     q(`SELECT id, name FROM public.units ORDER BY id ASC`),
+    getEquivalentItemIds(cleanItemId),
   ]);
 
   const itemRow = itemRes.rows[0];
@@ -364,7 +365,7 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
             GROUP BY m.unit_id, u.name
             ORDER BY usage_count DESC, MAX(m.purchase_date) DESC
             LIMIT 1`,
-          [locId, cleanItemId, resolvedCatId, itemName],
+          [locId, equivalentItemIds, resolvedCatId, itemName],
         )
       : await q(
           `SELECT m.unit_id, u.name AS unit_name, COUNT(*)::int AS usage_count
@@ -379,7 +380,7 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
             GROUP BY m.unit_id, u.name
             ORDER BY usage_count DESC, MAX(m.purchase_date) DESC
             LIMIT 1`,
-          [cleanItemId, resolvedCatId, itemName],
+          [equivalentItemIds, resolvedCatId, itemName],
         );
     return res.rows[0] || null;
   };
@@ -400,7 +401,7 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
         GROUP BY e.unit_id, u.name
         ORDER BY usage_count DESC, MAX(e.expense_date) DESC
         LIMIT 1`,
-      [cleanItemId],
+      [equivalentItemIds],
     );
     top = expRes.rows[0] || null;
   }

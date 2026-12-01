@@ -1478,3 +1478,6 @@
 - Added `public.item_equivalence_groups` and `public.item_equivalence_members` tables via `backend/src/services/itemEquivalenceService.js` (`GET/POST/PUT/DELETE /api/similar-items`).
 - Added **Metadata → Similar Items** (`/similar-items`, `frontend/src/pages/SimilarItems.jsx`) where users can link similar items across categories (with automatic multi-category name-match suggestions) and pick a primary unified item.
 - Integrated equivalence resolution across `inventoryService.js` (merging balances and routing stock movements/reorder levels to the canonical item), `ingredientMappingService.js` (sharing stock status across linked items), `priceTrendService.js`, and `orderFrequencyService.js`.
+
+## 220 - Fix Smart Unit Auto-Selection on Price Trend Page
+- Updated `getSmartUnitForItem` in `backend/src/services/priceTrendService.js` to pass `equivalentItemIds` array (instead of scalar `cleanItemId`) into the `= ANY($...::bigint[])` queries.

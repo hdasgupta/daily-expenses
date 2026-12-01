@@ -191,7 +191,7 @@ export async function getItemOrderFrequency({
             e.item_id = ANY($2::bigint[])
             OR (
               e.category_id = $3::bigint
-              AND (e.item_id IS NULL OR $2::bigint = 0)
+              AND (e.item_id IS NULL OR COALESCE(cardinality($2::bigint[]), 0) = 0)
               AND lower(trim(COALESCE(e.other_item, ''))) = lower(trim($4))
             )
           )
