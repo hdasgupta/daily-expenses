@@ -590,7 +590,7 @@ export async function getRecipeSearchIngredientMeta() {
           : maxReorder > 0 && totalQty <= maxReorder
             ? "low_stock"
             : "in_stock";
-      const info = { status, unitName: r.unit_name || "" };
+      const info = { status, totalQty, unitName: r.unit_name || "" };
       stockStatusByItemId[String(itemId)] = info;
       if (itemName) stockStatusByItemName[itemName] = info;
       if (totalQty > 0) {

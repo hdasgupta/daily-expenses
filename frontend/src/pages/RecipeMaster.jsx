@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { indexRecipes, extractCategories, extractIngredients, searchAndRankRecipes } from "../lib/recipeSearch";
+import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
 import {
   BookOpen,
@@ -53,24 +54,17 @@ function incrementLocalRecipeUsage(recipeId) {
   return next;
 }
 
-function renderMainStockBadge({ mapped, ingKey, stockStatusByItemId, stockStatusByItemName, inStockItemIdSet, inStockItemNameSet }) {
-  const mappedIdKey = mapped?.itemId ? String(mapped.itemId) : "";
-  const statusInfo =
-    (mappedIdKey && stockStatusByItemId?.[mappedIdKey]) ||
-    stockStatusByItemName?.[ingKey] ||
-    null;
-
-  let status = statusInfo?.status || null;
-  if (!status) {
-    if (
-      (mapped?.itemId && inStockItemIdSet?.has(Number(mapped.itemId))) ||
-      inStockItemNameSet?.has(ingKey)
-    ) {
-      status = "in_stock";
-    } else if (mapped?.itemName) {
-      status = "out_of_stock";
-    }
-  }
+function renderMainStockBadge({ ingredient, mapped, ingKey, stockStatusByItemId, stockStatusByItemName, inStockItemIdSet, inStockItemNameSet, servingsRatio = 1 }) {
+  const status = resolveIngredientStockStatus({
+    ingredient,
+    mapped,
+    ingKey,
+    stockStatusByItemId,
+    stockStatusByItemName,
+    inStockItemIdSet,
+    inStockItemNameSet,
+    servingsRatio,
+  });
   if (!status) return null;
   if (status === "in_stock") return <span className="diet-stock-badge in-stock">In Stock</span>;
   if (status === "low_stock") return <span className="diet-stock-badge low-stock">Low Stock</span>;
@@ -131,6 +125,7 @@ function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, map
                   <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
                 ) : null}
                 {renderMainStockBadge({
+                  ingredient,
                   mapped,
                   ingKey,
                   stockStatusByItemId,
@@ -739,9 +734,16 @@ export default function RecipeMaster({ user }) {
         if (!key || skippedIngredientSet.has(key)) continue;
         hasCheckableIngredient = true;
         const mapped = mappedItemsByIngredient[key];
-        const inStockByMappedId = mapped?.itemId ? inStockItemIdSet.has(Number(mapped.itemId)) : false;
-        const inStockByName = inStockItemNameSet.has(key);
-        if (!inStockByMappedId && !inStockByName) {
+        const status = resolveIngredientStockStatus({
+          ingredient: ingredients[i],
+          mapped,
+          ingKey: key,
+          stockStatusByItemId,
+          stockStatusByItemName,
+          inStockItemIdSet,
+          inStockItemNameSet,
+        });
+        if (!status || status === "out_of_stock") {
           return false;
         }
       }
@@ -761,6 +763,8 @@ export default function RecipeMaster({ user }) {
     mappedItemsByIngredient,
     inStockItemIdSet,
     inStockItemNameSet,
+    stockStatusByItemId,
+    stockStatusByItemName,
   ]);
 
   const visibleRecipes = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);

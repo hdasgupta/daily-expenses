@@ -19,6 +19,7 @@ import {
 import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
+import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import {
   describeAutoMatchReason,
@@ -122,24 +123,17 @@ function resolveEntryRecipe(entry, recipesMap) {
   };
 }
 
-function renderMainStockBadge({ mapped, ingKey, stockStatusByItemId, stockStatusByItemName, inStockItemIdSet, inStockItemNameSet }) {
-  const mappedIdKey = mapped?.itemId ? String(mapped.itemId) : "";
-  const statusInfo =
-    (mappedIdKey && stockStatusByItemId?.[mappedIdKey]) ||
-    stockStatusByItemName?.[ingKey] ||
-    null;
-
-  let status = statusInfo?.status || null;
-  if (!status) {
-    if (
-      (mapped?.itemId && inStockItemIdSet?.has(Number(mapped.itemId))) ||
-      inStockItemNameSet?.has(ingKey)
-    ) {
-      status = "in_stock";
-    } else if (mapped?.itemName) {
-      status = "out_of_stock";
-    }
-  }
+function renderMainStockBadge({ ingredient, mapped, ingKey, stockStatusByItemId, stockStatusByItemName, inStockItemIdSet, inStockItemNameSet, servingsRatio = 1 }) {
+  const status = resolveIngredientStockStatus({
+    ingredient,
+    mapped,
+    ingKey,
+    stockStatusByItemId,
+    stockStatusByItemName,
+    inStockItemIdSet,
+    inStockItemNameSet,
+    servingsRatio,
+  });
   if (!status) return null;
   if (status === "in_stock") return <span className="diet-stock-badge in-stock">In Stock</span>;
   if (status === "low_stock") return <span className="diet-stock-badge low-stock">Low Stock</span>;
@@ -178,12 +172,14 @@ function RecipeViewer({ entry, recipe, onClose, onAddIngredient, mappedItemsByIn
                   <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
                 ) : null}
                 {renderMainStockBadge({
+                  ingredient: x,
                   mapped,
                   ingKey,
                   stockStatusByItemId,
                   stockStatusByItemName,
                   inStockItemIdSet,
                   inStockItemNameSet,
+                  servingsRatio: ratio,
                 })}
               </span>
               <strong>
