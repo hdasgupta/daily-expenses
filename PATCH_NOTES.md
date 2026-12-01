@@ -1454,3 +1454,7 @@
 ## 213 - Green Icon, Font, and Greenish Background on All WhatsApp Buttons
 - Increased specificity on `.whatsapp-share-btn` (`button.secondary.whatsapp-share-btn`, `button.diet-secondary.whatsapp-share-btn`) in `styles.css` so `.diet-secondary` on `FoodChart.jsx` and `.secondary` never override the green styling.
 - Styled WhatsApp button SVG icon, text, border, and greenish tint across both light and dark modes.
+
+## 214 - Show In Stock / Out of Stock Status Beside Mapped Items in Recipe Details
+- Passed `inStockItemIdSet` and `inStockItemNameSet` to `RecipeDetails` (`RecipeMaster.jsx`) and `RecipeViewer` (`FoodChart.jsx`) to render an **In Stock** or **Out of Stock** badge beside each mapped ingredient item.
+- Added `.diet-stock-badge.in-stock` and `.diet-stock-badge.out-of-stock` light/dark mode styles in `dietChart.css`.

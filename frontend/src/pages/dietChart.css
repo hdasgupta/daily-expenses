@@ -958,3 +958,31 @@
   background: color-mix(in srgb, var(--primary) 13%, var(--card));
   vertical-align: middle;
 }
+
+.diet-stock-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.diet-stock-badge.in-stock {
+  color: #15803d;
+  background: color-mix(in srgb, #16a34a 15%, var(--card));
+}
+
+.dark .diet-stock-badge.in-stock {
+  color: #4ade80;
+}
+
+.diet-stock-badge.out-of-stock {
+  color: #b91c1c;
+  background: color-mix(in srgb, #ef4444 14%, var(--card));
+}
+
+.dark .diet-stock-badge.out-of-stock {
+  color: #f87171;
+}

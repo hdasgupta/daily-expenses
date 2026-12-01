@@ -122,7 +122,7 @@ function resolveEntryRecipe(entry, recipesMap) {
   };
 }
 
-function RecipeViewer({ entry, recipe, onClose, onAddIngredient, mappedItemsByIngredient = {} }) {
+function RecipeViewer({ entry, recipe, onClose, onAddIngredient, mappedItemsByIngredient = {}, inStockItemIdSet = new Set(), inStockItemNameSet = new Set() }) {
   if (!entry || !recipe) return null;
   const ratio = Number(entry.servings || recipe.servings || 2) / Number(recipe.servings || 2);
   return (
@@ -151,7 +151,16 @@ function RecipeViewer({ entry, recipe, onClose, onAddIngredient, mappedItemsByIn
               <span>
                 {x.name}
                 {mapped?.itemName ? (
-                  <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                  <>
+                    <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                    {inStockItemIdSet.has(Number(mapped.itemId)) || inStockItemNameSet.has(ingKey) ? (
+                      <span className="diet-stock-badge in-stock">In Stock</span>
+                    ) : (
+                      <span className="diet-stock-badge out-of-stock">Out of Stock</span>
+                    )}
+                  </>
+                ) : inStockItemNameSet.has(ingKey) ? (
+                  <span className="diet-stock-badge in-stock">In Stock</span>
                 ) : null}
               </span>
               <strong>
@@ -212,6 +221,8 @@ export default function FoodChart() {
   const [entries, setEntries] = useState([]);
   const [recipes, setRecipes] = useState(readCachedRecipes);
   const [mappedItemsByIngredient, setMappedItemsByIngredient] = useState({});
+  const [inStockItemIds, setInStockItemIds] = useState([]);
+  const [inStockItemNames, setInStockItemNames] = useState([]);
   const [recipesLoading, setRecipesLoading] = useState(false);
   const [localUsage, setLocalUsage] = useState(readLocalRecipeUsage);
   const [loading, setLoading] = useState(true);
@@ -269,6 +280,12 @@ export default function FoodChart() {
       .then((res) => {
         if (active && res?.mappedItems && typeof res.mappedItems === "object") {
           setMappedItemsByIngredient(res.mappedItems);
+        }
+        if (active && Array.isArray(res?.inStockItemIds)) {
+          setInStockItemIds(res.inStockItemIds.map((id) => Number(id)));
+        }
+        if (active && Array.isArray(res?.inStockItemNames)) {
+          setInStockItemNames(res.inStockItemNames);
         }
       })
       .catch(() => {});
@@ -397,6 +414,12 @@ export default function FoodChart() {
       setDetectingGps(false);
     }
   };
+
+  const inStockItemIdSet = useMemo(() => new Set(inStockItemIds), [inStockItemIds]);
+  const inStockItemNameSet = useMemo(
+    () => new Set(inStockItemNames.map((n) => String(n || "").trim().toLowerCase())),
+    [inStockItemNames],
+  );
 
   const recipesMap = useMemo(() => new Map(recipes.map((r) => [String(r.id), r])), [recipes]);
 
@@ -1259,6 +1282,8 @@ export default function FoodChart() {
         onClose={() => setViewer(null)}
         onAddIngredient={openAddIngredient}
         mappedItemsByIngredient={mappedItemsByIngredient}
+        inStockItemIdSet={inStockItemIdSet}
+        inStockItemNameSet={inStockItemNameSet}
       />
       <AddIngredientToMarketingModal
         ingredient={addIngredient}

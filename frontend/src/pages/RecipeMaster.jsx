@@ -53,7 +53,7 @@ function incrementLocalRecipeUsage(recipeId) {
   return next;
 }
 
-function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, mappedItemsByIngredient = {} }) {
+function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, mappedItemsByIngredient = {}, inStockItemIdSet = new Set(), inStockItemNameSet = new Set() }) {
   if (!recipe) return null;
   return (
     <div
@@ -104,7 +104,16 @@ function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, map
               <span>
                 {ingredient.name}
                 {mapped?.itemName ? (
-                  <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                  <>
+                    <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                    {inStockItemIdSet.has(Number(mapped.itemId)) || inStockItemNameSet.has(ingKey) ? (
+                      <span className="diet-stock-badge in-stock">In Stock</span>
+                    ) : (
+                      <span className="diet-stock-badge out-of-stock">Out of Stock</span>
+                    )}
+                  </>
+                ) : inStockItemNameSet.has(ingKey) ? (
+                  <span className="diet-stock-badge in-stock">In Stock</span>
                 ) : null}
               </span>
               <strong>
@@ -1233,6 +1242,8 @@ export default function RecipeMaster({ user }) {
         onAddIngredient={openAddIngredient}
         onAddToFoodChart={openAddToFoodChart}
         mappedItemsByIngredient={mappedItemsByIngredient}
+        inStockItemIdSet={inStockItemIdSet}
+        inStockItemNameSet={inStockItemNameSet}
       />
       <AddIngredientToMarketingModal
         ingredient={addIngredient}
