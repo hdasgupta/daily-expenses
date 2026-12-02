@@ -41,8 +41,9 @@ export default class RouteErrorBoundary extends React.Component {
 ${errorInfo?.componentStack || ""}`,
     });
   }
-  handleReload = () => {
+  handleReload = async () => {
     try {
+      await fetch("/", { cache: "reload" }).catch(() => {});
       const url = new URL(window.location.href);
       url.searchParams.set("_v", String(Date.now()));
       window.location.replace(url.toString());

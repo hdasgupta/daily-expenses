@@ -1573,3 +1573,7 @@
 
 ## 248 - Keep Stock On Hand Independent of Similar Items in Inventory
 - Removed `resolveCanonicalItemId` aliasing from `backend/src/services/inventoryService.js` (`recordInventoryTransaction`, `updateReorderLevel`, `deleteTodayStockOutTransaction`) so both **Stock On Hand** and **Recent Stock Movements** track each item by its own exact `item_id`.
+
+## 249 - Fix Vercel HTML Cache Headers & Force Fresh Reload on Chunk Error
+- Simplified `frontend/vercel.json` headers so `/(.*)` always sends `no-cache, no-store, must-revalidate` for all SPA routes, overridden by `immutable` only on `/assets/(.*)`.
+- Updated `RouteErrorBoundary.jsx` `handleReload` to `fetch('/', { cache: 'reload' })` before redirecting with `?_v=` so stale `index.html` is evicted.
