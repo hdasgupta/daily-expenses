@@ -13,6 +13,7 @@ import {
   ShoppingBasket,
   SlidersHorizontal,
   Trash2,
+  Utensils,
 } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import {
@@ -116,6 +117,12 @@ export default function Inventory({ user }) {
   const [deleteStockOutTarget, setDeleteStockOutTarget] = useState(null);
   const [deletingStockOutId, setDeletingStockOutId] = useState("");
   const [pinningId, setPinningId] = useState("");
+  const [recipeCategories, setRecipeCategories] = useState([]);
+  const [recipeCatModalOpen, setRecipeCatModalOpen] = useState(false);
+  const [savingRecipeCatId, setSavingRecipeCatId] = useState("");
+  const [todayRecipes, setTodayRecipes] = useState([]);
+  const [stockOutMeal, setStockOutMeal] = useState("");
+  const [stockOutRecipe, setStockOutRecipe] = useState("");
 
   const [detectingGps, setDetectingGps] = useState(false);
   const [currentCoords, setCurrentCoords] = useState(null);
@@ -157,12 +164,14 @@ export default function Inventory({ user }) {
       fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => ({ locations: [] })),
       api("/meta/categories", { silent: true }).catch(() => []),
       api("/meta/units", { silent: true }).catch(() => []),
-    ]).then(([locBundle, cats, unitList]) => {
+      api("/inventory/recipe-categories", { silent: true }).catch(() => []),
+    ]).then(([locBundle, cats, unitList, recipeCatList]) => {
       if (cancelled) return;
       const locs = Array.isArray(locBundle?.locations) ? locBundle.locations : [];
       setLocations(locs);
       setCategories(Array.isArray(cats) ? cats : []);
       setUnits(Array.isArray(unitList) ? unitList : []);
+      setRecipeCategories(Array.isArray(recipeCatList) ? recipeCatList : []);
       if (isValidCoordinates(locBundle?.coords)) {
         setCurrentCoords(locBundle.coords);
       }
@@ -296,6 +305,57 @@ export default function Inventory({ user }) {
       )
       .catch(() => setModalItems([]));
   }, [txnForm.categoryId]);
+
+  const recipeCategoryIdSet = useMemo(
+    () =>
+      new Set(
+        recipeCategories
+          .filter((c) => c.is_recipe_category)
+          .map((c) => String(c.id)),
+      ),
+    [recipeCategories],
+  );
+
+  const isSelectedStockOutRecipeCategory =
+    txnForm.txnType === "stock_out" &&
+    Boolean(txnForm.categoryId) &&
+    recipeCategoryIdSet.has(String(txnForm.categoryId));
+
+  useEffect(() => {
+    if (!txnModalOpen || !isSelectedStockOutRecipeCategory) {
+      setTodayRecipes([]);
+      return;
+    }
+    const qs = new URLSearchParams();
+    qs.set("date", txnForm.txnDate || todayKolkata());
+    const activeLoc = stockLocationTab || locationId;
+    if (activeLoc) qs.set("locationId", activeLoc);
+    api(`/inventory/today-recipes?${qs.toString()}`, { silent: true })
+      .then((list) => setTodayRecipes(Array.isArray(list) ? list : []))
+      .catch(() => setTodayRecipes([]));
+  }, [txnModalOpen, isSelectedStockOutRecipeCategory, txnForm.txnDate, stockLocationTab, locationId]);
+
+  const stockOutMealOptions = useMemo(() => {
+    const baseMeals = ["Breakfast", "Mid-Morning Snack", "Lunch", "Evening Snack", "Dinner"];
+    const extraMeals = todayRecipes
+      .map((r) => String(r.meal || "").trim())
+      .filter((m) => m && !baseMeals.includes(m));
+    return [...baseMeals, ...new Set(extraMeals)];
+  }, [todayRecipes]);
+
+  const recipesForSelectedMeal = useMemo(() => {
+    if (!stockOutMeal) return [];
+    const seen = new Set();
+    const list = [];
+    for (const r of todayRecipes) {
+      if (String(r.meal || "").toLowerCase() !== stockOutMeal.toLowerCase()) continue;
+      const name = String(r.recipeName || "").trim();
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      list.push(name);
+    }
+    return list;
+  }, [todayRecipes, stockOutMeal]);
 
   const inventoryCategories = useMemo(
     () => categories.filter((c) => c.show_in_inventory !== false),
@@ -464,6 +524,8 @@ export default function Inventory({ user }) {
       txnDate: todayKolkata(),
       notes: "",
     });
+    setStockOutMeal("");
+    setStockOutRecipe("");
     setTxnModalOpen(true);
   };
 
@@ -645,6 +707,15 @@ export default function Inventory({ user }) {
           >
             <SlidersHorizontal size={15} />
             Visibility
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setRecipeCatModalOpen(true)}
+            title="Mark categories required to cook recipes (auto-shows food timing & recipe note on Stock Out)"
+          >
+            <Utensils size={15} />
+            Categories for Recipes
           </button>
           <button
             type="button"
@@ -1289,6 +1360,58 @@ export default function Inventory({ user }) {
               onChange={(e) => setTxnForm((c) => ({ ...c, txnDate: e.target.value }))}
             />
           </label>
+          {isSelectedStockOutRecipeCategory ? (
+            <>
+              <label>
+                Food Timing
+                <select
+                  value={stockOutMeal}
+                  onChange={(e) => {
+                    const nextMeal = e.target.value;
+                    setStockOutMeal(nextMeal);
+                    setStockOutRecipe("");
+                  }}
+                >
+                  <option value="">Select food timing</option>
+                  {stockOutMealOptions.map((mealOpt) => (
+                    <option key={mealOpt} value={mealOpt}>
+                      {mealOpt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Today&apos;s Recipe
+                <select
+                  value={stockOutRecipe}
+                  disabled={!stockOutMeal}
+                  onChange={(e) => {
+                    const nextRecipe = e.target.value;
+                    setStockOutRecipe(nextRecipe);
+                    if (stockOutMeal && nextRecipe) {
+                      setTxnForm((c) => ({
+                        ...c,
+                        notes: `to prepare ${nextRecipe.toLowerCase()} for ${stockOutMeal.toLowerCase()}`,
+                      }));
+                    }
+                  }}
+                >
+                  <option value="">
+                    {!stockOutMeal
+                      ? "Select food timing first"
+                      : recipesForSelectedMeal.length
+                        ? "Select recipe"
+                        : "No recipe planned for this timing"}
+                  </option>
+                  {recipesForSelectedMeal.map((rName) => (
+                    <option key={rName} value={rName}>
+                      {rName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          ) : null}
           <label style={{ gridColumn: "1 / -1" }}>
             Notes
             <input
@@ -1580,6 +1703,83 @@ export default function Inventory({ user }) {
           </label>
         </form>
       </Modal>
+      <Modal
+        open={recipeCatModalOpen}
+        title="Categories for Recipes"
+        onClose={() => setRecipeCatModalOpen(false)}
+        footer={
+          <button type="button" className="primary" onClick={() => setRecipeCatModalOpen(false)}>
+            Done
+          </button>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "58vh", overflowY: "auto" }}>
+          <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
+            Mark categories required to cook food. Registering a Stock Out for these categories
+            shows Food Timing and Today&apos;s Recipe to auto-fill the note.
+          </p>
+          {recipeCategories.map((cat) => {
+            const checked = Boolean(cat.is_recipe_category);
+            const busy = savingRecipeCatId === String(cat.id);
+            return (
+              <div
+                key={cat.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "10px",
+                  padding: "8px 10px",
+                  border: "1px solid var(--line)",
+                  borderRadius: "8px",
+                }}
+              >
+                <span style={{ fontWeight: 600 }}>{cat.name}</span>
+                <label
+                  className="sliding-toggle"
+                  title="Mark category as required for cooking recipes"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={busy}
+                    onChange={async (e) => {
+                      const nextVal = e.target.checked;
+                      setSavingRecipeCatId(String(cat.id));
+                      try {
+                        await api("/inventory/recipe-categories", {
+                          method: "PUT",
+                          body: JSON.stringify({
+                            categoryId: cat.id,
+                            isRecipeCategory: nextVal,
+                          }),
+                          loadingMessage: "Updating recipe category…",
+                        });
+                        setRecipeCategories((prev) =>
+                          prev.map((c) =>
+                            String(c.id) === String(cat.id)
+                              ? { ...c, is_recipe_category: nextVal }
+                              : c,
+                          ),
+                        );
+                      } catch (err) {
+                        showToast(
+                          err.message || "Failed to update recipe category.",
+                          "error",
+                        );
+                      } finally {
+                        setSavingRecipeCatId("");
+                      }
+                    }}
+                  />
+                  <span className="sliding-toggle-track" aria-hidden="true" />
+                </label>
+              </div>
+            );
+          })}
+        </div>
+      </Modal>
+
       <ConfirmDialog
         open={Boolean(deleteStockOutTarget)}
         title="Delete Today's Stock Out"

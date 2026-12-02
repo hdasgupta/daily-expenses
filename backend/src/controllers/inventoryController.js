@@ -3,9 +3,12 @@ import {
   deleteTodayStockOutTransaction,
   getInventoryUserPreferences,
   saveInventoryUserPreferences,
+  setCategoryRecipeFlag,
   setInventoryBalancePin,
   listInventoryBalances,
+  listFoodChartRecipesForDate,
   listInventoryTransactions,
+  listRecipeCategories,
   recordInventoryTransaction,
   listItemsVisibility,
   setCategoryInventoryVisibility,
@@ -137,4 +140,29 @@ export async function togglePin(req, res) {
     userId: req.user?.id || null,
   });
   res.json(row);
+}
+
+export async function getRecipeCategories(req, res) {
+  res.set("Cache-Control", "private, no-cache");
+  res.json(await listRecipeCategories());
+}
+
+export async function updateRecipeCategoryFlag(req, res) {
+  const b = req.body || {};
+  const row = await setCategoryRecipeFlag({
+    categoryId: b.categoryId,
+    isRecipeCategory: Boolean(b.isRecipeCategory),
+  });
+  if (!row) return res.status(404).json({ error: "Category not found" });
+  res.json(row);
+}
+
+export async function getTodayFoodChartRecipes(req, res) {
+  res.set("Cache-Control", "private, no-cache");
+  res.json(
+    await listFoodChartRecipesForDate({
+      date: req.query.date,
+      locationId: req.query.locationId,
+    }),
+  );
 }

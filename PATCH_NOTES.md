@@ -1558,3 +1558,8 @@
 
 ## 244 - Restore lazyWithRetry Route Splitting to Fix Blank Page
 - Restored `lazyWithRetry` and `<Suspense>` in `frontend/src/App.jsx` (removing the 22 static page/recharts imports that caused circular chunk evaluation / blank page on startup).
+
+## 245 - Categories for Recipes & Auto-Populated Stock Out Recipe Notes
+- Added `is_recipe_category` on `public.categories` plus `GET/PUT /api/inventory/recipe-categories` and `GET /api/inventory/today-recipes` in `inventoryService.js`, `inventoryController.js`, and `routes/index.js`.
+- Added a **Categories for Recipes** button and `.sliding-toggle` modal in `Inventory.jsx`.
+- When registering a **Stock Out** for an item in a marked recipe category, **Food Timing** and **Today's Recipe** dropdowns appear above **Notes** and auto-populate the note as `to prepare <recipe> for <food timing>`.

@@ -67,6 +67,9 @@ export async function ensureInventorySchema() {
         `ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`,
       );
       await q(
+        `ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS is_recipe_category BOOLEAN NOT NULL DEFAULT false`,
+      );
+      await q(
         `ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`,
       );
       await q(`
@@ -1030,4 +1033,63 @@ export async function setInventoryBalancePin({ balanceId, pinned, userId = null 
     throw err;
   }
   return res.rows[0];
+}
+
+export async function listRecipeCategories() {
+  await ensureInventorySchema();
+  const res = await q(
+    `SELECT id, name, COALESCE(is_recipe_category, false) AS is_recipe_category
+       FROM public.categories
+      ORDER BY LOWER(name) ASC, id ASC`,
+  );
+  return res.rows || [];
+}
+
+export async function setCategoryRecipeFlag({ categoryId, isRecipeCategory }) {
+  await ensureInventorySchema();
+  const cleanCat = /^\d+$/.test(String(categoryId || "").trim()) ? Number(categoryId) : null;
+  if (!cleanCat) {
+    const err = new Error("Valid category is required.");
+    err.status = 400;
+    throw err;
+  }
+  const nextVal = Boolean(isRecipeCategory);
+  const res = await q(
+    `UPDATE public.categories
+        SET is_recipe_category = $2
+      WHERE id = $1
+      RETURNING id, name, COALESCE(is_recipe_category, false) AS is_recipe_category`,
+    [cleanCat, nextVal],
+  );
+  return res.rows?.[0] || null;
+}
+
+export async function listFoodChartRecipesForDate({ date, locationId = "" } = {}) {
+  const cleanDate =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(String(date).slice(0, 10))
+      ? String(date).slice(0, 10)
+      : todayIso();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+
+  try {
+    const res = await q(
+      `SELECT id,
+              meal,
+              location_id,
+              COALESCE(NULLIF(TRIM(recipe_snapshot->>'name'), ''), 'Recipe') AS recipe_name
+         FROM public.food_chart_entries
+        WHERE chart_date = $1::date
+          AND ($2 = '' OR location_id = NULLIF($2, '')::bigint OR location_id IS NULL)
+        ORDER BY sort_order ASC, id ASC`,
+      [cleanDate, cleanLoc],
+    );
+    return (res.rows || []).map((row) => ({
+      id: Number(row.id),
+      meal: String(row.meal || "").trim() || "Lunch",
+      locationId: row.location_id ? Number(row.location_id) : null,
+      recipeName: String(row.recipe_name || "Recipe").trim(),
+    }));
+  } catch {
+    return [];
+  }
 }

@@ -186,6 +186,9 @@ export function createRouter(maxUploadBytes) {
     inventoryController.updatePreferences,
   );
   router.put("/inventory/pin", auth, permit("add-expense"), inventoryController.togglePin);
+  router.get("/inventory/recipe-categories", auth, permit("add-expense"), inventoryController.getRecipeCategories);
+  router.put("/inventory/recipe-categories", auth, permit("add-expense"), inventoryController.updateRecipeCategoryFlag);
+  router.get("/inventory/today-recipes", auth, permit("add-expense"), inventoryController.getTodayFoodChartRecipes);
   router.get("/marketing-locations", auth, marketingController.listLocations);
   router.post("/marketing-locations", auth, marketingController.createLocation);
   router.post(
