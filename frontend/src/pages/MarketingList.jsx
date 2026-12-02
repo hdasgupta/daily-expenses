@@ -1860,7 +1860,9 @@ export default function MarketingList({ navigate }) {
                 const meta = itemOrderMeta(item);
                 return (
                   <option key={item.id} value={item.id}>
-                    {item.name} ({meta.count}){meta.priceLabel ? ` · ${meta.priceLabel}` : ""}
+                    {item.name}
+                    {meta.count > 0 ? ` (${meta.count})` : ""}
+                    {meta.priceLabel ? ` · ${meta.priceLabel}` : ""}
                   </option>
                 );
               })}

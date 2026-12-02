@@ -1524,3 +1524,6 @@
 
 ## 233 - Omit Zero Counts in Marketing List Category Dropdown
 - Updated `MarketingList.jsx` so category options only display `(<count>)` when `catCount > 0` (hiding `(0)`).
+
+## 234 - Omit Zero Ordered Item Count in Marketing List Item Dropdown
+- Updated the **Known item** `<select>` options in `MarketingList.jsx` to show `(${meta.count})` only when `meta.count > 0`.
