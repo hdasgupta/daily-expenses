@@ -1505,3 +1505,7 @@
 
 ## 227 - Pin/Unpin Icon Before Item Name in Out of Stock Tab
 - Moved the Pin/Unpin button to an icon button (`.inventory-pin-icon-btn`) directly before each item name in the **Out of Stock** tab in `Inventory.jsx`.
+
+## 228 - Preserve & Refresh Pin Priority Across In-Stock / Out-of-Stock Transitions
+- Updated `recordInventoryTransaction` in `inventoryService.js` so whenever a pinned item transitions from in stock (`> 0`) to out of stock (`<= 0`), `pinned_at` refreshes to `now()` so it automatically appears at the top of the **Out of Stock** tab.
+- Enabled the Pin/Unpin icon before the item name on the **In Stock** tab as well in `Inventory.jsx`.

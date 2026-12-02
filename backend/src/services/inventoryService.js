@@ -373,15 +373,20 @@ export async function recordInventoryTransaction({
 
     nextQty = Math.round(nextQty * 1000) / 1000;
 
+    const becameOutOfStock = prevQty > 0 && nextQty <= 0;
     const updated = await q(
       `UPDATE public.inventory_balances
           SET quantity_on_hand = $2,
               unit_id = COALESCE(unit_id, $3),
+              pinned_at = CASE
+                WHEN $5::boolean AND COALESCE(is_pinned, false) THEN now()
+                ELSE pinned_at
+              END,
               updated_by = $4,
               updated_at = now()
         WHERE id = $1
         RETURNING *`,
-      [balanceRow.id, nextQty, effectiveUnitId, userId],
+      [balanceRow.id, nextQty, effectiveUnitId, userId, becameOutOfStock],
     );
     balanceRow = updated.rows[0];
   } else {
