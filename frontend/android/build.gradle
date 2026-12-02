@@ -20,6 +20,14 @@ buildscript {
 
 apply from: "variables.gradle"
 
+subprojects { subproject ->
+    subproject.beforeEvaluate {
+        if (!subproject.extensions.extraProperties.has('cdvPluginPostBuildExtras')) {
+            subproject.extensions.extraProperties.set('cdvPluginPostBuildExtras', [])
+        }
+    }
+}
+
 allprojects {
     repositories {
         google()

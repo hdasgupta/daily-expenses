@@ -1495,3 +1495,6 @@
 
 ## 224 - Group Scheduled Marketing List Email by Category
 - Updated `sendMarketingListEmail` in `backend/src/services/mailService.js` to group scheduled marketing list items alphabetically by category in both HTML section tables and plain-text email body.
+
+## 225 - Fix Android Gradle cdvPluginPostBuildExtras Error
+- Added a `subprojects { beforeEvaluate { ... } }` initializer in `frontend/android/build.gradle` to define `cdvPluginPostBuildExtras = []` when missing before `:capacitor-cordova-android-plugins` evaluates.
