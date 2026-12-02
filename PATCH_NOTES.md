@@ -1585,3 +1585,6 @@
 ## 251 - Register Stock Out & Show Registered Amount Beside Recipe Ingredients in Food Chart
 - Added `GET /api/inventory/food-chart-stock-outs` (`listFoodChartStockOuts`) and included `categoryId` in `mappedItems` (`ingredientMappingService.js`).
 - Updated `RecipeViewer` in `FoodChart.jsx` to show a **Stock Out** (`PackageMinus`) icon button beside each ingredient (opening a pre-filled Stock Out modal linked to that recipe & food timing) and display a `Stock Out: <amount>` badge beside ingredients that already have a Stock Out registered.
+
+## 252 - Align Stock Out & Add-to-Marketing Buttons in Food Chart Recipe Details
+- Wrapped the **Stock Out** (`PackageMinus`) and **Add to Marketing List** (`Plus`) buttons inside `.diet-view-ingredient-actions` in `FoodChart.jsx` and updated `.diet-view-ingredient` grid columns in `dietChart.css` so both buttons sit side by side cleanly.

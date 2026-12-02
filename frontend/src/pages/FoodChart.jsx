@@ -242,37 +242,39 @@ function RecipeViewer({
                     ? ` × ${ratio.toFixed(2)}`
                     : ""}
                 </strong>
-                <button
-                  type="button"
-                  className="icon-button"
-                  disabled={isLocked}
-                  title={
-                    isLocked
-                      ? "Locked: 1 week old or older"
-                      : `Register Stock Out for ${x.name}`
-                  }
-                  aria-label={`Register Stock Out for ${x.name}`}
-                  onClick={() => onRegisterStockOut(x, mapped, ratio, entry, recipe)}
-                >
-                  <PackageMinus size={17} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button diet-add-marketing-item"
-                  title={`Add ${x.name} to marketing list`}
-                  aria-label={`Add ${x.name} to marketing list`}
-                  onClick={() =>
-                    onAddIngredient({
-                      ...x,
-                      quantity:
-                        x.quantity && Number.isFinite(Number(x.quantity))
-                          ? String(Number(x.quantity) * ratio)
-                          : x.quantity,
-                    })
-                  }
-                >
-                  <Plus size={17} />
-                </button>
+                <div className="diet-view-ingredient-actions">
+                  <button
+                    type="button"
+                    className="icon-button diet-stock-out-btn"
+                    disabled={isLocked}
+                    title={
+                      isLocked
+                        ? "Locked: 1 week old or older"
+                        : `Register Stock Out for ${x.name}`
+                    }
+                    aria-label={`Register Stock Out for ${x.name}`}
+                    onClick={() => onRegisterStockOut(x, mapped, ratio, entry, recipe)}
+                  >
+                    <PackageMinus size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button diet-add-marketing-item"
+                    title={`Add ${x.name} to marketing list`}
+                    aria-label={`Add ${x.name} to marketing list`}
+                    onClick={() =>
+                      onAddIngredient({
+                        ...x,
+                        quantity:
+                          x.quantity && Number.isFinite(Number(x.quantity))
+                            ? String(Number(x.quantity) * ratio)
+                            : x.quantity,
+                      })
+                    }
+                  >
+                    <Plus size={17} />
+                  </button>
+                </div>
               </div>
             );
           })}

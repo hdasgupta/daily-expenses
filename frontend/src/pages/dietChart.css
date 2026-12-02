@@ -488,7 +488,7 @@
 /* Ingredient-to-marketing-list controls shared by Food Chart and Recipe Master. */
 .diet-view-ingredient {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto 35px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 9px !important;
 }
@@ -528,7 +528,7 @@
 }
 @media (max-width: 420px) {
   .diet-view-ingredient {
-    grid-template-columns: minmax(0, 1fr) auto 32px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 5px !important;
   }
   .diet-view-ingredient > strong {
@@ -1010,4 +1010,21 @@
 
 .dark .diet-stock-out-badge {
   color: #60a5fa;
+}
+
+.diet-view-ingredient-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.diet-stock-out-btn {
+  border-color: var(--diet-border);
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+.dark .diet-stock-out-btn {
+  color: #f87171;
 }
