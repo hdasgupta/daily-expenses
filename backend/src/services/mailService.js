@@ -906,17 +906,48 @@ export async function sendMarketingListEmail(email, purchaseDate, items) {
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
-  const rows = items
-    .map(
-      (item) =>
-        `<tr><td style="padding:12px;border-bottom:1px solid #e5e7eb">${safe(item.category_name || "—")}</td><td style="padding:12px;border-bottom:1px solid #e5e7eb"><b>${safe(item.item_name)}</b></td><td style="padding:12px;border-bottom:1px solid #e5e7eb">${safe(item.quantity ?? "—")} ${safe(item.unit_name || "")}</td><td style="padding:12px;border-bottom:1px solid #e5e7eb">${safe(item.location_name || "—")}</td></tr>`,
-    )
+
+  const grouped = new Map();
+  for (const item of Array.isArray(items) ? items : []) {
+    const cat = String(item?.category_name || "Uncategorized").trim() || "Uncategorized";
+    if (!grouped.has(cat)) grouped.set(cat, []);
+    grouped.get(cat).push(item);
+  }
+  const sortedCategories = Array.from(grouped.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+
+  const categorySectionsHtml = sortedCategories
+    .map(([categoryName, catItems]) => {
+      const rows = catItems
+        .map(
+          (item) =>
+            `<tr><td style="padding:10px 12px;border-bottom:1px solid #e5e7eb"><b>${safe(item.item_name)}</b></td><td style="padding:10px 12px;border-bottom:1px solid #e5e7eb">${safe(item.quantity ?? "—")} ${safe(item.unit_name || "")}</td><td style="padding:10px 12px;border-bottom:1px solid #e5e7eb">${safe(item.location_name || "—")}</td></tr>`,
+        )
+        .join("");
+      return `<div style="margin-bottom:18px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden"><div style="background:#eef3fb;padding:10px 14px;font-weight:bold;color:#17345f;font-size:15px">${safe(categoryName)} <span style="font-weight:normal;color:#64748b;font-size:13px">(${catItems.length})</span></div><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#f8fafc;text-align:left"><th style="padding:9px 12px;border-bottom:1px solid #e5e7eb">Item</th><th style="padding:9px 12px;border-bottom:1px solid #e5e7eb">Quantity</th><th style="padding:9px 12px;border-bottom:1px solid #e5e7eb">Location</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    })
     .join("");
-  const htmlBody = `<div style="font-family:Arial,sans-serif;background:#f3f6fb;padding:24px;color:#172033"><div style="max-width:760px;margin:auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #dfe6f0"><div style="background:#1f4b99;color:white;padding:24px 28px"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.85">${safe(env.organizationName || "Daily Expenses")}</div><h1 style="margin:10px 0 4px;font-size:26px">Today's Marketing List</h1><div>${safe(purchaseDate)}</div></div><div style="padding:24px"><p style="color:#475569">Items scheduled for purchase today are listed below.</p><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#eef3fb;text-align:left"><th style="padding:12px">Category</th><th style="padding:12px">Item</th><th style="padding:12px">Quantity</th><th style="padding:12px">Location</th></tr></thead><tbody>${rows}</tbody></table><p style="margin-top:22px;color:#64748b;font-size:12px">Automatically generated daily reminder. Please refer to the Marketing List in the application for updates.</p></div></div></div>`;
+
+  const textBody = [
+    `Marketing List for ${purchaseDate}`,
+    ...sortedCategories.map(
+      ([categoryName, catItems]) =>
+        `${categoryName}:
+` +
+        catItems
+          .map(
+            (item) =>
+              `- ${item.item_name}: ${item.quantity ?? "—"} ${item.unit_name || ""} (${item.location_name || "—"})`,
+          )
+          .join("\n"),
+    ),
+  ].join("\n\n");
+
+  const htmlBody = `<div style="font-family:Arial,sans-serif;background:#f3f6fb;padding:24px;color:#172033"><div style="max-width:760px;margin:auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #dfe6f0"><div style="background:#1f4b99;color:white;padding:24px 28px"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.85">${safe(env.organizationName || "Daily Expenses")}</div><h1 style="margin:10px 0 4px;font-size:26px">Today's Marketing List</h1><div>${safe(purchaseDate)}</div></div><div style="padding:24px"><p style="color:#475569;margin-top:0">Items scheduled for purchase today are grouped by category below.</p>${categorySectionsHtml}<p style="margin-top:22px;color:#64748b;font-size:12px">Automatically generated daily reminder. Please refer to the Marketing List in the application for updates.</p></div></div></div>`;
+
   await postEmail({
     to: email,
     subject: `Marketing List for ${purchaseDate}`,
     htmlBody,
-    textBody: `Marketing List for ${purchaseDate}: ${items.length} item(s).`,
+    textBody,
   });
 }

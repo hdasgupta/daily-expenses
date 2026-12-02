@@ -1492,3 +1492,6 @@
 ## 223 - Persist Per-User Inventory Tabs and Page Sizes
 - Added `public.inventory_user_preferences` table and `GET/PUT /api/inventory/preferences` in `inventoryService.js`, `inventoryController.js`, and `routes/index.js`.
 - Updated `Inventory.jsx` to remember each user's selected **Stock On Hand** tab & page size and **Recent Stock Movements** tab & page size in both `localStorage` (keyed by user ID) and the database.
+
+## 224 - Group Scheduled Marketing List Email by Category
+- Updated `sendMarketingListEmail` in `backend/src/services/mailService.js` to group scheduled marketing list items alphabetically by category in both HTML section tables and plain-text email body.
