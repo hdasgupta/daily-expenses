@@ -1527,3 +1527,6 @@
 
 ## 234 - Omit Zero Ordered Item Count in Marketing List Item Dropdown
 - Updated the **Known item** `<select>` options in `MarketingList.jsx` to show `(${meta.count})` only when `meta.count > 0`.
+
+## 235 - Remove Pinned Badge Pill from Stock On Hand Table
+- Removed the `.inventory-pin-badge` pill next to item names in `Inventory.jsx` while keeping the Pin/Unpin icon button and top priority sorting.

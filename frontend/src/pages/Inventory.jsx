@@ -850,12 +850,6 @@ export default function Inventory({ user }) {
                           </button>
                         ) : null}
                         <strong>{row.item_name}</strong>
-                        {row.is_pinned ? (
-                          <span className="inventory-pin-badge" title="Pinned priority item">
-                            <Pin size={11} />
-                            Pinned
-                          </span>
-                        ) : null}
                       </div>
                     </td>
                     <td>{row.category_name}</td>
