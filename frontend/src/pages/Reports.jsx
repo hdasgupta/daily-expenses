@@ -302,7 +302,7 @@ function buildReportChartModel(result, fallbackGroupBy = []) {
   if (groupBy.length <= 1) {
     const grouped = new Map();
     rows.forEach((row) => {
-      const key = String(groupBy[0] ? row[groupBy[0]] ?? "—" : "Total");
+      const key = String(groupBy[0] ? (row[groupBy[0]] ?? "—") : "Total");
       const amount = Number(row.total || 0);
       const existing = grouped.get(key);
       grouped.set(
@@ -959,12 +959,11 @@ export default function Reports({ user }) {
       return;
     }
     const isSummary = result.mode === "summary";
-    const cols = Array.isArray(result.columns) && result.columns.length
-      ? result.columns
-      : Object.keys(result.rows[0] || {});
-    const lines = [
-      isSummary ? "*Summarised Expense Report*" : "*Expense Report*",
-    ];
+    const cols =
+      Array.isArray(result.columns) && result.columns.length
+        ? result.columns
+        : Object.keys(result.rows[0] || {});
+    const lines = [isSummary ? "*Summarised Expense Report*" : "*Expense Report*"];
     if (config.groupBy?.length) {
       lines.push(`Grouped by: ${config.groupBy.join(", ")}`);
     }
@@ -973,10 +972,12 @@ export default function Reports({ user }) {
     const maxRows = 60;
     const rowsToPrint = result.rows.slice(0, maxRows);
     rowsToPrint.forEach((row, idx) => {
-      const parts = cols.map((col) => {
-        const val = renderCell ? renderCell(row, col) : row[col];
-        return String(val ?? "").trim();
-      }).filter(Boolean);
+      const parts = cols
+        .map((col) => {
+          const val = renderCell ? renderCell(row, col) : row[col];
+          return String(val ?? "").trim();
+        })
+        .filter(Boolean);
       lines.push(`${idx + 1}. ${parts.join(" — ")}`);
     });
 
@@ -1383,7 +1384,11 @@ export default function Reports({ user }) {
         </div>
       </div>
 
-      {showChart && config.summarise && config.groupBy.length > 0 && result?.mode === "summary" && result?.rows?.length
+      {showChart &&
+      config.summarise &&
+      config.groupBy.length > 0 &&
+      result?.mode === "summary" &&
+      result?.rows?.length
         ? (() => {
             const chartModel = buildReportChartModel(result, config.groupBy);
             return (

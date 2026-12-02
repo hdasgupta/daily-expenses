@@ -12,7 +12,9 @@
   color: #fff;
   background: linear-gradient(135deg, var(--primary), var(--primary-deep));
   box-shadow: 0 10px 26px rgba(16, 88, 136, 0.34);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
 }
 .voice-fab:hover {
   transform: translateY(-2px);

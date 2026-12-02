@@ -24,13 +24,7 @@ async function ensureDashboardUserFiltersTable() {
 
 function cleanIdArray(values) {
   if (!Array.isArray(values)) return [];
-  return [
-    ...new Set(
-      values
-        .map((v) => String(v ?? "").trim())
-        .filter(Boolean),
-    ),
-  ];
+  return [...new Set(values.map((v) => String(v ?? "").trim()).filter(Boolean))];
 }
 
 function assertValidReportKey(reportKey) {
@@ -132,7 +126,9 @@ export async function listUserDashboardFilterPresets(userId) {
 
 export async function saveUserDashboardFilterPreset(userId, payload = {}) {
   await ensureDashboardFilterPresetsTable();
-  const name = String(payload?.name || "").trim().slice(0, 150);
+  const name = String(payload?.name || "")
+    .trim()
+    .slice(0, 150);
   if (!name) {
     const err = new Error("Filter preset name is required.");
     err.statusCode = 400;

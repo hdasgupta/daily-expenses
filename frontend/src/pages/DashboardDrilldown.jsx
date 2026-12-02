@@ -8,7 +8,9 @@ function money(value) {
 }
 
 function formatExpenseType(value) {
-  const normalized = String(value || "").trim().toLowerCase();
+  const normalized = String(value || "")
+    .trim()
+    .toLowerCase();
   if (normalized === "online") return "Online";
   if (normalized === "cash") return "Cash";
   return value ? String(value) : "—";

@@ -16,7 +16,10 @@ function stackText(value) {
 
 export async function sendAdminFailureAlert(details = {}) {
   const rawRecipient = String(env.adminEmail || "").trim();
-  const recipient = rawRecipient.toLowerCase() === "wbffmh@gmail.com" ? "himaghna.dasgupta@gmail.com" : rawRecipient;
+  const recipient =
+    rawRecipient.toLowerCase() === "wbffmh@gmail.com"
+      ? "himaghna.dasgupta@gmail.com"
+      : rawRecipient;
 
   if (!recipient) {
     console.error("Admin failure alert skipped: ADMIN_EMAIL is not configured");

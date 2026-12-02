@@ -362,7 +362,8 @@ export async function listItems(req, res) {
   res.json(result.rows);
 }
 
-const ONE_WEEK_MARKETING_LOCK_ERROR = "Marketing list items that are 1 week old or older cannot be edited.";
+const ONE_WEEK_MARKETING_LOCK_ERROR =
+  "Marketing list items that are 1 week old or older cannot be edited.";
 
 export async function createItem(req, res) {
   await ensureMarketingItemCostSchema();
@@ -414,9 +415,10 @@ export async function createItem(req, res) {
 export async function updateItem(req, res) {
   await ensureMarketingItemCostSchema();
   const b = req.body || {};
-  const existing = await q("SELECT status, purchase_date FROM public.marketing_list_items WHERE id=$1", [
-    req.params.id,
-  ]);
+  const existing = await q(
+    "SELECT status, purchase_date FROM public.marketing_list_items WHERE id=$1",
+    [req.params.id],
+  );
   if (!existing.rowCount) return res.status(404).json({ error: "Marketing item not found" });
   if (isOneWeekOldOrOlder(existing.rows[0].purchase_date)) {
     return res.status(403).json({ error: ONE_WEEK_MARKETING_LOCK_ERROR });
@@ -1130,7 +1132,9 @@ export async function acceptWeeklyAlert(req, res) {
   const locationKey = /^\d+$/.test(String(req.body?.locationId || "").trim())
     ? String(req.body.locationId).trim()
     : "";
-  const itemKey = String(req.body?.itemKey || "").trim().slice(0, 250);
+  const itemKey = String(req.body?.itemKey || "")
+    .trim()
+    .slice(0, 250);
   const acceptedQty = Math.max(0, Number(req.body?.acceptedQty || 0));
   const acceptedCount = Math.max(0, Number.parseInt(req.body?.acceptedCount, 10) || 0);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart) || !itemKey) {

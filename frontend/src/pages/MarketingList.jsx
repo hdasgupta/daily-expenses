@@ -279,7 +279,9 @@ function pickMostFrequentKey(statsMap) {
       !best ||
       info.count > best.count ||
       (info.count === best.count && info.latestDate > best.latestDate) ||
-      (info.count === best.count && info.latestDate === best.latestDate && info.latestId > best.latestId)
+      (info.count === best.count &&
+        info.latestDate === best.latestDate &&
+        info.latestId > best.latestId)
     ) {
       best = info;
       bestKey = key;
@@ -294,7 +296,10 @@ function recordFreq(statsMap, key, rowDate, rowId) {
     statsMap.set(key, { count: 1, latestDate: rowDate, latestId: rowId });
   } else {
     existing.count += 1;
-    if (rowDate > existing.latestDate || (rowDate === existing.latestDate && rowId > existing.latestId)) {
+    if (
+      rowDate > existing.latestDate ||
+      (rowDate === existing.latestDate && rowId > existing.latestId)
+    ) {
       existing.latestDate = rowDate;
       existing.latestId = rowId;
     }
@@ -304,7 +309,9 @@ function recordFreq(statsMap, key, rowDate, rowId) {
 function findMostUsedDefaultsForItem(itemId, itemName, categoryId, rows, units) {
   const validUnitIds = new Set((units || []).map((u) => String(u.id)));
   const cleanItemId = String(itemId || "").trim();
-  const cleanName = String(itemName || "").trim().toLowerCase();
+  const cleanName = String(itemName || "")
+    .trim()
+    .toLowerCase();
   const cleanCatId = String(categoryId || "").trim();
   if (!cleanItemId && !cleanName) return { unitId: "", quantity: "" };
 
@@ -317,7 +324,9 @@ function findMostUsedDefaultsForItem(itemId, itemName, categoryId, rows, units) 
     const nameMatch =
       !idMatch &&
       cleanName &&
-      String(row.item_name || "").trim().toLowerCase() === cleanName &&
+      String(row.item_name || "")
+        .trim()
+        .toLowerCase() === cleanName &&
       (!cleanCatId || String(row.category_id || "") === cleanCatId);
 
     if (!idMatch && !nameMatch) continue;
@@ -381,7 +390,9 @@ function analyzeWeeklyDuplicatesAndOverOrders(allRows, allUnits, targetDate, loc
     const key =
       row.item_id != null && row.item_id !== ""
         ? `id:${row.item_id}`
-        : `name:${String(row.item_name || "").trim().toLowerCase()}`;
+        : `name:${String(row.item_name || "")
+            .trim()
+            .toLowerCase()}`;
     if (!groups.has(key)) {
       groups.set(key, {
         key,
@@ -408,7 +419,9 @@ function analyzeWeeklyDuplicatesAndOverOrders(allRows, allUnits, targetDate, loc
     let weekTotalQty = 0;
     for (const entry of group.entries) {
       const usePurchased =
-        entry.status === "purchased" && Number(entry.purchased_quantity) > 0 && entry.purchased_unit_id;
+        entry.status === "purchased" &&
+        Number(entry.purchased_quantity) > 0 &&
+        entry.purchased_unit_id;
       const qty = Number(usePurchased ? entry.purchased_quantity : entry.quantity);
       if (!Number.isFinite(qty) || qty <= 0) continue;
       const srcUnitId = String(usePurchased ? entry.purchased_unit_id : entry.unit_id || "");
@@ -424,7 +437,9 @@ function analyzeWeeklyDuplicatesAndOverOrders(allRows, allUnits, targetDate, loc
 
     let histTotalQty = 0;
     let earliestHistWeekStart = "";
-    const groupNameLower = String(group.itemName || "").trim().toLowerCase();
+    const groupNameLower = String(group.itemName || "")
+      .trim()
+      .toLowerCase();
 
     for (const row of allRows || []) {
       if (row.status !== "purchased") continue;
@@ -433,7 +448,9 @@ function analyzeWeeklyDuplicatesAndOverOrders(allRows, allUnits, targetDate, loc
       if (cleanLoc && row.location_id != null && String(row.location_id) !== cleanLoc) continue;
 
       const rowItemId = row.item_id != null ? String(row.item_id) : "";
-      const rowNameLower = String(row.item_name || "").trim().toLowerCase();
+      const rowNameLower = String(row.item_name || "")
+        .trim()
+        .toLowerCase();
       const matches =
         (group.itemId && rowItemId && group.itemId === rowItemId) ||
         (groupNameLower && rowNameLower && groupNameLower === rowNameLower);
@@ -465,8 +482,7 @@ function analyzeWeeklyDuplicatesAndOverOrders(allRows, allUnits, targetDate, loc
       usualWeeklyQty = (histTotalQty / continuousDays) * 7;
     }
 
-    const isOverOrder =
-      usualWeeklyQty > 0 && weekTotalQty > usualWeeklyQty * 1.25;
+    const isOverOrder = usualWeeklyQty > 0 && weekTotalQty > usualWeeklyQty * 1.25;
     const excessPct =
       usualWeeklyQty > 0 ? Math.round(((weekTotalQty - usualWeeklyQty) / usualWeeklyQty) * 100) : 0;
 
@@ -840,7 +856,9 @@ export default function MarketingList({ navigate }) {
       if (!Number.isFinite(approx) || approx <= 0 || !Number.isFinite(qty) || qty <= 0) {
         return null;
       }
-      const rawUnit = String(row.unit_name || unitNameById.get(String(row.unit_id || "")) || "").trim();
+      const rawUnit = String(
+        row.unit_name || unitNameById.get(String(row.unit_id || "")) || "",
+      ).trim();
       const normUnit = rawUnit.toLowerCase().replace(/[^a-z]/g, "");
       let unitPrice = approx / qty;
       let displayUnit = rawUnit || "unit";
@@ -876,7 +894,9 @@ export default function MarketingList({ navigate }) {
     for (const row of rows) {
       if (row.status === "removed") continue;
       const hasItemId = row.item_id != null && row.item_id !== "";
-      const nameKey = String(row.item_name || "").trim().toLowerCase();
+      const nameKey = String(row.item_name || "")
+        .trim()
+        .toLowerCase();
       const catMatches = !selectedCat || String(row.category_id || "") === selectedCat;
 
       if (hasItemId) {
@@ -904,7 +924,9 @@ export default function MarketingList({ navigate }) {
 
     return (item) => {
       const idKey = String(item.id);
-      const nameKey = String(item.name || "").trim().toLowerCase();
+      const nameKey = String(item.name || "")
+        .trim()
+        .toLowerCase();
       const count = (byIdCount.get(idKey) || 0) + (byNameCount.get(nameKey) || 0);
       const idLatest = byIdLatest.get(idKey);
       const nameLatest = byNameLatest.get(nameKey);
@@ -987,7 +1009,8 @@ export default function MarketingList({ navigate }) {
         const acc = acceptedWeeklyMap[alert.key];
         if (!acc) return true;
         // Hide warning as long as current quantity & entry count do not exceed what was accepted
-        const qtyUnchanged = Number(alert.weekTotalQty || 0) <= Number(acc.acceptedQty || 0) + 0.0001;
+        const qtyUnchanged =
+          Number(alert.weekTotalQty || 0) <= Number(acc.acceptedQty || 0) + 0.0001;
         const countUnchanged = alert.entries.length <= Number(acc.acceptedCount || 0);
         return !(qtyUnchanged && countUnchanged);
       }),
@@ -1008,7 +1031,10 @@ export default function MarketingList({ navigate }) {
           acceptedQty: alert.weekTotalQty,
           acceptedCount: alert.entries.length,
         }),
-        toast: { type: "success", message: `Accepted ${alert.itemName} (${alert.weekTotalQty} ${alert.unitName}).` },
+        toast: {
+          type: "success",
+          message: `Accepted ${alert.itemName} (${alert.weekTotalQty} ${alert.unitName}).`,
+        },
       });
       setAcceptedWeeklyMap((prev) => ({
         ...prev,
@@ -1501,8 +1527,7 @@ export default function MarketingList({ navigate }) {
 
   const isSelectedDateLocked = isOneWeekOldOrOlder(form.purchaseDate);
   const canAddExpenseForSelectedDate =
-    !isSelectedDateLocked &&
-    String(form.purchaseDate || "").slice(0, 10) <= todayKolkata();
+    !isSelectedDateLocked && String(form.purchaseDate || "").slice(0, 10) <= todayKolkata();
 
   const canSelectMarketingItems = true;
 
@@ -1589,14 +1614,8 @@ export default function MarketingList({ navigate }) {
     const locName = form.locationId
       ? locations.find((l) => String(l.id) === String(form.locationId))?.name || "Selected location"
       : "All locations";
-    const dateText = form.purchaseDate
-      ? formatLongDateWithWeekday(form.purchaseDate)
-      : "All dates";
-    const lines = [
-      `*Marketing List — ${dateText}*`,
-      `Location: ${locName}`,
-      "",
-    ];
+    const dateText = form.purchaseDate ? formatLongDateWithWeekday(form.purchaseDate) : "All dates";
+    const lines = [`*Marketing List — ${dateText}*`, `Location: ${locName}`, ""];
     let approxTotal = 0;
     const groupedByCategory = new Map();
     itemsToShare.forEach((row) => {
@@ -1810,20 +1829,18 @@ export default function MarketingList({ navigate }) {
               .sort((a, b) => {
                 const countDiff = itemOrderMeta(b).count - itemOrderMeta(a).count;
                 if (countDiff !== 0) return countDiff;
-                const serverDiff =
-                  Number(b.order_count || 0) - Number(a.order_count || 0);
+                const serverDiff = Number(b.order_count || 0) - Number(a.order_count || 0);
                 if (serverDiff !== 0) return serverDiff;
                 return String(a.name || "").localeCompare(String(b.name || ""));
               })
               .map((item) => {
                 const meta = itemOrderMeta(item);
-              return (
-                <option key={item.id} value={item.id}>
-                  {item.name} ({meta.count})
-                  {meta.priceLabel ? ` · ${meta.priceLabel}` : ""}
-                </option>
-              );
-            })}
+                return (
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({meta.count}){meta.priceLabel ? ` · ${meta.priceLabel}` : ""}
+                  </option>
+                );
+              })}
           </select>
         </label>
         <label>
@@ -1919,7 +1936,8 @@ export default function MarketingList({ navigate }) {
         </div>
         {isSelectedDateLocked && (
           <div className="marketing-selection-hint" role="status" style={{ marginTop: "8px" }}>
-            This date is 1 week old or older and is read-only. You cannot add, edit, remove, or purchase items for this date.
+            This date is 1 week old or older and is read-only. You cannot add, edit, remove, or
+            purchase items for this date.
           </div>
         )}
       </form>
@@ -2622,7 +2640,10 @@ export default function MarketingList({ navigate }) {
                       </div>
                     </div>
                     <div className="marketing-weekly-audit-sub">
-                      Week total: <strong>{alert.weekTotalQty} {alert.unitName}</strong>
+                      Week total:{" "}
+                      <strong>
+                        {alert.weekTotalQty} {alert.unitName}
+                      </strong>
                       {alert.usualWeeklyQty > 0
                         ? ` · Usual weekly avg: ${alert.usualWeeklyQty} ${alert.unitName}`
                         : ""}

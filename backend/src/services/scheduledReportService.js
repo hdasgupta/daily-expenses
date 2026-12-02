@@ -25,13 +25,7 @@ async function ensureScheduledReportSchema() {
 
 function cleanStringArray(values) {
   if (!Array.isArray(values)) return [];
-  return [
-    ...new Set(
-      values
-        .map((v) => String(v ?? "").trim())
-        .filter(Boolean),
-    ),
-  ];
+  return [...new Set(values.map((v) => String(v ?? "").trim()).filter(Boolean))];
 }
 
 export function normalizeScheduledFilters(rawFilters, existingFilters = null) {
@@ -91,10 +85,9 @@ async function resolveScheduledReportFilters(rawFilters = {}) {
   ) {
     const numericIds = next.categories.filter((id) => /^\d+$/.test(id));
     if (numericIds.length) {
-      const res = await q(
-        `SELECT id, name FROM public.categories WHERE id = ANY($1::bigint[])`,
-        [numericIds],
-      );
+      const res = await q(`SELECT id, name FROM public.categories WHERE id = ANY($1::bigint[])`, [
+        numericIds,
+      ]);
       const map = new Map(res.rows.map((r) => [String(r.id), r.name]));
       next.categoryLabels = next.categories.map((id) => map.get(String(id)) || String(id));
     }

@@ -43,16 +43,19 @@ class AppErrorBoundary extends React.Component {
     if (!this.state.error) return this.props.children;
     const msg = this.state.error?.message || String(this.state.error);
     return (
-      <div style={{ padding: "24px", maxWidth: "640px", margin: "40px auto", fontFamily: "system-ui, sans-serif" }}>
+      <div
+        style={{
+          padding: "24px",
+          maxWidth: "640px",
+          margin: "40px auto",
+          fontFamily: "system-ui, sans-serif",
+        }}
+      >
         <div className="card" style={{ padding: "20px" }}>
           <h2>Unable to load page</h2>
           <p>{msg}</p>
           <div className="form-actions" style={{ marginTop: "16px", display: "flex", gap: "10px" }}>
-            <button
-              className="primary"
-              type="button"
-              onClick={() => window.location.reload()}
-            >
+            <button className="primary" type="button" onClick={() => window.location.reload()}>
               Reload
             </button>
             <button

@@ -206,7 +206,8 @@ export async function listFoodChart(req, res) {
   res.json(rows);
 }
 
-const ONE_WEEK_FOOD_CHART_LOCK_ERROR = "Food chart entries that are 1 week old or older cannot be edited.";
+const ONE_WEEK_FOOD_CHART_LOCK_ERROR =
+  "Food chart entries that are 1 week old or older cannot be edited.";
 
 export async function addFoodChartEntry(req, res) {
   const b = req.body || {};
@@ -394,7 +395,10 @@ export async function saveRecipeMasterPreferences(req, res) {
         .filter(Boolean)
         .slice(0, 50)
     : [];
-  const category = String(req.body?.category || "All").trim().slice(0, 100) || "All";
+  const category =
+    String(req.body?.category || "All")
+      .trim()
+      .slice(0, 100) || "All";
 
   await q(
     `INSERT INTO public.recipe_master_user_preferences
@@ -757,10 +761,7 @@ export async function autoAddWeeklyFoodChartRecipes(req, res) {
         const locCount = Number(c.loc_count || 0);
         const totalCount = Number(c.total_count || 0);
         const score =
-          (locCount >= 5 ? 1000 : locCount * 20) +
-          totalCount * 8 +
-          matched * 30 +
-          ratio * 50;
+          (locCount >= 5 ? 1000 : locCount * 20) + totalCount * 8 + matched * 30 + ratio * 50;
 
         enriched.push({
           row: c,

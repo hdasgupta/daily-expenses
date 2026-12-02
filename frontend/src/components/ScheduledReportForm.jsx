@@ -27,9 +27,7 @@ function normalizeFilters(rawFilters = {}) {
     return { categories: [], categoryLabels: [], survivors: [], survivorLabels: [] };
   }
   const clean = (arr) =>
-    Array.isArray(arr)
-      ? [...new Set(arr.map((v) => String(v ?? "").trim()).filter(Boolean))]
-      : [];
+    Array.isArray(arr) ? [...new Set(arr.map((v) => String(v ?? "").trim()).filter(Boolean))] : [];
   return {
     categories: clean(rawFilters.categories),
     categoryLabels: clean(rawFilters.categoryLabels),

@@ -420,7 +420,15 @@ export default function PriceTrend({ user }) {
 
       <div className="card price-trend-filters">
         <label>
-          <span className="location-label-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+          <span
+            className="location-label-row"
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
             <span>Location</span>
             <button
               type="button"
@@ -546,8 +554,8 @@ export default function PriceTrend({ user }) {
           <div className="card dashboard-detail-chart">
             <div className="card-title">
               <strong>
-                <TrendingUp size={17} />
-                1 {trend.unitName} Price Trend — {trend.itemName} ({trend.locationName})
+                <TrendingUp size={17} />1 {trend.unitName} Price Trend — {trend.itemName} (
+                {trend.locationName})
               </strong>
               <span>Up to 5 latest prices in date descending order</span>
             </div>
@@ -555,10 +563,7 @@ export default function PriceTrend({ user }) {
             <div className="dashboard-detail-chart-scroll">
               <div className="dashboard-detail-chart-inner" style={{ minWidth: "560px" }}>
                 <ResponsiveContainer width="100%" height={340}>
-                  <LineChart
-                    data={chartData}
-                    margin={{ top: 24, right: 30, left: 12, bottom: 24 }}
-                  >
+                  <LineChart data={chartData} margin={{ top: 24, right: 30, left: 12, bottom: 24 }}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="xLabel" tick={{ fontSize: 11 }} />
                     <YAxis

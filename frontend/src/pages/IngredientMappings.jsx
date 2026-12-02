@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Ban, CheckCircle2, Link2, RotateCcw, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import {
+  Ban,
+  CheckCircle2,
+  Link2,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
@@ -90,7 +99,9 @@ export default function IngredientMappings() {
       .filter(
         (it) =>
           it.name.toLowerCase().includes(q) ||
-          String(it.categoryName || "").toLowerCase().includes(q),
+          String(it.categoryName || "")
+            .toLowerCase()
+            .includes(q),
       )
       .slice(0, 120);
   }, [dbItems, pickerSearch]);
@@ -214,7 +225,11 @@ export default function IngredientMappings() {
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={4} style={{ textAlign: "center", padding: "24px" }} className="muted">
+                  <td
+                    colSpan={4}
+                    style={{ textAlign: "center", padding: "24px" }}
+                    className="muted"
+                  >
                     No ingredients match this filter.
                   </td>
                 </tr>
@@ -344,12 +359,22 @@ export default function IngredientMappings() {
           </button>
         }
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "58vh", overflowY: "auto" }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px",
+            maxHeight: "58vh",
+            overflowY: "auto",
+          }}
+        >
           <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
             Toggle which categories are available for automatic and manual ingredient mapping.
           </p>
           {categories.length === 0 ? (
-            <p className="muted" style={{ margin: 0 }}>No categories found.</p>
+            <p className="muted" style={{ margin: 0 }}>
+              No categories found.
+            </p>
           ) : (
             categories.map((cat) => {
               const busy = savingCatId === String(cat.id);
@@ -369,7 +394,11 @@ export default function IngredientMappings() {
                   <span style={{ fontWeight: 600 }}>{cat.name}</span>
                   <label
                     className="sliding-toggle"
-                    title={cat.accepted ? "Accepted for ingredient mapping" : "Excluded from ingredient mapping"}
+                    title={
+                      cat.accepted
+                        ? "Accepted for ingredient mapping"
+                        : "Excluded from ingredient mapping"
+                    }
                   >
                     <input
                       type="checkbox"

@@ -291,12 +291,8 @@ export async function getItemOrderFrequency({
   const avgPerWeek =
     totalDays > 0 && totalOrdered > 0 ? Number(((totalOrdered / totalDays) * 7).toFixed(2)) : 0;
   const latestWeekAmount = weeks.length ? weeks[0].totalQuantity : 0;
-  const maxWeekAmount = allWeeks.length
-    ? Math.max(...allWeeks.map((w) => w.totalQuantity))
-    : 0;
-  const minWeekAmount = allWeeks.length
-    ? Math.min(...allWeeks.map((w) => w.totalQuantity))
-    : 0;
+  const maxWeekAmount = allWeeks.length ? Math.max(...allWeeks.map((w) => w.totalQuantity)) : 0;
+  const minWeekAmount = allWeeks.length ? Math.min(...allWeeks.map((w) => w.totalQuantity)) : 0;
 
   return {
     locationName,

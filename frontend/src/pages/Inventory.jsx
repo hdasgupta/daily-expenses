@@ -172,7 +172,10 @@ export default function Inventory({ user }) {
           .then(async (liveCoords) => {
             if (cancelled || !isValidCoordinates(liveCoords)) return;
             setCurrentCoords(liveCoords);
-            const refreshed = await fetchLocationsWithGps({ coords: liveCoords, silent: true }).catch(() => null);
+            const refreshed = await fetchLocationsWithGps({
+              coords: liveCoords,
+              silent: true,
+            }).catch(() => null);
             if (!cancelled && Array.isArray(refreshed?.locations) && refreshed.locations.length) {
               setLocations(refreshed.locations);
               if (!userChoseLocationRef.current && refreshed.bestLocation) {
@@ -276,7 +279,11 @@ export default function Inventory({ user }) {
       return;
     }
     api(`/meta/items/${txnForm.categoryId}`, { silent: true })
-      .then((list) => setModalItems(Array.isArray(list) ? list.filter((it) => it.show_in_inventory !== false) : []))
+      .then((list) =>
+        setModalItems(
+          Array.isArray(list) ? list.filter((it) => it.show_in_inventory !== false) : [],
+        ),
+      )
       .catch(() => setModalItems([]));
   }, [txnForm.categoryId]);
 
@@ -285,18 +292,9 @@ export default function Inventory({ user }) {
     [categories],
   );
 
-  const inStockRows = useMemo(
-    () => rows.filter((r) => r.status === "in_stock"),
-    [rows],
-  );
-  const lowStockRows = useMemo(
-    () => rows.filter((r) => r.status === "low_stock"),
-    [rows],
-  );
-  const outOfStockRows = useMemo(
-    () => rows.filter((r) => r.status === "out_of_stock"),
-    [rows],
-  );
+  const inStockRows = useMemo(() => rows.filter((r) => r.status === "in_stock"), [rows]);
+  const lowStockRows = useMemo(() => rows.filter((r) => r.status === "low_stock"), [rows]);
+  const outOfStockRows = useMemo(() => rows.filter((r) => r.status === "out_of_stock"), [rows]);
 
   const activeTabRows = useMemo(() => {
     const baseList =
@@ -309,9 +307,15 @@ export default function Inventory({ user }) {
     const filtered = term
       ? baseList.filter(
           (r) =>
-            String(r.item_name || "").toLowerCase().includes(term) ||
-            String(r.category_name || "").toLowerCase().includes(term) ||
-            String(r.location_name || "").toLowerCase().includes(term),
+            String(r.item_name || "")
+              .toLowerCase()
+              .includes(term) ||
+            String(r.category_name || "")
+              .toLowerCase()
+              .includes(term) ||
+            String(r.location_name || "")
+              .toLowerCase()
+              .includes(term),
         )
       : baseList;
 
@@ -324,7 +328,15 @@ export default function Inventory({ user }) {
       const vb = String(b[stockSortCol] || "").toLowerCase();
       return va.localeCompare(vb) * dir;
     });
-  }, [activeTab, inStockRows, lowStockRows, outOfStockRows, stockSearch, stockSortCol, stockSortDir]);
+  }, [
+    activeTab,
+    inStockRows,
+    lowStockRows,
+    outOfStockRows,
+    stockSearch,
+    stockSortCol,
+    stockSortDir,
+  ]);
 
   const stockPageCount = Math.max(1, Math.ceil(activeTabRows.length / stockPageSize));
   const safeStockPage = Math.min(stockPage, stockPageCount);
@@ -348,18 +360,20 @@ export default function Inventory({ user }) {
 
   const filteredTxns = useMemo(() => {
     const baseTxns =
-      txnTab === "stock_in"
-        ? stockInTxns
-        : txnTab === "stock_out"
-          ? stockOutTxns
-          : adjustmentTxns;
+      txnTab === "stock_in" ? stockInTxns : txnTab === "stock_out" ? stockOutTxns : adjustmentTxns;
     const term = txnSearch.trim().toLowerCase();
     const filtered = term
       ? baseTxns.filter(
           (t) =>
-            String(t.item_name || "").toLowerCase().includes(term) ||
-            String(t.category_name || "").toLowerCase().includes(term) ||
-            String(t.notes || "").toLowerCase().includes(term) ||
+            String(t.item_name || "")
+              .toLowerCase()
+              .includes(term) ||
+            String(t.category_name || "")
+              .toLowerCase()
+              .includes(term) ||
+            String(t.notes || "")
+              .toLowerCase()
+              .includes(term) ||
             String(SOURCE_LABELS[t.source_type] || t.source_type || "")
               .toLowerCase()
               .includes(term),
@@ -534,7 +548,10 @@ export default function Inventory({ user }) {
       });
       const itemName = orderModal.item_name;
       setOrderModal(null);
-      showToast(`Added ${itemName} to Marketing List for ${formatDateKolkata(orderDate)}.`, "success");
+      showToast(
+        `Added ${itemName} to Marketing List for ${formatDateKolkata(orderDate)}.`,
+        "success",
+      );
     } catch (err) {
       showToast(err.message || "Could not add to Marketing List.", "error");
     } finally {
@@ -558,15 +575,13 @@ export default function Inventory({ user }) {
         : activeTab === "low_stock"
           ? "Inventory Low Stock"
           : "Inventory In Stock";
-    const lines = [
-      `*${title} — ${formatDateKolkata(todayKolkata())}*`,
-      `Location: ${locName}`,
-      "",
-    ];
+    const lines = [`*${title} — ${formatDateKolkata(todayKolkata())}*`, `Location: ${locName}`, ""];
     targetList.forEach((row, idx) => {
       const onHand = formatInventoryAmount(row.quantity_on_hand, row.unit_name);
       const reorder =
-        row.reorder_level > 0 ? ` (Min: ${formatInventoryAmount(row.reorder_level, row.unit_name)})` : "";
+        row.reorder_level > 0
+          ? ` (Min: ${formatInventoryAmount(row.reorder_level, row.unit_name)})`
+          : "";
       lines.push(`${idx + 1}. ${row.item_name} — ${onHand}${reorder}`);
     });
     void shareOnWhatsApp(lines.join("\n"));
@@ -578,7 +593,8 @@ export default function Inventory({ user }) {
         <div>
           <h1>Inventory Management</h1>
           <p>
-            Track stock on hand, auto-synced purchases, Food Chart deductions, and low-stock reorder alerts.
+            Track stock on hand, auto-synced purchases, Food Chart deductions, and low-stock reorder
+            alerts.
           </p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
@@ -684,7 +700,9 @@ export default function Inventory({ user }) {
               </option>
             ))}
           </select>
-          {autoLocationHint ? <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small> : null}
+          {autoLocationHint ? (
+            <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
+          ) : null}
         </label>
 
         <label>
@@ -707,10 +725,19 @@ export default function Inventory({ user }) {
       </div>
 
       <section className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "10px",
+          }}
+        >
           <h2 style={{ margin: 0 }}>Stock On Hand</h2>
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-            {loading ? "Loading…" : `${activeTabRows.length} item${activeTabRows.length === 1 ? "" : "s"}`}
+            {loading
+              ? "Loading…"
+              : `${activeTabRows.length} item${activeTabRows.length === 1 ? "" : "s"}`}
           </span>
         </div>
 
@@ -781,12 +808,12 @@ export default function Inventory({ user }) {
                     <td>{row.category_name}</td>
                     <td>{row.location_name || "All"}</td>
                     <td>
-                      <strong>
-                        {formatInventoryAmount(row.quantity_on_hand, row.unit_name)}
-                      </strong>
+                      <strong>{formatInventoryAmount(row.quantity_on_hand, row.unit_name)}</strong>
                     </td>
                     <td>
-                      {row.reorder_level > 0 ? formatInventoryAmount(row.reorder_level, row.unit_name) : "—"}
+                      {row.reorder_level > 0
+                        ? formatInventoryAmount(row.reorder_level, row.unit_name)
+                        : "—"}
                     </td>
                     <td>
                       <div className="inventory-row-actions">
@@ -890,7 +917,14 @@ export default function Inventory({ user }) {
       </section>
 
       <section className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "10px",
+          }}
+        >
           <h2 style={{ margin: 0 }}>Recent Stock Movements</h2>
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
             {filteredTxns.length} movement{filteredTxns.length === 1 ? "" : "s"}
@@ -958,13 +992,16 @@ export default function Inventory({ user }) {
               <tbody>
                 {visibleTxns.map((txn) => {
                   const txnDateIso = String(txn.txn_date || "").slice(0, 10);
-                  const canDeleteToday = txn.txn_type === "stock_out" && txnDateIso === todayKolkata();
+                  const canDeleteToday =
+                    txn.txn_type === "stock_out" && txnDateIso === todayKolkata();
                   return (
                     <tr key={txn.id}>
                       <td>{formatDateKolkata(txn.txn_date)}</td>
                       <td>
                         <strong>{txn.item_name}</strong>
-                        <span style={{ marginLeft: "6px", fontSize: "0.78rem", color: "var(--muted)" }}>
+                        <span
+                          style={{ marginLeft: "6px", fontSize: "0.78rem", color: "var(--muted)" }}
+                        >
                           ({txn.category_name})
                         </span>
                       </td>
@@ -975,7 +1012,11 @@ export default function Inventory({ user }) {
                       </td>
                       <td>
                         <strong>
-                          {txn.txn_type === "stock_in" ? "+" : txn.txn_type === "stock_out" ? "-" : ""}
+                          {txn.txn_type === "stock_in"
+                            ? "+"
+                            : txn.txn_type === "stock_out"
+                              ? "-"
+                              : ""}
                           {formatInventoryAmount(txn.quantity, txn.unit_name)}
                         </strong>
                       </td>
@@ -1185,18 +1226,24 @@ export default function Inventory({ user }) {
 
       <Modal
         open={catVisModalOpen}
-        title={visCat ? `Item Visibility — ${visCat.name}` : "Inventory Visibility (Categories & Items)"}
+        title={
+          visCat ? `Item Visibility — ${visCat.name}` : "Inventory Visibility (Categories & Items)"
+        }
         onClose={() => {
           setVisCat(null);
           setCatVisModalOpen(false);
         }}
         footer={
-          <div style={{ display: "flex", gap: "8px", width: "100%", justifyContent: "space-between" }}>
+          <div
+            style={{ display: "flex", gap: "8px", width: "100%", justifyContent: "space-between" }}
+          >
             {visCat ? (
               <button type="button" className="secondary" onClick={() => setVisCat(null)}>
                 ← All Categories
               </button>
-            ) : <span />}
+            ) : (
+              <span />
+            )}
             <button
               type="button"
               className="primary"
@@ -1211,9 +1258,18 @@ export default function Inventory({ user }) {
         }
       >
         {!visCat ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "55vh", overflowY: "auto" }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+              maxHeight: "55vh",
+              overflowY: "auto",
+            }}
+          >
             <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
-              Toggle an entire category, or click <strong>Items</strong> to hide specific items inside a category.
+              Toggle an entire category, or click <strong>Items</strong> to hide specific items
+              inside a category.
             </p>
             {categories.map((cat) => {
               const visible = cat.show_in_inventory !== false;
@@ -1276,7 +1332,10 @@ export default function Inventory({ user }) {
                           }
                           await loadInventory();
                         } catch (err) {
-                          showToast(err.message || "Failed to update category visibility.", "error");
+                          showToast(
+                            err.message || "Failed to update category visibility.",
+                            "error",
+                          );
                         } finally {
                           setSavingCatId("");
                         }
@@ -1289,9 +1348,18 @@ export default function Inventory({ user }) {
             })}
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "55vh", overflowY: "auto" }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+              maxHeight: "55vh",
+              overflowY: "auto",
+            }}
+          >
             <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
-              Toggle individual items in <strong>{visCat.name}</strong> to show or hide them in Inventory.
+              Toggle individual items in <strong>{visCat.name}</strong> to show or hide them in
+              Inventory.
             </p>
             {visItemsLoading ? (
               <p style={{ color: "var(--muted)", margin: 0 }}>Loading items…</p>

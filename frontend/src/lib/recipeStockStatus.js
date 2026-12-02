@@ -8,9 +8,7 @@ export function resolveIngredientStockStatus({
 }) {
   const mappedIdKey = mapped?.itemId ? String(mapped.itemId) : "";
   const statusInfo =
-    (mappedIdKey && stockStatusByItemId?.[mappedIdKey]) ||
-    stockStatusByItemName?.[ingKey] ||
-    null;
+    (mappedIdKey && stockStatusByItemId?.[mappedIdKey]) || stockStatusByItemName?.[ingKey] || null;
 
   if (statusInfo) {
     return Number(statusInfo.totalQty || 0) > 0 ||

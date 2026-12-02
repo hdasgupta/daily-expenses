@@ -150,8 +150,7 @@ export default function SimilarItems() {
     return groups.filter((g) => {
       if (g.groupName.toLowerCase().includes(term)) return true;
       return (g.members || []).some(
-        (m) =>
-          m.name.toLowerCase().includes(term) || m.categoryName.toLowerCase().includes(term),
+        (m) => m.name.toLowerCase().includes(term) || m.categoryName.toLowerCase().includes(term),
       );
     });
   }, [groups, search]);
@@ -162,8 +161,7 @@ export default function SimilarItems() {
     const list = term
       ? allItems.filter(
           (it) =>
-            it.name.toLowerCase().includes(term) ||
-            it.categoryName.toLowerCase().includes(term),
+            it.name.toLowerCase().includes(term) || it.categoryName.toLowerCase().includes(term),
         )
       : allItems;
     // Keep selected items visible at the top
@@ -216,11 +214,7 @@ export default function SimilarItems() {
                     </span>
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => openNewModal(sug)}
-                    >
+                    <button type="button" className="secondary" onClick={() => openNewModal(sug)}>
                       Customize
                     </button>
                     <button
@@ -238,7 +232,16 @@ export default function SimilarItems() {
           </div>
         ) : null}
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 14 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+            marginTop: 14,
+          }}
+        >
           <label className="search-box" style={{ minWidth: 260 }}>
             <Search size={15} />
             <input

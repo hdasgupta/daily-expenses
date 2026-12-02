@@ -77,13 +77,21 @@ export default function CategoriesItems() {
     if (itemModal?.mode === "edit")
       await api(`/items/${itemModal.id}`, {
         method: "PUT",
-        body: JSON.stringify({ categoryId: itemCategoryId, name: itemName, showInInventory: itemShowInInventory }),
+        body: JSON.stringify({
+          categoryId: itemCategoryId,
+          name: itemName,
+          showInInventory: itemShowInInventory,
+        }),
         loadingMessage: "Updating item…",
       });
     else
       await api("/items", {
         method: "POST",
-        body: JSON.stringify({ categoryId: itemCategoryId, name: itemName, showInInventory: itemShowInInventory }),
+        body: JSON.stringify({
+          categoryId: itemCategoryId,
+          name: itemName,
+          showInInventory: itemShowInInventory,
+        }),
         loadingMessage: "Adding item…",
       });
     setItemModal(null);
@@ -142,7 +150,8 @@ export default function CategoriesItems() {
             <option value="">Select category</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
-                {category.name}{category.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
+                {category.name}
+                {category.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
               </option>
             ))}
           </select>

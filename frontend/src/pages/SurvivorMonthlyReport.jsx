@@ -59,7 +59,10 @@ export default function SurvivorMonthlyReport() {
             .then(async (liveCoords) => {
               if (cancelled || !isValidCoordinates(liveCoords)) return;
               setCurrentCoords(liveCoords);
-              const refreshed = await fetchLocationsWithGps({ coords: liveCoords, silent: true }).catch(() => null);
+              const refreshed = await fetchLocationsWithGps({
+                coords: liveCoords,
+                silent: true,
+              }).catch(() => null);
               if (!cancelled && Array.isArray(refreshed?.locations) && refreshed.locations.length) {
                 setLocations(refreshed.locations);
                 if (!userChoseLocationRef.current && refreshed.bestLocation) {
@@ -160,7 +163,9 @@ export default function SurvivorMonthlyReport() {
       <div className="page-heading">
         <div>
           <h1>Per-Survivor Monthly Cost &amp; Meal Report</h1>
-          <p>Monthly expense share breakdown per survivor combined with Food Chart meal activity.</p>
+          <p>
+            Monthly expense share breakdown per survivor combined with Food Chart meal activity.
+          </p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
           <button
@@ -226,7 +231,9 @@ export default function SurvivorMonthlyReport() {
               </option>
             ))}
           </select>
-          {autoLocationHint ? <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small> : null}
+          {autoLocationHint ? (
+            <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
+          ) : null}
         </label>
 
         <label>
@@ -293,7 +300,9 @@ export default function SurvivorMonthlyReport() {
                 <tr>
                   <th>Survivor</th>
                   {matrixCategories.map((cat) => (
-                    <th key={cat} className="num">{cat}</th>
+                    <th key={cat} className="num">
+                      {cat}
+                    </th>
                   ))}
                   <th className="num">Total</th>
                 </tr>
@@ -326,7 +335,9 @@ export default function SurvivorMonthlyReport() {
                 <tr>
                   <th>Total</th>
                   {matrixCategories.map((cat) => (
-                    <th key={cat} className="num">{money(matrixColumnTotals[cat] || 0)}</th>
+                    <th key={cat} className="num">
+                      {money(matrixColumnTotals[cat] || 0)}
+                    </th>
                   ))}
                   <th className="num">{money(report?.totalSpend || 0)}</th>
                 </tr>
@@ -341,7 +352,9 @@ export default function SurvivorMonthlyReport() {
       </section>
 
       <section className="card">
-        <h2 style={{ marginTop: 0 }}>Per-Survivor Cost Breakdown ({report?.monthLabel || month})</h2>
+        <h2 style={{ marginTop: 0 }}>
+          Per-Survivor Cost Breakdown ({report?.monthLabel || month})
+        </h2>
         {report?.survivors?.length ? (
           <div className="inventory-table-wrap">
             <table className="inventory-table smr-matrix-table">
@@ -408,7 +421,9 @@ export default function SurvivorMonthlyReport() {
             ))}
           </div>
         ) : (
-          <p style={{ color: "var(--muted)", margin: 0 }}>No meals planned in Food Chart for this month.</p>
+          <p style={{ color: "var(--muted)", margin: 0 }}>
+            No meals planned in Food Chart for this month.
+          </p>
         )}
       </section>
     </section>

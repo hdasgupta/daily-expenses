@@ -109,11 +109,7 @@ export function createRouter(maxUploadBytes) {
     auth,
     marketingController.listWeeklyAlertAcceptances,
   );
-  router.post(
-    "/marketing-list/weekly-acceptances",
-    auth,
-    marketingController.acceptWeeklyAlert,
-  );
+  router.post("/marketing-list/weekly-acceptances", auth, marketingController.acceptWeeklyAlert);
   router.post("/marketing-list", auth, marketingController.createItem);
   router.put("/marketing-list/:id", auth, marketingController.updateItem);
   router.delete("/marketing-list/:id", auth, marketingController.removeItem);
@@ -123,17 +119,72 @@ export function createRouter(maxUploadBytes) {
   router.post("/marketing-list/change-date-bulk", auth, marketingController.changeDateBulk);
 
   router.get("/inventory", auth, permit("add-expense"), inventoryController.listBalances);
-  router.get("/inventory/transactions", auth, permit("add-expense"), inventoryController.listTransactions);
-  router.post("/inventory/transactions", auth, permit("add-expense"), inventoryController.addTransaction);
-  router.delete("/inventory/transactions/:id", auth, permit("add-expense"), inventoryController.deleteStockOut);
-  router.put("/inventory/reorder-level", auth, permit("add-expense"), inventoryController.saveReorderLevel);
-  router.post("/inventory/sync-purchases", auth, permit("add-expense"), inventoryController.syncPurchases);
-  router.post("/inventory/deduct-food-chart", auth, permit("add-expense"), inventoryController.deductFoodChart);
-  router.put("/inventory/category-visibility", auth, permit("add-expense"), inventoryController.updateCategoryVisibility);
-  router.get("/inventory/item-visibility", auth, permit("add-expense"), inventoryController.getItemVisibilityList);
-  router.put("/inventory/item-visibility", auth, permit("add-expense"), inventoryController.updateItemVisibility);
-  router.get("/inventory/preferences", auth, permit("add-expense"), inventoryController.getPreferences);
-  router.put("/inventory/preferences", auth, permit("add-expense"), inventoryController.updatePreferences);
+  router.get(
+    "/inventory/transactions",
+    auth,
+    permit("add-expense"),
+    inventoryController.listTransactions,
+  );
+  router.post(
+    "/inventory/transactions",
+    auth,
+    permit("add-expense"),
+    inventoryController.addTransaction,
+  );
+  router.delete(
+    "/inventory/transactions/:id",
+    auth,
+    permit("add-expense"),
+    inventoryController.deleteStockOut,
+  );
+  router.put(
+    "/inventory/reorder-level",
+    auth,
+    permit("add-expense"),
+    inventoryController.saveReorderLevel,
+  );
+  router.post(
+    "/inventory/sync-purchases",
+    auth,
+    permit("add-expense"),
+    inventoryController.syncPurchases,
+  );
+  router.post(
+    "/inventory/deduct-food-chart",
+    auth,
+    permit("add-expense"),
+    inventoryController.deductFoodChart,
+  );
+  router.put(
+    "/inventory/category-visibility",
+    auth,
+    permit("add-expense"),
+    inventoryController.updateCategoryVisibility,
+  );
+  router.get(
+    "/inventory/item-visibility",
+    auth,
+    permit("add-expense"),
+    inventoryController.getItemVisibilityList,
+  );
+  router.put(
+    "/inventory/item-visibility",
+    auth,
+    permit("add-expense"),
+    inventoryController.updateItemVisibility,
+  );
+  router.get(
+    "/inventory/preferences",
+    auth,
+    permit("add-expense"),
+    inventoryController.getPreferences,
+  );
+  router.put(
+    "/inventory/preferences",
+    auth,
+    permit("add-expense"),
+    inventoryController.updatePreferences,
+  );
   router.get("/marketing-locations", auth, marketingController.listLocations);
   router.post("/marketing-locations", auth, marketingController.createLocation);
   router.post(
@@ -162,16 +213,60 @@ export function createRouter(maxUploadBytes) {
   router.post("/items", auth, permit("add-item"), masterDataController.addItem);
   router.put("/items/:id", auth, permit("add-item"), masterDataController.updateItem);
   router.delete("/items/:id", auth, permit("add-item"), masterDataController.removeItem);
-  router.get("/ingredient-mappings", auth, permit("add-item"), ingredientMappingController.getIngredientMappings);
-  router.get("/ingredient-mappings/skipped", auth, ingredientMappingController.listSkippedIngredients);
-  router.post("/ingredient-mappings/auto-map", auth, permit("add-item"), ingredientMappingController.autoMapIngredients);
-  router.put("/ingredient-mappings/category-visibility", auth, permit("add-item"), ingredientMappingController.updateCategoryVisibility);
-  router.put("/ingredient-mappings", auth, permit("add-item"), ingredientMappingController.saveIngredientMapping);
-  router.put("/ingredient-mappings/:ingredientKey", auth, permit("add-item"), ingredientMappingController.saveIngredientMapping);
+  router.get(
+    "/ingredient-mappings",
+    auth,
+    permit("add-item"),
+    ingredientMappingController.getIngredientMappings,
+  );
+  router.get(
+    "/ingredient-mappings/skipped",
+    auth,
+    ingredientMappingController.listSkippedIngredients,
+  );
+  router.post(
+    "/ingredient-mappings/auto-map",
+    auth,
+    permit("add-item"),
+    ingredientMappingController.autoMapIngredients,
+  );
+  router.put(
+    "/ingredient-mappings/category-visibility",
+    auth,
+    permit("add-item"),
+    ingredientMappingController.updateCategoryVisibility,
+  );
+  router.put(
+    "/ingredient-mappings",
+    auth,
+    permit("add-item"),
+    ingredientMappingController.saveIngredientMapping,
+  );
+  router.put(
+    "/ingredient-mappings/:ingredientKey",
+    auth,
+    permit("add-item"),
+    ingredientMappingController.saveIngredientMapping,
+  );
   router.get("/similar-items", auth, permit("add-item"), itemEquivalenceController.getSimilarItems);
-  router.post("/similar-items", auth, permit("add-item"), itemEquivalenceController.createSimilarItemGroup);
-  router.put("/similar-items/:id", auth, permit("add-item"), itemEquivalenceController.updateSimilarItemGroup);
-  router.delete("/similar-items/:id", auth, permit("add-item"), itemEquivalenceController.removeSimilarItemGroup);
+  router.post(
+    "/similar-items",
+    auth,
+    permit("add-item"),
+    itemEquivalenceController.createSimilarItemGroup,
+  );
+  router.put(
+    "/similar-items/:id",
+    auth,
+    permit("add-item"),
+    itemEquivalenceController.updateSimilarItemGroup,
+  );
+  router.delete(
+    "/similar-items/:id",
+    auth,
+    permit("add-item"),
+    itemEquivalenceController.removeSimilarItemGroup,
+  );
   router.get("/units", auth, permit("add-unit"), masterDataController.units);
   router.post("/units", auth, permit("add-unit"), masterDataController.addUnit);
   router.put("/units/:id", auth, permit("add-unit"), masterDataController.updateUnit);
@@ -209,8 +304,18 @@ export function createRouter(maxUploadBytes) {
   router.get("/reports/preferences", auth, permit("report"), reportController.getPreference);
   router.put("/reports/preferences", auth, permit("report"), reportController.savePreference);
   router.post("/reports/export-pdf", auth, permit("report"), reportController.exportPdf);
-  router.get("/survivor-monthly-report", auth, permit("report"), survivorMonthlyReportController.getMonthlyReport);
-  router.post("/survivor-monthly-report/pdf", auth, permit("report"), survivorMonthlyReportController.exportMonthlyReportPdf);
+  router.get(
+    "/survivor-monthly-report",
+    auth,
+    permit("report"),
+    survivorMonthlyReportController.getMonthlyReport,
+  );
+  router.post(
+    "/survivor-monthly-report/pdf",
+    auth,
+    permit("report"),
+    survivorMonthlyReportController.exportMonthlyReportPdf,
+  );
   router.post("/reports/email-pdf", auth, permit("report"), reportController.emailReport);
   router.post("/reports/schedule-email", auth, permit("report"), reportController.scheduleEmail);
   router.delete(
@@ -238,7 +343,12 @@ export function createRouter(maxUploadBytes) {
 
   router.get("/dashboard/overview", auth, permit("dashboard"), dashboardController.overview);
   router.get("/price-trend", auth, permit("dashboard"), priceTrendController.getPriceTrend);
-  router.get("/price-trend/items", auth, permit("dashboard"), priceTrendController.getItemsWithData);
+  router.get(
+    "/price-trend/items",
+    auth,
+    permit("dashboard"),
+    priceTrendController.getItemsWithData,
+  );
   router.get(
     "/price-trend/smart-unit",
     auth,
@@ -257,8 +367,18 @@ export function createRouter(maxUploadBytes) {
     permit("dashboard"),
     priceTrendController.savePreferences,
   );
-  router.get("/order-frequency", auth, permit("dashboard"), orderFrequencyController.getOrderFrequency);
-  router.get("/order-frequency/items", auth, permit("dashboard"), orderFrequencyController.getItemsWithData);
+  router.get(
+    "/order-frequency",
+    auth,
+    permit("dashboard"),
+    orderFrequencyController.getOrderFrequency,
+  );
+  router.get(
+    "/order-frequency/items",
+    auth,
+    permit("dashboard"),
+    orderFrequencyController.getItemsWithData,
+  );
   router.get(
     "/order-frequency/preferences",
     auth,

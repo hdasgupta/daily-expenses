@@ -88,7 +88,9 @@ const MAX_RESPONSE_CACHE_ENTRIES = 40;
 
 function getCacheTtlMs(path, options) {
   if (options.noCache || options.cache === false) return 0;
-  const cleanPath = String(path || "").split("?")[0].toLowerCase();
+  const cleanPath = String(path || "")
+    .split("?")[0]
+    .toLowerCase();
   if (cleanPath === "/recipes") return 5 * 60 * 1000;
   if (
     cleanPath === "/meta/categories" ||
@@ -101,7 +103,9 @@ function getCacheTtlMs(path, options) {
 }
 
 function invalidateCacheForMutation(path) {
-  const cleanPath = String(path || "").split("?")[0].toLowerCase();
+  const cleanPath = String(path || "")
+    .split("?")[0]
+    .toLowerCase();
   if (cleanPath.startsWith("/auth/")) {
     responseCache.clear();
     return;
@@ -198,7 +202,9 @@ async function fetchWithTransientRetry(url, fetchOptions, path, options) {
 }
 
 function inferLoadingMessage(path, method = "GET") {
-  const cleanPath = String(path || "").split("?")[0].toLowerCase();
+  const cleanPath = String(path || "")
+    .split("?")[0]
+    .toLowerCase();
   const verb = String(method || "GET").toUpperCase();
 
   if (cleanPath.startsWith("/auth/login")) return "Verifying credentials & signing in…";
@@ -284,8 +290,7 @@ export async function api(path, options = {}) {
   const showLoader = !options.silent;
 
   if (showLoader) {
-    const resolvedMessage =
-      options.loadingMessage || inferLoadingMessage(path, options.method);
+    const resolvedMessage = options.loadingMessage || inferLoadingMessage(path, options.method);
     window.dispatchEvent(
       new CustomEvent("app:api:start", {
         detail: {

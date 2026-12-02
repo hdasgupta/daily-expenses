@@ -655,7 +655,8 @@ export default function App() {
            * application was recreated at /.
            */
           if (normalizePath(window.location.pathname) === "/") {
-            const savedPath = String(normalized?.lastOpenedPath || "").trim() || getStoredAuthenticatedPath();
+            const savedPath =
+              String(normalized?.lastOpenedPath || "").trim() || getStoredAuthenticatedPath();
 
             if (savedPath && savedPath !== "/") {
               const [savedRawPath] = savedPath.split("?");
@@ -844,7 +845,8 @@ export default function App() {
 
     const requestedAllowed = requestedRoute && nextPermissions.includes(requestedRoute.permission);
 
-    const serverSavedPath = String(normalizedUser?.lastOpenedPath || "").trim() || getStoredAuthenticatedPath();
+    const serverSavedPath =
+      String(normalizedUser?.lastOpenedPath || "").trim() || getStoredAuthenticatedPath();
     const [serverRawPath] = String(serverSavedPath || "").split("?");
     const normalizedServerPath = normalizePath(serverRawPath);
     const serverSavedRoute =

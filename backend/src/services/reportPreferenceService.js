@@ -19,7 +19,13 @@ async function ensureReportUserPreferencesTable() {
   await tableReadyPromise;
 }
 
-const VALID_ACTIVE_FILTERS = new Set(["date", "hasProof", "categoryItems", "categories", "survivors"]);
+const VALID_ACTIVE_FILTERS = new Set([
+  "date",
+  "hasProof",
+  "categoryItems",
+  "categories",
+  "survivors",
+]);
 
 function sanitizePreferenceConfig(raw = {}) {
   const cleaned = cleanConfig(raw);

@@ -341,14 +341,7 @@ function asArray(value) {
   return [];
 }
 
-function SmartMultiSelect({
-  label,
-  icon: Icon,
-  placeholder,
-  options,
-  selectedIds,
-  onChange,
-}) {
+function SmartMultiSelect({ label, icon: Icon, placeholder, options, selectedIds, onChange }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const containerRef = useRef(null);
@@ -373,15 +366,16 @@ function SmartMultiSelect({
     };
   }, [open]);
 
-  const selectedSet = useMemo(
-    () => new Set((selectedIds || []).map(String)),
-    [selectedIds],
-  );
+  const selectedSet = useMemo(() => new Set((selectedIds || []).map(String)), [selectedIds]);
 
   const filteredOptions = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
-    return options.filter((opt) => String(opt.label || "").toLowerCase().includes(q));
+    return options.filter((opt) =>
+      String(opt.label || "")
+        .toLowerCase()
+        .includes(q),
+    );
   }, [options, query]);
 
   const selectedOptions = useMemo(
@@ -478,10 +472,7 @@ function SmartMultiSelect({
               <X size={14} />
             </span>
           ) : null}
-          <ChevronDown
-            size={16}
-            className={`smart-multiselect-chevron${open ? " rotated" : ""}`}
-          />
+          <ChevronDown size={16} className={`smart-multiselect-chevron${open ? " rotated" : ""}`} />
         </div>
       </button>
 
@@ -566,12 +557,8 @@ function filterDashboardData(
   survivors = [],
 ) {
   if (!data) return null;
-  const catIds = Array.isArray(categoryFilters)
-    ? categoryFilters.map(String).filter(Boolean)
-    : [];
-  const survIds = Array.isArray(survivorFilters)
-    ? survivorFilters.map(String).filter(Boolean)
-    : [];
+  const catIds = Array.isArray(categoryFilters) ? categoryFilters.map(String).filter(Boolean) : [];
+  const survIds = Array.isArray(survivorFilters) ? survivorFilters.map(String).filter(Boolean) : [];
 
   if (!catIds.length && !survIds.length) return data;
 
@@ -580,14 +567,10 @@ function filterDashboardData(
   const survIdSet = new Set(survIds);
 
   const catNameSet = new Set(
-    categories
-      .filter((c) => catIdSet.has(String(c.id)))
-      .map((c) => String(c.name)),
+    categories.filter((c) => catIdSet.has(String(c.id))).map((c) => String(c.name)),
   );
   const survNameSet = new Set(
-    survivors
-      .filter((s) => survIdSet.has(String(s.id)))
-      .map((s) => String(s.full_name)),
+    survivors.filter((s) => survIdSet.has(String(s.id))).map((s) => String(s.full_name)),
   );
 
   const sourceRows =
@@ -671,8 +654,12 @@ function readCachedDashboardFilters(userId, reportKey) {
     if (!raw) return { categories: [], survivors: [] };
     const parsed = JSON.parse(raw);
     return {
-      categories: Array.isArray(parsed?.categories) ? parsed.categories.map(String).filter(Boolean) : [],
-      survivors: Array.isArray(parsed?.survivors) ? parsed.survivors.map(String).filter(Boolean) : [],
+      categories: Array.isArray(parsed?.categories)
+        ? parsed.categories.map(String).filter(Boolean)
+        : [],
+      survivors: Array.isArray(parsed?.survivors)
+        ? parsed.survivors.map(String).filter(Boolean)
+        : [],
     };
   } catch {
     return { categories: [], survivors: [] };
@@ -685,8 +672,12 @@ function writeCachedDashboardFilters(userId, reportKey, filters) {
     localStorage.setItem(
       dashboardFilterStorageKey(userId, reportKey),
       JSON.stringify({
-        categories: Array.isArray(filters?.categories) ? filters.categories.map(String).filter(Boolean) : [],
-        survivors: Array.isArray(filters?.survivors) ? filters.survivors.map(String).filter(Boolean) : [],
+        categories: Array.isArray(filters?.categories)
+          ? filters.categories.map(String).filter(Boolean)
+          : [],
+        survivors: Array.isArray(filters?.survivors)
+          ? filters.survivors.map(String).filter(Boolean)
+          : [],
       }),
     );
   } catch {
@@ -723,8 +714,7 @@ export default function DashboardDetail({ navigate, user }) {
   const saveFilterTimerRef = useRef(null);
 
   const canSchedule = user?.permissions?.includes("job-status");
-  const canOpenReports =
-    !Array.isArray(user?.permissions) || user.permissions.includes("report");
+  const canOpenReports = !Array.isArray(user?.permissions) || user.permissions.includes("report");
 
   useEffect(() => {
     Promise.all([
@@ -853,7 +843,9 @@ export default function DashboardDetail({ navigate, user }) {
       });
       if (saved && saved.id) {
         setFilterPresets((prev) => {
-          const filtered = prev.filter((p) => String(p.id) !== String(saved.id) && p.name !== saved.name);
+          const filtered = prev.filter(
+            (p) => String(p.id) !== String(saved.id) && p.name !== saved.name,
+          );
           return [...filtered, saved].sort((a, b) => a.name.localeCompare(b.name));
         });
         setSelectedPresetId(String(saved.id));
@@ -1223,10 +1215,12 @@ export default function DashboardDetail({ navigate, user }) {
             </span>
             <div>
               <strong>Smart Instant Filters</strong>
-              <small>Filter chart & summary table in real time across multiple categories and survivors</small>
+              <small>
+                Filter chart & summary table in real time across multiple categories and survivors
+              </small>
             </div>
           </div>
-          {(categoryFilters.length > 0 || survivorFilters.length > 0) ? (
+          {categoryFilters.length > 0 || survivorFilters.length > 0 ? (
             <button
               type="button"
               className="secondary dashboard-filter-clear-btn"
@@ -1280,7 +1274,8 @@ export default function DashboardDetail({ navigate, user }) {
               <option value="">Restore saved filter…</option>
               {filterPresets.map((preset) => (
                 <option key={preset.id} value={preset.id}>
-                  {preset.name} ({preset.categories?.length || 0} cat, {preset.survivors?.length || 0} surv)
+                  {preset.name} ({preset.categories?.length || 0} cat,{" "}
+                  {preset.survivors?.length || 0} surv)
                 </option>
               ))}
             </select>
@@ -1452,7 +1447,13 @@ export default function DashboardDetail({ navigate, user }) {
                           }
                           fill={series.fill}
                           stackId={series.stackId}
-                          barSize={chartModel.stackedCategory ? 34 : chartModel.stackedPeriodCategory ? 56 : 100}
+                          barSize={
+                            chartModel.stackedCategory
+                              ? 34
+                              : chartModel.stackedPeriodCategory
+                                ? 56
+                                : 100
+                          }
                           cursor="pointer"
                           stroke="var(--surface)"
                           strokeWidth={2.5}
@@ -1708,7 +1709,15 @@ function PivotSummaryTable({ data, report, navigate, activeFilters }) {
                       <button
                         type="button"
                         className="table-link-button"
-                        onClick={() => openDrilldown(navigate, report.key, data.groupBy, entry.row, activeFilters)}
+                        onClick={() =>
+                          openDrilldown(
+                            navigate,
+                            report.key,
+                            data.groupBy,
+                            entry.row,
+                            activeFilters,
+                          )
+                        }
                       >
                         {money(entry.total)}
                       </button>

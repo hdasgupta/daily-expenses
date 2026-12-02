@@ -393,9 +393,7 @@ export default function OrderFrequency({ user }) {
                 <LocateFixed size={15} />
               </button>
             </div>
-            {autoLocationHint && (
-              <small className="location-auto-hint">{autoLocationHint}</small>
-            )}
+            {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
           </label>
 
           <label>
@@ -513,11 +511,7 @@ export default function OrderFrequency({ user }) {
                         : ""
                     }
                   />
-                  <Bar
-                    dataKey="totalQuantity"
-                    fill="var(--primary, #1769aa)"
-                    radius={[6, 6, 0, 0]}
-                  >
+                  <Bar dataKey="totalQuantity" fill="var(--primary, #1769aa)" radius={[6, 6, 0, 0]}>
                     <LabelList
                       dataKey="totalQuantity"
                       position="top"

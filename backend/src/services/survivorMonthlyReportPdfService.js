@@ -67,13 +67,25 @@ export async function buildSurvivorMonthlyReportPdf(report) {
     kpis.forEach((k, idx) => {
       const kx = margin + idx * (kpiW + 6);
       doc.rect(kx, y, kpiW, 42).fillAndStroke("#f8fafc", "#cbd5e1");
-      doc.fillColor("#64748b").font("Helvetica").fontSize(8).text(k.label, kx + 8, y + 7, { width: kpiW - 16 });
-      doc.fillColor("#0f172a").font("Helvetica-Bold").fontSize(11).text(k.value, kx + 8, y + 20, { width: kpiW - 16 });
+      doc
+        .fillColor("#64748b")
+        .font("Helvetica")
+        .fontSize(8)
+        .text(k.label, kx + 8, y + 7, { width: kpiW - 16 });
+      doc
+        .fillColor("#0f172a")
+        .font("Helvetica-Bold")
+        .fontSize(11)
+        .text(k.value, kx + 8, y + 20, { width: kpiW - 16 });
     });
     y += 56;
 
     // Section 1: Per-Survivor Cost Breakdown
-    doc.fillColor("#0f172a").font("Helvetica-Bold").fontSize(12).text("1. Per-Survivor Cost Breakdown", margin, y);
+    doc
+      .fillColor("#0f172a")
+      .font("Helvetica-Bold")
+      .fontSize(12)
+      .text("1. Per-Survivor Cost Breakdown", margin, y);
     y += 18;
 
     const cols = [
@@ -147,7 +159,11 @@ export async function buildSurvivorMonthlyReportPdf(report) {
     }
 
     // Section 2: Monthly Meal Summary
-    doc.fillColor("#0f172a").font("Helvetica-Bold").fontSize(12).text("2. Monthly Food Chart Meal Summary", margin, y);
+    doc
+      .fillColor("#0f172a")
+      .font("Helvetica-Bold")
+      .fontSize(12)
+      .text("2. Monthly Food Chart Meal Summary", margin, y);
     y += 16;
 
     const mealEntries = Object.entries(report.meals?.byMeal || {});
@@ -155,16 +171,17 @@ export async function buildSurvivorMonthlyReportPdf(report) {
       .fillColor("#334155")
       .font("Helvetica")
       .fontSize(9)
-      .text(
-        mealEntries.map(([m, cnt]) => `${m}: ${cnt} recipes`).join("   |   "),
-        margin,
-        y,
-        { width },
-      );
+      .text(mealEntries.map(([m, cnt]) => `${m}: ${cnt} recipes`).join("   |   "), margin, y, {
+        width,
+      });
     y += 18;
 
     if ((report.meals?.topRecipes || []).length) {
-      doc.fillColor("#0f172a").font("Helvetica-Bold").fontSize(9.5).text("Most Planned Recipes:", margin, y);
+      doc
+        .fillColor("#0f172a")
+        .font("Helvetica-Bold")
+        .fontSize(9.5)
+        .text("Most Planned Recipes:", margin, y);
       y += 14;
       doc.fillColor("#334155").font("Helvetica").fontSize(8.5);
       for (const r of report.meals.topRecipes) {

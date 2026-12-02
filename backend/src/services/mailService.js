@@ -544,7 +544,9 @@ const BLOCKED_RECIPIENT_EMAILS = new Set(["wbffmh@gmail.com"]);
 function extractNormalizedEmail(entry) {
   const raw = String(entry || "").trim();
   const angleMatch = raw.match(/<([^>]+)>/);
-  return String(angleMatch ? angleMatch[1] : raw).trim().toLowerCase();
+  return String(angleMatch ? angleMatch[1] : raw)
+    .trim()
+    .toLowerCase();
 }
 
 function filterAllowedRecipients(rawList) {

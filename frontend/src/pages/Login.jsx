@@ -192,10 +192,7 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
 
   return (
     <div className="login-shell">
-      <span
-        className="app-version-badge app-version-floating"
-        title={`App version ${APP_VERSION}`}
-      >
+      <span className="app-version-badge app-version-floating" title={`App version ${APP_VERSION}`}>
         v{APP_VERSION}
       </span>
       <div className="login-card card">

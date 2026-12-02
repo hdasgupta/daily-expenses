@@ -13,9 +13,7 @@ function safeGetOrCreate(Ctor, el, options) {
   if (!Ctor || !(el instanceof Element) || el.dataset.bsBound === "1") return null;
   try {
     const inst =
-      options !== undefined
-        ? Ctor.getOrCreateInstance(el, options)
-        : Ctor.getOrCreateInstance(el);
+      options !== undefined ? Ctor.getOrCreateInstance(el, options) : Ctor.getOrCreateInstance(el);
     if (inst) {
       el.dataset.bsBound = "1";
     }
@@ -57,7 +55,7 @@ function bindTooltip(bs, el) {
           // ignore
         }
       },
-      { passive: true }
+      { passive: true },
     );
   }
 }

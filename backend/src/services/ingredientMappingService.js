@@ -109,11 +109,7 @@ function buildVariants(rawName) {
   }
 
   for (const v of [...variants]) {
-    const singular = v
-      .split(" ")
-      .map(singularizeToken)
-      .join(" ")
-      .trim();
+    const singular = v.split(" ").map(singularizeToken).join(" ").trim();
     if (singular) variants.add(singular);
   }
 
@@ -159,7 +155,7 @@ function findBestAutoMatch(ingredientName, dbItems) {
       const minLen = Math.min(itemTokens.size, ingTokens.size);
       const maxLen = Math.max(itemTokens.size, ingTokens.size);
       if (common === minLen) {
-        const score = common / maxLen + (common * 0.05);
+        const score = common / maxLen + common * 0.05;
         if (score > bestScore && score >= 0.5) {
           bestScore = score;
           bestItem = item;
@@ -343,15 +339,20 @@ export async function listIngredientMappings({
     };
   });
 
-  const cleanSearch = String(search || "").trim().toLowerCase();
-  const cleanStatus = String(status || "all").trim().toLowerCase();
+  const cleanSearch = String(search || "")
+    .trim()
+    .toLowerCase();
+  const cleanStatus = String(status || "all")
+    .trim()
+    .toLowerCase();
 
   const filtered = merged.filter((row) => {
     if (cleanStatus && cleanStatus !== "all" && row.mappingStatus !== cleanStatus) {
       return false;
     }
     if (cleanSearch) {
-      const hay = `${row.ingredientName} ${row.itemName || ""} ${row.categoryName || ""}`.toLowerCase();
+      const hay =
+        `${row.ingredientName} ${row.itemName || ""} ${row.categoryName || ""}`.toLowerCase();
       if (!hay.includes(cleanSearch)) return false;
     }
     return true;
@@ -449,7 +450,10 @@ export async function updateIngredientMapping({
   userId = null,
 }) {
   await ensureIngredientMappingSchema();
-  const cleanKey = String(ingredientKey || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const cleanKey = String(ingredientKey || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
   const catalogEntry = UNIQUE_INGREDIENTS_BY_KEY.get(cleanKey);
   if (!catalogEntry) {
     const err = new Error("Ingredient not found in Recipe Master.");
@@ -457,7 +461,9 @@ export async function updateIngredientMapping({
     throw err;
   }
 
-  const cleanAction = String(action || "").trim().toLowerCase();
+  const cleanAction = String(action || "")
+    .trim()
+    .toLowerCase();
   let nextStatus = "unmapped";
   let nextItemId = null;
 
@@ -603,9 +609,10 @@ export async function getRecipeSearchIngredientMeta() {
     for (const [itemId, eqIds] of memberIdsByItemId.entries()) {
       const existing = stockStatusByItemId[String(itemId)];
       if (!existing) {
-        const siblingWithStock = eqIds
-          .map((id) => stockStatusByItemId[String(id)])
-          .find((info) => info && Number(info.totalQty || 0) > 0) ||
+        const siblingWithStock =
+          eqIds
+            .map((id) => stockStatusByItemId[String(id)])
+            .find((info) => info && Number(info.totalQty || 0) > 0) ||
           eqIds.map((id) => stockStatusByItemId[String(id)]).find(Boolean);
         if (siblingWithStock) {
           stockStatusByItemId[String(itemId)] = siblingWithStock;

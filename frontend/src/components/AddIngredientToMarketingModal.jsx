@@ -104,7 +104,16 @@ export default function AddIngredientToMarketingModal({
         ? current
         : { ...current, approximateCost: result.value },
     );
-  }, [ingredient, form.itemId, form.itemName, form.quantity, form.unitId, marketingRows, units, costTouched]);
+  }, [
+    ingredient,
+    form.itemId,
+    form.itemName,
+    form.quantity,
+    form.unitId,
+    marketingRows,
+    units,
+    costTouched,
+  ]);
 
   if (!ingredient) return null;
 
@@ -124,7 +133,8 @@ export default function AddIngredientToMarketingModal({
           <div>
             <h2>Add ingredient to marketing list</h2>
             <p className="diet-muted">
-              Category, quantity, unit and approx. price are auto-filled from history when available.
+              Category, quantity, unit and approx. price are auto-filled from history when
+              available.
             </p>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">

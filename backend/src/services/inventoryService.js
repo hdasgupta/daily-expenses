@@ -63,8 +63,12 @@ let inventorySchemaPromise = null;
 export async function ensureInventorySchema() {
   if (!inventorySchemaPromise) {
     inventorySchemaPromise = (async () => {
-      await q(`ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`);
-      await q(`ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`);
+      await q(
+        `ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`,
+      );
+      await q(
+        `ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`,
+      );
       await q(`
         CREATE TABLE IF NOT EXISTS public.inventory_user_preferences (
           user_id BIGINT PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
@@ -139,7 +143,9 @@ export async function listInventoryBalances({
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
   const cleanCat = /^\d+$/.test(String(categoryId || "").trim()) ? String(categoryId).trim() : "";
-  const cleanSearch = String(search || "").trim().toLowerCase();
+  const cleanSearch = String(search || "")
+    .trim()
+    .toLowerCase();
 
   const res = await q(
     `SELECT b.id,
@@ -271,10 +277,17 @@ export async function recordInventoryTransaction({
   const rawItem = /^\d+$/.test(String(itemId || "").trim()) ? Number(itemId) : null;
   const cleanItem = rawItem ? await resolveCanonicalItemId(rawItem) : null;
   const cleanUnit = /^\d+$/.test(String(unitId || "").trim()) ? Number(unitId) : null;
-  const cleanType = ["stock_in", "stock_out", "adjustment"].includes(txnType) ? txnType : "stock_in";
+  const cleanType = ["stock_in", "stock_out", "adjustment"].includes(txnType)
+    ? txnType
+    : "stock_in";
   const numQty = Number(quantity);
 
-  if (!cleanItem || !Number.isFinite(numQty) || numQty < 0 || (cleanType !== "adjustment" && numQty <= 0)) {
+  if (
+    !cleanItem ||
+    !Number.isFinite(numQty) ||
+    numQty < 0 ||
+    (cleanType !== "adjustment" && numQty <= 0)
+  ) {
     const err = new Error("Valid item and quantity are required.");
     err.status = 400;
     throw err;
@@ -362,8 +375,7 @@ export async function recordInventoryTransaction({
     );
     balanceRow = updated.rows[0];
   } else {
-    const initialQty =
-      cleanType === "stock_out" ? 0 : Math.round(effectiveQty * 1000) / 1000;
+    const initialQty = cleanType === "stock_out" ? 0 : Math.round(effectiveQty * 1000) / 1000;
     const inserted = await q(
       `INSERT INTO public.inventory_balances (location_id, item_id, unit_id, quantity_on_hand, reorder_level, updated_by)
        VALUES ($1, $2, $3, $4, 0, $5)
@@ -469,10 +481,9 @@ export async function autoRecordPurchaseStockIn({
             `SELECT id FROM public.items WHERE category_id = $1 AND LOWER(TRIM(name)) = LOWER(TRIM($2)) LIMIT 1`,
             [cleanCat, String(itemName).trim()],
           )
-        : await q(
-            `SELECT id FROM public.items WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) LIMIT 1`,
-            [String(itemName).trim()],
-          );
+        : await q(`SELECT id FROM public.items WHERE LOWER(TRIM(name)) = LOWER(TRIM($1)) LIMIT 1`, [
+            String(itemName).trim(),
+          ]);
       resolvedItemId = lookup.rows[0]?.id || null;
     }
     if (!resolvedItemId || !(Number(quantity) > 0)) return null;
@@ -505,7 +516,11 @@ export async function autoRecordPurchaseStockIn({
   }
 }
 
-export async function syncRecentPurchasesToInventory({ locationId = "", userId = null, days = 30 }) {
+export async function syncRecentPurchasesToInventory({
+  locationId = "",
+  userId = null,
+  days = 30,
+}) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
   const safeDays = Math.min(90, Math.max(1, Number(days) || 30));
@@ -635,7 +650,9 @@ export async function deductFoodChartDayFromInventory({ date, locationId = "", u
 
   const balanceByItemName = new Map();
   for (const b of balancesRes.rows || []) {
-    const norm = String(b.item_name || "").trim().toLowerCase();
+    const norm = String(b.item_name || "")
+      .trim()
+      .toLowerCase();
     if (norm && !balanceByItemName.has(norm)) {
       balanceByItemName.set(norm, b);
     }
@@ -652,7 +669,9 @@ export async function deductFoodChartDayFromInventory({ date, locationId = "", u
     const ingredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
 
     for (const ing of ingredients) {
-      const ingName = String(ing?.name || "").trim().toLowerCase();
+      const ingName = String(ing?.name || "")
+        .trim()
+        .toLowerCase();
       const rawQty = Number(ing?.quantity);
       if (!ingName || !Number.isFinite(rawQty) || rawQty <= 0) continue;
 
@@ -837,7 +856,8 @@ export async function deleteTodayStockOutTransaction({ transactionId, userId = n
         restoreQty = converted;
       }
     }
-    const nextQty = Math.round((Number(balanceRow.quantity_on_hand || 0) + restoreQty) * 1000) / 1000;
+    const nextQty =
+      Math.round((Number(balanceRow.quantity_on_hand || 0) + restoreQty) * 1000) / 1000;
     const updated = await q(
       `UPDATE public.inventory_balances
           SET quantity_on_hand = $2,
@@ -903,9 +923,7 @@ export async function getInventoryUserPreferences(userId) {
       ? Number(row.stock_page_size)
       : 10,
     txnTab: VALID_TXN_TABS.has(row.txn_tab) ? row.txn_tab : "stock_in",
-    txnPageSize: VALID_PAGE_SIZES.has(Number(row.txn_page_size))
-      ? Number(row.txn_page_size)
-      : 10,
+    txnPageSize: VALID_PAGE_SIZES.has(Number(row.txn_page_size)) ? Number(row.txn_page_size) : 10,
   };
 }
 

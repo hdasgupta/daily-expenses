@@ -32,7 +32,12 @@ import {
 } from "../lib/locationTracker";
 import ConfirmDialog from "../components/ConfirmDialog";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
-import { formatLongDateWithWeekday, isOneWeekOldOrOlder, shiftIsoDate, todayKolkata } from "../utils/dates.js";
+import {
+  formatLongDateWithWeekday,
+  isOneWeekOldOrOlder,
+  shiftIsoDate,
+  todayKolkata,
+} from "../utils/dates.js";
 import { indexRecipes, extractCategories, searchAndRankRecipes } from "../lib/recipeSearch";
 import "./dietChart.css";
 
@@ -123,7 +128,16 @@ function resolveEntryRecipe(entry, recipesMap) {
   };
 }
 
-function renderMainStockBadge({ ingredient, mapped, ingKey, stockStatusByItemId, stockStatusByItemName, inStockItemIdSet, inStockItemNameSet, servingsRatio = 1 }) {
+function renderMainStockBadge({
+  ingredient,
+  mapped,
+  ingKey,
+  stockStatusByItemId,
+  stockStatusByItemName,
+  inStockItemIdSet,
+  inStockItemNameSet,
+  servingsRatio = 1,
+}) {
   const status = resolveIngredientStockStatus({
     ingredient,
     mapped,
@@ -140,7 +154,17 @@ function renderMainStockBadge({ ingredient, mapped, ingKey, stockStatusByItemId,
   return <span className="diet-stock-badge out-of-stock">Out of Stock</span>;
 }
 
-function RecipeViewer({ entry, recipe, onClose, onAddIngredient, mappedItemsByIngredient = {}, inStockItemIdSet = new Set(), inStockItemNameSet = new Set(), stockStatusByItemId = {}, stockStatusByItemName = {} }) {
+function RecipeViewer({
+  entry,
+  recipe,
+  onClose,
+  onAddIngredient,
+  mappedItemsByIngredient = {},
+  inStockItemIdSet = new Set(),
+  inStockItemNameSet = new Set(),
+  stockStatusByItemId = {},
+  stockStatusByItemName = {},
+}) {
   if (!entry || !recipe) return null;
   const ratio = Number(entry.servings || recipe.servings || 2) / Number(recipe.servings || 2);
   return (
@@ -162,48 +186,53 @@ function RecipeViewer({ entry, recipe, onClose, onAddIngredient, mappedItemsByIn
         <h3>Ingredients</h3>
         <div className="diet-ingredients">
           {(recipe.ingredients || []).map((x, i) => {
-            const ingKey = String(x.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+            const ingKey = String(x.name || "")
+              .trim()
+              .toLowerCase()
+              .replace(/\s+/g, " ");
             const mapped = mappedItemsByIngredient?.[ingKey];
             return (
-            <div className="diet-view-ingredient" key={i}>
-              <span>
-                {x.name}
-                {mapped?.itemName ? (
-                  <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
-                ) : null}
-                {renderMainStockBadge({
-                  ingredient: x,
-                  mapped,
-                  ingKey,
-                  stockStatusByItemId,
-                  stockStatusByItemName,
-                  inStockItemIdSet,
-                  inStockItemNameSet,
-                  servingsRatio: ratio,
-                })}
-              </span>
-              <strong>
-                {[x.quantity, x.unit].filter(Boolean).join(" ") || "As needed"}
-                {x.quantity && Number.isFinite(Number(x.quantity)) ? ` × ${ratio.toFixed(2)}` : ""}
-              </strong>
-              <button
-                type="button"
-                className="icon-button diet-add-marketing-item"
-                title={`Add ${x.name} to marketing list`}
-                aria-label={`Add ${x.name} to marketing list`}
-                onClick={() =>
-                  onAddIngredient({
-                    ...x,
-                    quantity:
-                      x.quantity && Number.isFinite(Number(x.quantity))
-                        ? String(Number(x.quantity) * ratio)
-                        : x.quantity,
-                  })
-                }
-              >
-                <Plus size={17} />
-              </button>
-            </div>
+              <div className="diet-view-ingredient" key={i}>
+                <span>
+                  {x.name}
+                  {mapped?.itemName ? (
+                    <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                  ) : null}
+                  {renderMainStockBadge({
+                    ingredient: x,
+                    mapped,
+                    ingKey,
+                    stockStatusByItemId,
+                    stockStatusByItemName,
+                    inStockItemIdSet,
+                    inStockItemNameSet,
+                    servingsRatio: ratio,
+                  })}
+                </span>
+                <strong>
+                  {[x.quantity, x.unit].filter(Boolean).join(" ") || "As needed"}
+                  {x.quantity && Number.isFinite(Number(x.quantity))
+                    ? ` × ${ratio.toFixed(2)}`
+                    : ""}
+                </strong>
+                <button
+                  type="button"
+                  className="icon-button diet-add-marketing-item"
+                  title={`Add ${x.name} to marketing list`}
+                  aria-label={`Add ${x.name} to marketing list`}
+                  onClick={() =>
+                    onAddIngredient({
+                      ...x,
+                      quantity:
+                        x.quantity && Number.isFinite(Number(x.quantity))
+                          ? String(Number(x.quantity) * ratio)
+                          : x.quantity,
+                    })
+                  }
+                >
+                  <Plus size={17} />
+                </button>
+              </div>
             );
           })}
         </div>
@@ -227,7 +256,6 @@ function RecipeViewer({ entry, recipe, onClose, onAddIngredient, mappedItemsByIn
     </div>
   );
 }
-
 
 export default function FoodChart() {
   const [date, setDate] = useState(todayKolkata());
@@ -444,7 +472,14 @@ export default function FoodChart() {
 
   const inStockItemIdSet = useMemo(() => new Set(inStockItemIds), [inStockItemIds]);
   const inStockItemNameSet = useMemo(
-    () => new Set(inStockItemNames.map((n) => String(n || "").trim().toLowerCase())),
+    () =>
+      new Set(
+        inStockItemNames.map((n) =>
+          String(n || "")
+            .trim()
+            .toLowerCase(),
+        ),
+      ),
     [inStockItemNames],
   );
 
@@ -760,7 +795,10 @@ export default function FoodChart() {
       const weekday = res?.weekdayName || "this weekday";
       if (addedList.length > 0) {
         const summary = addedList.map((item) => `${item.meal}: ${item.recipeName}`).join(", ");
-        showToast("success", `Auto-added ${addedList.length} ${addedList.length === 1 ? "recipe" : "recipes"} for ${weekday} (${summary}).`);
+        showToast(
+          "success",
+          `Auto-added ${addedList.length} ${addedList.length === 1 ? "recipe" : "recipes"} for ${weekday} (${summary}).`,
+        );
       } else if (Array.isArray(res?.skippedExisting) && res.skippedExisting.length === 4) {
         showToast("information", `All 4 meal timings already have recipes for ${date}.`);
       } else {
@@ -835,11 +873,7 @@ export default function FoodChart() {
     const locName = locationId
       ? locations.find((l) => String(l.id) === String(locationId))?.name || "Selected location"
       : "All locations";
-    const lines = [
-      `*Food Chart — ${formatLongDateWithWeekday(date)}*`,
-      `Location: ${locName}`,
-      "",
-    ];
+    const lines = [`*Food Chart — ${formatLongDateWithWeekday(date)}*`, `Location: ${locName}`, ""];
     for (const m of meals) {
       const mealEntries = entries.filter((e) => e.meal === m);
       if (!mealEntries.length) continue;
@@ -875,7 +909,9 @@ export default function FoodChart() {
           <button
             type="button"
             className="diet-secondary"
-            disabled={isSelectedDateLocked || autoAdding || loading || hasRecipesForSelectedDateAndLocation}
+            disabled={
+              isSelectedDateLocked || autoAdding || loading || hasRecipesForSelectedDateAndLocation
+            }
             onClick={() => void handleAutoAddRecipes()}
             title={
               hasRecipesForSelectedDateAndLocation
@@ -911,7 +947,13 @@ export default function FoodChart() {
           <button
             type="button"
             className="diet-secondary"
-            disabled={isSelectedDateLocked || weeklyAutoAdding || weekStatus.loading || loading || !weekStatus.isEmpty}
+            disabled={
+              isSelectedDateLocked ||
+              weeklyAutoAdding ||
+              weekStatus.loading ||
+              loading ||
+              !weekStatus.isEmpty
+            }
             onClick={() => void handleWeeklyAutoAddRecipes()}
             title={
               weekStatus.isEmpty

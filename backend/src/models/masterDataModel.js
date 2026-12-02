@@ -6,11 +6,16 @@ async function ensureCategoryVisibilitySchema() {
   if (!categoryVisibilitySchemaPromise) {
     categoryVisibilitySchemaPromise = q(
       "ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true",
-    ).then(() => q("ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true")
-    ).catch((err) => {
-      categoryVisibilitySchemaPromise = null;
-      console.error("Failed to ensure public.categories.show_in_inventory", err);
-    });
+    )
+      .then(() =>
+        q(
+          "ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true",
+        ),
+      )
+      .catch((err) => {
+        categoryVisibilitySchemaPromise = null;
+        console.error("Failed to ensure public.categories.show_in_inventory", err);
+      });
   }
   await categoryVisibilitySchemaPromise;
 }
@@ -61,7 +66,12 @@ export async function createItem(categoryId, name, showInInventory = true) {
 }
 export async function updateItem(id, categoryId, name, showInInventory = true) {
   await ensureCategoryVisibilitySchema();
-  const result = await q(masterDataSql.updateItem, [categoryId, name, showInInventory !== false, id]);
+  const result = await q(masterDataSql.updateItem, [
+    categoryId,
+    name,
+    showInInventory !== false,
+    id,
+  ]);
   return result.rows[0] || null;
 }
 export async function deleteItem(id) {

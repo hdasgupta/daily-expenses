@@ -278,7 +278,12 @@ async function runEmailJobOnce(jobName, scheduledKey, send) {
     const result = await send();
     const durationMs = Math.max(0, Date.now() - startedAt);
     const executionStatus = result?.skipped ? "skipped" : "completed";
-    await markJobCompleted(executionId, durationMs, executionStatus, formatExecutionDetails(result));
+    await markJobCompleted(
+      executionId,
+      durationMs,
+      executionStatus,
+      formatExecutionDetails(result),
+    );
 
     logSchedulerEvent(
       executionStatus === "skipped" ? "scheduler_job_skipped" : "scheduler_job_completed",

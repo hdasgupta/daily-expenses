@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { indexRecipes, extractCategories, extractIngredients, searchAndRankRecipes } from "../lib/recipeSearch";
+import {
+  indexRecipes,
+  extractCategories,
+  extractIngredients,
+  searchAndRankRecipes,
+} from "../lib/recipeSearch";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
 import {
@@ -54,7 +59,16 @@ function incrementLocalRecipeUsage(recipeId) {
   return next;
 }
 
-function renderMainStockBadge({ ingredient, mapped, ingKey, stockStatusByItemId, stockStatusByItemName, inStockItemIdSet, inStockItemNameSet, servingsRatio = 1 }) {
+function renderMainStockBadge({
+  ingredient,
+  mapped,
+  ingKey,
+  stockStatusByItemId,
+  stockStatusByItemName,
+  inStockItemIdSet,
+  inStockItemNameSet,
+  servingsRatio = 1,
+}) {
   const status = resolveIngredientStockStatus({
     ingredient,
     mapped,
@@ -71,7 +85,17 @@ function renderMainStockBadge({ ingredient, mapped, ingKey, stockStatusByItemId,
   return <span className="diet-stock-badge out-of-stock">Out of Stock</span>;
 }
 
-function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, mappedItemsByIngredient = {}, inStockItemIdSet = new Set(), inStockItemNameSet = new Set(), stockStatusByItemId = {}, stockStatusByItemName = {} }) {
+function RecipeDetails({
+  recipe,
+  onClose,
+  onAddIngredient,
+  onAddToFoodChart,
+  mappedItemsByIngredient = {},
+  inStockItemIdSet = new Set(),
+  inStockItemNameSet = new Set(),
+  stockStatusByItemId = {},
+  stockStatusByItemName = {},
+}) {
   if (!recipe) return null;
   return (
     <div
@@ -115,38 +139,41 @@ function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, map
         <h3>Ingredients</h3>
         <div className="diet-ingredients">
           {(recipe.ingredients || []).map((ingredient, i) => {
-            const ingKey = String(ingredient.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+            const ingKey = String(ingredient.name || "")
+              .trim()
+              .toLowerCase()
+              .replace(/\s+/g, " ");
             const mapped = mappedItemsByIngredient?.[ingKey];
             return (
-            <div className="diet-view-ingredient" key={i}>
-              <span>
-                {ingredient.name}
-                {mapped?.itemName ? (
-                  <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
-                ) : null}
-                {renderMainStockBadge({
-                  ingredient,
-                  mapped,
-                  ingKey,
-                  stockStatusByItemId,
-                  stockStatusByItemName,
-                  inStockItemIdSet,
-                  inStockItemNameSet,
-                })}
-              </span>
-              <strong>
-                {[ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") || "As needed"}
-              </strong>
-              <button
-                type="button"
-                className="icon-button diet-add-marketing-item"
-                title={`Add ${ingredient.name} to marketing list`}
-                aria-label={`Add ${ingredient.name} to marketing list`}
-                onClick={() => onAddIngredient(ingredient, recipe)}
-              >
-                <Plus size={17} />
-              </button>
-            </div>
+              <div className="diet-view-ingredient" key={i}>
+                <span>
+                  {ingredient.name}
+                  {mapped?.itemName ? (
+                    <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                  ) : null}
+                  {renderMainStockBadge({
+                    ingredient,
+                    mapped,
+                    ingKey,
+                    stockStatusByItemId,
+                    stockStatusByItemName,
+                    inStockItemIdSet,
+                    inStockItemNameSet,
+                  })}
+                </span>
+                <strong>
+                  {[ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") || "As needed"}
+                </strong>
+                <button
+                  type="button"
+                  className="icon-button diet-add-marketing-item"
+                  title={`Add ${ingredient.name} to marketing list`}
+                  aria-label={`Add ${ingredient.name} to marketing list`}
+                  onClick={() => onAddIngredient(ingredient, recipe)}
+                >
+                  <Plus size={17} />
+                </button>
+              </div>
             );
           })}
         </div>
@@ -170,7 +197,6 @@ function RecipeDetails({ recipe, onClose, onAddIngredient, onAddToFoodChart, map
     </div>
   );
 }
-
 
 const MEAL_OPTIONS = [
   { value: "Breakfast", label: "Breakfast (Morning)" },
@@ -580,40 +606,43 @@ export default function RecipeMaster({ user }) {
     return () => clearTimeout(timer);
   }, [query, selectedIngredients, category, user?.id]);
 
-  const loadRecipesData = useCallback(async ({ bypassCache = false, showSuccessToast = false } = {}) => {
-    if (bypassCache) {
-      setRefreshing(true);
-    }
-    setError("");
-    try {
-      const [recipesResult, locBundle] = await Promise.all([
-        api("/recipes", bypassCache ? { noCache: true } : {}),
-        fetchLocationsWithGps({ silent: true }).catch(() => null),
-      ]);
-      setRecipes(Array.isArray(recipesResult) ? recipesResult : []);
-      if (locBundle) {
-        if (isValidCoordinates(locBundle?.coords)) {
-          setCurrentCoords(locBundle.coords);
+  const loadRecipesData = useCallback(
+    async ({ bypassCache = false, showSuccessToast = false } = {}) => {
+      if (bypassCache) {
+        setRefreshing(true);
+      }
+      setError("");
+      try {
+        const [recipesResult, locBundle] = await Promise.all([
+          api("/recipes", bypassCache ? { noCache: true } : {}),
+          fetchLocationsWithGps({ silent: true }).catch(() => null),
+        ]);
+        setRecipes(Array.isArray(recipesResult) ? recipesResult : []);
+        if (locBundle) {
+          if (isValidCoordinates(locBundle?.coords)) {
+            setCurrentCoords(locBundle.coords);
+          }
+          if (Array.isArray(locBundle?.locations)) {
+            setLocations(locBundle.locations);
+            setMarketingLocations(locBundle.locations);
+          }
         }
-        if (Array.isArray(locBundle?.locations)) {
-          setLocations(locBundle.locations);
-          setMarketingLocations(locBundle.locations);
+        if (showSuccessToast) {
+          showToast("success", "Recipes refreshed.");
         }
+      } catch (e) {
+        const msg = e.message || "Unable to load recipes";
+        setError(msg);
+        if (showSuccessToast) {
+          showToast("error", msg);
+        }
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-      if (showSuccessToast) {
-        showToast("success", "Recipes refreshed.");
-      }
-    } catch (e) {
-      const msg = e.message || "Unable to load recipes";
-      setError(msg);
-      if (showSuccessToast) {
-        showToast("error", msg);
-      }
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     void loadRecipesData();
@@ -707,7 +736,14 @@ export default function RecipeMaster({ user }) {
   );
   const inStockItemIdSet = useMemo(() => new Set(inStockItemIds), [inStockItemIds]);
   const inStockItemNameSet = useMemo(
-    () => new Set(inStockItemNames.map((n) => String(n || "").trim().toLowerCase())),
+    () =>
+      new Set(
+        inStockItemNames.map((n) =>
+          String(n || "")
+            .trim()
+            .toLowerCase(),
+        ),
+      ),
     [inStockItemNames],
   );
 
@@ -1111,9 +1147,7 @@ export default function RecipeMaster({ user }) {
             Showing <strong>{visibleRecipes.length}</strong> of <strong>{filtered.length}</strong>{" "}
             {filtered.length === 1 ? "recipe" : "recipes"}
             {category !== "All" ? ` in ${category}` : ""}
-            {selectedIngredients.length > 0
-              ? ` with ${selectedIngredients.join(", ")}`
-              : ""}
+            {selectedIngredients.length > 0 ? ` with ${selectedIngredients.join(", ")}` : ""}
             {query ? ` matching "${query}"` : ""}
             {recipeByInventory ? " · Using inventory items" : ""}
           </span>
@@ -1143,7 +1177,10 @@ export default function RecipeMaster({ user }) {
                 <span className="sliding-toggle-track" aria-hidden="true" />
               </span>
             </label>
-            {(query || category !== "All" || selectedIngredients.length > 0 || recipeByInventory) && (
+            {(query ||
+              category !== "All" ||
+              selectedIngredients.length > 0 ||
+              recipeByInventory) && (
               <button type="button" className="diet-clear-filters-btn" onClick={handleClearFilters}>
                 Clear filters
               </button>

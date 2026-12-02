@@ -39,7 +39,12 @@ export async function addItem(req, res) {
 }
 export async function updateItem(req, res) {
   const showInInv = req.body?.showInInventory !== false && req.body?.show_in_inventory !== false;
-  const result = await service.editItem(req.params.id, req.body?.categoryId, req.body?.name, showInInv);
+  const result = await service.editItem(
+    req.params.id,
+    req.body?.categoryId,
+    req.body?.name,
+    showInInv,
+  );
   if (!result) return res.status(404).json({ error: "Item not found" });
   res.json(result);
 }

@@ -338,12 +338,7 @@ async function runJob(jobId, key) {
     const recipientCount = Number(result?.recipients ?? 0);
     const executionStatus = result?.skipped ? "skipped" : "completed";
 
-    await finishExecution(
-      execution,
-      executionStatus,
-      startedAt,
-      `Recipients: ${recipientCount}`,
-    );
+    await finishExecution(execution, executionStatus, startedAt, `Recipients: ${recipientCount}`);
 
     console.log(
       JSON.stringify({

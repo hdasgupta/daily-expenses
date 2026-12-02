@@ -64,7 +64,23 @@ const DASHBOARD_REPORT_OPTIONS = [
   { id: "monthly-survivor-category", name: "Monthly report Survivor vs Category" },
   { id: "yearly-survivor-category", name: "Yearly report Survivor vs Category" },
 ];
-const ORDINAL_INDEX = { first: 0, "1": 0, one: 0, second: 1, "2": 1, two: 1, third: 2, "3": 2, three: 2, fourth: 3, "4": 3, four: 3, fifth: 4, "5": 4, five: 4 };
+const ORDINAL_INDEX = {
+  first: 0,
+  1: 0,
+  one: 0,
+  second: 1,
+  2: 1,
+  two: 1,
+  third: 2,
+  3: 2,
+  three: 2,
+  fourth: 3,
+  4: 3,
+  four: 3,
+  fifth: 4,
+  5: 4,
+  five: 4,
+};
 
 const VOICE_LANGUAGES = [
   { code: "en-IN", label: "English (IN)" },
@@ -81,7 +97,9 @@ function asArray(value) {
 }
 
 function activeReportKeyFromPath(path) {
-  const parts = String(path || "").split("/").filter(Boolean);
+  const parts = String(path || "")
+    .split("/")
+    .filter(Boolean);
   if (parts[0] === "dashboard" && parts[1] === "report" && parts[2]) {
     return parts[2];
   }
@@ -191,57 +209,61 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
     [user?.permissions],
   );
 
-  const ensureMetadata = useCallback(async ({ needRecipes = false, needLocations = false } = {}) => {
-    const tasks = [];
-    if (!metaRef.current.categories.length) {
-      tasks.push(
-        api("/meta/categories", { silent: true })
-          .then((res) => {
-            metaRef.current.categories = asArray(res);
-          })
-          .catch(() => {}),
-      );
-    }
-    if (!metaRef.current.units.length) {
-      tasks.push(
-        api("/meta/units", { silent: true })
-          .then((res) => {
-            metaRef.current.units = asArray(res);
-          })
-          .catch(() => {}),
-      );
-    }
-    if (!metaRef.current.survivors.length) {
-      tasks.push(
-        api("/meta/survivors", { silent: true })
-          .then((res) => {
-            metaRef.current.survivors = asArray(res);
-          })
-          .catch(() => {}),
-      );
-    }
-    if (needLocations && !metaRef.current.locations.length) {
-      tasks.push(
-        fetchLocationsWithGps({ silent: true, fastInitial: true })
-          .then((bundle) => {
-            metaRef.current.locations = asArray(bundle?.locations);
-            metaRef.current.bestLocation = bundle?.bestLocation || metaRef.current.locations[0] || null;
-          })
-          .catch(() => {}),
-      );
-    }
-    if (needRecipes && !metaRef.current.recipes.length) {
-      tasks.push(
-        api("/recipes", { silent: true })
-          .then((res) => {
-            metaRef.current.recipes = asArray(res);
-          })
-          .catch(() => {}),
-      );
-    }
-    if (tasks.length) await Promise.all(tasks);
-    return metaRef.current;
-  }, []);
+  const ensureMetadata = useCallback(
+    async ({ needRecipes = false, needLocations = false } = {}) => {
+      const tasks = [];
+      if (!metaRef.current.categories.length) {
+        tasks.push(
+          api("/meta/categories", { silent: true })
+            .then((res) => {
+              metaRef.current.categories = asArray(res);
+            })
+            .catch(() => {}),
+        );
+      }
+      if (!metaRef.current.units.length) {
+        tasks.push(
+          api("/meta/units", { silent: true })
+            .then((res) => {
+              metaRef.current.units = asArray(res);
+            })
+            .catch(() => {}),
+        );
+      }
+      if (!metaRef.current.survivors.length) {
+        tasks.push(
+          api("/meta/survivors", { silent: true })
+            .then((res) => {
+              metaRef.current.survivors = asArray(res);
+            })
+            .catch(() => {}),
+        );
+      }
+      if (needLocations && !metaRef.current.locations.length) {
+        tasks.push(
+          fetchLocationsWithGps({ silent: true, fastInitial: true })
+            .then((bundle) => {
+              metaRef.current.locations = asArray(bundle?.locations);
+              metaRef.current.bestLocation =
+                bundle?.bestLocation || metaRef.current.locations[0] || null;
+            })
+            .catch(() => {}),
+        );
+      }
+      if (needRecipes && !metaRef.current.recipes.length) {
+        tasks.push(
+          api("/recipes", { silent: true })
+            .then((res) => {
+              metaRef.current.recipes = asArray(res);
+            })
+            .catch(() => {}),
+        );
+      }
+      if (tasks.length) await Promise.all(tasks);
+      return metaRef.current;
+    },
+    [],
+  );
 
   const loadCategoryItems = useCallback(async (categoryId) => {
     const key = String(categoryId || "");
@@ -856,7 +878,10 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
       }
 
       const advance = (patchData = {}, extraSteps = 1) => {
-        const nextIndex = Math.min(activeWizard.stepIndex + extraSteps, activeWizard.steps.length - 1);
+        const nextIndex = Math.min(
+          activeWizard.stepIndex + extraSteps,
+          activeWizard.steps.length - 1,
+        );
         promptForWizardStep(
           {
             ...activeWizard,
@@ -875,7 +900,9 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
         if (isConfirmPhrase(transcript)) {
           await executeWizardConfirm(activeWizard);
         } else {
-          say('Please say "confirm" to proceed, "back" to edit, or "cancel".', { autoListen: true });
+          say('Please say "confirm" to proceed, "back" to edit, or "cancel".', {
+            autoListen: true,
+          });
         }
         return;
       }
@@ -886,9 +913,12 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
           if (isSkipPhrase(transcript)) return advance();
           const parsed = parseSpokenDate(transcript, null);
           if (!parsed) {
-            say('I did not catch that date. Say "today", "tomorrow", or a date like "22 November".', {
-              autoListen: true,
-            });
+            say(
+              'I did not catch that date. Say "today", "tomorrow", or a date like "22 November".',
+              {
+                autoListen: true,
+              },
+            );
             return;
           }
           return advance({ purchaseDate: parsed });
@@ -900,9 +930,12 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
             setWizard((w) =>
               w ? { ...w, suggestions: meta.locations.slice(0, 6).map((l) => l.name) } : w,
             );
-            say("I couldn't match that location. Try another name, tap a suggestion, or say skip.", {
-              autoListen: true,
-            });
+            say(
+              "I couldn't match that location. Try another name, tap a suggestion, or say skip.",
+              {
+                autoListen: true,
+              },
+            );
             return;
           }
           return advance({ locationId: String(loc.id), locationName: loc.name });
@@ -963,7 +996,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
           if (isSkipPhrase(transcript)) return advance();
           const parsed = parseSpokenDate(transcript, null);
           if (!parsed || parsed > todayKolkata()) {
-            say('Please say today, yesterday, or a past date.', { autoListen: true });
+            say("Please say today, yesterday, or a past date.", { autoListen: true });
             return;
           }
           return advance({ expenseDate: parsed });
@@ -1030,9 +1063,16 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
           const matched = fuzzyMatchMultiple(transcript, meta.survivors, "full_name");
           if (!matched.length) {
             setWizard((w) =>
-              w ? { ...w, suggestions: ["All", ...meta.survivors.slice(0, 5).map((s) => s.full_name)] } : w,
+              w
+                ? {
+                    ...w,
+                    suggestions: ["All", ...meta.survivors.slice(0, 5).map((s) => s.full_name)],
+                  }
+                : w,
             );
-            say('I couldn\'t match those survivor names. Say "all" or try again.', { autoListen: true });
+            say('I couldn\'t match those survivor names. Say "all" or try again.', {
+              autoListen: true,
+            });
             return;
           }
           return advance({
@@ -1190,7 +1230,9 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
           const matched = fuzzyMatchMultiple(transcript, meta.categories, "name");
           if (!matched.length) {
             setWizard((w) =>
-              w ? { ...w, suggestions: ["Skip", ...meta.categories.slice(0, 5).map((c) => c.name)] } : w,
+              w
+                ? { ...w, suggestions: ["Skip", ...meta.categories.slice(0, 5).map((c) => c.name)] }
+                : w,
             );
             say('No matching categories found. Try again or say "skip".', { autoListen: true });
             return;
@@ -1205,7 +1247,12 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
           const matched = fuzzyMatchMultiple(transcript, meta.survivors, "full_name");
           if (!matched.length) {
             setWizard((w) =>
-              w ? { ...w, suggestions: ["Skip", ...meta.survivors.slice(0, 5).map((s) => s.full_name)] } : w,
+              w
+                ? {
+                    ...w,
+                    suggestions: ["Skip", ...meta.survivors.slice(0, 5).map((s) => s.full_name)],
+                  }
+                : w,
             );
             say('No matching survivors found. Try again or say "skip".', { autoListen: true });
             return;
@@ -1267,9 +1314,12 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
                   }
                 : w,
             );
-            say('Say a dashboard report like "Daily report by Category" or "Monthly report by Survivor".', {
-              autoListen: true,
-            });
+            say(
+              'Say a dashboard report like "Daily report by Category" or "Monthly report by Survivor".',
+              {
+                autoListen: true,
+              },
+            );
             return;
           }
           return advance({ reportKey: key });
@@ -1279,7 +1329,9 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
           const matched = fuzzyMatchMultiple(transcript, meta.categories, "name");
           if (!matched.length) {
             setWizard((w) =>
-              w ? { ...w, suggestions: ["All", ...meta.categories.slice(0, 5).map((c) => c.name)] } : w,
+              w
+                ? { ...w, suggestions: ["All", ...meta.categories.slice(0, 5).map((c) => c.name)] }
+                : w,
             );
             say('Could not match those categories. Try again or say "all".', { autoListen: true });
             return;
@@ -1294,7 +1346,12 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
           const matched = fuzzyMatchMultiple(transcript, meta.survivors, "full_name");
           if (!matched.length) {
             setWizard((w) =>
-              w ? { ...w, suggestions: ["All", ...meta.survivors.slice(0, 5).map((s) => s.full_name)] } : w,
+              w
+                ? {
+                    ...w,
+                    suggestions: ["All", ...meta.survivors.slice(0, 5).map((s) => s.full_name)],
+                  }
+                : w,
             );
             say('Could not match those survivors. Try again or say "all".', { autoListen: true });
             return;
@@ -1440,9 +1497,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
           setBusy(true);
           try {
             const today = todayKolkata();
-            const entries = asArray(
-              await api(`/food-chart?date=${today}`, { silent: true }),
-            );
+            const entries = asArray(await api(`/food-chart?date=${today}`, { silent: true }));
             if (!entries.length) {
               say("No recipes are planned on today's food chart yet.");
             } else {
@@ -1610,7 +1665,9 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
             <button
               type="button"
               className="voice-chip"
-              onClick={() => advanceWizardDirectly({ [dateField]: shiftIsoDate(todayKolkata(), -1) })}
+              onClick={() =>
+                advanceWizardDirectly({ [dateField]: shiftIsoDate(todayKolkata(), -1) })
+              }
             >
               Yesterday
             </button>
@@ -1618,7 +1675,9 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
               <button
                 type="button"
                 className="voice-chip"
-                onClick={() => advanceWizardDirectly({ [dateField]: shiftIsoDate(todayKolkata(), 1) })}
+                onClick={() =>
+                  advanceWizardDirectly({ [dateField]: shiftIsoDate(todayKolkata(), 1) })
+                }
               >
                 Tomorrow
               </button>
@@ -1832,7 +1891,13 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
     if (key === "recipe") {
       const qLower = stepRecipeQuery.trim().toLowerCase();
       const filtered = qLower
-        ? meta.recipes.filter((r) => String(r.name || "").toLowerCase().includes(qLower)).slice(0, 40)
+        ? meta.recipes
+            .filter((r) =>
+              String(r.name || "")
+                .toLowerCase()
+                .includes(qLower),
+            )
+            .slice(0, 40)
         : meta.recipes.slice(0, 40);
       return (
         <div className="voice-step-control">
@@ -1955,8 +2020,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
 
     // 11. Cost / Total Cost / Servings numeric input
     if (key === "cost" || key === "totalCost" || key === "servings") {
-      const placeholder =
-        key === "servings" ? "Servings (e.g. 2)" : "Amount in ₹";
+      const placeholder = key === "servings" ? "Servings (e.g. 2)" : "Amount in ₹";
       return (
         <div className="voice-step-control voice-step-row">
           <input
@@ -1975,7 +2039,10 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
             onClick={() => {
               if (key === "cost") advanceWizardDirectly({ approximateCost: stepNumericVal });
               else if (key === "totalCost") advanceWizardDirectly({ totalCost: stepNumericVal });
-              else advanceWizardDirectly({ servings: Math.max(1, Math.round(Number(stepNumericVal) || 2)) });
+              else
+                advanceWizardDirectly({
+                  servings: Math.max(1, Math.round(Number(stepNumericVal) || 2)),
+                });
             }}
           >
             Next
@@ -2014,9 +2081,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
             type="button"
             className="primary voice-step-apply-btn"
             onClick={() => {
-              const labels = options
-                .filter((o) => stepMultiIds.includes(o.id))
-                .map((o) => o.name);
+              const labels = options.filter((o) => stepMultiIds.includes(o.id)).map((o) => o.name);
               if (key === "categories") {
                 advanceWizardDirectly({ categories: stepMultiIds, categoryLabels: labels });
               } else if (key === "survivors") {
@@ -2345,7 +2410,11 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
               }
               disabled={busy}
             />
-            <button type="submit" className="primary voice-send-btn" disabled={busy || !manualInput.trim()}>
+            <button
+              type="submit"
+              className="primary voice-send-btn"
+              disabled={busy || !manualInput.trim()}
+            >
               <Send size={15} />
             </button>
           </form>

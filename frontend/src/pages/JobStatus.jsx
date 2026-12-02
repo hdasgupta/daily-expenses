@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { BarChart3, CheckCircle2, Edit3, Info, LoaderCircle, RefreshCw, Trash2, XCircle } from "lucide-react";
+import {
+  BarChart3,
+  CheckCircle2,
+  Edit3,
+  Info,
+  LoaderCircle,
+  RefreshCw,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -320,9 +329,7 @@ function renderExecutionDetailCell(row) {
 
   if (/^Recipients:\s*\d+$/i.test(raw) || /^recipients=\d+/i.test(raw)) {
     const isSuccess = row?.status === "completed";
-    return (
-      <span className={`job-detail-chip ${isSuccess ? "success" : "info"}`}>{raw}</span>
-    );
+    return <span className={`job-detail-chip ${isSuccess ? "success" : "info"}`}>{raw}</span>;
   }
 
   if (isLikelyErrorText(raw, row?.status)) {
@@ -393,7 +400,11 @@ const DASHBOARD_REPORT_SPECS = {
   "yearly-survivor": { unit: "year", count: 2, groupBy: ["year", "survivor"] },
   "daily-survivor-category": { unit: "day", count: 7, groupBy: ["date", "survivor", "category"] },
   "weekly-survivor-category": { unit: "week", count: 4, groupBy: ["week", "survivor", "category"] },
-  "monthly-survivor-category": { unit: "month", count: 3, groupBy: ["month", "survivor", "category"] },
+  "monthly-survivor-category": {
+    unit: "month",
+    count: 3,
+    groupBy: ["month", "survivor", "category"],
+  },
   "yearly-survivor-category": { unit: "year", count: 2, groupBy: ["year", "survivor", "category"] },
 };
 
@@ -669,8 +680,7 @@ export default function JobStatus({ user, navigate }) {
   const canManage = (job) =>
     user?.role === "admin" || String(job.owner_user_id) === String(user?.id);
 
-  const canOpenReports =
-    !Array.isArray(user?.permissions) || user.permissions.includes("report");
+  const canOpenReports = !Array.isArray(user?.permissions) || user.permissions.includes("report");
 
   const openJobInReports = (reportConfig) => {
     try {

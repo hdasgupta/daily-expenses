@@ -24,7 +24,8 @@ function getWaitingStepStatement(primaryMessage, elapsedSeconds) {
 
   if (elapsedSeconds < 2) return "Step 1/3: Connecting to server…";
   if (elapsedSeconds < 5) return "Step 2/3: Querying database & preparing data…";
-  if (elapsedSeconds < 10) return `Step 3/3: Server is waking up or processing large data (${elapsedSeconds}s)…`;
+  if (elapsedSeconds < 10)
+    return `Step 3/3: Server is waking up or processing large data (${elapsedSeconds}s)…`;
   return `Still working — waiting for server response (${elapsedSeconds}s elapsed)…`;
 }
 

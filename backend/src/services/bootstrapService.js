@@ -67,10 +67,9 @@ export async function seedApplication() {
   );
 
   // Skip expensive bcrypt hashing when the admin account already exists.
-  const existingAdmin = await q(
-    `SELECT 1 FROM public.users WHERE email = $1 LIMIT 1`,
-    [env.adminEmail],
-  );
+  const existingAdmin = await q(`SELECT 1 FROM public.users WHERE email = $1 LIMIT 1`, [
+    env.adminEmail,
+  ]);
   if (existingAdmin.rowCount === 0) {
     const hash = await bcrypt.hash(env.adminPassword, 12);
     await q(bootstrapSql.seedAdmin, [env.adminEmail, hash]);

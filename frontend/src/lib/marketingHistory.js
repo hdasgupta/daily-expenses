@@ -192,57 +192,160 @@ function pickMostFrequentKey(map) {
 const CATEGORY_HINTS = [
   {
     keywords: [
-      "onion", "potato", "tomato", "chilli", "ginger", "garlic", "coriander", "spinach",
-      "palak", "okra", "bhindi", "cauliflower", "cabbage", "eggplant", "brinjal", "begun",
-      "carrot", "peas", "capsicum", "bell pepper", "cucumber", "radish", "pumpkin",
-      "bitter gourd", "karela", "ridge gourd", "bottle gourd", "beans", "mushroom",
-      "curry leaves", "mint", "pudina", "lemon", "beetroot", "sweet potato", "arbi",
+      "onion",
+      "potato",
+      "tomato",
+      "chilli",
+      "ginger",
+      "garlic",
+      "coriander",
+      "spinach",
+      "palak",
+      "okra",
+      "bhindi",
+      "cauliflower",
+      "cabbage",
+      "eggplant",
+      "brinjal",
+      "begun",
+      "carrot",
+      "peas",
+      "capsicum",
+      "bell pepper",
+      "cucumber",
+      "radish",
+      "pumpkin",
+      "bitter gourd",
+      "karela",
+      "ridge gourd",
+      "bottle gourd",
+      "beans",
+      "mushroom",
+      "curry leaves",
+      "mint",
+      "pudina",
+      "lemon",
+      "beetroot",
+      "sweet potato",
+      "arbi",
     ],
     categoryNames: ["vegetable", "vegetables", "veggies", "produce", "greens"],
   },
   {
     keywords: [
-      "milk", "curd", "yogurt", "dahi", "paneer", "chhena", "butter", "ghee",
-      "cheese", "khoya", "mawa", "cream", "condensed milk", "buttermilk",
+      "milk",
+      "curd",
+      "yogurt",
+      "dahi",
+      "paneer",
+      "chhena",
+      "butter",
+      "ghee",
+      "cheese",
+      "khoya",
+      "mawa",
+      "cream",
+      "condensed milk",
+      "buttermilk",
     ],
     categoryNames: ["dairy", "milk", "milk products", "groceries", "grocery"],
   },
   {
     keywords: [
-      "chicken", "egg", "fish", "prawn", "chingri", "mutton", "rohu", "katla",
-      "hilsa", "bhetki", "pabda", "parshe", "meat",
+      "chicken",
+      "egg",
+      "fish",
+      "prawn",
+      "chingri",
+      "mutton",
+      "rohu",
+      "katla",
+      "hilsa",
+      "bhetki",
+      "pabda",
+      "parshe",
+      "meat",
     ],
     categoryNames: ["non-veg", "non veg", "meat", "fish", "poultry", "seafood", "protein"],
   },
   {
     keywords: [
-      "turmeric", "cumin", "jeera", "garam masala", "cardamom", "cinnamon", "clove",
-      "pepper", "mustard seeds", "nigella", "kalo jeere", "fenugreek", "methi",
-      "hing", "asafoetida", "fennel", "bay leaf", "bay leaves", "chilli powder",
-      "coriander powder", "chaat masala", "panch phoron", "saffron", "salt",
+      "turmeric",
+      "cumin",
+      "jeera",
+      "garam masala",
+      "cardamom",
+      "cinnamon",
+      "clove",
+      "pepper",
+      "mustard seeds",
+      "nigella",
+      "kalo jeere",
+      "fenugreek",
+      "methi",
+      "hing",
+      "asafoetida",
+      "fennel",
+      "bay leaf",
+      "bay leaves",
+      "chilli powder",
+      "coriander powder",
+      "chaat masala",
+      "panch phoron",
+      "saffron",
+      "salt",
     ],
     categoryNames: ["spice", "spices", "masala", "condiments", "groceries", "grocery"],
   },
   {
     keywords: [
-      "rice", "flour", "maida", "besan", "atta", "sooji", "semolina", "poha",
-      "muri", "puffed rice", "dal", "lentil", "sugar", "jaggery", "gur", "oil",
-      "mustard oil", "cooking oil", "bread", "sabudana", "baking", "cornflour",
-      "noodles", "pasta", "cashew", "raisin", "almond", "peanut", "coconut",
+      "rice",
+      "flour",
+      "maida",
+      "besan",
+      "atta",
+      "sooji",
+      "semolina",
+      "poha",
+      "muri",
+      "puffed rice",
+      "dal",
+      "lentil",
+      "sugar",
+      "jaggery",
+      "gur",
+      "oil",
+      "mustard oil",
+      "cooking oil",
+      "bread",
+      "sabudana",
+      "baking",
+      "cornflour",
+      "noodles",
+      "pasta",
+      "cashew",
+      "raisin",
+      "almond",
+      "peanut",
+      "coconut",
     ],
     categoryNames: ["grocery", "groceries", "staples", "grains", "ration", "pantry", "food"],
   },
 ];
 
 function guessCategoryIdFromName(itemName, categories) {
-  const lower = String(itemName || "").trim().toLowerCase();
+  const lower = String(itemName || "")
+    .trim()
+    .toLowerCase();
   if (!lower || !Array.isArray(categories) || !categories.length) return "";
 
   for (const group of CATEGORY_HINTS) {
     if (group.keywords.some((kw) => lower.includes(kw))) {
       for (const catName of group.categoryNames) {
         const match = categories.find((c) => {
-          const cn = String(c.name || "").trim().toLowerCase();
+          const cn = String(c.name || "")
+            .trim()
+            .toLowerCase();
           return cn === catName || cn.includes(catName);
         });
         if (match) return String(match.id);
@@ -272,7 +375,9 @@ export function inferHistoryDefaultsForItem(
   units = [],
   fallbackIngredient = null,
 ) {
-  const cleanName = String(itemName || "").trim().toLowerCase();
+  const cleanName = String(itemName || "")
+    .trim()
+    .toLowerCase();
   const validCatIds = new Set((categories || []).map((c) => String(c.id)));
   const validUnitIds = new Set((units || []).map((u) => String(u.id)));
 
@@ -280,11 +385,16 @@ export function inferHistoryDefaultsForItem(
   let matchedRows = [];
   if (cleanName) {
     matchedRows = (marketingRows || []).filter(
-      (row) => String(row.item_name || "").trim().toLowerCase() === cleanName,
+      (row) =>
+        String(row.item_name || "")
+          .trim()
+          .toLowerCase() === cleanName,
     );
     if (!matchedRows.length) {
       matchedRows = (marketingRows || []).filter((row) => {
-        const rn = String(row.item_name || "").trim().toLowerCase();
+        const rn = String(row.item_name || "")
+          .trim()
+          .toLowerCase();
         return rn && (rn === cleanName || rn.includes(cleanName) || cleanName.includes(rn));
       });
     }
@@ -337,9 +447,14 @@ export function inferHistoryDefaultsForItem(
     pickMostFrequentKey(qtyStatsForUnit) || pickMostFrequentKey(qtyStatsAll) || "";
 
   // Fallback unit & quantity from recipe ingredient if history has none
-  const ingredientUnitLower = String(fallbackIngredient?.unit || "").trim().toLowerCase();
+  const ingredientUnitLower = String(fallbackIngredient?.unit || "")
+    .trim()
+    .toLowerCase();
   const fallbackUnit = (units || []).find(
-    (u) => String(u.name || "").trim().toLowerCase() === ingredientUnitLower,
+    (u) =>
+      String(u.name || "")
+        .trim()
+        .toLowerCase() === ingredientUnitLower,
   );
   const fallbackUnitId = fallbackUnit ? String(fallbackUnit.id) : "";
   const fallbackQuantity = parseRecipeFallbackQuantity(fallbackIngredient?.quantity);

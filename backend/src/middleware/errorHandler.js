@@ -31,7 +31,10 @@ export function errorHandler(error, req, res, next) {
   if (error?.code === "23503") return res.status(409).json({ error: "The record is still in use" });
   if (error?.code === "LIMIT_FILE_SIZE")
     return res.status(413).json({ error: "Uploaded file is too large" });
-  const isAdmin = String(req?.user?.role || "").trim().toLowerCase() === "admin";
+  const isAdmin =
+    String(req?.user?.role || "")
+      .trim()
+      .toLowerCase() === "admin";
   const publicMessage =
     statusCode >= 500 && !isAdmin
       ? "Something went wrong. The administrator has been notified."

@@ -210,7 +210,10 @@ export async function listItemEquivalenceData() {
   const byNormName = new Map();
   for (const it of allItems) {
     if (groupedItemIds.has(it.id)) continue;
-    const norm = String(it.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const norm = String(it.name || "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
     if (!norm) continue;
     if (!byNormName.has(norm)) byNormName.set(norm, []);
     byNormName.get(norm).push(it);
@@ -316,7 +319,12 @@ export async function saveItemEquivalenceGroup({
 
   await mergeInventoryBalancesForCanonical(cleanCanonical, uniqueIds);
 
-  return { id: targetGroupId, groupName: cleanName, canonicalItemId: cleanCanonical, itemIds: uniqueIds };
+  return {
+    id: targetGroupId,
+    groupName: cleanName,
+    canonicalItemId: cleanCanonical,
+    itemIds: uniqueIds,
+  };
 }
 
 export async function deleteItemEquivalenceGroup({ groupId }) {

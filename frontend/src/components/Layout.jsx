@@ -110,8 +110,20 @@ const navItems = [
     permission: "job-status",
   },
   { group: "Metadata", path: "/add-item", label: "Add Items", icon: Tags, permission: "add-item" },
-  { group: "Metadata", path: "/ingredient-mappings", label: "Ingredient Mapping", icon: Link2, permission: "add-item" },
-  { group: "Metadata", path: "/similar-items", label: "Similar Items", icon: Layers, permission: "add-item" },
+  {
+    group: "Metadata",
+    path: "/ingredient-mappings",
+    label: "Ingredient Mapping",
+    icon: Link2,
+    permission: "add-item",
+  },
+  {
+    group: "Metadata",
+    path: "/similar-items",
+    label: "Similar Items",
+    icon: Layers,
+    permission: "add-item",
+  },
   {
     group: "Metadata",
     path: "/add-unit",
@@ -240,8 +252,7 @@ function resolveOrganizationLogoUrl(rawUrl) {
     return "/logo.png";
   }
   const driveMatch =
-    cleaned.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i) ||
-    cleaned.match(/[?&]id=([^&#]+)/i);
+    cleaned.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i) || cleaned.match(/[?&]id=([^&#]+)/i);
   if (driveMatch && cleaned.includes("drive.google.com")) {
     return `https://drive.google.com/uc?export=view&id=${driveMatch[1]}`;
   }
@@ -445,7 +456,11 @@ export default function Layout({
           </div>
 
           <div className="brand-copy">
-            <strong title={import.meta.env.VITE_ORGANIZATION_NAME || "West Bengal Forum for Mental Health"}>
+            <strong
+              title={
+                import.meta.env.VITE_ORGANIZATION_NAME || "West Bengal Forum for Mental Health"
+              }
+            >
               {import.meta.env.VITE_ORGANIZATION_NAME || "West Bengal Forum for Mental Health"}
             </strong>
 

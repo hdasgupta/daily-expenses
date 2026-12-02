@@ -54,9 +54,7 @@ export async function deleteSurvivor(id) {
   await q(survivorSql.delete, [id]);
 }
 export async function listSurvivorsForMeta(locationId = "") {
-  const cleanLocId = /^\d+$/.test(String(locationId || "").trim())
-    ? String(locationId).trim()
-    : "";
+  const cleanLocId = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
 
   if (!cleanLocId) {
     const result = await q(survivorSql.meta);

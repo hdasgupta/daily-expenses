@@ -1,5 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Eye, FileUp, LocateFixed, Plus, RotateCcw, Trash2, UploadCloud, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  FileUp,
+  LocateFixed,
+  Plus,
+  RotateCcw,
+  Trash2,
+  UploadCloud,
+  X,
+} from "lucide-react";
 import { api } from "../lib/api";
 import {
   describeAutoMatchReason,
@@ -11,7 +23,13 @@ import {
   recordLocationSelection,
 } from "../lib/locationTracker";
 import Pagination from "../components/Pagination";
-import { formatDateKolkata, formatLongDateWithWeekday, isOneWeekOldOrOlder, shiftIsoDate, todayKolkata } from "../utils/dates.js";
+import {
+  formatDateKolkata,
+  formatLongDateWithWeekday,
+  isOneWeekOldOrOlder,
+  shiftIsoDate,
+  todayKolkata,
+} from "../utils/dates.js";
 import Modal from "../components/Modal";
 import ProofViewer from "../components/ProofViewer";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -267,7 +285,8 @@ function buildPureHeroDigitsCanvas(img) {
     const maxCh = Math.max(...tallCols.map((cr) => cr.ch));
     const maxCy1 = Math.max(...tallCols.map((cr) => cr.cy1));
     const first = colRuns[0];
-    const hasSuperscriptRupee = first.ch < maxCh * 0.92 || maxCy1 - first.cy1 >= maxCh * 0.06 || first.cy0 > maxCh * 0.08;
+    const hasSuperscriptRupee =
+      first.ch < maxCh * 0.92 || maxCy1 - first.cy1 >= maxCh * 0.06 || first.cy0 > maxCh * 0.08;
 
     candidates.push({
       by0,
@@ -395,10 +414,17 @@ function extractBillAmountFromText(rawText) {
   if (!rawText) return null;
   const lines = String(rawText)
     .split(/\r?\n/)
-    .map((l) => l.replace(/(\d)\s*[.,]\s*(\d{2})$/, "$1.$2").replace(/(\d)\s*\.\s*(\d)/g, "$1.$2").trim())
+    .map((l) =>
+      l
+        .replace(/(\d)\s*[.,]\s*(\d{2})$/, "$1.$2")
+        .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2")
+        .trim(),
+    )
     .filter(Boolean);
   for (const line of lines) {
-    const m = line.match(/\bbill\s*amount\b[^0-9₹$a-zA-Z]*(?:[₹$%?ftzFrR]\s*)?([1-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+    const m = line.match(
+      /\bbill\s*amount\b[^0-9₹$a-zA-Z]*(?:[₹$%?ftzFrR]\s*)?([1-9][0-9,]*(?:\.[0-9]{1,2})?)/i,
+    );
     if (m) {
       const val = parseStrictCurrencyNumber(m[1]);
       if (val !== null) return val;
@@ -442,9 +468,7 @@ function extractAmountFromFullText(rawText) {
       }
     }
 
-    const paidMatch = line.match(
-      /(?:^|[\s₹$])[₹$]?\s*([1-9][0-9,]*(?:\.[0-9]{1,2})?)\s+\bpaid\b/i,
-    );
+    const paidMatch = line.match(/(?:^|[\s₹$])[₹$]?\s*([1-9][0-9,]*(?:\.[0-9]{1,2})?)\s+\bpaid\b/i);
     if (paidMatch) {
       const val = parseStrictCurrencyNumber(paidMatch[1]);
       if (val !== null) return val;
@@ -572,10 +596,7 @@ async function detectAmountFromScreenshot(file) {
 
   // If heroCandidate is clean and has < 4 integer digits (or doesn't start with 1/2/3/7), return immediately
   const heroIntStr = heroCandidate !== null ? String(Math.floor(heroCandidate)) : "";
-  if (
-    heroCandidate !== null &&
-    (heroIntStr.length < 4 || !/^[1237]/.test(heroIntStr))
-  ) {
+  if (heroCandidate !== null && (heroIntStr.length < 4 || !/^[1237]/.test(heroIntStr))) {
     return heroCandidate;
   }
 
@@ -1039,9 +1060,7 @@ export default function Expense() {
     if (result?.totalAmount !== undefined && result?.totalAmount !== null) {
       setDateTotalAmount(Number(result.totalAmount) || 0);
     } else {
-      setDateTotalAmount(
-        nextRows.reduce((sum, row) => sum + (Number(row?.total_cost) || 0), 0),
-      );
+      setDateTotalAmount(nextRows.reduce((sum, row) => sum + (Number(row?.total_cost) || 0), 0));
     }
   };
 
@@ -1051,9 +1070,7 @@ export default function Expense() {
 
   useEffect(() => {
     let active = true;
-    const qs = form.locationId
-      ? `?locationId=${encodeURIComponent(form.locationId)}`
-      : "";
+    const qs = form.locationId ? `?locationId=${encodeURIComponent(form.locationId)}` : "";
     api(`/meta/survivors${qs}`, { silent: true })
       .then((data) => {
         if (!active) return;
@@ -1088,11 +1105,7 @@ export default function Expense() {
       itemId: isMultiBulk
         ? TOTAL_ITEM
         : String(prefill.itemId || (prefill.itemName ? OTHER_ITEM : TOTAL_ITEM)),
-      otherItem: isMultiBulk
-        ? ""
-        : prefill.itemId
-          ? ""
-          : String(prefill.itemName || ""),
+      otherItem: isMultiBulk ? "" : prefill.itemId ? "" : String(prefill.itemName || ""),
       quantity: isMultiBulk ? "" : (prefill.quantity ?? ""),
       unitId: isMultiBulk ? "" : String(prefill.unitId || ""),
       comment: String(prefill.comment || ""),
@@ -1766,7 +1779,8 @@ export default function Expense() {
         </div>
         {isSelectedDateLocked && (
           <div className="error-banner" style={{ marginTop: "8px" }}>
-            This date is 1 week old or older and is read-only. Adding, editing, uploading proof, or removing expenses is disabled.
+            This date is 1 week old or older and is read-only. Adding, editing, uploading proof, or
+            removing expenses is disabled.
           </div>
         )}
       </form>

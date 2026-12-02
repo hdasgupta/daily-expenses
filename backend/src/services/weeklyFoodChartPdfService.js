@@ -185,11 +185,7 @@ export async function buildWeeklyFoodChartPdf({
       let x = margin;
       for (let c = 0; c < columns.length; c += 1) {
         const col = columns[c];
-        doc
-          .rect(x, y, col.width, maxCellHeight)
-          .lineWidth(0.5)
-          .strokeColor("#cbd5e1")
-          .stroke();
+        doc.rect(x, y, col.width, maxCellHeight).lineWidth(0.5).strokeColor("#cbd5e1").stroke();
 
         const isEmptyMeal = c > 0 && cellTexts[c] === "—";
         doc

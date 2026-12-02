@@ -139,7 +139,9 @@ const NUMBER_WORDS = {
 };
 
 export function parseSpokenNumber(input) {
-  const raw = String(input || "").trim().toLowerCase();
+  const raw = String(input || "")
+    .trim()
+    .toLowerCase();
   if (!raw) return null;
 
   const digitMatch = raw.match(/(\d+(?:,\d{3})*(?:\.\d+)?)/);
@@ -148,7 +150,10 @@ export function parseSpokenNumber(input) {
     if (Number.isFinite(num)) return num;
   }
 
-  const tokens = raw.replace(/[^a-z\s.-]/g, " ").split(/\s+/).filter(Boolean);
+  const tokens = raw
+    .replace(/[^a-z\s.-]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
   let total = 0;
   let current = 0;
   let matched = false;
@@ -197,7 +202,9 @@ const MONTH_MAP = {
 };
 
 export function parseSpokenDate(input, fallbackDate = todayKolkata()) {
-  const text = String(input || "").trim().toLowerCase();
+  const text = String(input || "")
+    .trim()
+    .toLowerCase();
   if (!text) return fallbackDate;
 
   const today = todayKolkata();
@@ -240,9 +247,7 @@ export function parseSpokenDate(input, fallbackDate = todayKolkata()) {
     }
   }
 
-  const monthDayMatch = text.match(
-    /\b([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/,
-  );
+  const monthDayMatch = text.match(/\b([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/);
   if (monthDayMatch && MONTH_MAP[monthDayMatch[1]]) {
     const month = MONTH_MAP[monthDayMatch[1]];
     const day = Number(monthDayMatch[2]);
@@ -272,7 +277,9 @@ export function fuzzyMatchOption(transcript, options = [], labelKey = "name") {
   let bestScore = 0;
 
   for (const opt of options) {
-    const label = normalizeText(typeof opt === "string" ? opt : opt?.[labelKey] ?? opt?.label ?? "");
+    const label = normalizeText(
+      typeof opt === "string" ? opt : (opt?.[labelKey] ?? opt?.label ?? ""),
+    );
     if (!label) continue;
 
     let score = 0;
@@ -328,7 +335,9 @@ export function fuzzyMatchMultiple(transcript, options = [], labelKey = "name") 
 
   if (!matched.length) {
     for (const opt of options) {
-      const label = normalizeText(typeof opt === "string" ? opt : opt?.[labelKey] ?? opt?.label ?? "");
+      const label = normalizeText(
+        typeof opt === "string" ? opt : (opt?.[labelKey] ?? opt?.label ?? ""),
+      );
       if (label.length >= 3 && normalized.includes(label)) {
         const key = String(opt?.id ?? label);
         if (!seen.has(key)) {
@@ -355,7 +364,9 @@ const UNIT_SYNONYMS = {
 };
 
 export function parseQuantityAndUnit(transcript, units = []) {
-  const text = String(transcript || "").trim().toLowerCase();
+  const text = String(transcript || "")
+    .trim()
+    .toLowerCase();
   const qty = parseSpokenNumber(text);
   let matchedUnit = null;
 
@@ -437,7 +448,10 @@ export function parseGlobalVoiceIntent(transcript, currentPath = "") {
   if (!t) return null;
 
   // 1. Briefings (read-aloud summaries)
-  if (/\b(today|todays).*(total|expense|spent|spending)\b/.test(t) || /\bhow much.*spent\b/.test(t)) {
+  if (
+    /\b(today|todays).*(total|expense|spent|spending)\b/.test(t) ||
+    /\bhow much.*spent\b/.test(t)
+  ) {
     return { type: "briefing_today_expense" };
   }
   if (/\b(how many|summary|count|check).*(marketing|shopping)\b/.test(t)) {
@@ -491,7 +505,11 @@ export function parseGlobalVoiceIntent(transcript, currentPath = "") {
 
   // 5. Dashboard specific report or dashboard home
   const dashReportKey = matchDashboardReportKey(t);
-  if (dashReportKey && /\b(dashboard|report|open|show)\b/.test(t) && !/\b(build|custom)\b/.test(t)) {
+  if (
+    dashReportKey &&
+    /\b(dashboard|report|open|show)\b/.test(t) &&
+    !/\b(build|custom)\b/.test(t)
+  ) {
     return { type: "open_dashboard_report", reportKey: dashReportKey };
   }
   if (/\b(show|open|go to)\s+dashboard\b/.test(t) || t === "dashboard") {
@@ -526,8 +544,10 @@ export function parseGlobalVoiceIntent(transcript, currentPath = "") {
   if (/\b(light mode|light theme)\b/.test(t)) return { type: "set_theme", dark: false };
 
   // 9. General page navigation
-  if (/\b(marketing list|shopping list)\b/.test(t)) return { type: "navigate", path: "/marketing-list" };
-  if (/\b(add expenses?|expenses? page)\b/.test(t)) return { type: "navigate", path: "/add-expense" };
+  if (/\b(marketing list|shopping list)\b/.test(t))
+    return { type: "navigate", path: "/marketing-list" };
+  if (/\b(add expenses?|expenses? page)\b/.test(t))
+    return { type: "navigate", path: "/add-expense" };
   if (/\b(food chart|meal plan)\b/.test(t)) return { type: "navigate", path: "/food-chart" };
   if (/\b(recipe master|recipes?)\b/.test(t)) return { type: "navigate", path: "/recipe-master" };
   if (/\b(job status|jobs|schedules?)\b/.test(t)) return { type: "navigate", path: "/job-status" };

@@ -1,6 +1,8 @@
 export const masterDataSql = {
-  categories: "SELECT id,name,COALESCE(show_in_inventory,true) AS show_in_inventory FROM public.categories ORDER BY name",
-  addCategory: "INSERT INTO public.categories(name,show_in_inventory) VALUES($1,$2) RETURNING id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
+  categories:
+    "SELECT id,name,COALESCE(show_in_inventory,true) AS show_in_inventory FROM public.categories ORDER BY name",
+  addCategory:
+    "INSERT INTO public.categories(name,show_in_inventory) VALUES($1,$2) RETURNING id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   updateCategory:
     "UPDATE public.categories SET name=$1,show_in_inventory=$2,updated_at=now() WHERE id=$3 RETURNING id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   deleteCategory: "DELETE FROM public.categories WHERE id=$1",
@@ -9,7 +11,8 @@ export const masterDataSql = {
   itemCount: (where) => `SELECT COUNT(*) FROM public.items i WHERE ${where}`,
   items: (where, orderBy, limitParam, offsetParam) =>
     `SELECT i.id,i.name,i.category_id,c.name AS category,COALESCE(i.show_in_inventory,true) AS show_in_inventory FROM public.items i JOIN public.categories c ON c.id=i.category_id WHERE ${where} ORDER BY ${orderBy} LIMIT ${limitParam} OFFSET ${offsetParam}`,
-  addItem: "INSERT INTO public.items(category_id,name,show_in_inventory) VALUES($1,$2,$3) RETURNING id,category_id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
+  addItem:
+    "INSERT INTO public.items(category_id,name,show_in_inventory) VALUES($1,$2,$3) RETURNING id,category_id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   updateItem:
     "UPDATE public.items SET category_id=$1,name=$2,show_in_inventory=$3,updated_at=now() WHERE id=$4 RETURNING id,category_id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   deleteItem: "DELETE FROM public.items WHERE id=$1",

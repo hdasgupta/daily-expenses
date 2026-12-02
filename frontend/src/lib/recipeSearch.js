@@ -94,8 +94,7 @@ function matchRecipeIngredients(recipe, selectedIngredients, mappedItemAliases =
     const sel = selectedIngredients[i];
     const aliases = mappedItemAliases ? mappedItemAliases.get(sel.lower) : null;
     let matched =
-      (namesSet && namesSet.has(sel.lower)) ||
-      namesList.some((ing) => ing.includes(sel.lower));
+      (namesSet && namesSet.has(sel.lower)) || namesList.some((ing) => ing.includes(sel.lower));
     if (!matched && aliases && aliases.size > 0) {
       for (const aliasKey of aliases) {
         if (namesSet && namesSet.has(aliasKey)) {
@@ -149,7 +148,9 @@ export function searchAndRankRecipes(indexedRecipes = [], options = {}) {
     ? selectedIngredients
         .map((label) => ({
           label: String(label || "").trim(),
-          lower: String(label || "").trim().toLowerCase(),
+          lower: String(label || "")
+            .trim()
+            .toLowerCase(),
         }))
         .filter((item) => item.lower.length > 0)
     : [];
