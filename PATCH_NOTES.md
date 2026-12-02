@@ -1552,3 +1552,6 @@
 
 ## 242 - Hide Category Column When Specific Category Is Selected
 - Updated **Stock On Hand** table in `Inventory.jsx` to hide the **Category** column whenever a specific category is selected (`categoryId` is non-empty).
+
+## 243 - Restore Per-User Stock On Hand Location & Category Filters
+- Added `stock_location_tab` and `stock_category_id` to `public.inventory_user_preferences` (`inventoryService.js`) and wired `Inventory.jsx` to restore and persist each user's selected Location tab and Category dropdown in **Stock On Hand**.

@@ -88,8 +88,8 @@ export default function Inventory({ user }) {
   const [units, setUnits] = useState([]);
 
   const [locationId, setLocationId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [stockLocationTab, setStockLocationTab] = useState("");
+  const [categoryId, setCategoryId] = useState(initialPrefs?.stockCategoryId || "");
+  const [stockLocationTab, setStockLocationTab] = useState(initialPrefs?.stockLocationTab || "");
   const [activeTab, setActiveTab] = useState(initialPrefs?.stockTab || "low_stock");
 
   // Pagination & sorting for Stock On Hand
@@ -232,6 +232,8 @@ export default function Inventory({ user }) {
       if (localPrefs.stockPageSize) setStockPageSize(Number(localPrefs.stockPageSize) || 10);
       if (localPrefs.txnTab) setTxnTab(localPrefs.txnTab);
       if (localPrefs.txnPageSize) setTxnPageSize(Number(localPrefs.txnPageSize) || 10);
+      if (localPrefs.stockLocationTab !== undefined) setStockLocationTab(String(localPrefs.stockLocationTab || ""));
+      if (localPrefs.stockCategoryId !== undefined) setCategoryId(String(localPrefs.stockCategoryId || ""));
     }
     api("/inventory/preferences", { silent: true })
       .then((res) => {
@@ -240,6 +242,8 @@ export default function Inventory({ user }) {
         if (res.stockPageSize) setStockPageSize(Number(res.stockPageSize) || 10);
         if (res.txnTab) setTxnTab(res.txnTab);
         if (res.txnPageSize) setTxnPageSize(Number(res.txnPageSize) || 10);
+        if (res.stockLocationTab !== undefined) setStockLocationTab(String(res.stockLocationTab || ""));
+        if (res.stockCategoryId !== undefined) setCategoryId(String(res.stockCategoryId || ""));
       })
       .catch(() => {})
       .finally(() => {
@@ -257,6 +261,8 @@ export default function Inventory({ user }) {
       stockPageSize: Number(stockPageSize) || 10,
       txnTab,
       txnPageSize: Number(txnPageSize) || 10,
+      stockLocationTab: stockLocationTab || "",
+      stockCategoryId: categoryId || "",
     };
     try {
       localStorage.setItem(
@@ -275,7 +281,7 @@ export default function Inventory({ user }) {
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(timer);
-  }, [prefsReady, activeTab, stockPageSize, txnTab, txnPageSize, user?.id]);
+  }, [prefsReady, activeTab, stockPageSize, txnTab, txnPageSize, stockLocationTab, categoryId, user?.id]);
 
   useEffect(() => {
     if (!txnForm.categoryId) {

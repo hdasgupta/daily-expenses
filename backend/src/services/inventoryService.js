@@ -79,6 +79,12 @@ export async function ensureInventorySchema() {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
       `);
+      await q(
+        `ALTER TABLE public.inventory_user_preferences ADD COLUMN IF NOT EXISTS stock_location_tab VARCHAR(32) NOT NULL DEFAULT ''`,
+      );
+      await q(
+        `ALTER TABLE public.inventory_user_preferences ADD COLUMN IF NOT EXISTS stock_category_id VARCHAR(32) NOT NULL DEFAULT ''`,
+      );
       await q(`
         CREATE TABLE IF NOT EXISTS public.inventory_balances (
           id BIGSERIAL PRIMARY KEY,
@@ -914,10 +920,12 @@ export async function getInventoryUserPreferences(userId) {
       stockPageSize: 10,
       txnTab: "stock_in",
       txnPageSize: 10,
+      stockLocationTab: "",
+      stockCategoryId: "",
     };
   }
   const res = await q(
-    `SELECT stock_tab, stock_page_size, txn_tab, txn_page_size
+    `SELECT stock_tab, stock_page_size, txn_tab, txn_page_size, stock_location_tab, stock_category_id
        FROM public.inventory_user_preferences
       WHERE user_id = $1`,
     [userId],
@@ -929,6 +937,8 @@ export async function getInventoryUserPreferences(userId) {
       stockPageSize: 10,
       txnTab: "stock_in",
       txnPageSize: 10,
+      stockLocationTab: "",
+      stockCategoryId: "",
     };
   }
   return {
@@ -938,12 +948,25 @@ export async function getInventoryUserPreferences(userId) {
       : 10,
     txnTab: VALID_TXN_TABS.has(row.txn_tab) ? row.txn_tab : "stock_in",
     txnPageSize: VALID_PAGE_SIZES.has(Number(row.txn_page_size)) ? Number(row.txn_page_size) : 10,
+    stockLocationTab: /^\d+$/.test(String(row.stock_location_tab || "").trim())
+      ? String(row.stock_location_tab).trim()
+      : "",
+    stockCategoryId: /^\d+$/.test(String(row.stock_category_id || "").trim())
+      ? String(row.stock_category_id).trim()
+      : "",
   };
 }
 
 export async function saveInventoryUserPreferences(
   userId,
-  { stockTab = "low_stock", stockPageSize = 10, txnTab = "stock_in", txnPageSize = 10 } = {},
+  {
+    stockTab = "low_stock",
+    stockPageSize = 10,
+    txnTab = "stock_in",
+    txnPageSize = 10,
+    stockLocationTab = "",
+    stockCategoryId = "",
+  } = {},
 ) {
   await ensureInventorySchema();
   if (!userId) return null;
@@ -951,24 +974,34 @@ export async function saveInventoryUserPreferences(
   const cleanStockSize = VALID_PAGE_SIZES.has(Number(stockPageSize)) ? Number(stockPageSize) : 10;
   const cleanTxnTab = VALID_TXN_TABS.has(txnTab) ? txnTab : "stock_in";
   const cleanTxnSize = VALID_PAGE_SIZES.has(Number(txnPageSize)) ? Number(txnPageSize) : 10;
+  const cleanStockLoc = /^\d+$/.test(String(stockLocationTab || "").trim())
+    ? String(stockLocationTab).trim()
+    : "";
+  const cleanStockCat = /^\d+$/.test(String(stockCategoryId || "").trim())
+    ? String(stockCategoryId).trim()
+    : "";
 
   await q(
     `INSERT INTO public.inventory_user_preferences
-       (user_id, stock_tab, stock_page_size, txn_tab, txn_page_size, updated_at)
-     VALUES ($1, $2, $3, $4, $5, now())
+       (user_id, stock_tab, stock_page_size, txn_tab, txn_page_size, stock_location_tab, stock_category_id, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, now())
      ON CONFLICT (user_id) DO UPDATE SET
        stock_tab = EXCLUDED.stock_tab,
        stock_page_size = EXCLUDED.stock_page_size,
        txn_tab = EXCLUDED.txn_tab,
        txn_page_size = EXCLUDED.txn_page_size,
+       stock_location_tab = EXCLUDED.stock_location_tab,
+       stock_category_id = EXCLUDED.stock_category_id,
        updated_at = now()`,
-    [userId, cleanStockTab, cleanStockSize, cleanTxnTab, cleanTxnSize],
+    [userId, cleanStockTab, cleanStockSize, cleanTxnTab, cleanTxnSize, cleanStockLoc, cleanStockCat],
   );
   return {
     stockTab: cleanStockTab,
     stockPageSize: cleanStockSize,
     txnTab: cleanTxnTab,
     txnPageSize: cleanTxnSize,
+    stockLocationTab: cleanStockLoc,
+    stockCategoryId: cleanStockCat,
   };
 }
 
