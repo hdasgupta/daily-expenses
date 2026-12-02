@@ -1546,3 +1546,6 @@
 ## 240 - Location Tabs & Category Dropdown Inside Stock On Hand
 - Added Location tabs (**All Locations** + each location with counts) directly under the Stock status tabs in **Stock On Hand** (`Inventory.jsx`).
 - Moved the **Category** filter dropdown (defaulting to **All categories**) directly under the Location tabs.
+
+## 241 - Hide Location Column When Specific Location Is Selected
+- Updated **Stock On Hand** table in `Inventory.jsx` to hide the **Location** column whenever a specific location is selected (`stockLocationTab` or `locationId`), and switched column wrapping CSS to explicit `.inventory-col-item`, `.inventory-col-category`, and `.inventory-col-location` classes in `inventory.css`.

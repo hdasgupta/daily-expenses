@@ -854,9 +854,11 @@ export default function Inventory({ user }) {
             <table className="inventory-table inventory-stock-table">
               <thead>
                 <tr>
-                  <th>Item</th>
-                  <th>Category</th>
-                  <th>Location</th>
+                  <th className="inventory-col-item">Item</th>
+                  <th className="inventory-col-category">Category</th>
+                  {!stockLocationTab && !locationId ? (
+                    <th className="inventory-col-location">Location</th>
+                  ) : null}
                   <th>On Hand</th>
                   <th>Reorder Level</th>
                   <th>Actions</th>
@@ -865,7 +867,7 @@ export default function Inventory({ user }) {
               <tbody>
                 {visibleStockRows.map((row) => (
                   <tr key={row.id} className={row.is_pinned ? "inventory-row-pinned" : undefined}>
-                    <td>
+                    <td className="inventory-col-item">
                       <div className="inventory-item-name-cell">
                         {activeTab === "out_of_stock" || activeTab === "in_stock" ? (
                           <button
@@ -907,8 +909,10 @@ export default function Inventory({ user }) {
                         <strong>{row.item_name}</strong>
                       </div>
                     </td>
-                    <td>{row.category_name}</td>
-                    <td>{row.location_name || "All"}</td>
+                    <td className="inventory-col-category">{row.category_name}</td>
+                    {!stockLocationTab && !locationId ? (
+                      <td className="inventory-col-location">{row.location_name || "All"}</td>
+                    ) : null}
                     <td>
                       <strong>{formatInventoryAmount(row.quantity_on_hand, row.unit_name)}</strong>
                     </td>
