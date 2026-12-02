@@ -89,6 +89,7 @@ export default function Inventory({ user }) {
 
   const [locationId, setLocationId] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [stockLocationTab, setStockLocationTab] = useState("");
   const [activeTab, setActiveTab] = useState(initialPrefs?.stockTab || "low_stock");
 
   // Pagination & sorting for Stock On Hand
@@ -299,13 +300,29 @@ export default function Inventory({ user }) {
   const lowStockRows = useMemo(() => rows.filter((r) => r.status === "low_stock"), [rows]);
   const outOfStockRows = useMemo(() => rows.filter((r) => r.status === "out_of_stock"), [rows]);
 
-  const activeTabRows = useMemo(() => {
-    const baseList =
+  const statusBaseRows = useMemo(
+    () =>
       activeTab === "in_stock"
         ? inStockRows
         : activeTab === "out_of_stock"
           ? outOfStockRows
-          : lowStockRows;
+          : lowStockRows,
+    [activeTab, inStockRows, lowStockRows, outOfStockRows],
+  );
+
+  const stockLocationCounts = useMemo(() => {
+    const map = new Map();
+    for (const r of statusBaseRows) {
+      const key = String(r.location_id || "");
+      map.set(key, (map.get(key) || 0) + 1);
+    }
+    return map;
+  }, [statusBaseRows]);
+
+  const activeTabRows = useMemo(() => {
+    const baseList = stockLocationTab
+      ? statusBaseRows.filter((r) => String(r.location_id || "") === String(stockLocationTab))
+      : statusBaseRows;
     const term = stockSearch.trim().toLowerCase();
     const filtered = term
       ? baseList.filter(
@@ -337,10 +354,8 @@ export default function Inventory({ user }) {
       return va.localeCompare(vb) * dir;
     });
   }, [
-    activeTab,
-    inStockRows,
-    lowStockRows,
-    outOfStockRows,
+    statusBaseRows,
+    stockLocationTab,
     stockSearch,
     stockSortCol,
     stockSortDir,
@@ -713,23 +728,7 @@ export default function Inventory({ user }) {
           ) : null}
         </label>
 
-        <label>
-          <span>Category</span>
-          <select
-            value={categoryId}
-            onChange={(e) => {
-              setCategoryId(e.target.value);
-              setStockPage(1);
-            }}
-          >
-            <option value="">All categories</option>
-            {inventoryCategories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-        </label>
+
       </div>
 
       <section className="card">
@@ -792,6 +791,62 @@ export default function Inventory({ user }) {
             <span>Out of Stock</span>
             <span className="inventory-tab-count">{outOfStockRows.length}</span>
           </button>
+        </div>
+
+        <div className="inventory-subtabs" role="tablist" aria-label="Stock location tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={stockLocationTab === ""}
+            className={`inventory-subtab-btn${stockLocationTab === "" ? " is-active" : ""}`}
+            onClick={() => {
+              setStockLocationTab("");
+              setStockPage(1);
+            }}
+          >
+            <span>All Locations</span>
+            <span className="inventory-tab-count">{statusBaseRows.length}</span>
+          </button>
+          {locations.map((loc) => {
+            const locKey = String(loc.id);
+            const cnt = stockLocationCounts.get(locKey) || 0;
+            return (
+              <button
+                key={loc.id}
+                type="button"
+                role="tab"
+                aria-selected={stockLocationTab === locKey}
+                className={`inventory-subtab-btn${stockLocationTab === locKey ? " is-active" : ""}`}
+                onClick={() => {
+                  setStockLocationTab(locKey);
+                  setStockPage(1);
+                }}
+              >
+                <span>{loc.name}</span>
+                <span className="inventory-tab-count">{cnt}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="inventory-stock-cat-bar">
+          <label className="inventory-stock-cat-label">
+            <span>Category</span>
+            <select
+              value={categoryId}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setStockPage(1);
+              }}
+            >
+              <option value="">All categories</option>
+              {inventoryCategories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {visibleStockRows.length ? (

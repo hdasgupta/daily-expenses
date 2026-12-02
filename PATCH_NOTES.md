@@ -1542,3 +1542,7 @@
 
 ## 239 - Minimum Fixed Width & Wrapping on Stock On Hand Location Column
 - Styled the third column (`Location`) of `.inventory-stock-table` in `inventory.css` with `min-width: 140px; width: 175px; white-space: normal; overflow-wrap: anywhere;` so long location names wrap cleanly.
+
+## 240 - Location Tabs & Category Dropdown Inside Stock On Hand
+- Added Location tabs (**All Locations** + each location with counts) directly under the Stock status tabs in **Stock On Hand** (`Inventory.jsx`).
+- Moved the **Category** filter dropdown (defaulting to **All categories**) directly under the Location tabs.

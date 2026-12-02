@@ -417,3 +417,51 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.inventory-subtabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.inventory-subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inventory-subtab-btn.is-active {
+  background: color-mix(in srgb, var(--primary, #2563eb) 16%, var(--card));
+  border-color: var(--primary, #2563eb);
+  color: var(--primary, #2563eb);
+}
+
+.inventory-stock-cat-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.inventory-stock-cat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.inventory-stock-cat-label select {
+  min-width: 190px;
+}
