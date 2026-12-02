@@ -1563,3 +1563,7 @@
 - Added `is_recipe_category` on `public.categories` plus `GET/PUT /api/inventory/recipe-categories` and `GET /api/inventory/today-recipes` in `inventoryService.js`, `inventoryController.js`, and `routes/index.js`.
 - Added a **Categories for Recipes** button and `.sliding-toggle` modal in `Inventory.jsx`.
 - When registering a **Stock Out** for an item in a marked recipe category, **Food Timing** and **Today's Recipe** dropdowns appear above **Notes** and auto-populate the note as `to prepare <recipe> for <food timing>`.
+
+## 246 - Persist Recipe Metadata on Stock Out Only When Explicitly Selected
+- Added `food_timing` and `recipe_name` columns to `public.inventory_transactions` (`inventoryService.js`, `inventoryController.js`).
+- Updated `Inventory.jsx` (`submitTransaction`) to store `foodTiming` and `recipeName` only when both are selected for a recipe-category Stock Out; leaving them unselected with a custom note stores `NULL` so no recipe is marked.

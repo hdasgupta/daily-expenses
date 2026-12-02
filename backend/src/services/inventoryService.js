@@ -141,6 +141,12 @@ export async function ensureInventorySchema() {
         CREATE INDEX IF NOT EXISTS idx_inventory_txn_date_desc
           ON public.inventory_transactions(txn_date DESC, id DESC)
       `);
+      await q(
+        `ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS food_timing VARCHAR(80)`,
+      );
+      await q(
+        `ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS recipe_name VARCHAR(255)`,
+      );
     })().catch((err) => {
       inventorySchemaPromise = null;
       console.error("Failed to ensure inventory schema", err);
@@ -258,6 +264,8 @@ export async function listInventoryTransactions({
             t.source_id,
             t.txn_date::text AS txn_date,
             t.notes,
+            t.food_timing,
+            t.recipe_name,
             usr.full_name AS created_by_name,
             t.created_at
        FROM public.inventory_transactions t
@@ -286,6 +294,8 @@ export async function recordInventoryTransaction({
   unitId = null,
   txnDate = null,
   notes = "",
+  foodTiming = null,
+  recipeName = null,
   sourceType = "manual",
   sourceId = null,
   userId = null,
@@ -408,10 +418,19 @@ export async function recordInventoryTransaction({
     balanceRow = inserted.rows[0];
   }
 
+  const cleanRecipeName =
+    cleanType === "stock_out" && String(recipeName || "").trim()
+      ? String(recipeName).trim().slice(0, 255)
+      : null;
+  const cleanFoodTiming =
+    cleanType === "stock_out" && cleanRecipeName && String(foodTiming || "").trim()
+      ? String(foodTiming).trim().slice(0, 80)
+      : null;
+
   const txn = await q(
     `INSERT INTO public.inventory_transactions
-      (location_id, item_id, txn_type, quantity, unit_id, source_type, source_id, txn_date, notes, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10)
+      (location_id, item_id, txn_type, quantity, unit_id, source_type, source_id, txn_date, notes, food_timing, recipe_name, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10, $11, $12)
      RETURNING *`,
     [
       cleanLoc,
@@ -423,6 +442,8 @@ export async function recordInventoryTransaction({
       sourceId ? Number(sourceId) : null,
       cleanDate,
       String(notes || "").trim() || null,
+      cleanFoodTiming,
+      cleanRecipeName,
       userId,
     ],
   );

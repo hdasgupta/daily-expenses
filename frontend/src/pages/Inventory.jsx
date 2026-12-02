@@ -547,6 +547,14 @@ export default function Inventory({ user }) {
           unitId: txnForm.unitId || null,
           txnDate: txnForm.txnDate || todayKolkata(),
           notes: txnForm.notes,
+          foodTiming:
+            isSelectedStockOutRecipeCategory && stockOutMeal && stockOutRecipe
+              ? stockOutMeal
+              : null,
+          recipeName:
+            isSelectedStockOutRecipeCategory && stockOutMeal && stockOutRecipe
+              ? stockOutRecipe
+              : null,
         }),
         loadingMessage: "Saving stock movement…",
       });
@@ -1363,7 +1371,7 @@ export default function Inventory({ user }) {
           {isSelectedStockOutRecipeCategory ? (
             <>
               <label>
-                Food Timing
+                Food Timing (Optional)
                 <select
                   value={stockOutMeal}
                   onChange={(e) => {
@@ -1381,7 +1389,7 @@ export default function Inventory({ user }) {
                 </select>
               </label>
               <label>
-                Today&apos;s Recipe
+                Today&apos;s Recipe (Optional)
                 <select
                   value={stockOutRecipe}
                   disabled={!stockOutMeal}

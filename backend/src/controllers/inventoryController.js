@@ -51,6 +51,8 @@ export async function addTransaction(req, res) {
     unitId: b.unitId,
     txnDate: b.txnDate,
     notes: b.notes,
+    foodTiming: b.foodTiming || null,
+    recipeName: b.recipeName || null,
     sourceType: "manual",
     userId: req.user?.id || null,
   });
