@@ -788,6 +788,18 @@ export default function MarketingList({ navigate }) {
     return () => window.removeEventListener("app:voice-action", onVoice);
   }, [previousMarketingDate, nextMarketingDate]);
 
+  const dateLocationCount = useMemo(() => {
+    const selectedDate = String(form.purchaseDate || "").slice(0, 10);
+    let count = 0;
+    for (let i = 0; i < rows.length; i += 1) {
+      const row = rows[i];
+      if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) continue;
+      if (form.locationId && String(row.location_id || "") !== String(form.locationId)) continue;
+      count += 1;
+    }
+    return count;
+  }, [rows, form.purchaseDate, form.locationId]);
+
   const filteredRows = useMemo(() => {
     const term = String(pagination.search || "")
       .trim()
@@ -1945,7 +1957,7 @@ export default function MarketingList({ navigate }) {
       <section className="marketing-items-section" aria-labelledby="marketing-items-heading">
         <div className="marketing-items-heading">
           <div>
-            <h2 id="marketing-items-heading">Shopping items</h2>
+            <h2 id="marketing-items-heading">Shopping items ({dateLocationCount})</h2>
             <p>
               {filteredRows.length} {filteredRows.length === 1 ? "item" : "items"} for{" "}
               {displayDate(form.purchaseDate)}

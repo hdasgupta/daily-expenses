@@ -1515,3 +1515,6 @@
 ## 230 - Android Page Browsing History & Back Button Navigation
 - Added persistent page browsing history (`daily-expenses:nav-history`, up to 50 entries) and `window.__dailyExpensesGoBack()` in `frontend/src/App.jsx`.
 - Registered an `OnBackPressedCallback` in `MainActivity.kt` that invokes `window.__dailyExpensesGoBack()` (with `webView.canGoBack()` fallback) so the Android hardware/gesture Back button navigates through the user's visited app pages before exiting.
+
+## 231 - Show Selected Date & Location Item Count in Marketing List Heading
+- Added `dateLocationCount` memo in `frontend/src/pages/MarketingList.jsx` and displayed `({dateLocationCount})` in the **Shopping items** heading for the selected date and location.
