@@ -796,7 +796,7 @@ export default function Inventory({ user }) {
 
         {visibleStockRows.length ? (
           <div className="inventory-table-wrap">
-            <table className="inventory-table">
+            <table className="inventory-table inventory-stock-table">
               <thead>
                 <tr>
                   <th>Item</th>

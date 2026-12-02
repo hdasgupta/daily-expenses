@@ -378,3 +378,24 @@
 .dark .inventory-pin-badge {
   color: #fbbf24;
 }
+
+.inventory-stock-table th:first-child,
+.inventory-stock-table td:first-child {
+  min-width: 190px;
+  width: 240px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.inventory-stock-table .inventory-item-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inventory-stock-table .inventory-item-name-cell strong {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

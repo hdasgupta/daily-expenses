@@ -1530,3 +1530,6 @@
 
 ## 235 - Remove Pinned Badge Pill from Stock On Hand Table
 - Removed the `.inventory-pin-badge` pill next to item names in `Inventory.jsx` while keeping the Pin/Unpin icon button and top priority sorting.
+
+## 236 - Minimum Fixed Width & Wrapping on Stock On Hand Item Name Column
+- Added `.inventory-stock-table` to the Stock On Hand table in `Inventory.jsx` and styled the first column in `inventory.css` with `min-width: 190px; width: 240px; white-space: normal; overflow-wrap: anywhere;` so long item names wrap cleanly.
