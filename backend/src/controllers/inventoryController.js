@@ -2,6 +2,7 @@ import {
   deductFoodChartDayFromInventory,
   deleteTodayStockOutTransaction,
   getInventoryUserPreferences,
+  getLastStockOutForRecipe,
   saveInventoryUserPreferences,
   setCategoryRecipeFlag,
   setInventoryBalancePin,
@@ -164,6 +165,16 @@ export async function getTodayFoodChartRecipes(req, res) {
   res.json(
     await listFoodChartRecipesForDate({
       date: req.query.date,
+      locationId: req.query.locationId,
+    }),
+  );
+}
+
+export async function getRecipeLastStockOut(req, res) {
+  res.set("Cache-Control", "private, no-cache");
+  res.json(
+    await getLastStockOutForRecipe({
+      recipeName: req.query.recipeName,
       locationId: req.query.locationId,
     }),
   );

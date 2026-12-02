@@ -7,12 +7,14 @@ import {
 } from "../lib/recipeSearch";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
+import RecipeLastStockOutModal from "../components/RecipeLastStockOutModal";
 import {
   BookOpen,
   CalendarClock,
   CalendarDays,
   Clock3,
   MapPin,
+  PackageMinus,
   Plus,
   RefreshCw,
   Search,
@@ -531,6 +533,30 @@ export default function RecipeMaster({ user }) {
   const [sortDirection, setSortDirection] = useState("desc");
   const [visibleCount, setVisibleCount] = useState(30);
   const [viewer, setViewer] = useState(null);
+  const [stockOutModalOpen, setStockOutModalOpen] = useState(false);
+  const [stockOutModalRecipe, setStockOutModalRecipe] = useState("");
+  const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
+  const [stockOutModalData, setStockOutModalData] = useState(null);
+
+  const openLastStockOut = async (recipe) => {
+    const name = String(recipe?.name || "").trim();
+    if (!name) return;
+    setStockOutModalRecipe(name);
+    setStockOutModalData(null);
+    setStockOutModalOpen(true);
+    setStockOutModalLoading(true);
+    try {
+      const res = await api(
+        `/inventory/recipe-last-stock-out?recipeName=${encodeURIComponent(name)}`,
+        { silent: true },
+      );
+      setStockOutModalData(res || null);
+    } catch {
+      setStockOutModalData(null);
+    } finally {
+      setStockOutModalLoading(false);
+    }
+  };
   const [currentCoords, setCurrentCoords] = useState(null);
   const [marketingCategories, setMarketingCategories] = useState([]);
   const [marketingLocations, setMarketingLocations] = useState([]);
@@ -1271,6 +1297,15 @@ export default function RecipeMaster({ user }) {
                     <button
                       type="button"
                       className="icon-button"
+                      title="Last stock out items for this recipe"
+                      aria-label={`Last stock out items for ${recipe.name}`}
+                      onClick={() => void openLastStockOut(recipe)}
+                    >
+                      <PackageMinus size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button"
                       title="View recipe"
                       aria-label={`View ${recipe.name}`}
                       onClick={() => handleViewRecipe(recipe)}
@@ -1318,6 +1353,13 @@ export default function RecipeMaster({ user }) {
         inStockItemNameSet={inStockItemNameSet}
         stockStatusByItemId={stockStatusByItemId}
         stockStatusByItemName={stockStatusByItemName}
+      />
+      <RecipeLastStockOutModal
+        open={stockOutModalOpen}
+        loading={stockOutModalLoading}
+        data={stockOutModalData}
+        recipeName={stockOutModalRecipe}
+        onClose={() => setStockOutModalOpen(false)}
       />
       <AddIngredientToMarketingModal
         ingredient={addIngredient}

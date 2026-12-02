@@ -1577,3 +1577,7 @@
 ## 249 - Fix Vercel HTML Cache Headers & Force Fresh Reload on Chunk Error
 - Simplified `frontend/vercel.json` headers so `/(.*)` always sends `no-cache, no-store, must-revalidate` for all SPA routes, overridden by `immutable` only on `/assets/(.*)`.
 - Updated `RouteErrorBoundary.jsx` `handleReload` to `fetch('/', { cache: 'reload' })` before redirecting with `?_v=` so stale `index.html` is evicted.
+
+## 250 - Last Stock Out Items Modal on Food Chart & Recipe Master
+- Added `getLastStockOutForRecipe` (`GET /api/inventory/recipe-last-stock-out`) in `inventoryService.js`, `inventoryController.js`, and `routes/index.js`.
+- Created `frontend/src/components/RecipeLastStockOutModal.jsx` and added a **PackageMinus** icon button beside each recipe in `RecipeMaster.jsx` and `FoodChart.jsx` to display the last stocked-out items and amounts for that recipe.

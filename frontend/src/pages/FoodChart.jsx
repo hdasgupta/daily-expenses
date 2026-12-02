@@ -7,6 +7,7 @@ import {
   Download,
   LocateFixed,
   MapPin,
+  PackageMinus,
   Pencil,
   Plus,
   RotateCcw,
@@ -32,6 +33,7 @@ import {
 } from "../lib/locationTracker";
 import ConfirmDialog from "../components/ConfirmDialog";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
+import RecipeLastStockOutModal from "../components/RecipeLastStockOutModal";
 import {
   formatLongDateWithWeekday,
   isOneWeekOldOrOlder,
@@ -282,6 +284,32 @@ export default function FoodChart() {
   const [query, setQuery] = useState("");
   const [pickerCategory, setPickerCategory] = useState("All");
   const [viewer, setViewer] = useState(null);
+  const [stockOutModalOpen, setStockOutModalOpen] = useState(false);
+  const [stockOutModalRecipe, setStockOutModalRecipe] = useState("");
+  const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
+  const [stockOutModalData, setStockOutModalData] = useState(null);
+
+  const openLastStockOut = async (entry) => {
+    const resolved = resolveEntryRecipe(entry, recipesMap);
+    const name = String(resolved?.name || entry?.recipeName || "").trim();
+    if (!name) return;
+    setStockOutModalRecipe(name);
+    setStockOutModalData(null);
+    setStockOutModalOpen(true);
+    setStockOutModalLoading(true);
+    try {
+      const qs = new URLSearchParams({ recipeName: name });
+      if (locationId) qs.set("locationId", locationId);
+      const res = await api(`/inventory/recipe-last-stock-out?${qs.toString()}`, {
+        silent: true,
+      });
+      setStockOutModalData(res || null);
+    } catch {
+      setStockOutModalData(null);
+    } finally {
+      setStockOutModalLoading(false);
+    }
+  };
   const [saving, setSaving] = useState(false);
   const [marketingCategories, setMarketingCategories] = useState([]);
   const [marketingLocations, setMarketingLocations] = useState([]);
@@ -1133,6 +1161,15 @@ export default function FoodChart() {
                               <Pencil size={18} />
                             </button>
                             <button
+                              type="button"
+                              className="icon-button"
+                              title="Last stock out items for this recipe"
+                              aria-label="Last stock out items"
+                              onClick={() => void openLastStockOut(entry)}
+                            >
+                              <PackageMinus size={18} />
+                            </button>
+                            <button
                               className="icon-button"
                               title="View recipe"
                               aria-label="View recipe"
@@ -1345,6 +1382,13 @@ export default function FoodChart() {
           </section>
         </div>
       )}
+      <RecipeLastStockOutModal
+        open={stockOutModalOpen}
+        loading={stockOutModalLoading}
+        data={stockOutModalData}
+        recipeName={stockOutModalRecipe}
+        onClose={() => setStockOutModalOpen(false)}
+      />
       <RecipeViewer
         entry={viewer}
         recipe={viewer ? resolveEntryRecipe(viewer, recipesMap) : null}

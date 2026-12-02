@@ -1111,3 +1111,92 @@ export async function listFoodChartRecipesForDate({ date, locationId = "" } = {}
     return [];
   }
 }
+
+export async function getLastStockOutForRecipe({ recipeName, locationId = "" } = {}) {
+  await ensureInventorySchema();
+  const cleanName = String(recipeName || "").trim();
+  if (!cleanName) {
+    const err = new Error("Recipe name is required.");
+    err.status = 400;
+    throw err;
+  }
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+
+  const latestRes = await q(
+    `SELECT t.txn_date::text AS txn_date,
+            t.food_timing,
+            t.recipe_name,
+            t.location_id
+       FROM public.inventory_transactions t
+      WHERE t.txn_type = 'stock_out'
+        AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
+        AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)
+      ORDER BY t.txn_date DESC, t.id DESC
+      LIMIT 1`,
+    [cleanName, cleanLoc],
+  );
+
+  // If location-filtered lookup returned nothing, fall back across all locations
+  let latest = latestRes.rows?.[0] || null;
+  if (!latest && cleanLoc) {
+    const fallbackRes = await q(
+      `SELECT t.txn_date::text AS txn_date,
+              t.food_timing,
+              t.recipe_name,
+              t.location_id
+         FROM public.inventory_transactions t
+        WHERE t.txn_type = 'stock_out'
+          AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
+        ORDER BY t.txn_date DESC, t.id DESC
+        LIMIT 1`,
+      [cleanName],
+    );
+    latest = fallbackRes.rows?.[0] || null;
+  }
+
+  if (!latest) {
+    return {
+      recipeName: cleanName,
+      date: null,
+      foodTiming: null,
+      items: [],
+    };
+  }
+
+  const itemsRes = await q(
+    `SELECT t.id,
+            i.name AS item_name,
+            c.name AS category_name,
+            t.quantity::float8 AS quantity,
+            u.name AS unit_name,
+            ml.name AS location_name,
+            t.food_timing,
+            t.notes
+       FROM public.inventory_transactions t
+       JOIN public.items i ON i.id = t.item_id
+       JOIN public.categories c ON c.id = i.category_id
+       LEFT JOIN public.units u ON u.id = t.unit_id
+       LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
+      WHERE t.txn_type = 'stock_out'
+        AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
+        AND t.txn_date = $2::date
+        AND COALESCE(t.food_timing, '') = COALESCE($3, '')
+      ORDER BY t.id DESC`,
+    [cleanName, latest.txn_date, latest.food_timing || ""],
+  );
+
+  return {
+    recipeName: latest.recipe_name || cleanName,
+    date: latest.txn_date,
+    foodTiming: latest.food_timing || null,
+    items: (itemsRes.rows || []).map((row) => ({
+      id: Number(row.id),
+      itemName: row.item_name,
+      categoryName: row.category_name,
+      quantity: Number(row.quantity || 0),
+      unitName: row.unit_name || "",
+      locationName: row.location_name || "",
+      notes: row.notes || "",
+    })),
+  };
+}
