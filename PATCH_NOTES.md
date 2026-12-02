@@ -1536,3 +1536,6 @@
 
 ## 237 - Minimum Fixed Width & Wrapping on Stock On Hand Category Column
 - Styled the second column (`Category`) of `.inventory-stock-table` in `inventory.css` with `min-width: 150px; width: 185px; white-space: normal; overflow-wrap: anywhere;` so long category names wrap cleanly.
+
+## 238 - Eliminate Stale Route Chunk Errors via Direct Page Imports
+- Replaced `lazyWithRetry` route chunks in `frontend/src/App.jsx` with direct static page imports so navigating between pages after a new Vercel deployment never hits missing old `.js` chunk hashes or displays the `App updated` reload prompt.
