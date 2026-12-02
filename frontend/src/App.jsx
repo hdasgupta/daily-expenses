@@ -1,30 +1,71 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import Layout, { getNavigationItems } from "./components/Layout";
 import Loader from "./components/Loader";
 import Toast from "./components/Toast";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import Login from "./pages/Login";
-import Expense from "./pages/Expense";
-import Inventory from "./pages/Inventory";
-import Survivors from "./pages/Survivors";
-import CategoriesItems from "./pages/CategoriesItems";
-import IngredientMappings from "./pages/IngredientMappings";
-import SimilarItems from "./pages/SimilarItems";
-import Units from "./pages/Units";
-import BulkUpload from "./pages/BulkUpload";
-import Reports from "./pages/Reports";
-import SurvivorMonthlyReport from "./pages/SurvivorMonthlyReport";
-import Dashboard from "./pages/Dashboard";
-import PriceTrend from "./pages/PriceTrend";
-import OrderFrequency from "./pages/OrderFrequency";
-import DashboardDetail from "./pages/DashboardDetail";
-import DashboardDrilldown from "./pages/DashboardDrilldown";
-import Users from "./pages/Users";
-import JobStatus from "./pages/JobStatus";
-import MarketingList from "./pages/MarketingList";
-import MarketingLocations from "./pages/MarketingLocations";
-import FoodChart from "./pages/FoodChart";
-import RecipeMaster from "./pages/RecipeMaster";
+
+const CHUNK_RELOAD_KEY = "daily-expenses:chunk-reload-at";
+
+function isChunkLoadError(error) {
+  const msg = String(error?.message || error || "").toLowerCase();
+  return (
+    msg.includes("failed to fetch dynamically imported module") ||
+    msg.includes("importing a module script failed") ||
+    msg.includes("error loading dynamically imported module") ||
+    msg.includes("loading chunk")
+  );
+}
+
+function lazyWithRetry(importer) {
+  return lazy(async () => {
+    try {
+      const mod = await importer();
+      if (!mod || !mod.default) {
+        throw new Error("Failed to fetch dynamically imported module: empty module");
+      }
+      return mod;
+    } catch (error) {
+      if (isChunkLoadError(error) && typeof window !== "undefined") {
+        try {
+          const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+          if (!lastReload || Date.now() - lastReload > 10000) {
+            sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+            const url = new URL(window.location.href);
+            url.searchParams.set("_v", String(Date.now()));
+            window.location.replace(url.toString());
+            return new Promise(() => {});
+          }
+        } catch {
+          // Fall through and let RouteErrorBoundary display Reload button
+        }
+      }
+      throw error;
+    }
+  });
+}
+
+const Expense = lazyWithRetry(() => import("./pages/Expense"));
+const Inventory = lazyWithRetry(() => import("./pages/Inventory"));
+const Survivors = lazyWithRetry(() => import("./pages/Survivors"));
+const CategoriesItems = lazyWithRetry(() => import("./pages/CategoriesItems"));
+const IngredientMappings = lazyWithRetry(() => import("./pages/IngredientMappings"));
+const SimilarItems = lazyWithRetry(() => import("./pages/SimilarItems"));
+const Units = lazyWithRetry(() => import("./pages/Units"));
+const BulkUpload = lazyWithRetry(() => import("./pages/BulkUpload"));
+const Reports = lazyWithRetry(() => import("./pages/Reports"));
+const SurvivorMonthlyReport = lazyWithRetry(() => import("./pages/SurvivorMonthlyReport"));
+const Dashboard = lazyWithRetry(() => import("./pages/Dashboard"));
+const PriceTrend = lazyWithRetry(() => import("./pages/PriceTrend"));
+const OrderFrequency = lazyWithRetry(() => import("./pages/OrderFrequency"));
+const DashboardDetail = lazyWithRetry(() => import("./pages/DashboardDetail"));
+const DashboardDrilldown = lazyWithRetry(() => import("./pages/DashboardDrilldown"));
+const Users = lazyWithRetry(() => import("./pages/Users"));
+const JobStatus = lazyWithRetry(() => import("./pages/JobStatus"));
+const MarketingList = lazyWithRetry(() => import("./pages/MarketingList"));
+const MarketingLocations = lazyWithRetry(() => import("./pages/MarketingLocations"));
+const FoodChart = lazyWithRetry(() => import("./pages/FoodChart"));
+const RecipeMaster = lazyWithRetry(() => import("./pages/RecipeMaster"));
 import { api } from "./lib/api";
 import {
   clearAccounts,
@@ -1144,7 +1185,15 @@ export default function App() {
         addAccount={addAccount}
       >
         <RouteErrorBoundary>
-          <Component type={route?.type} navigate={navigate} user={user} />
+          <Suspense
+            fallback={
+              <div className="card" style={{ padding: "24px", textAlign: "center" }}>
+                Loading page…
+              </div>
+            }
+          >
+            <Component type={route?.type} navigate={navigate} user={user} />
+          </Suspense>
         </RouteErrorBoundary>
       </Layout>
     </>

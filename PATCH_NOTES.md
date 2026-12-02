@@ -1555,3 +1555,6 @@
 
 ## 243 - Restore Per-User Stock On Hand Location & Category Filters
 - Added `stock_location_tab` and `stock_category_id` to `public.inventory_user_preferences` (`inventoryService.js`) and wired `Inventory.jsx` to restore and persist each user's selected Location tab and Category dropdown in **Stock On Hand**.
+
+## 244 - Restore lazyWithRetry Route Splitting to Fix Blank Page
+- Restored `lazyWithRetry` and `<Suspense>` in `frontend/src/App.jsx` (removing the 22 static page/recharts imports that caused circular chunk evaluation / blank page on startup).
