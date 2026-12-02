@@ -1549,3 +1549,6 @@
 
 ## 241 - Hide Location Column When Specific Location Is Selected
 - Updated **Stock On Hand** table in `Inventory.jsx` to hide the **Location** column whenever a specific location is selected (`stockLocationTab` or `locationId`), and switched column wrapping CSS to explicit `.inventory-col-item`, `.inventory-col-category`, and `.inventory-col-location` classes in `inventory.css`.
+
+## 242 - Hide Category Column When Specific Category Is Selected
+- Updated **Stock On Hand** table in `Inventory.jsx` to hide the **Category** column whenever a specific category is selected (`categoryId` is non-empty).
