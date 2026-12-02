@@ -813,32 +813,14 @@ export default function Inventory({ user }) {
                 {visibleStockRows.map((row) => (
                   <tr key={row.id} className={row.is_pinned ? "inventory-row-pinned" : undefined}>
                     <td>
-                      <strong>{row.item_name}</strong>
-                      {row.is_pinned ? (
-                        <span className="inventory-pin-badge" title="Pinned priority item">
-                          <Pin size={11} />
-                          Pinned
-                        </span>
-                      ) : null}
-                    </td>
-                    <td>{row.category_name}</td>
-                    <td>{row.location_name || "All"}</td>
-                    <td>
-                      <strong>{formatInventoryAmount(row.quantity_on_hand, row.unit_name)}</strong>
-                    </td>
-                    <td>
-                      {row.reorder_level > 0
-                        ? formatInventoryAmount(row.reorder_level, row.unit_name)
-                        : "—"}
-                    </td>
-                    <td>
-                      <div className="inventory-row-actions">
-                        {row.status === "out_of_stock" || row.is_pinned ? (
+                      <div className="inventory-item-name-cell">
+                        {activeTab === "out_of_stock" ? (
                           <button
                             type="button"
-                            className={`secondary inventory-mini-btn${row.is_pinned ? " is-pinned" : ""}`}
+                            className={`inventory-pin-icon-btn${row.is_pinned ? " is-pinned" : ""}`}
                             disabled={pinningId === String(row.id)}
                             title={row.is_pinned ? "Unpin priority item" : "Pin out-of-stock item to top"}
+                            aria-label={row.is_pinned ? `Unpin ${row.item_name}` : `Pin ${row.item_name}`}
                             onClick={async () => {
                               const nextPinned = !row.is_pinned;
                               setPinningId(String(row.id));
@@ -866,10 +848,30 @@ export default function Inventory({ user }) {
                               }
                             }}
                           >
-                            {row.is_pinned ? <PinOff size={13} /> : <Pin size={13} />}
-                            {row.is_pinned ? "Unpin" : "Pin"}
+                            {row.is_pinned ? <PinOff size={14} /> : <Pin size={14} />}
                           </button>
                         ) : null}
+                        <strong>{row.item_name}</strong>
+                        {row.is_pinned ? (
+                          <span className="inventory-pin-badge" title="Pinned priority item">
+                            <Pin size={11} />
+                            Pinned
+                          </span>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td>{row.category_name}</td>
+                    <td>{row.location_name || "All"}</td>
+                    <td>
+                      <strong>{formatInventoryAmount(row.quantity_on_hand, row.unit_name)}</strong>
+                    </td>
+                    <td>
+                      {row.reorder_level > 0
+                        ? formatInventoryAmount(row.reorder_level, row.unit_name)
+                        : "—"}
+                    </td>
+                    <td>
+                      <div className="inventory-row-actions">
                         <button
                           type="button"
                           className="secondary inventory-mini-btn"

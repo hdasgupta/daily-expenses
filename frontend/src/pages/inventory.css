@@ -352,3 +352,39 @@
 .dark .inventory-mini-btn.is-pinned {
   color: #fbbf24;
 }
+
+.inventory-item-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inventory-pin-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.inventory-pin-icon-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--primary);
+}
+
+.inventory-pin-icon-btn.is-pinned {
+  border-color: color-mix(in srgb, #f59e0b 60%, var(--line));
+  color: #b45309;
+  background: color-mix(in srgb, #f59e0b 16%, var(--card));
+}
+
+.dark .inventory-pin-icon-btn.is-pinned {
+  color: #fbbf24;
+}

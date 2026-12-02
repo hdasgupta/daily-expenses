@@ -1502,3 +1502,6 @@
 ## 226 - Out of Stock Priority Pinning in Inventory
 - Added `is_pinned` and `pinned_at` columns to `public.inventory_balances` and `PUT /api/inventory/pin` (`setInventoryBalancePin`) in `inventoryService.js`, `inventoryController.js`, and `routes/index.js`.
 - Added **Pin / Unpin** priority buttons on Out of Stock items in `Inventory.jsx` with a **Pinned** badge and row highlight; pinned items always sort to the top of the table.
+
+## 227 - Pin/Unpin Icon Before Item Name in Out of Stock Tab
+- Moved the Pin/Unpin button to an icon button (`.inventory-pin-icon-btn`) directly before each item name in the **Out of Stock** tab in `Inventory.jsx`.
