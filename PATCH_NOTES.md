@@ -1581,3 +1581,7 @@
 ## 250 - Last Stock Out Items Modal on Food Chart & Recipe Master
 - Added `getLastStockOutForRecipe` (`GET /api/inventory/recipe-last-stock-out`) in `inventoryService.js`, `inventoryController.js`, and `routes/index.js`.
 - Created `frontend/src/components/RecipeLastStockOutModal.jsx` and added a **PackageMinus** icon button beside each recipe in `RecipeMaster.jsx` and `FoodChart.jsx` to display the last stocked-out items and amounts for that recipe.
+
+## 251 - Register Stock Out & Show Registered Amount Beside Recipe Ingredients in Food Chart
+- Added `GET /api/inventory/food-chart-stock-outs` (`listFoodChartStockOuts`) and included `categoryId` in `mappedItems` (`ingredientMappingService.js`).
+- Updated `RecipeViewer` in `FoodChart.jsx` to show a **Stock Out** (`PackageMinus`) icon button beside each ingredient (opening a pre-filled Stock Out modal linked to that recipe & food timing) and display a `Stock Out: <amount>` badge beside ingredients that already have a Stock Out registered.

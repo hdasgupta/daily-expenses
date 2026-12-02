@@ -547,6 +547,7 @@ export async function getRecipeSearchIngredientMeta() {
             m.mapping_status,
             m.item_id,
             i.name AS item_name,
+            i.category_id,
             c.name AS category_name
        FROM public.recipe_ingredient_item_mappings m
        LEFT JOIN public.items i ON i.id = m.item_id
@@ -563,6 +564,7 @@ export async function getRecipeSearchIngredientMeta() {
       mappedItems[row.ingredient_key] = {
         itemId: Number(row.item_id),
         itemName: row.item_name,
+        categoryId: row.category_id ? Number(row.category_id) : null,
         categoryName: row.category_name || "",
       };
     }

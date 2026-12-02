@@ -34,6 +34,7 @@ import {
 import ConfirmDialog from "../components/ConfirmDialog";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
 import RecipeLastStockOutModal from "../components/RecipeLastStockOutModal";
+import Modal from "../components/Modal";
 import {
   formatLongDateWithWeekday,
   isOneWeekOldOrOlder,
@@ -161,6 +162,9 @@ function RecipeViewer({
   recipe,
   onClose,
   onAddIngredient,
+  onRegisterStockOut,
+  isLocked = false,
+  foodChartStockOuts = [],
   mappedItemsByIngredient = {},
   inStockItemIdSet = new Set(),
   inStockItemNameSet = new Set(),
@@ -193,6 +197,21 @@ function RecipeViewer({
               .toLowerCase()
               .replace(/\s+/g, " ");
             const mapped = mappedItemsByIngredient?.[ingKey];
+            const recipeLower = String(recipe.name || "").trim().toLowerCase();
+            const mealLower = String(entry.meal || "").trim().toLowerCase();
+            const matchedStockOuts = foodChartStockOuts.filter((s) => {
+              if (String(s.recipeName || "").trim().toLowerCase() !== recipeLower) return false;
+              if (s.foodTiming && mealLower && String(s.foodTiming).trim().toLowerCase() !== mealLower) {
+                return false;
+              }
+              if (mapped?.itemId && Number(s.itemId) === Number(mapped.itemId)) return true;
+              return String(s.itemName || "").trim().toLowerCase() === ingKey;
+            });
+            const totalStockOutQty = matchedStockOuts.reduce(
+              (sum, s) => sum + Number(s.quantity || 0),
+              0,
+            );
+            const stockOutUnit = matchedStockOuts[0]?.unitName || "";
             return (
               <div className="diet-view-ingredient" key={i}>
                 <span>
@@ -210,6 +229,12 @@ function RecipeViewer({
                     inStockItemNameSet,
                     servingsRatio: ratio,
                   })}
+                  {matchedStockOuts.length > 0 ? (
+                    <span className="diet-stock-out-badge" title="Stock Out registered for this recipe">
+                      Stock Out: {Number(totalStockOutQty.toFixed(3))}
+                      {stockOutUnit ? ` ${stockOutUnit}` : ""}
+                    </span>
+                  ) : null}
                 </span>
                 <strong>
                   {[x.quantity, x.unit].filter(Boolean).join(" ") || "As needed"}
@@ -217,6 +242,20 @@ function RecipeViewer({
                     ? ` × ${ratio.toFixed(2)}`
                     : ""}
                 </strong>
+                <button
+                  type="button"
+                  className="icon-button"
+                  disabled={isLocked}
+                  title={
+                    isLocked
+                      ? "Locked: 1 week old or older"
+                      : `Register Stock Out for ${x.name}`
+                  }
+                  aria-label={`Register Stock Out for ${x.name}`}
+                  onClick={() => onRegisterStockOut(x, mapped, ratio, entry, recipe)}
+                >
+                  <PackageMinus size={17} />
+                </button>
                 <button
                   type="button"
                   className="icon-button diet-add-marketing-item"
@@ -288,6 +327,20 @@ export default function FoodChart() {
   const [stockOutModalRecipe, setStockOutModalRecipe] = useState("");
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
   const [stockOutModalData, setStockOutModalData] = useState(null);
+  const [foodChartStockOuts, setFoodChartStockOuts] = useState([]);
+  const [ingStockOutOpen, setIngStockOutOpen] = useState(false);
+  const [ingStockOutForm, setIngStockOutForm] = useState({
+    categoryId: "",
+    itemId: "",
+    quantity: "",
+    unitId: "",
+    notes: "",
+    foodTiming: "",
+    recipeName: "",
+    ingredientName: "",
+  });
+  const [ingStockOutItems, setIngStockOutItems] = useState([]);
+  const [savingIngStockOut, setSavingIngStockOut] = useState(false);
 
   const openLastStockOut = async (entry) => {
     const resolved = resolveEntryRecipe(entry, recipesMap);
@@ -329,6 +382,122 @@ export default function FoodChart() {
   });
   const [reloadTick, setReloadTick] = useState(0);
   const load = useCallback(() => setReloadTick((t) => t + 1), []);
+
+  const loadFoodChartStockOuts = useCallback(async () => {
+    try {
+      const qs = new URLSearchParams({ date });
+      if (locationId) qs.set("locationId", locationId);
+      const list = await api(`/inventory/food-chart-stock-outs?${qs.toString()}`, {
+        silent: true,
+      });
+      setFoodChartStockOuts(Array.isArray(list) ? list : []);
+    } catch {
+      setFoodChartStockOuts([]);
+    }
+  }, [date, locationId]);
+
+  useEffect(() => {
+    void loadFoodChartStockOuts();
+  }, [loadFoodChartStockOuts]);
+
+  useEffect(() => {
+    if (!ingStockOutOpen || !ingStockOutForm.categoryId) {
+      setIngStockOutItems([]);
+      return;
+    }
+    api(`/meta/items/${ingStockOutForm.categoryId}`, { silent: true })
+      .then((list) =>
+        setIngStockOutItems(
+          Array.isArray(list) ? list.filter((it) => it.show_in_inventory !== false) : [],
+        ),
+      )
+      .catch(() => setIngStockOutItems([]));
+  }, [ingStockOutOpen, ingStockOutForm.categoryId]);
+
+  const openIngredientStockOut = (ingredient, mapped, ratio, entryObj, recipeObj) => {
+    const rawQty = Number(ingredient?.quantity);
+    const scaled =
+      Number.isFinite(rawQty) && rawQty > 0
+        ? String(Math.round(rawQty * ratio * 1000) / 1000)
+        : "";
+    const ingUnitLower = String(ingredient?.unit || "").trim().toLowerCase();
+    const matchedUnit =
+      marketingUnits.find((u) => String(u.name || "").trim().toLowerCase() === ingUnitLower) ||
+      null;
+    const mealName = String(entryObj?.meal || "").trim();
+    const recName = String(recipeObj?.name || "").trim();
+    setIngStockOutForm({
+      categoryId: mapped?.categoryId ? String(mapped.categoryId) : "",
+      itemId: mapped?.itemId ? String(mapped.itemId) : "",
+      quantity: scaled,
+      unitId: matchedUnit?.id ? String(matchedUnit.id) : "",
+      notes:
+        recName && mealName
+          ? `to prepare ${recName.toLowerCase()} for ${mealName.toLowerCase()}`
+          : recName
+            ? `to prepare ${recName.toLowerCase()}`
+            : "",
+      foodTiming: mealName,
+      recipeName: recName,
+      ingredientName: String(ingredient?.name || "").trim(),
+    });
+    setIngStockOutOpen(true);
+  };
+
+  const submitIngredientStockOut = async (e) => {
+    e.preventDefault();
+    if (
+      !ingStockOutForm.itemId ||
+      ingStockOutForm.quantity === "" ||
+      Number(ingStockOutForm.quantity) <= 0
+    ) {
+      showToast("Please select an item and enter a valid quantity.", "error");
+      return;
+    }
+    setSavingIngStockOut(true);
+    try {
+      await api("/inventory/transactions", {
+        method: "POST",
+        body: JSON.stringify({
+          locationId: locationId || null,
+          itemId: ingStockOutForm.itemId,
+          txnType: "stock_out",
+          quantity: Number(ingStockOutForm.quantity),
+          unitId: ingStockOutForm.unitId || null,
+          txnDate: date,
+          notes: ingStockOutForm.notes,
+          foodTiming: ingStockOutForm.foodTiming || null,
+          recipeName: ingStockOutForm.recipeName || null,
+        }),
+        loadingMessage: "Registering Stock Out…",
+      });
+      setIngStockOutOpen(false);
+      showToast("Stock Out registered for recipe.", "success");
+      await Promise.all([
+        loadFoodChartStockOuts(),
+        api("/ingredient-mappings/skipped", { silent: true })
+          .then((res) => {
+            if (Array.isArray(res?.inStockItemIds)) {
+              setInStockItemIds(res.inStockItemIds.map((id) => Number(id)));
+            }
+            if (Array.isArray(res?.inStockItemNames)) {
+              setInStockItemNames(res.inStockItemNames);
+            }
+            if (res?.stockStatusByItemId && typeof res.stockStatusByItemId === "object") {
+              setStockStatusByItemId(res.stockStatusByItemId);
+            }
+            if (res?.stockStatusByItemName && typeof res.stockStatusByItemName === "object") {
+              setStockStatusByItemName(res.stockStatusByItemName);
+            }
+          })
+          .catch(() => {}),
+      ]);
+    } catch (err) {
+      showToast(err.message || "Failed to register Stock Out.", "error");
+    } finally {
+      setSavingIngStockOut(false);
+    }
+  };
   const userChoseLocationRef = useRef(false);
   const hasEntriesForDateRef = useRef(false);
 
@@ -1394,12 +1563,109 @@ export default function FoodChart() {
         recipe={viewer ? resolveEntryRecipe(viewer, recipesMap) : null}
         onClose={() => setViewer(null)}
         onAddIngredient={openAddIngredient}
+        onRegisterStockOut={openIngredientStockOut}
+        isLocked={isSelectedDateLocked}
+        foodChartStockOuts={foodChartStockOuts}
         mappedItemsByIngredient={mappedItemsByIngredient}
         inStockItemIdSet={inStockItemIdSet}
         inStockItemNameSet={inStockItemNameSet}
         stockStatusByItemId={stockStatusByItemId}
         stockStatusByItemName={stockStatusByItemName}
       />
+      <Modal
+        open={ingStockOutOpen}
+        title={`Register Stock Out${ingStockOutForm.ingredientName ? ` — ${ingStockOutForm.ingredientName}` : ""}`}
+        onClose={() => setIngStockOutOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setIngStockOutOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="fc-ing-stock-out-form"
+              className="primary"
+              disabled={savingIngStockOut}
+            >
+              {savingIngStockOut ? "Saving…" : "Register Stock Out"}
+            </button>
+          </>
+        }
+      >
+        <form id="fc-ing-stock-out-form" className="form-grid" onSubmit={submitIngredientStockOut}>
+          <label>
+            Category
+            <select
+              required
+              value={ingStockOutForm.categoryId}
+              onChange={(e) =>
+                setIngStockOutForm((c) => ({ ...c, categoryId: e.target.value, itemId: "" }))
+              }
+            >
+              <option value="">Select category</option>
+              {marketingCategories
+                .filter((c) => c.show_in_inventory !== false)
+                .map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Item
+            <select
+              required
+              value={ingStockOutForm.itemId}
+              onChange={(e) => setIngStockOutForm((c) => ({ ...c, itemId: e.target.value }))}
+            >
+              <option value="">Select item</option>
+              {ingStockOutItems.map((it) => (
+                <option key={it.id} value={it.id}>
+                  {it.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Quantity
+            <input
+              type="number"
+              step="0.001"
+              min="0.001"
+              required
+              value={ingStockOutForm.quantity}
+              onChange={(e) => setIngStockOutForm((c) => ({ ...c, quantity: e.target.value }))}
+            />
+          </label>
+          <label>
+            Unit
+            <select
+              value={ingStockOutForm.unitId}
+              onChange={(e) => setIngStockOutForm((c) => ({ ...c, unitId: e.target.value }))}
+            >
+              <option value="">Select unit</option>
+              {marketingUnits.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label style={{ gridColumn: "1 / -1" }}>
+            Notes
+            <input
+              type="text"
+              value={ingStockOutForm.notes}
+              onChange={(e) => setIngStockOutForm((c) => ({ ...c, notes: e.target.value }))}
+            />
+          </label>
+        </form>
+      </Modal>
       <AddIngredientToMarketingModal
         ingredient={addIngredient}
         categories={marketingCategories}

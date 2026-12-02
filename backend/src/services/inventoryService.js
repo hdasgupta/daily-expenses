@@ -1200,3 +1200,50 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
     })),
   };
 }
+
+export async function listFoodChartStockOuts({ date, locationId = "" } = {}) {
+  await ensureInventorySchema();
+  const cleanDate =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(String(date).slice(0, 10))
+      ? String(date).slice(0, 10)
+      : todayIso();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+
+  const res = await q(
+    `SELECT t.id,
+            t.item_id,
+            i.name AS item_name,
+            i.category_id,
+            c.name AS category_name,
+            t.quantity::float8 AS quantity,
+            t.unit_id,
+            u.name AS unit_name,
+            t.food_timing,
+            t.recipe_name,
+            t.notes
+       FROM public.inventory_transactions t
+       JOIN public.items i ON i.id = t.item_id
+       JOIN public.categories c ON c.id = i.category_id
+       LEFT JOIN public.units u ON u.id = t.unit_id
+      WHERE t.txn_type = 'stock_out'
+        AND t.txn_date = $1::date
+        AND NULLIF(TRIM(COALESCE(t.recipe_name, '')), '') IS NOT NULL
+        AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)
+      ORDER BY t.id DESC`,
+    [cleanDate, cleanLoc],
+  );
+
+  return (res.rows || []).map((row) => ({
+    id: Number(row.id),
+    itemId: Number(row.item_id),
+    itemName: row.item_name,
+    categoryId: Number(row.category_id),
+    categoryName: row.category_name,
+    quantity: Number(row.quantity || 0),
+    unitId: row.unit_id ? Number(row.unit_id) : null,
+    unitName: row.unit_name || "",
+    foodTiming: row.food_timing || "",
+    recipeName: row.recipe_name || "",
+    notes: row.notes || "",
+  }));
+}

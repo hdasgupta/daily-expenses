@@ -8,6 +8,7 @@ import {
   setInventoryBalancePin,
   listInventoryBalances,
   listFoodChartRecipesForDate,
+  listFoodChartStockOuts,
   listInventoryTransactions,
   listRecipeCategories,
   recordInventoryTransaction,
@@ -175,6 +176,16 @@ export async function getRecipeLastStockOut(req, res) {
   res.json(
     await getLastStockOutForRecipe({
       recipeName: req.query.recipeName,
+      locationId: req.query.locationId,
+    }),
+  );
+}
+
+export async function getFoodChartStockOuts(req, res) {
+  res.set("Cache-Control", "private, no-cache");
+  res.json(
+    await listFoodChartStockOuts({
+      date: req.query.date,
       locationId: req.query.locationId,
     }),
   );

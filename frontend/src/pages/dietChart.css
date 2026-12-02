@@ -995,3 +995,19 @@
 .dark .diet-stock-badge.low-stock {
   color: #fbbf24;
 }
+
+.diet-stock-out-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: color-mix(in srgb, #2563eb 14%, var(--card));
+  vertical-align: middle;
+}
+
+.dark .diet-stock-out-badge {
+  color: #60a5fa;
+}
