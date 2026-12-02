@@ -3,6 +3,7 @@ import {
   deleteTodayStockOutTransaction,
   getInventoryUserPreferences,
   saveInventoryUserPreferences,
+  setInventoryBalancePin,
   listInventoryBalances,
   listInventoryTransactions,
   recordInventoryTransaction,
@@ -126,4 +127,14 @@ export async function getPreferences(req, res) {
 export async function updatePreferences(req, res) {
   const saved = await saveInventoryUserPreferences(req.user?.id || null, req.body || {});
   res.json(saved || {});
+}
+
+export async function togglePin(req, res) {
+  const b = req.body || {};
+  const row = await setInventoryBalancePin({
+    balanceId: b.balanceId,
+    pinned: Boolean(b.pinned),
+    userId: req.user?.id || null,
+  });
+  res.json(row);
 }

@@ -185,6 +185,7 @@ export function createRouter(maxUploadBytes) {
     permit("add-expense"),
     inventoryController.updatePreferences,
   );
+  router.put("/inventory/pin", auth, permit("add-expense"), inventoryController.togglePin);
   router.get("/marketing-locations", auth, marketingController.listLocations);
   router.post("/marketing-locations", auth, marketingController.createLocation);
   router.post(

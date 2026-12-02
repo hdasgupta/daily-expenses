@@ -91,6 +91,12 @@ export async function ensureInventorySchema() {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
       `);
+      await q(
+        `ALTER TABLE public.inventory_balances ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT false`,
+      );
+      await q(
+        `ALTER TABLE public.inventory_balances ADD COLUMN IF NOT EXISTS pinned_at TIMESTAMPTZ`,
+      );
       await q(`
         CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_balances_loc_item
           ON public.inventory_balances(location_id, item_id)
@@ -159,6 +165,8 @@ export async function listInventoryBalances({
             u.name AS unit_name,
             b.quantity_on_hand::float8 AS quantity_on_hand,
             b.reorder_level::float8 AS reorder_level,
+            COALESCE(b.is_pinned, false) AS is_pinned,
+            b.pinned_at,
             b.updated_at
        FROM public.inventory_balances b
        JOIN public.items i ON i.id = b.item_id
@@ -175,6 +183,8 @@ export async function listInventoryBalances({
           OR LOWER(c.name) LIKE ('%' || $3 || '%')
         )
       ORDER BY
+        COALESCE(b.is_pinned, false) DESC,
+        b.pinned_at DESC NULLS LAST,
         CASE
           WHEN b.quantity_on_hand <= 0 THEN 0
           WHEN b.reorder_level > 0 AND b.quantity_on_hand <= b.reorder_level THEN 1
@@ -956,4 +966,31 @@ export async function saveInventoryUserPreferences(
     txnTab: cleanTxnTab,
     txnPageSize: cleanTxnSize,
   };
+}
+
+export async function setInventoryBalancePin({ balanceId, pinned, userId = null }) {
+  await ensureInventorySchema();
+  const cleanId = /^\d+$/.test(String(balanceId || "").trim()) ? Number(balanceId) : null;
+  if (!cleanId) {
+    const err = new Error("Valid inventory balance ID is required.");
+    err.status = 400;
+    throw err;
+  }
+  const nextPinned = Boolean(pinned);
+  const res = await q(
+    `UPDATE public.inventory_balances
+        SET is_pinned = $2,
+            pinned_at = CASE WHEN $2 THEN now() ELSE NULL END,
+            updated_by = $3,
+            updated_at = now()
+      WHERE id = $1
+      RETURNING id, COALESCE(is_pinned, false) AS is_pinned, pinned_at`,
+    [cleanId, nextPinned, userId],
+  );
+  if (!res.rows?.length) {
+    const err = new Error("Inventory record not found.");
+    err.status = 404;
+    throw err;
+  }
+  return res.rows[0];
 }

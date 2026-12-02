@@ -1498,3 +1498,7 @@
 
 ## 225 - Fix Android Gradle cdvPluginPostBuildExtras Error
 - Added a `subprojects { beforeEvaluate { ... } }` initializer in `frontend/android/build.gradle` to define `cdvPluginPostBuildExtras = []` when missing before `:capacitor-cordova-android-plugins` evaluates.
+
+## 226 - Out of Stock Priority Pinning in Inventory
+- Added `is_pinned` and `pinned_at` columns to `public.inventory_balances` and `PUT /api/inventory/pin` (`setInventoryBalancePin`) in `inventoryService.js`, `inventoryController.js`, and `routes/index.js`.
+- Added **Pin / Unpin** priority buttons on Out of Stock items in `Inventory.jsx` with a **Pinned** badge and row highlight; pinned items always sort to the top of the table.
