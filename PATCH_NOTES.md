@@ -1511,3 +1511,7 @@
 
 ## 229 - Sort Pinned Inventory Items Alphabetically
 - Updated `listInventoryBalances` (`inventoryService.js`) and `activeTabRows` (`Inventory.jsx`) so pinned items at the top are sorted alphabetically by item name.
+
+## 230 - Android Page Browsing History & Back Button Navigation
+- Added persistent page browsing history (`daily-expenses:nav-history`, up to 50 entries) and `window.__dailyExpensesGoBack()` in `frontend/src/App.jsx`.
+- Registered an `OnBackPressedCallback` in `MainActivity.kt` that invokes `window.__dailyExpensesGoBack()` (with `webView.canGoBack()` fallback) so the Android hardware/gesture Back button navigates through the user's visited app pages before exiting.

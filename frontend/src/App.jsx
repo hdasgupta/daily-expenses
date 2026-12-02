@@ -178,6 +178,39 @@ const PERMISSIONS_BY_ROLE = {
 };
 
 const LAST_AUTHENTICATED_PATH_KEY = "daily-expenses:last-authenticated-path";
+const NAV_HISTORY_KEY = "daily-expenses:nav-history";
+const MAX_NAV_HISTORY = 50;
+
+function readNavHistory() {
+  try {
+    const raw = localStorage.getItem(NAV_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.map((p) => String(p || "").trim()).filter(Boolean)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeNavHistory(stack) {
+  try {
+    localStorage.setItem(NAV_HISTORY_KEY, JSON.stringify(stack.slice(-MAX_NAV_HISTORY)));
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+function pushNavHistoryEntry(url) {
+  const clean = String(url || "").trim();
+  if (!clean || clean === "/") return;
+  const stack = readNavHistory();
+  if (stack[stack.length - 1] !== clean) {
+    stack.push(clean);
+    writeNavHistory(stack);
+  }
+}
 
 function normalizePath(pathname) {
   const cleanPath = String(pathname || "/").split("?")[0];
@@ -282,6 +315,7 @@ function storeAuthenticatedPath(path, syncServer = true) {
 function clearStoredAuthenticatedPath() {
   try {
     localStorage.removeItem(LAST_AUTHENTICATED_PATH_KEY);
+    localStorage.removeItem(NAV_HISTORY_KEY);
   } catch {
     // Ignore storage failures.
   }
@@ -489,9 +523,45 @@ export default function App() {
     }
 
     if (isAuthenticatedRoute(path)) {
-      storeAuthenticatedPath(currentLocation());
+      const loc = currentLocation();
+      storeAuthenticatedPath(loc);
+      pushNavHistoryEntry(loc);
     }
   }, [path, user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    window.__dailyExpensesGoBack = () => {
+      if (!user) return false;
+      const stack = readNavHistory();
+      const current = currentLocation();
+      while (stack.length && stack[stack.length - 1] === current) {
+        stack.pop();
+      }
+      while (stack.length) {
+        const prevUrl = stack.pop();
+        const [rawPrevPath] = String(prevUrl || "").split("?");
+        const normalizedPrev = normalizePath(rawPrevPath);
+        const prevRoute = routeForPath(normalizedPrev);
+        if (prevRoute && normalizePermissions(user?.permissions).includes(prevRoute.permission)) {
+          writeNavHistory(stack);
+          window.history.replaceState({}, "", prevUrl);
+          setPath(normalizedPrev);
+          storeAuthenticatedPath(prevUrl);
+          return true;
+        }
+      }
+      writeNavHistory([]);
+      return false;
+    };
+    return () => {
+      try {
+        delete window.__dailyExpensesGoBack;
+      } catch {
+        window.__dailyExpensesGoBack = undefined;
+      }
+    };
+  }, [user]);
 
   /*
    * Global silent scheduler heartbeat: ensures due one-time report emails,
