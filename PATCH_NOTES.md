@@ -1588,3 +1588,6 @@
 
 ## 252 - Align Stock Out & Add-to-Marketing Buttons in Food Chart Recipe Details
 - Wrapped the **Stock Out** (`PackageMinus`) and **Add to Marketing List** (`Plus`) buttons inside `.diet-view-ingredient-actions` in `FoodChart.jsx` and updated `.diet-view-ingredient` grid columns in `dietChart.css` so both buttons sit side by side cleanly.
+
+## 253 - Raise Modal Backdrop z-index Above Recipe Details
+- Updated `.modal-backdrop` in `frontend/src/styles.css` from `z-index: 100` to `z-index: 1300` so `<Modal />` dialogs (including Register Stock Out) always appear above `.diet-modal-backdrop` (`z-index: 1200`).
