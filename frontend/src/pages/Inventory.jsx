@@ -327,9 +327,7 @@ export default function Inventory({ user }) {
       const pinDiff = (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
       if (pinDiff !== 0) return pinDiff;
       if (a.is_pinned && b.is_pinned) {
-        const ta = a.pinned_at ? new Date(a.pinned_at).getTime() : 0;
-        const tb = b.pinned_at ? new Date(b.pinned_at).getTime() : 0;
-        if (tb !== ta) return tb - ta;
+        return String(a.item_name || "").localeCompare(String(b.item_name || ""));
       }
       if (stockSortCol === "quantity_on_hand" || stockSortCol === "reorder_level") {
         return (Number(a[stockSortCol] || 0) - Number(b[stockSortCol] || 0)) * dir;

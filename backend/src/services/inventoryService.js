@@ -184,7 +184,6 @@ export async function listInventoryBalances({
         )
       ORDER BY
         COALESCE(b.is_pinned, false) DESC,
-        b.pinned_at DESC NULLS LAST,
         CASE
           WHEN b.quantity_on_hand <= 0 THEN 0
           WHEN b.reorder_level > 0 AND b.quantity_on_hand <= b.reorder_level THEN 1
