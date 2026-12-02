@@ -1591,3 +1591,7 @@
 
 ## 253 - Raise Modal Backdrop z-index Above Recipe Details
 - Updated `.modal-backdrop` in `frontend/src/styles.css` from `z-index: 100` to `z-index: 1300` so `<Modal />` dialogs (including Register Stock Out) always appear above `.diet-modal-backdrop` (`z-index: 1200`).
+
+## 254 - Load Categories & Units for Food Chart Ingredient Stock Out Modal
+- Preloaded `/meta/categories` and `/meta/units` on mount in `FoodChart.jsx` and ensured `openIngredientStockOut` fetches them if missing.
+- Added alias-based unit matching (falling back to the item's inventory stock unit) so Category and Unit auto-populate reliably in the Register Stock Out modal.

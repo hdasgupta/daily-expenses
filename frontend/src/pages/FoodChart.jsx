@@ -416,18 +416,68 @@ export default function FoodChart() {
       .catch(() => setIngStockOutItems([]));
   }, [ingStockOutOpen, ingStockOutForm.categoryId]);
 
-  const openIngredientStockOut = (ingredient, mapped, ratio, entryObj, recipeObj) => {
+  const openIngredientStockOut = async (ingredient, mapped, ratio, entryObj, recipeObj) => {
+    const mealName = String(entryObj?.meal || "").trim();
+    const recName = String(recipeObj?.name || "").trim();
     const rawQty = Number(ingredient?.quantity);
     const scaled =
       Number.isFinite(rawQty) && rawQty > 0
         ? String(Math.round(rawQty * ratio * 1000) / 1000)
         : "";
-    const ingUnitLower = String(ingredient?.unit || "").trim().toLowerCase();
-    const matchedUnit =
-      marketingUnits.find((u) => String(u.name || "").trim().toLowerCase() === ingUnitLower) ||
-      null;
-    const mealName = String(entryObj?.meal || "").trim();
-    const recName = String(recipeObj?.name || "").trim();
+
+    let unitsList = marketingUnits;
+    if (!marketingCategories.length || !unitsList.length) {
+      try {
+        const [cats, uList] = await Promise.all([
+          marketingCategories.length
+            ? Promise.resolve(marketingCategories)
+            : api("/meta/categories", { silent: true }).catch(() => []),
+          unitsList.length
+            ? Promise.resolve(unitsList)
+            : api("/meta/units", { silent: true }).catch(() => []),
+        ]);
+        if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
+        if (Array.isArray(uList) && uList.length) {
+          setMarketingUnits(uList);
+          unitsList = uList;
+        }
+      } catch {
+        // ignore fetch errors
+      }
+    }
+
+    const normUnit = (s) =>
+      String(s || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z]/g, "");
+    const unitAliases = {
+      g: ["g", "gm", "gms", "gram", "grams"],
+      gm: ["g", "gm", "gms", "gram", "grams"],
+      gram: ["g", "gm", "gms", "gram", "grams"],
+      grams: ["g", "gm", "gms", "gram", "grams"],
+      kg: ["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"],
+      kilogram: ["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"],
+      ml: ["ml", "milliliter", "millilitre", "milliliters", "millilitres"],
+      l: ["l", "ltr", "ltrs", "liter", "liters", "litre", "litres"],
+      litre: ["l", "ltr", "ltrs", "liter", "liters", "litre", "litres"],
+      liter: ["l", "ltr", "ltrs", "liter", "liters", "litre", "litres"],
+      pc: ["pc", "pcs", "piece", "pieces", "no", "nos", "unit", "units"],
+      pcs: ["pc", "pcs", "piece", "pieces", "no", "nos", "unit", "units"],
+      piece: ["pc", "pcs", "piece", "pieces", "no", "nos", "unit", "units"],
+      pieces: ["pc", "pcs", "piece", "pieces", "no", "nos", "unit", "units"],
+    };
+    const ingNorm = normUnit(ingredient?.unit);
+    const stockUnitNorm = mapped?.itemId
+      ? normUnit(stockStatusByItemId?.[String(mapped.itemId)]?.unitName)
+      : "";
+    const matchByAliases = (targetNorm) => {
+      if (!targetNorm) return null;
+      const candidates = unitAliases[targetNorm] || [targetNorm];
+      return unitsList.find((u) => candidates.includes(normUnit(u.name))) || null;
+    };
+    const matchedUnit = matchByAliases(ingNorm) || matchByAliases(stockUnitNorm) || null;
+
     setIngStockOutForm({
       categoryId: mapped?.categoryId ? String(mapped.categoryId) : "",
       itemId: mapped?.itemId ? String(mapped.itemId) : "",
@@ -524,6 +574,16 @@ export default function FoodChart() {
   useEffect(() => {
     let active = true;
     void loadRecipesCatalogue(true);
+    Promise.all([
+      api("/meta/categories", { silent: true }).catch(() => []),
+      api("/meta/units", { silent: true }).catch(() => []),
+    ])
+      .then(([cats, unitList]) => {
+        if (!active) return;
+        if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
+        if (Array.isArray(unitList) && unitList.length) setMarketingUnits(unitList);
+      })
+      .catch(() => {});
     api("/ingredient-mappings/skipped", { silent: true })
       .then((res) => {
         if (active && res?.mappedItems && typeof res.mappedItems === "object") {
