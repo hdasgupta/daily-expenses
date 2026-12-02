@@ -1567,3 +1567,9 @@
 ## 246 - Persist Recipe Metadata on Stock Out Only When Explicitly Selected
 - Added `food_timing` and `recipe_name` columns to `public.inventory_transactions` (`inventoryService.js`, `inventoryController.js`).
 - Updated `Inventory.jsx` (`submitTransaction`) to store `foodTiming` and `recipeName` only when both are selected for a recipe-category Stock Out; leaving them unselected with a custom note stores `NULL` so no recipe is marked.
+
+## 247 - Keep Exact Item in Recent Stock Movements (Exclude Similar-Item Aliasing)
+- Updated `recordInventoryTransaction` in `backend/src/services/inventoryService.js` so `inventory_transactions` records the exact `rawItem` (instead of mapping to the canonical similar item), while `inventory_balances` continues to aggregate stock under the canonical item (and `deleteTodayStockOutTransaction` resolves canonical item when restoring stock).
+
+## 248 - Keep Stock On Hand Independent of Similar Items in Inventory
+- Removed `resolveCanonicalItemId` aliasing from `backend/src/services/inventoryService.js` (`recordInventoryTransaction`, `updateReorderLevel`, `deleteTodayStockOutTransaction`) so both **Stock On Hand** and **Recent Stock Movements** track each item by its own exact `item_id`.
