@@ -1521,3 +1521,6 @@
 
 ## 232 - Show Per-Category Item Count in Marketing List Category Dropdown
 - Computed `dateLocationCategoryCounts` in `MarketingList.jsx` for the selected date and location and displayed `(<count>)` beside each category option in the Category dropdown.
+
+## 233 - Omit Zero Counts in Marketing List Category Dropdown
+- Updated `MarketingList.jsx` so category options only display `(<count>)` when `catCount > 0` (hiding `(0)`).

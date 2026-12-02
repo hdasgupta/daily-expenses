@@ -1799,12 +1799,18 @@ export default function MarketingList({ navigate }) {
                 setPage(1);
               }}
             >
-              <option value="">Choose category ({dateLocationCount})</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name} ({dateLocationCategoryCounts.get(String(category.id)) || 0})
-                </option>
-              ))}
+              <option value="">
+                Choose category{dateLocationCount > 0 ? ` (${dateLocationCount})` : ""}
+              </option>
+              {categories.map((category) => {
+                const catCount = dateLocationCategoryCounts.get(String(category.id)) || 0;
+                return (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                    {catCount > 0 ? ` (${catCount})` : ""}
+                  </option>
+                );
+              })}
             </select>
             <button
               type="button"
