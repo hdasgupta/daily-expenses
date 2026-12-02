@@ -1539,3 +1539,6 @@
 
 ## 238 - Eliminate Stale Route Chunk Errors via Direct Page Imports
 - Replaced `lazyWithRetry` route chunks in `frontend/src/App.jsx` with direct static page imports so navigating between pages after a new Vercel deployment never hits missing old `.js` chunk hashes or displays the `App updated` reload prompt.
+
+## 239 - Minimum Fixed Width & Wrapping on Stock On Hand Location Column
+- Styled the third column (`Location`) of `.inventory-stock-table` in `inventory.css` with `min-width: 140px; width: 175px; white-space: normal; overflow-wrap: anywhere;` so long location names wrap cleanly.
