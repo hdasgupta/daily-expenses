@@ -1533,3 +1533,6 @@
 
 ## 236 - Minimum Fixed Width & Wrapping on Stock On Hand Item Name Column
 - Added `.inventory-stock-table` to the Stock On Hand table in `Inventory.jsx` and styled the first column in `inventory.css` with `min-width: 190px; width: 240px; white-space: normal; overflow-wrap: anywhere;` so long item names wrap cleanly.
+
+## 237 - Minimum Fixed Width & Wrapping on Stock On Hand Category Column
+- Styled the second column (`Category`) of `.inventory-stock-table` in `inventory.css` with `min-width: 150px; width: 185px; white-space: normal; overflow-wrap: anywhere;` so long category names wrap cleanly.

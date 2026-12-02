@@ -388,6 +388,15 @@
   word-break: break-word;
 }
 
+.inventory-stock-table th:nth-child(2),
+.inventory-stock-table td:nth-child(2) {
+  min-width: 150px;
+  width: 185px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .inventory-stock-table .inventory-item-name-cell {
   display: flex;
   align-items: center;
