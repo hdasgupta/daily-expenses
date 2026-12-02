@@ -788,16 +788,21 @@ export default function MarketingList({ navigate }) {
     return () => window.removeEventListener("app:voice-action", onVoice);
   }, [previousMarketingDate, nextMarketingDate]);
 
-  const dateLocationCount = useMemo(() => {
+  const { dateLocationCount, dateLocationCategoryCounts } = useMemo(() => {
     const selectedDate = String(form.purchaseDate || "").slice(0, 10);
     let count = 0;
+    const byCat = new Map();
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i];
       if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) continue;
       if (form.locationId && String(row.location_id || "") !== String(form.locationId)) continue;
       count += 1;
+      const catKey = String(row.category_id || "");
+      if (catKey) {
+        byCat.set(catKey, (byCat.get(catKey) || 0) + 1);
+      }
     }
-    return count;
+    return { dateLocationCount: count, dateLocationCategoryCounts: byCat };
   }, [rows, form.purchaseDate, form.locationId]);
 
   const filteredRows = useMemo(() => {
@@ -1794,10 +1799,10 @@ export default function MarketingList({ navigate }) {
                 setPage(1);
               }}
             >
-              <option value="">Choose category</option>
+              <option value="">Choose category ({dateLocationCount})</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.name}
+                  {category.name} ({dateLocationCategoryCounts.get(String(category.id)) || 0})
                 </option>
               ))}
             </select>
