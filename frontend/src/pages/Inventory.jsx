@@ -261,7 +261,7 @@ export default function Inventory({ user }) {
     setTxnLoading(true);
     setTxnError("");
     try {
-      const txnQs = new URLSearchParams({ limit: "250" });
+      const txnQs = new URLSearchParams({ limit: "100" });
       if (txnLocationScope === "selected" && locationId) {
         txnQs.set("locationId", locationId);
       }

@@ -68,7 +68,9 @@ app.use(
   }),
 );
 
-app.use(compressionMiddleware);
+if (!isVercel) {
+  app.use(compressionMiddleware);
+}
 app.use(express.json({ limit: "10mb" }));
 app.use(requestLogger);
 
