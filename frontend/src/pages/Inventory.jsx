@@ -1006,12 +1006,15 @@ export default function Inventory({ user }) {
                   <tr key={row.id} className={row.is_pinned ? "inventory-row-pinned" : undefined}>
                     <td className="inventory-col-item">
                       <div className="inventory-item-name-cell">
-                        {activeTab === "out_of_stock" || activeTab === "in_stock" ? (
-                          <button
+                        <button
                             type="button"
                             className={`inventory-pin-icon-btn${row.is_pinned ? " is-pinned" : ""}`}
                             disabled={pinningId === String(row.id)}
-                            title={row.is_pinned ? "Unpin priority item" : "Pin item to top (also stays on top whenever out of stock)"}
+                            title={
+                              row.is_pinned
+                                ? "Unpin priority item"
+                                : "Pin item to top (stays on top across In Stock, Low Stock, and Out of Stock)"
+                            }
                             aria-label={row.is_pinned ? `Unpin ${row.item_name}` : `Pin ${row.item_name}`}
                             onClick={async () => {
                               const nextPinned = !row.is_pinned;
@@ -1042,7 +1045,6 @@ export default function Inventory({ user }) {
                           >
                             {row.is_pinned ? <PinOff size={14} /> : <Pin size={14} />}
                           </button>
-                        ) : null}
                         <div className="inventory-item-name-wrap">
                           <strong>{row.item_name}</strong>
                           {row.category_name ? (
