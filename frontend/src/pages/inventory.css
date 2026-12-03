@@ -462,3 +462,11 @@
 .inventory-stock-cat-label select {
   min-width: 190px;
 }
+
+.inventory-txn-table .inventory-col-item {
+  min-width: 190px;
+  width: 240px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

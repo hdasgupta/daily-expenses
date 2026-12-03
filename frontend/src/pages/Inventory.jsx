@@ -1203,12 +1203,11 @@ export default function Inventory({ user }) {
         </div>
         {visibleTxns.length ? (
           <div className="inventory-table-wrap">
-            <table className="inventory-table">
+            <table className="inventory-table inventory-txn-table">
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Item</th>
-                  <th>Type</th>
+                  <th className="inventory-col-item">Item</th>
                   <th>Quantity</th>
                   <th>Source</th>
                   <th>Notes</th>
@@ -1223,17 +1222,12 @@ export default function Inventory({ user }) {
                   return (
                     <tr key={txn.id}>
                       <td>{formatDateKolkata(txn.txn_date)}</td>
-                      <td>
+                      <td className="inventory-col-item">
                         <strong>{txn.item_name}</strong>
                         <span
                           style={{ marginLeft: "6px", fontSize: "0.78rem", color: "var(--muted)" }}
                         >
                           ({txn.category_name})
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`inventory-txn-badge ${txn.txn_type}`}>
-                          {TXN_LABELS[txn.txn_type] || txn.txn_type}
                         </span>
                       </td>
                       <td>

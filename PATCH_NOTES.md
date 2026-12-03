@@ -1610,3 +1610,7 @@
 ## 258 - Convert < 1 kg/L to g/ml in Backend Movements & Recipe Stock Out Displays
 - Added `formatSmallMovementUnit` in `backend/src/services/inventoryService.js` (`listInventoryTransactions`, `listFoodChartStockOuts`, `getLastStockOutForRecipe`) so `< 1` kg/L quantities are converted to `g` / `ml` directly in API responses.
 - Extracted `formatInventoryAmount` to `frontend/src/lib/inventoryFormat.js` and applied it in `RecipeLastStockOutModal.jsx` and `FoodChart.jsx` (`Stock Out` badges).
+
+## 259 - Hide Type Column & Set Fixed Min-Width on Item Column in Recent Stock Movements
+- Removed the redundant **Type** column from **Recent Stock Movements** in `Inventory.jsx`.
+- Added `.inventory-txn-table .inventory-col-item` (`min-width: 190px; width: 240px; white-space: normal; overflow-wrap: anywhere;`) in `inventory.css`.
