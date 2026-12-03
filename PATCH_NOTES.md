@@ -1645,3 +1645,6 @@
 ## 267 - Update Inventory Batch Table Inside Food Chart Recipe Details
 - Added `POST /api/inventory/recipe-stock-out-batch` (`batchRecipeStockOut` in `inventoryController.js`) with today/yesterday enforcement and `categoryId` returned from `getLastStockOutForRecipe`.
 - Added **Update Inventory** button inside `RecipeViewer` (`FoodChart.jsx`) opening an editable tabular modal pre-filled from the recipe's last Stock Out, supporting add/remove item, quantity/unit edits, and batch submission.
+
+## 268. Fix missing `formatDateKolkata` import in FoodChart.jsx
+- Imported `formatDateKolkata` from `../utils/dates.js` in `frontend/src/pages/FoodChart.jsx` to resolve the `ReferenceError: formatDateKolkata is not defined` crash when rendering the batch Update Inventory modal.
