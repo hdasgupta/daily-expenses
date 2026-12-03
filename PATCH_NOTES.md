@@ -1627,3 +1627,6 @@
 ## 262 - Add Empty-Root Watchdog & Modulepreload Reload Recovery in index.html
 - Extended `frontend/index.html` asset-error listener to handle failed `<link>` modulepreload/CSS assets under `/assets/`.
 - Added a 5-second empty-`#root` watchdog that triggers a cache-busted reload and renders a **Reload** fallback button so a blank screen can never persist.
+
+## 263 - Single-Bundle Build Without Lazy Route Chunks (Fix App Updated Error)
+- Removed `manualChunks` from `frontend/vite.config.js` and switched `frontend/src/App.jsx` to direct page imports so all routes bundle cleanly without cross-chunk circular evaluation or missing chunk hashes (`App updated` error) after deployments.
