@@ -1637,3 +1637,7 @@
 ## 265 - Fix Missing CSS Stylings After Deployments
 - Updated `frontend/vercel.json` to exclude `/assets/` from the `/index.html` SPA rewrite (`/:path((?!assets/).*)`) so missing old CSS/JS hashes return 404 instead of `text/html`.
 - Added a `window.load` stylesheet check in `frontend/index.html` to auto-reload if `/assets/*.css` fails to apply.
+
+## 266 - Restore Fast Chunked Build & Fix Unable to Load Page
+- Restored `manualChunks` in `frontend/vite.config.js` and `lazyWithRetry` + `<Suspense>` in `frontend/src/App.jsx` so the initial bundle stays small and loads reliably.
+- Removed the 5-second `#root` watchdog in `frontend/index.html` and updated `frontend/vercel.json` to use standard `/((?!assets/).*)` exclusion.
