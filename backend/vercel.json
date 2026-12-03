@@ -9,5 +9,11 @@
       "path": "/api/scheduler/tick",
       "schedule": "30 18 * * *"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/src/server.js"
+    }
   ]
 }

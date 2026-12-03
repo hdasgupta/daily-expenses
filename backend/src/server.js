@@ -49,7 +49,15 @@ const capacitorOrigins = [
 
 const origins = [...new Set([...configuredOrigins, ...capacitorOrigins])];
 
-const corsOrigin = origins.includes("*") ? true : origins;
+const corsOrigin = origins.includes("*")
+  ? true
+  : (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (origins.includes(origin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    };
 
 app.disable("x-powered-by");
 
