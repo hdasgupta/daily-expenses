@@ -398,7 +398,7 @@ export async function api(path, options = {}) {
         );
       }
 
-      throw new Error(data?.error || `Request failed (${status})`);
+      throw new Error(data?.error || `Request failed (${status}) for ${path}`);
     }
 
     if (cacheKey && cacheTtlMs > 0) {
