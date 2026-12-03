@@ -1,6 +1,7 @@
 import React from "react";
 import Modal from "./Modal";
 import { formatDateKolkata } from "../utils/dates";
+import { formatInventoryAmount } from "../lib/inventoryFormat";
 
 export default function RecipeLastStockOutModal({ open, loading, data, recipeName, onClose }) {
   const items = Array.isArray(data?.items) ? data.items : [];
@@ -52,10 +53,7 @@ export default function RecipeLastStockOutModal({ open, loading, data, recipeNam
                     </td>
                     <td>{it.categoryName}</td>
                     <td>
-                      <strong>
-                        {it.quantity}
-                        {it.unitName ? ` ${it.unitName}` : ""}
-                      </strong>
+                      <strong>{formatInventoryAmount(it.quantity, it.unitName)}</strong>
                     </td>
                     <td>{it.locationName || "All"}</td>
                   </tr>

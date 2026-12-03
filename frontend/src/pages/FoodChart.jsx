@@ -21,6 +21,7 @@ import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
+import { formatInventoryAmount } from "../lib/inventoryFormat";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import {
   describeAutoMatchReason,
@@ -232,8 +233,7 @@ function RecipeViewer({
                   })}
                   {matchedStockOuts.length > 0 ? (
                     <span className="diet-stock-out-badge" title="Stock Out registered for this recipe">
-                      Stock Out: {Number(totalStockOutQty.toFixed(3))}
-                      {stockOutUnit ? ` ${stockOutUnit}` : ""}
+                      Stock Out: {formatInventoryAmount(totalStockOutQty, stockOutUnit)}
                     </span>
                   ) : null}
                 </span>

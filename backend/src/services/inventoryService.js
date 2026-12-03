@@ -43,6 +43,29 @@ function normalizeUnitName(name) {
     .replace(/[^a-z]/g, "");
 }
 
+function formatSmallMovementUnit(quantity, unitName = "") {
+  const num = Number(quantity || 0);
+  const rawUnit = String(unitName || "").trim();
+  const norm = rawUnit.toLowerCase().replace(/[^a-z]/g, "");
+  if (num > 0 && num < 1) {
+    if (
+      ["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms", "kilogramkg"].includes(norm) ||
+      /\b(kg|kgs|kilo|kilos|kilo\s*gram|kilo\s*grams|kilogram|kilograms)\b/i.test(rawUnit)
+    ) {
+      return { quantity: Math.round(num * 1000 * 1000) / 1000, unitName: "g" };
+    }
+    if (
+      ["l", "ltr", "ltrs", "liter", "liters", "litre", "litres", "litrel", "literl"].includes(
+        norm,
+      ) ||
+      (/\b(l|ltr|ltrs|liter|liters|litre|litres)\b/i.test(rawUnit) && !/milli/i.test(rawUnit))
+    ) {
+      return { quantity: Math.round(num * 1000 * 1000) / 1000, unitName: "ml" };
+    }
+  }
+  return { quantity: num, unitName: rawUnit };
+}
+
 function convertQty(quantity, sourceUnitId, sourceUnitName, targetUnitId, targetUnitName) {
   const qty = Number(quantity);
   if (!Number.isFinite(qty) || qty < 0) return null;
@@ -282,7 +305,14 @@ export async function listInventoryTransactions({
       LIMIT $4`,
     [cleanLoc, cleanItem, cleanType, safeLimit],
   );
-  return res.rows || [];
+  return (res.rows || []).map((row) => {
+    const fmt = formatSmallMovementUnit(row.quantity, row.unit_name);
+    return {
+      ...row,
+      quantity: fmt.quantity,
+      unit_name: fmt.unitName,
+    };
+  });
 }
 
 export async function recordInventoryTransaction({
@@ -1196,9 +1226,9 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
       itemId: Number(row.item_id),
       itemName: row.item_name,
       categoryName: row.category_name,
-      quantity: Number(row.quantity || 0),
+      quantity: formatSmallMovementUnit(row.quantity, row.unit_name).quantity,
       unitId: row.unit_id ? Number(row.unit_id) : null,
-      unitName: row.unit_name || "",
+      unitName: formatSmallMovementUnit(row.quantity, row.unit_name).unitName,
       locationName: row.location_name || "",
       notes: row.notes || "",
     })),
@@ -1237,17 +1267,20 @@ export async function listFoodChartStockOuts({ date, locationId = "" } = {}) {
     [cleanDate, cleanLoc],
   );
 
-  return (res.rows || []).map((row) => ({
+  return (res.rows || []).map((row) => {
+    const fmt = formatSmallMovementUnit(row.quantity, row.unit_name);
+    return {
     id: Number(row.id),
     itemId: Number(row.item_id),
     itemName: row.item_name,
     categoryId: Number(row.category_id),
     categoryName: row.category_name,
-    quantity: Number(row.quantity || 0),
+    quantity: fmt.quantity,
     unitId: row.unit_id ? Number(row.unit_id) : null,
-    unitName: row.unit_name || "",
+    unitName: fmt.unitName,
     foodTiming: row.food_timing || "",
     recipeName: row.recipe_name || "",
     notes: row.notes || "",
-  }));
+    };
+  });
 }

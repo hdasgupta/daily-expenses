@@ -1606,3 +1606,7 @@
 
 ## 257 - Broaden < 1 kg/L to g/ml Unit Conversion in Recent Stock Movements
 - Updated `formatInventoryAmount` in `Inventory.jsx` (`isKgUnit`, `isLitreUnit`) to handle spaced/annotated unit names such as `Kilo Gram`, `Kilogram (kg)`, and `Litre (L)` when converting quantities `< 1` to `g` / `ml`.
+
+## 258 - Convert < 1 kg/L to g/ml in Backend Movements & Recipe Stock Out Displays
+- Added `formatSmallMovementUnit` in `backend/src/services/inventoryService.js` (`listInventoryTransactions`, `listFoodChartStockOuts`, `getLastStockOutForRecipe`) so `< 1` kg/L quantities are converted to `g` / `ml` directly in API responses.
+- Extracted `formatInventoryAmount` to `frontend/src/lib/inventoryFormat.js` and applied it in `RecipeLastStockOutModal.jsx` and `FoodChart.jsx` (`Stock Out` badges).
