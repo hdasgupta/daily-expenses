@@ -1037,3 +1037,43 @@
 .dark .diet-stock-out-btn.is-registered {
   color: #4ade80;
 }
+
+.diet-actions.diet-actions-compact {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  align-items: center;
+  justify-items: center;
+  gap: 3px;
+}
+
+.diet-actions.diet-actions-compact .icon-button,
+.diet-actions.diet-actions-compact .icon-button.danger {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+}
+
+.diet-update-inventory-btn {
+  border-color: var(--diet-border);
+  color: var(--diet-accent, #2563eb);
+  flex-shrink: 0;
+}
+
+.dark .diet-update-inventory-btn {
+  color: #60a5fa;
+}
+
+@media (max-width: 600px) {
+  .diet-actions.diet-actions-compact {
+    gap: 2px;
+  }
+  .diet-actions.diet-actions-compact .icon-button,
+  .diet-actions.diet-actions-compact .icon-button.danger {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+  }
+}
