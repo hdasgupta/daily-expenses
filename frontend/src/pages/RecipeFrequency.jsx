@@ -80,8 +80,8 @@ export default function RecipeFrequency() {
         setCurrentCoords(locBundle.coords);
       }
       if (locs.length && !userChoseLocationRef.current) {
-        const best = pickBestLocation(locs);
-        if (best) {
+        const best = locBundle?.bestLocation || pickBestLocation(locs, locBundle?.coords)?.bestLocation;
+        if (best?.id) {
           setLocationId(String(best.id));
           setAutoLocationHint(describeAutoMatchReason(best));
         }
@@ -104,8 +104,8 @@ export default function RecipeFrequency() {
           const locs = Array.isArray(bundle?.locations) ? bundle.locations : [];
           if (locs.length) {
             setLocations(locs);
-            const best = pickBestLocation(locs);
-            if (best) {
+            const best = bundle?.bestLocation || pickBestLocation(locs, coords)?.bestLocation;
+            if (best?.id) {
               setLocationId(String(best.id));
               setAutoLocationHint(describeAutoMatchReason(best));
             }
@@ -126,19 +126,32 @@ export default function RecipeFrequency() {
       return undefined;
     }
     const qs = new URLSearchParams({ categoryId: String(categoryId) });
-    if (locationId) qs.set("locationId", String(locationId));
+    if (locationId && /^\d+$/.test(String(locationId))) {
+      qs.set("locationId", String(locationId));
+    }
     api(`/recipe-frequency/items?${qs.toString()}`, { silent: true })
-      .then((list) => {
+      .then(async (list) => {
+        let arr = Array.isArray(list) ? list : [];
+        if (!arr.length) {
+          const fallback = await api(`/meta/items/${categoryId}`, { silent: true }).catch(() => []);
+          arr = Array.isArray(fallback) ? fallback : [];
+        }
         if (cancelled) return;
-        const arr = Array.isArray(list) ? list : [];
         setItems(arr);
         if (!arr.some((it) => String(it.id) === String(itemId))) {
           setItemId("");
           setUnitId("");
         }
       })
-      .catch(() => {
-        if (!cancelled) setItems([]);
+      .catch(async () => {
+        const fallback = await api(`/meta/items/${categoryId}`, { silent: true }).catch(() => []);
+        if (cancelled) return;
+        const arr = Array.isArray(fallback) ? fallback : [];
+        setItems(arr);
+        if (!arr.some((it) => String(it.id) === String(itemId))) {
+          setItemId("");
+          setUnitId("");
+        }
       });
     return () => {
       cancelled = true;
@@ -149,18 +162,28 @@ export default function RecipeFrequency() {
     let cancelled = false;
     if (!itemId || unitId) return undefined;
     const qs = new URLSearchParams({ itemId: String(itemId) });
-    if (locationId) qs.set("locationId", String(locationId));
+    if (locationId && /^\d+$/.test(String(locationId))) {
+      qs.set("locationId", String(locationId));
+    }
     if (categoryId) qs.set("categoryId", String(categoryId));
     api(`/price-trend/smart-unit?${qs.toString()}`, { silent: true })
       .then((res) => {
-        if (cancelled || !res?.unitId) return;
-        setUnitId(String(res.unitId));
+        if (cancelled) return;
+        if (res?.unitId) {
+          setUnitId(String(res.unitId));
+        } else if (units.length) {
+          setUnitId(String(units[0].id));
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled && units.length) {
+          setUnitId(String(units[0].id));
+        }
+      });
     return () => {
       cancelled = true;
     };
-  }, [itemId, categoryId, locationId, unitId]);
+  }, [itemId, categoryId, locationId, unitId, units]);
 
   const fetchRecipeFrequency = async () => {
     if (!categoryId || !itemId || !unitId) {
@@ -199,8 +222,8 @@ export default function RecipeFrequency() {
       const bundle = await fetchLocationsWithGps({ coords, silent: true });
       const locs = Array.isArray(bundle?.locations) ? bundle.locations : [];
       if (locs.length) setLocations(locs);
-      const best = pickBestLocation(locs);
-      if (best) {
+      const best = bundle?.bestLocation || pickBestLocation(locs, coords)?.bestLocation;
+      if (best?.id) {
         userChoseLocationRef.current = true;
         setLocationId(String(best.id));
         setAutoLocationHint(describeAutoMatchReason(best));
