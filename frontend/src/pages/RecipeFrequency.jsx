@@ -4,11 +4,25 @@ import {
   BarChart,
   CartesianGrid,
   LabelList,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+
+const STACK_COLORS = [
+  "#1769aa",
+  "#16a34a",
+  "#d97706",
+  "#7c3aed",
+  "#0891b2",
+  "#dc2626",
+  "#db2777",
+  "#65a30d",
+  "#ea580c",
+  "#4f46e5",
+];
 import { LocateFixed, RefreshCw, RotateCcw, Utensils } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDateKolkata } from "../utils/dates";
@@ -244,8 +258,17 @@ export default function RecipeFrequency() {
     setError("");
   };
 
-  const chartData = useMemo(() => (Array.isArray(data?.weeks) ? data.weeks : []), [data]);
   const recipes = useMemo(() => (Array.isArray(data?.recipes) ? data.recipes : []), [data]);
+  const chartData = useMemo(() => {
+    const weeks = Array.isArray(data?.weeks) ? data.weeks : [];
+    return weeks.map((w) => {
+      const row = { ...w };
+      recipes.forEach((r, idx) => {
+        row[`r_${idx}`] = Number(r.weeklyQuantities?.[w.weekStart] || 0);
+      });
+      return row;
+    });
+  }, [data, recipes]);
   const summary = data?.summary || null;
 
   return (
@@ -402,30 +425,46 @@ export default function RecipeFrequency() {
               {data.locationName} · {data.categoryName} · {formatDateKolkata(data.rangeStart)} –{" "}
               {formatDateKolkata(data.rangeEnd)} (Sunday – Saturday)
             </p>
-            <div style={{ width: "100%", height: 320 }}>
+            <div style={{ width: "100%", height: 340 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 24, right: 16, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
                   <XAxis dataKey="weekLabel" />
                   <YAxis />
                   <Tooltip
-                    formatter={(val, _name, props) => [
-                      `${formatAmount(val, data.unitName)} (${props?.payload?.usageCount || 0} uses)`,
-                      "Used",
-                    ]}
-                    labelFormatter={(_, payload) =>
-                      payload?.[0]?.payload?.weekRange
-                        ? `Week (Sun–Sat): ${payload[0].payload.weekRange}`
-                        : ""
+                    formatter={(val, name) =>
+                      Number(val) > 0 ? [formatAmount(val, data.unitName), name] : [null, null]
                     }
+                    labelFormatter={(_, payload) => {
+                      const p = payload?.[0]?.payload;
+                      if (!p) return "";
+                      return `Week (Sun–Sat): ${p.weekRange} · Total: ${formatAmount(
+                        p.totalQuantity,
+                        data.unitName,
+                      )}`;
+                    }}
                   />
-                  <Bar dataKey="totalQuantity" fill="var(--primary, #1769aa)" radius={[6, 6, 0, 0]}>
-                    <LabelList
-                      dataKey="totalQuantity"
-                      position="top"
-                      formatter={(val) => formatAmount(val, data.unitName)}
-                    />
-                  </Bar>
+                  {recipes.length ? <Legend wrapperStyle={{ fontSize: "0.8rem" }} /> : null}
+                  {recipes.length ? (
+                    recipes.map((r, idx) => (
+                      <Bar
+                        key={r.recipeName}
+                        dataKey={`r_${idx}`}
+                        name={r.recipeName}
+                        stackId="recipes"
+                        fill={STACK_COLORS[idx % STACK_COLORS.length]}
+                        radius={idx === recipes.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
+                      />
+                    ))
+                  ) : (
+                    <Bar dataKey="totalQuantity" fill="var(--primary, #1769aa)" radius={[6, 6, 0, 0]}>
+                      <LabelList
+                        dataKey="totalQuantity"
+                        position="top"
+                        formatter={(val) => formatAmount(val, data.unitName)}
+                      />
+                    </Bar>
+                  )}
                 </BarChart>
               </ResponsiveContainer>
             </div>
