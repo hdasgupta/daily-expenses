@@ -8,7 +8,7 @@ import {
   Download,
   LocateFixed,
   MapPin,
-  PackagePlus,
+  Package,
   PackageMinus,
   Pencil,
   Plus,
@@ -1629,7 +1629,7 @@ export default function FoodChart() {
                               aria-label="Add or update inventory"
                               onClick={() => void openBatchUpdateInventory(entry, resolved)}
                             >
-                              <PackagePlus size={15} />
+                              <Package size={15} />
                             </button>
                             <button
                               className="icon-button"
