@@ -1630,3 +1630,6 @@
 
 ## 263 - Single-Bundle Build Without Lazy Route Chunks (Fix App Updated Error)
 - Removed `manualChunks` from `frontend/vite.config.js` and switched `frontend/src/App.jsx` to direct page imports so all routes bundle cleanly without cross-chunk circular evaluation or missing chunk hashes (`App updated` error) after deployments.
+
+## 264 - Show Category as Badge with Item in Stock On Hand Table
+- Removed the separate **Category** column from the **Stock On Hand** table in `Inventory.jsx` and rendered `.inventory-cat-badge` directly alongside each item name.

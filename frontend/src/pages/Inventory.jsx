@@ -993,7 +993,6 @@ export default function Inventory({ user }) {
               <thead>
                 <tr>
                   <th className="inventory-col-item">Item</th>
-                  {!categoryId ? <th className="inventory-col-category">Category</th> : null}
                   {!stockLocationTab && !locationId ? (
                     <th className="inventory-col-location">Location</th>
                   ) : null}
@@ -1044,10 +1043,14 @@ export default function Inventory({ user }) {
                             {row.is_pinned ? <PinOff size={14} /> : <Pin size={14} />}
                           </button>
                         ) : null}
-                        <strong>{row.item_name}</strong>
+                        <div className="inventory-item-name-wrap">
+                          <strong>{row.item_name}</strong>
+                          {row.category_name ? (
+                            <span className="inventory-cat-badge">{row.category_name}</span>
+                          ) : null}
+                        </div>
                       </div>
                     </td>
-                    {!categoryId ? <td className="inventory-col-category">{row.category_name}</td> : null}
                     {!stockLocationTab && !locationId ? (
                       <td className="inventory-col-location">{row.location_name || "All"}</td>
                     ) : null}
