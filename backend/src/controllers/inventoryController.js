@@ -40,6 +40,7 @@ export async function listTransactions(req, res) {
       itemId: req.query.itemId,
       txnType: req.query.txnType,
       limit: req.query.limit,
+      includeGlobal: req.query.includeGlobal !== "false",
     }),
   );
 }

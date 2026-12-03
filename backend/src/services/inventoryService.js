@@ -268,6 +268,7 @@ export async function listInventoryTransactions({
   itemId = "",
   txnType = "",
   limit = 500,
+  includeGlobal = true,
 }) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
@@ -304,12 +305,12 @@ export async function listInventoryTransactions({
        LEFT JOIN public.users usr ON usr.id = t.created_by
       WHERE COALESCE(c.show_in_inventory, true) = true
         AND COALESCE(i.show_in_inventory, true) = true
-        AND ($1 = '' OR t.location_id = NULLIF($1, '')::bigint)
+        AND ($1 = '' OR t.location_id = NULLIF($1, '')::bigint OR ($5::boolean AND t.location_id IS NULL))
         AND ($2 = '' OR t.item_id = NULLIF($2, '')::bigint)
         AND ($3 = '' OR t.txn_type = $3)
       ORDER BY t.txn_date DESC, t.id DESC
       LIMIT $4`,
-    [cleanLoc, cleanItem, cleanType, safeLimit],
+    [cleanLoc, cleanItem, cleanType, safeLimit, Boolean(includeGlobal)],
   );
   return (res.rows || []).map((row) => {
     const fmt = formatSmallMovementUnit(row.quantity, row.unit_name);

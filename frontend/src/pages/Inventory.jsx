@@ -147,6 +147,9 @@ export default function Inventory({ user }) {
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({ totalTracked: 0, lowStockCount: 0, outOfStockCount: 0 });
   const [transactions, setTransactions] = useState([]);
+  const [txnLocationScope, setTxnLocationScope] = useState("all");
+  const [txnLoading, setTxnLoading] = useState(false);
+  const [txnError, setTxnError] = useState("");
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [deleteStockOutTarget, setDeleteStockOutTarget] = useState(null);
@@ -255,15 +258,23 @@ export default function Inventory({ user }) {
   }, [locationId, categoryId]);
 
   const loadTransactions = useCallback(async () => {
+    setTxnLoading(true);
+    setTxnError("");
     try {
       const txnQs = new URLSearchParams({ limit: "250" });
-      if (locationId) txnQs.set("locationId", locationId);
+      if (txnLocationScope === "selected" && locationId) {
+        txnQs.set("locationId", locationId);
+      }
       const txnRes = await api(`/inventory/transactions?${txnQs.toString()}`, { silent: true });
       setTransactions(Array.isArray(txnRes) ? txnRes : []);
-    } catch {
-      // ignore background txn refresh error
+    } catch (e) {
+      const msg = e?.message || "Unable to load stock movements.";
+      setTxnError(msg);
+      showToast(msg, "error");
+    } finally {
+      setTxnLoading(false);
     }
-  }, [locationId]);
+  }, [locationId, txnLocationScope]);
 
   const loadInventory = useCallback(async () => {
     await Promise.all([loadBalances(), loadTransactions()]);
@@ -1176,9 +1187,42 @@ export default function Inventory({ user }) {
         >
           <h2 style={{ margin: 0 }}>Recent Stock Movements</h2>
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-            {filteredTxns.length} movement{filteredTxns.length === 1 ? "" : "s"}
+            {txnLoading
+              ? "Loading…"
+              : `${filteredTxns.length} movement${filteredTxns.length === 1 ? "" : "s"}`}
           </span>
         </div>
+
+        {locationId ? (
+          <div className="inventory-subtabs" role="tablist" aria-label="Movement location scope">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={txnLocationScope === "all"}
+              className={`inventory-subtab-btn${txnLocationScope === "all" ? " is-active" : ""}`}
+              onClick={() => {
+                setTxnLocationScope("all");
+                setTxnPage(1);
+              }}
+            >
+              <span>All Locations</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={txnLocationScope === "selected"}
+              className={`inventory-subtab-btn${txnLocationScope === "selected" ? " is-active" : ""}`}
+              onClick={() => {
+                setTxnLocationScope("selected");
+                setTxnPage(1);
+              }}
+            >
+              <span>
+                {locations.find((l) => String(l.id) === String(locationId))?.name || "Selected Location"}
+              </span>
+            </button>
+          </div>
+        ) : null}
 
         <div className="inventory-tabs" role="tablist" aria-label="Stock movement type tabs">
           <button
@@ -1224,6 +1268,14 @@ export default function Inventory({ user }) {
             <span className="inventory-tab-count">{adjustmentTxns.length}</span>
           </button>
         </div>
+        {txnError ? (
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+            <span style={{ color: "var(--danger, #dc2626)", fontSize: "0.9rem" }}>{txnError}</span>
+            <button type="button" className="secondary" onClick={() => void loadTransactions()}>
+              Retry
+            </button>
+          </div>
+        ) : null}
         {visibleTxns.length ? (
           <div className="inventory-table-wrap">
             <table className="inventory-table inventory-txn-table">
@@ -1231,6 +1283,7 @@ export default function Inventory({ user }) {
                 <tr>
                   <th>Date</th>
                   <th className="inventory-col-item">Item</th>
+                  {txnLocationScope === "all" ? <th className="inventory-col-location">Location</th> : null}
                   <th>Quantity</th>
                   <th>Source</th>
                   <th>Notes</th>
@@ -1253,6 +1306,9 @@ export default function Inventory({ user }) {
                           ({txn.category_name})
                         </span>
                       </td>
+                      {txnLocationScope === "all" ? (
+                        <td className="inventory-col-location">{txn.location_name || "All"}</td>
+                      ) : null}
                       <td>
                         <strong>
                           {txn.txn_type === "stock_in"
@@ -1289,7 +1345,9 @@ export default function Inventory({ user }) {
             </table>
           </div>
         ) : (
-          <p style={{ color: "var(--muted)", margin: 0 }}>No stock movements recorded yet.</p>
+          <p style={{ color: "var(--muted)", margin: 0 }}>
+            {txnLoading ? "Loading stock movements…" : "No stock movements recorded yet."}
+          </p>
         )}
 
         <Pagination
