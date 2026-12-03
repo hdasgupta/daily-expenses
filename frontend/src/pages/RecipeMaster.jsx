@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   indexRecipes,
   extractCategories,
-  extractIngredients,
   searchAndRankRecipes,
 } from "../lib/recipeSearch";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
@@ -34,6 +33,30 @@ import { formatDateKolkata, todayKolkata } from "../utils/dates.js";
 import "./dietChart.css";
 
 const LOCAL_RECIPE_USAGE_KEY = "recipe-master-usage-counts-v1";
+const RECIPES_CACHE_KEY = "de_recipes_catalogue_cache_v1";
+const ING_META_CACHE_KEY = "daily-expenses:ing-meta-cache-v1";
+
+function readCachedRecipesList() {
+  try {
+    const raw = sessionStorage.getItem(RECIPES_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function readCachedIngMeta() {
+  try {
+    const raw = sessionStorage.getItem(ING_META_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function readLocalRecipeUsage() {
   try {
@@ -475,9 +498,11 @@ function writeLocalRecipeMasterPrefs(userId, prefs) {
 }
 
 export default function RecipeMaster({ user }) {
-  const [recipes, setRecipes] = useState([]);
+  const initialCachedRecipes = useMemo(() => readCachedRecipesList(), []);
+  const initialIngMeta = useMemo(() => readCachedIngMeta(), []);
+  const [recipes, setRecipes] = useState(initialCachedRecipes);
   const [localUsage, setLocalUsage] = useState(readLocalRecipeUsage);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialCachedRecipes.length === 0);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState(() => {
@@ -507,9 +532,9 @@ export default function RecipeMaster({ user }) {
 
   const [category, setCategory] = useState("All");
   const [selectedIngredients, setSelectedIngredients] = useState([]);
-  const [skippedIngredientKeys, setSkippedIngredientKeys] = useState([]);
-  const [mappedItemsByIngredient, setMappedItemsByIngredient] = useState({});
-  const [ingredientMetaLoaded, setIngredientMetaLoaded] = useState(false);
+  const [skippedIngredientKeys, setSkippedIngredientKeys] = useState(Array.isArray(initialIngMeta?.skippedKeys) ? initialIngMeta.skippedKeys : []);
+  const [mappedItemsByIngredient, setMappedItemsByIngredient] = useState(initialIngMeta?.mappedItems || {});
+  const [ingredientMetaLoaded, setIngredientMetaLoaded] = useState(Boolean(initialIngMeta?.mappedItems));
   const [inStockItemIds, setInStockItemIds] = useState([]);
   const [inStockItemNames, setInStockItemNames] = useState([]);
   const [stockStatusByItemId, setStockStatusByItemId] = useState({});
@@ -640,10 +665,18 @@ export default function RecipeMaster({ user }) {
       setError("");
       try {
         const [recipesResult, locBundle] = await Promise.all([
-          api("/recipes", bypassCache ? { noCache: true } : {}),
-          fetchLocationsWithGps({ silent: true }).catch(() => null),
+          api("/recipes", bypassCache ? { noCache: true } : { silent: initialCachedRecipes.length > 0 }),
+          fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null),
         ]);
-        setRecipes(Array.isArray(recipesResult) ? recipesResult : []);
+        const nextRecipes = Array.isArray(recipesResult) ? recipesResult : [];
+        setRecipes(nextRecipes);
+        try {
+          if (nextRecipes.length) {
+            sessionStorage.setItem(RECIPES_CACHE_KEY, JSON.stringify(nextRecipes));
+          }
+        } catch {
+          // ignore storage quota errors
+        }
         if (locBundle) {
           if (isValidCoordinates(locBundle?.coords)) {
             setCurrentCoords(locBundle.coords);
@@ -692,6 +725,19 @@ export default function RecipeMaster({ user }) {
         if (res?.stockStatusByItemName && typeof res.stockStatusByItemName === "object") {
           setStockStatusByItemName(res.stockStatusByItemName);
         }
+        try {
+          if (res?.mappedItems) {
+            sessionStorage.setItem(
+              ING_META_CACHE_KEY,
+              JSON.stringify({
+                skippedKeys: res.skippedKeys || [],
+                mappedItems: res.mappedItems || {},
+              }),
+            );
+          }
+        } catch {
+          // ignore storage quota errors
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -701,7 +747,6 @@ export default function RecipeMaster({ user }) {
 
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
   const categoryList = useMemo(() => extractCategories(recipes), [recipes]);
-  const ingredientOptions = useMemo(() => extractIngredients(recipes), [recipes]);
   const { uniqueMappedItemOptions, mappedItemAliases } = useMemo(() => {
     const byLowerItem = new Map();
     const aliases = new Map();

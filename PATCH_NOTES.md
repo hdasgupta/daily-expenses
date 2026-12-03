@@ -1618,3 +1618,8 @@
 ## 260 - Prevent Hanging Blank Suspense on Stale Chunk Reloads
 - Updated `lazyWithRetry` in `frontend/src/App.jsx` to `fetch('/', { cache: 'reload' })` before replacing the URL and reject after 2 seconds if navigation hasn't completed (instead of hanging indefinitely on `new Promise(() => {})`).
 - Reduced the stale-script reload cooldown in `frontend/index.html` from 10s to 3s.
+
+## 261 - Optimize Inventory & Recipe Master Page Load Speed
+- Parallelized `getRecipeSearchIngredientMeta` queries in `ingredientMappingService.js` and added composite indexes on `inventory_transactions` and `inventory_balances` in `inventoryService.js`.
+- Added instant `sessionStorage` hydration for `/recipes` and `/ingredient-mappings/skipped` in `RecipeMaster.jsx`, removed unused `extractIngredients(recipes)` computation on mount, and switched initial GPS lookup to `fastInitial: true`.
+- Split `loadBalances` and `loadTransactions` in `Inventory.jsx` (preventing category changes from re-fetching transactions) and lazy-loaded `/inventory/recipe-categories` on modal open.

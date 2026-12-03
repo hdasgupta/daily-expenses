@@ -542,19 +542,37 @@ export async function getIngredientMappingLookup() {
 
 export async function getRecipeSearchIngredientMeta() {
   await ensureIngredientMappingSchema();
-  const res = await q(
-    `SELECT m.ingredient_key,
-            m.mapping_status,
-            m.item_id,
-            i.name AS item_name,
-            i.category_id,
-            c.name AS category_name
-       FROM public.recipe_ingredient_item_mappings m
-       LEFT JOIN public.items i ON i.id = m.item_id
-       LEFT JOIN public.categories c ON c.id = i.category_id
-      WHERE m.mapping_status = 'skipped'
-         OR (m.mapping_status IN ('auto', 'manual') AND i.id IS NOT NULL)`,
-  );
+  const [res, stockRes, eqMaps] = await Promise.all([
+    q(
+      `SELECT m.ingredient_key,
+              m.mapping_status,
+              m.item_id,
+              i.name AS item_name,
+              i.category_id,
+              c.name AS category_name
+         FROM public.recipe_ingredient_item_mappings m
+         LEFT JOIN public.items i ON i.id = m.item_id
+         LEFT JOIN public.categories c ON c.id = i.category_id
+        WHERE m.mapping_status = 'skipped'
+           OR (m.mapping_status IN ('auto', 'manual') AND i.id IS NOT NULL)`,
+    ),
+    q(
+      `SELECT b.item_id,
+              LOWER(i.name) AS item_name,
+              SUM(b.quantity_on_hand)::numeric AS total_qty,
+              MAX(b.reorder_level)::numeric AS max_reorder,
+              MAX(u.name) AS unit_name
+         FROM public.inventory_balances b
+         JOIN public.items i ON i.id = b.item_id
+         JOIN public.categories c ON c.id = i.category_id
+         LEFT JOIN public.units u ON u.id = b.unit_id
+        WHERE COALESCE(c.show_in_inventory, true) = true
+          AND COALESCE(i.show_in_inventory, true) = true
+        GROUP BY b.item_id, LOWER(i.name)`,
+    ).catch(() => ({ rows: [] })),
+    getEquivalenceMaps().catch(() => ({ memberIdsByItemId: new Map() })),
+  ]);
+
   const skippedKeys = [];
   const mappedItems = {};
   for (const row of res.rows || []) {
@@ -569,25 +587,11 @@ export async function getRecipeSearchIngredientMeta() {
       };
     }
   }
-  let inStockItemIds = [];
-  let inStockItemNames = [];
+  const inStockItemIds = [];
+  const inStockItemNames = [];
   const stockStatusByItemId = {};
   const stockStatusByItemName = {};
   try {
-    const stockRes = await q(
-      `SELECT b.item_id,
-              LOWER(i.name) AS item_name,
-              SUM(b.quantity_on_hand)::numeric AS total_qty,
-              MAX(b.reorder_level)::numeric AS max_reorder,
-              MAX(u.name) AS unit_name
-         FROM public.inventory_balances b
-         JOIN public.items i ON i.id = b.item_id
-         JOIN public.categories c ON c.id = i.category_id
-         LEFT JOIN public.units u ON u.id = b.unit_id
-        WHERE COALESCE(c.show_in_inventory, true) = true
-          AND COALESCE(i.show_in_inventory, true) = true
-        GROUP BY b.item_id, LOWER(i.name)`,
-    );
     for (const r of stockRes.rows || []) {
       const itemId = Number(r.item_id);
       const itemName = String(r.item_name || "").trim();
@@ -607,7 +611,7 @@ export async function getRecipeSearchIngredientMeta() {
         if (itemName) inStockItemNames.push(itemName);
       }
     }
-    const { memberIdsByItemId } = await getEquivalenceMaps();
+    const { memberIdsByItemId } = eqMaps;
     for (const [itemId, eqIds] of memberIdsByItemId.entries()) {
       const existing = stockStatusByItemId[String(itemId)];
       if (!existing) {

@@ -199,14 +199,12 @@ export default function Inventory({ user }) {
       fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => ({ locations: [] })),
       api("/meta/categories", { silent: true }).catch(() => []),
       api("/meta/units", { silent: true }).catch(() => []),
-      api("/inventory/recipe-categories", { silent: true }).catch(() => []),
-    ]).then(([locBundle, cats, unitList, recipeCatList]) => {
+    ]).then(([locBundle, cats, unitList]) => {
       if (cancelled) return;
       const locs = Array.isArray(locBundle?.locations) ? locBundle.locations : [];
       setLocations(locs);
       setCategories(Array.isArray(cats) ? cats : []);
       setUnits(Array.isArray(unitList) ? unitList : []);
-      setRecipeCategories(Array.isArray(recipeCatList) ? recipeCatList : []);
       if (isValidCoordinates(locBundle?.coords)) {
         setCurrentCoords(locBundle.coords);
       }
@@ -240,23 +238,15 @@ export default function Inventory({ user }) {
     };
   }, []);
 
-  const loadInventory = useCallback(async () => {
+  const loadBalances = useCallback(async () => {
     setLoading(true);
     try {
       const qs = new URLSearchParams();
       if (locationId) qs.set("locationId", locationId);
       if (categoryId) qs.set("categoryId", categoryId);
-
-      const txnQs = new URLSearchParams({ limit: "500" });
-      if (locationId) txnQs.set("locationId", locationId);
-
-      const [balRes, txnRes] = await Promise.all([
-        api(`/inventory?${qs.toString()}`, { silent: true }),
-        api(`/inventory/transactions?${txnQs.toString()}`, { silent: true }),
-      ]);
+      const balRes = await api(`/inventory?${qs.toString()}`, { silent: true });
       setRows(Array.isArray(balRes?.rows) ? balRes.rows : []);
       setSummary(balRes?.summary || { totalTracked: 0, lowStockCount: 0, outOfStockCount: 0 });
-      setTransactions(Array.isArray(txnRes) ? txnRes : []);
     } catch (e) {
       showToast(e.message || "Unable to load inventory.", "error");
     } finally {
@@ -264,9 +254,28 @@ export default function Inventory({ user }) {
     }
   }, [locationId, categoryId]);
 
+  const loadTransactions = useCallback(async () => {
+    try {
+      const txnQs = new URLSearchParams({ limit: "250" });
+      if (locationId) txnQs.set("locationId", locationId);
+      const txnRes = await api(`/inventory/transactions?${txnQs.toString()}`, { silent: true });
+      setTransactions(Array.isArray(txnRes) ? txnRes : []);
+    } catch {
+      // ignore background txn refresh error
+    }
+  }, [locationId]);
+
+  const loadInventory = useCallback(async () => {
+    await Promise.all([loadBalances(), loadTransactions()]);
+  }, [loadBalances, loadTransactions]);
+
   useEffect(() => {
-    void loadInventory();
-  }, [loadInventory]);
+    void loadBalances();
+  }, [loadBalances]);
+
+  useEffect(() => {
+    void loadTransactions();
+  }, [loadTransactions]);
 
   useEffect(() => {
     let active = true;
@@ -548,6 +557,15 @@ export default function Inventory({ user }) {
       setDetectingGps(false);
     }
   };
+
+  useEffect(() => {
+    if ((!recipeCatModalOpen && !txnModalOpen) || recipeCategories.length > 0) return;
+    api("/inventory/recipe-categories", { silent: true })
+      .then((list) => {
+        if (Array.isArray(list)) setRecipeCategories(list);
+      })
+      .catch(() => {});
+  }, [recipeCatModalOpen, txnModalOpen, recipeCategories.length]);
 
   const openMovementModal = (preset = {}) => {
     setTxnForm({

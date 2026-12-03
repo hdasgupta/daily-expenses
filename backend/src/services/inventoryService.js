@@ -169,6 +169,12 @@ export async function ensureInventorySchema() {
       await q(
         `ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS recipe_name VARCHAR(255)`,
       );
+      await q(
+        `CREATE INDEX IF NOT EXISTS idx_inventory_txn_type_date_desc ON public.inventory_transactions(txn_type, txn_date DESC, id DESC)`,
+      );
+      await q(
+        `CREATE INDEX IF NOT EXISTS idx_inventory_balances_item ON public.inventory_balances(item_id, location_id)`,
+      );
     })().catch((err) => {
       inventorySchemaPromise = null;
       console.error("Failed to ensure inventory schema", err);
