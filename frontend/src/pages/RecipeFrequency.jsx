@@ -1,0 +1,460 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { LocateFixed, RefreshCw, RotateCcw, Utensils } from "lucide-react";
+import { api } from "../lib/api";
+import { formatDateKolkata } from "../utils/dates";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+  pickBestLocation,
+} from "../lib/locationTracker";
+
+const KG_UNIT_NAMES = new Set(["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"]);
+const LITRE_UNIT_NAMES = new Set(["l", "ltr", "ltrs", "liter", "liters", "litre", "litres"]);
+
+function formatAmount(value, unitName = "") {
+  let num = Number(value || 0);
+  let displayUnit = String(unitName || "").trim();
+  const normUnit = displayUnit.toLowerCase().replace(/[^a-z]/g, "");
+
+  if (num > 0 && num < 1) {
+    if (KG_UNIT_NAMES.has(normUnit)) {
+      num = num * 1000;
+      displayUnit = "g";
+    } else if (LITRE_UNIT_NAMES.has(normUnit)) {
+      num = num * 1000;
+      displayUnit = "ml";
+    }
+  }
+
+  const rounded = Number(num.toFixed(2));
+  const formatted = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+  return displayUnit ? `${formatted} ${displayUnit}` : formatted;
+}
+
+export default function RecipeFrequency() {
+  const [locations, setLocations] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [items, setItems] = useState([]);
+  const [units, setUnits] = useState([]);
+
+  const [locationId, setLocationId] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [itemId, setItemId] = useState("");
+  const [unitId, setUnitId] = useState("");
+
+  const [currentCoords, setCurrentCoords] = useState(null);
+  const [autoLocationHint, setAutoLocationHint] = useState("");
+  const [detectingGps, setDetectingGps] = useState(false);
+
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const userChoseLocationRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => ({ locations: [] })),
+      api("/meta/categories", { silent: true }).catch(() => []),
+      api("/meta/units", { silent: true }).catch(() => []),
+    ]).then(([locBundle, cats, unitList]) => {
+      if (cancelled) return;
+      const locs = Array.isArray(locBundle?.locations) ? locBundle.locations : [];
+      setLocations(locs);
+      setCategories(Array.isArray(cats) ? cats : []);
+      setUnits(Array.isArray(unitList) ? unitList : []);
+      if (isValidCoordinates(locBundle?.coords)) {
+        setCurrentCoords(locBundle.coords);
+      }
+      if (locs.length && !userChoseLocationRef.current) {
+        const best = pickBestLocation(locs);
+        if (best) {
+          setLocationId(String(best.id));
+          setAutoLocationHint(describeAutoMatchReason(best));
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (userChoseLocationRef.current) return undefined;
+    getCurrentGpsPosition({ timeout: 5000 }).then((coords) => {
+      if (cancelled || !isValidCoordinates(coords) || userChoseLocationRef.current) return;
+      setCurrentCoords(coords);
+      fetchLocationsWithGps({ coords, silent: true })
+        .then((bundle) => {
+          if (cancelled || userChoseLocationRef.current) return;
+          const locs = Array.isArray(bundle?.locations) ? bundle.locations : [];
+          if (locs.length) {
+            setLocations(locs);
+            const best = pickBestLocation(locs);
+            if (best) {
+              setLocationId(String(best.id));
+              setAutoLocationHint(describeAutoMatchReason(best));
+            }
+          }
+        })
+        .catch(() => {});
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!categoryId) {
+      setItems([]);
+      setItemId("");
+      return undefined;
+    }
+    const qs = new URLSearchParams({ categoryId: String(categoryId) });
+    if (locationId) qs.set("locationId", String(locationId));
+    api(`/recipe-frequency/items?${qs.toString()}`, { silent: true })
+      .then((list) => {
+        if (cancelled) return;
+        const arr = Array.isArray(list) ? list : [];
+        setItems(arr);
+        if (!arr.some((it) => String(it.id) === String(itemId))) {
+          setItemId("");
+          setUnitId("");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setItems([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [categoryId, locationId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!itemId || unitId) return undefined;
+    const qs = new URLSearchParams({ itemId: String(itemId) });
+    if (locationId) qs.set("locationId", String(locationId));
+    if (categoryId) qs.set("categoryId", String(categoryId));
+    api(`/price-trend/smart-unit?${qs.toString()}`, { silent: true })
+      .then((res) => {
+        if (cancelled || !res?.unitId) return;
+        setUnitId(String(res.unitId));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [itemId, categoryId, locationId, unitId]);
+
+  const fetchRecipeFrequency = async () => {
+    if (!categoryId || !itemId || !unitId) {
+      setData(null);
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const qs = new URLSearchParams({
+        categoryId: String(categoryId),
+        itemId: String(itemId),
+        unitId: String(unitId),
+      });
+      if (locationId) qs.set("locationId", String(locationId));
+      const res = await api(`/recipe-frequency?${qs.toString()}`, { silent: true });
+      setData(res);
+    } catch (err) {
+      setError(err.message || "Failed to load recipe frequency.");
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void fetchRecipeFrequency();
+  }, [locationId, categoryId, itemId, unitId]);
+
+  const handleUseGps = async () => {
+    setDetectingGps(true);
+    try {
+      const coords = await getCurrentGpsPosition({ timeout: 8000 });
+      if (!isValidCoordinates(coords)) return;
+      setCurrentCoords(coords);
+      const bundle = await fetchLocationsWithGps({ coords, silent: true });
+      const locs = Array.isArray(bundle?.locations) ? bundle.locations : [];
+      if (locs.length) setLocations(locs);
+      const best = pickBestLocation(locs);
+      if (best) {
+        userChoseLocationRef.current = true;
+        setLocationId(String(best.id));
+        setAutoLocationHint(describeAutoMatchReason(best));
+      }
+    } finally {
+      setDetectingGps(false);
+    }
+  };
+
+  const handleReset = () => {
+    userChoseLocationRef.current = false;
+    setAutoLocationHint("");
+    setLocationId("");
+    setCategoryId("");
+    setItemId("");
+    setUnitId("");
+    setData(null);
+    setError("");
+  };
+
+  const chartData = useMemo(() => (Array.isArray(data?.weeks) ? data.weeks : []), [data]);
+  const recipes = useMemo(() => (Array.isArray(data?.recipes) ? data.recipes : []), [data]);
+  const summary = data?.summary || null;
+
+  return (
+    <div className="page-stack">
+      <div className="page-heading">
+        <div>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Utensils size={22} /> Recipe Frequency
+          </h1>
+          <p className="muted">
+            Select an ingredient item to see recipes using it and weekly quantity over the last 4
+            weeks (Sunday to Saturday).
+          </p>
+        </div>
+        <div className="form-actions">
+          <button
+            type="button"
+            className="secondary"
+            disabled={loading || !categoryId || !itemId || !unitId}
+            onClick={() => void fetchRecipeFrequency()}
+            title="Refresh recipe frequency"
+          >
+            <RefreshCw size={15} className={loading ? "spin" : ""} /> Refresh
+          </button>
+          <button type="button" className="secondary" onClick={handleReset}>
+            <RotateCcw size={15} /> Reset
+          </button>
+        </div>
+      </div>
+
+      <section className="card">
+        <div className="form-grid">
+          <label>
+            Location
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <select
+                value={locationId}
+                onChange={(e) => {
+                  userChoseLocationRef.current = Boolean(e.target.value);
+                  setAutoLocationHint("");
+                  setLocationId(e.target.value);
+                }}
+                style={{ flex: 1, minWidth: 0 }}
+              >
+                <option value="">All locations</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {formatLocationOptionLabel(loc)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="secondary"
+                onClick={handleUseGps}
+                disabled={detectingGps}
+                title="Detect nearest location via GPS"
+                style={{ padding: "8px 10px", flexShrink: 0 }}
+              >
+                <LocateFixed size={15} />
+              </button>
+            </div>
+            {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
+          </label>
+
+          <label>
+            Category
+            <select
+              value={categoryId}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setItemId("");
+                setUnitId("");
+              }}
+            >
+              <option value="">Select category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Item
+            <select
+              value={itemId}
+              disabled={!categoryId}
+              onChange={(e) => {
+                setItemId(e.target.value);
+                setUnitId("");
+              }}
+            >
+              <option value="">Select item</option>
+              {items.map((it) => (
+                <option key={it.id} value={it.id}>
+                  {it.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Unit
+            <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+              <option value="">Select unit</option>
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      {error ? <div className="error-banner">{error}</div> : null}
+
+      {!categoryId || !itemId || !unitId ? (
+        <div className="empty-card">
+          Select a category, item, and unit to view recipe frequency and 4-week usage.
+        </div>
+      ) : loading && !data ? (
+        <div className="empty-card">Calculating 4-week recipe usage…</div>
+      ) : data ? (
+        <>
+          {summary ? (
+            <div className="price-trend-kpis">
+              <div className="summary-card dashboard-summary-card">
+                <span>4-Week Total Quantity</span>
+                <strong>{formatAmount(summary.totalQuantity, data.unitName)}</strong>
+              </div>
+              <div className="summary-card dashboard-summary-card">
+                <span>Weekly Average</span>
+                <strong>{formatAmount(summary.avgPerWeek, data.unitName)}</strong>
+              </div>
+              <div className="summary-card dashboard-summary-card">
+                <span>Total Recipe Uses</span>
+                <strong>{summary.totalUses}</strong>
+              </div>
+              <div className="summary-card dashboard-summary-card">
+                <span>Unique Recipes</span>
+                <strong>{summary.uniqueRecipes}</strong>
+              </div>
+            </div>
+          ) : null}
+
+          <section className="card">
+            <h2 style={{ marginTop: 0, marginBottom: 4 }}>
+              {data.itemName} — Last 4 Weeks Usage ({data.unitName})
+            </h2>
+            <p className="muted" style={{ marginTop: 0, marginBottom: 16 }}>
+              {data.locationName} · {data.categoryName} · {formatDateKolkata(data.rangeStart)} –{" "}
+              {formatDateKolkata(data.rangeEnd)} (Sunday – Saturday)
+            </p>
+            <div style={{ width: "100%", height: 320 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 24, right: 16, left: 0, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                  <XAxis dataKey="weekLabel" />
+                  <YAxis />
+                  <Tooltip
+                    formatter={(val, _name, props) => [
+                      `${formatAmount(val, data.unitName)} (${props?.payload?.usageCount || 0} uses)`,
+                      "Used",
+                    ]}
+                    labelFormatter={(_, payload) =>
+                      payload?.[0]?.payload?.weekRange
+                        ? `Week (Sun–Sat): ${payload[0].payload.weekRange}`
+                        : ""
+                    }
+                  />
+                  <Bar dataKey="totalQuantity" fill="var(--primary, #1769aa)" radius={[6, 6, 0, 0]}>
+                    <LabelList
+                      dataKey="totalQuantity"
+                      position="top"
+                      formatter={(val) => formatAmount(val, data.unitName)}
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+
+          <section className="card">
+            <h3 style={{ marginTop: 0 }}>Recipes Using {data.itemName} (Last 4 Weeks)</h3>
+            {recipes.length ? (
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Recipe</th>
+                      <th>Frequency</th>
+                      <th>Total Qty ({data.unitName})</th>
+                      {chartData.map((w) => (
+                        <th key={w.weekStart}>{w.weekLabel}</th>
+                      ))}
+                      <th>Last Used</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recipes.map((r) => (
+                      <tr key={r.recipeName}>
+                        <td>
+                          <strong>{r.recipeName}</strong>
+                        </td>
+                        <td>{r.frequency}</td>
+                        <td>
+                          <strong>{formatAmount(r.totalQuantity, data.unitName)}</strong>
+                        </td>
+                        {chartData.map((w) => (
+                          <td key={w.weekStart}>
+                            {r.weeklyQuantities?.[w.weekStart]
+                              ? formatAmount(r.weeklyQuantities[w.weekStart], data.unitName)
+                              : "—"}
+                          </td>
+                        ))}
+                        <td>{r.lastUsedDate ? formatDateKolkata(r.lastUsedDate) : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="muted" style={{ margin: 0 }}>
+                No recipe stock-out movements recorded for {data.itemName} in the last 4 weeks.
+              </p>
+            )}
+          </section>
+        </>
+      ) : null}
+    </div>
+  );
+}

@@ -61,6 +61,7 @@ const SurvivorMonthlyReport = lazyWithRetry(() => import("./pages/SurvivorMonthl
 const Dashboard = lazyWithRetry(() => import("./pages/Dashboard"));
 const PriceTrend = lazyWithRetry(() => import("./pages/PriceTrend"));
 const OrderFrequency = lazyWithRetry(() => import("./pages/OrderFrequency"));
+const RecipeFrequency = lazyWithRetry(() => import("./pages/RecipeFrequency"));
 const DashboardDetail = lazyWithRetry(() => import("./pages/DashboardDetail"));
 const DashboardDrilldown = lazyWithRetry(() => import("./pages/DashboardDrilldown"));
 const Users = lazyWithRetry(() => import("./pages/Users"));
@@ -137,6 +138,10 @@ const routes = {
   },
   "/order-frequency": {
     component: OrderFrequency,
+    permission: "dashboard",
+  },
+  "/recipe-frequency": {
+    component: RecipeFrequency,
     permission: "dashboard",
   },
   "/add-user": {

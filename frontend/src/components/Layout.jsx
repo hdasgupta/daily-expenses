@@ -103,6 +103,13 @@ const navItems = [
     permission: "dashboard",
   },
   {
+    group: "Manipulation",
+    path: "/recipe-frequency",
+    label: "Recipe Frequency",
+    icon: Utensils,
+    permission: "dashboard",
+  },
+  {
     group: "Job",
     path: "/job-status",
     label: "Job status",
