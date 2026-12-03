@@ -1621,6 +1621,9 @@ export default function Inventory({ user }) {
             </p>
             {categories.map((cat) => {
               const visible = cat.show_in_inventory !== false;
+              const totalCount = Number(cat.total_item_count || 0);
+              const visibleCount = Number(cat.visible_item_count ?? totalCount);
+              const isPartial = visible && totalCount > 0 && visibleCount < totalCount;
               const busy = savingCatId === String(cat.id);
               return (
                 <div
@@ -1646,7 +1649,21 @@ export default function Inventory({ user }) {
                         const list = await api(`/inventory/item-visibility?categoryId=${cat.id}`, {
                           silent: true,
                         });
-                        setVisItems(Array.isArray(list) ? list : []);
+                        const arr = Array.isArray(list) ? list : [];
+                        setVisItems(arr);
+                        setCategories((prev) =>
+                          prev.map((c) =>
+                            String(c.id) === String(cat.id)
+                              ? {
+                                  ...c,
+                                  total_item_count: arr.length,
+                                  visible_item_count: arr.filter(
+                                    (x) => x.show_in_inventory !== false,
+                                  ).length,
+                                }
+                              : c,
+                          ),
+                        );
                       } finally {
                         setVisItemsLoading(false);
                       }
@@ -1654,7 +1671,14 @@ export default function Inventory({ user }) {
                   >
                     Items
                   </button>
-                  <label className="sliding-toggle" title="Show/hide whole category in Inventory">
+                  <label
+                    className={`sliding-toggle${isPartial ? " is-partial" : ""}`}
+                    title={
+                      isPartial
+                        ? `Partially visible (${visibleCount}/${totalCount} items shown)`
+                        : "Show/hide whole category in Inventory"
+                    }
+                  >
                     <input
                       type="checkbox"
                       checked={visible}
@@ -1743,13 +1767,27 @@ export default function Inventory({ user }) {
                               body: JSON.stringify({ itemId: it.id, showInInventory: nextVal }),
                               silent: true,
                             });
-                            setVisItems((prev) =>
-                              prev.map((x) =>
+                            setVisItems((prev) => {
+                              const nextList = prev.map((x) =>
                                 String(x.id) === String(it.id)
                                   ? { ...x, show_in_inventory: nextVal }
                                   : x,
-                              ),
-                            );
+                              );
+                              setCategories((catsPrev) =>
+                                catsPrev.map((c) =>
+                                  String(c.id) === String(visCat.id)
+                                    ? {
+                                        ...c,
+                                        total_item_count: nextList.length,
+                                        visible_item_count: nextList.filter(
+                                          (x) => x.show_in_inventory !== false,
+                                        ).length,
+                                      }
+                                    : c,
+                                ),
+                              );
+                              return nextList;
+                            });
                             await loadInventory();
                           } catch (err) {
                             showToast(err.message || "Failed to update item visibility.", "error");

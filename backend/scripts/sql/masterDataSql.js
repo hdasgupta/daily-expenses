@@ -1,6 +1,15 @@
 export const masterDataSql = {
-  categories:
-    "SELECT id,name,COALESCE(show_in_inventory,true) AS show_in_inventory FROM public.categories ORDER BY name",
+  categories: `
+    SELECT c.id,
+           c.name,
+           COALESCE(c.show_in_inventory, true) AS show_in_inventory,
+           COUNT(i.id)::int AS total_item_count,
+           COUNT(i.id) FILTER (WHERE COALESCE(i.show_in_inventory, true) = true)::int AS visible_item_count
+      FROM public.categories c
+      LEFT JOIN public.items i ON i.category_id = c.id
+     GROUP BY c.id, c.name, c.show_in_inventory
+     ORDER BY c.name
+  `,
   addCategory:
     "INSERT INTO public.categories(name,show_in_inventory) VALUES($1,$2) RETURNING id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   updateCategory:

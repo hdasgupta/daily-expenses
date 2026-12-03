@@ -491,3 +491,11 @@
   border: 1px solid var(--line);
   white-space: nowrap;
 }
+
+.sliding-toggle.is-partial input:checked + .sliding-toggle-track {
+  background: #d97706;
+}
+
+.dark .sliding-toggle.is-partial input:checked + .sliding-toggle-track {
+  background: #f59e0b;
+}
