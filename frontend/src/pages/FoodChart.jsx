@@ -155,7 +155,7 @@ function renderMainStockBadge({
     inStockItemNameSet,
     servingsRatio,
   });
-  if (!status) return null;
+  if (!status) return <span className="diet-stock-badge not-tracked">Not Tracked</span>;
   if (status === "in_stock") return <span className="diet-stock-badge in-stock">In Stock</span>;
   if (status === "low_stock") return <span className="diet-stock-badge low-stock">Low Stock</span>;
   return <span className="diet-stock-badge out-of-stock">Out of Stock</span>;
@@ -223,13 +223,22 @@ function RecipeViewer({
             const mapped = mappedItemsByIngredient?.[ingKey];
             const recipeLower = String(recipe.name || "").trim().toLowerCase();
             const mealLower = String(entry.meal || "").trim().toLowerCase();
+            const mappedNameLower = String(mapped?.itemName || "")
+              .trim()
+              .toLowerCase()
+              .replace(/\s+/g, " ");
             const matchedStockOuts = foodChartStockOuts.filter((s) => {
               if (String(s.recipeName || "").trim().toLowerCase() !== recipeLower) return false;
               if (s.foodTiming && mealLower && String(s.foodTiming).trim().toLowerCase() !== mealLower) {
                 return false;
               }
               if (mapped?.itemId && Number(s.itemId) === Number(mapped.itemId)) return true;
-              return String(s.itemName || "").trim().toLowerCase() === ingKey;
+              const sItemLower = String(s.itemName || "")
+                .trim()
+                .toLowerCase()
+                .replace(/\s+/g, " ");
+              if (mappedNameLower && sItemLower === mappedNameLower) return true;
+              return sItemLower === ingKey;
             });
             const totalStockOutQty = matchedStockOuts.reduce(
               (sum, s) => sum + Number(s.quantity || 0),
@@ -238,26 +247,38 @@ function RecipeViewer({
             const stockOutUnit = matchedStockOuts[0]?.unitName || "";
             return (
               <div className="diet-view-ingredient" key={i}>
-                <span>
-                  {x.name}
-                  {mapped?.itemName ? (
-                    <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
-                  ) : null}
-                  {renderMainStockBadge({
-                    ingredient: x,
-                    mapped,
-                    ingKey,
-                    stockStatusByItemId,
-                    stockStatusByItemName,
-                    inStockItemIdSet,
-                    inStockItemNameSet,
-                    servingsRatio: ratio,
-                  })}
-                  {matchedStockOuts.length > 0 ? (
-                    <span className="diet-stock-out-badge" title="Stock Out registered for this recipe">
-                      Stock Out: {formatInventoryAmount(totalStockOutQty, stockOutUnit)}
-                    </span>
-                  ) : null}
+                <span className="diet-view-ingredient-info">
+                  <span className="diet-view-ingredient-name">{x.name}</span>
+                  <div className="diet-ingredient-badges">
+                    {mapped?.itemName ? (
+                      <span className="diet-mapped-item-tag" title={`Mapped to ${mapped.itemName}`}>
+                        → {mapped.itemName}
+                      </span>
+                    ) : (
+                      <span className="diet-mapped-item-tag is-unmapped" title="No mapped inventory item">
+                        Unmapped
+                      </span>
+                    )}
+                    {renderMainStockBadge({
+                      ingredient: x,
+                      mapped,
+                      ingKey,
+                      stockStatusByItemId,
+                      stockStatusByItemName,
+                      inStockItemIdSet,
+                      inStockItemNameSet,
+                      servingsRatio: ratio,
+                    })}
+                    {matchedStockOuts.length > 0 ? (
+                      <span className="diet-stock-out-badge" title="Stock Out registered for this recipe">
+                        Stock Out: {formatInventoryAmount(totalStockOutQty, stockOutUnit)}
+                      </span>
+                    ) : (
+                      <span className="diet-stock-out-badge is-none" title="No stock out registered yet for this recipe">
+                        No Stock Out
+                      </span>
+                    )}
+                  </div>
                 </span>
                 <strong>
                   {[x.quantity, x.unit].filter(Boolean).join(" ") || "As needed"}

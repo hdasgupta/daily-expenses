@@ -1105,3 +1105,38 @@
     min-height: 26px;
   }
 }
+
+.diet-view-ingredient-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.diet-ingredient-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.diet-ingredient-badges .diet-mapped-item-tag,
+.diet-ingredient-badges .diet-stock-badge,
+.diet-ingredient-badges .diet-stock-out-badge {
+  margin-left: 0;
+}
+
+.diet-mapped-item-tag.is-unmapped {
+  color: var(--diet-muted, #64748b);
+  background: color-mix(in srgb, var(--diet-muted, #64748b) 12%, var(--card));
+}
+
+.diet-stock-badge.not-tracked {
+  color: var(--diet-muted, #64748b);
+  background: color-mix(in srgb, var(--diet-muted, #64748b) 12%, var(--card));
+}
+
+.diet-stock-out-badge.is-none {
+  color: var(--diet-muted, #64748b);
+  background: color-mix(in srgb, var(--diet-muted, #64748b) 12%, var(--card));
+}
