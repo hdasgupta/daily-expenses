@@ -1623,3 +1623,7 @@
 - Parallelized `getRecipeSearchIngredientMeta` queries in `ingredientMappingService.js` and added composite indexes on `inventory_transactions` and `inventory_balances` in `inventoryService.js`.
 - Added instant `sessionStorage` hydration for `/recipes` and `/ingredient-mappings/skipped` in `RecipeMaster.jsx`, removed unused `extractIngredients(recipes)` computation on mount, and switched initial GPS lookup to `fastInitial: true`.
 - Split `loadBalances` and `loadTransactions` in `Inventory.jsx` (preventing category changes from re-fetching transactions) and lazy-loaded `/inventory/recipe-categories` on modal open.
+
+## 262 - Add Empty-Root Watchdog & Modulepreload Reload Recovery in index.html
+- Extended `frontend/index.html` asset-error listener to handle failed `<link>` modulepreload/CSS assets under `/assets/`.
+- Added a 5-second empty-`#root` watchdog that triggers a cache-busted reload and renders a **Reload** fallback button so a blank screen can never persist.
