@@ -5,13 +5,13 @@
       "destination": "https://daily-expenses-8pbr.vercel.app/api/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/:path((?!assets/).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/:path((?!assets/).*)",
       "headers": [
         {
           "key": "Cache-Control",

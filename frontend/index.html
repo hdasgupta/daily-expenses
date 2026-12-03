@@ -38,6 +38,13 @@
           true
         );
 
+        window.addEventListener("load", function () {
+          var cssLinks = document.querySelectorAll('link[rel="stylesheet"][href*="/assets/"]');
+          if (cssLinks.length > 0 && document.styleSheets.length === 0) {
+            triggerReload();
+          }
+        });
+
         setTimeout(function () {
           var rootEl = document.getElementById("root");
           if (rootEl && rootEl.childElementCount === 0) {

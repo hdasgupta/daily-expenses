@@ -1633,3 +1633,7 @@
 
 ## 264 - Show Category as Badge with Item in Stock On Hand Table
 - Removed the separate **Category** column from the **Stock On Hand** table in `Inventory.jsx` and rendered `.inventory-cat-badge` directly alongside each item name.
+
+## 265 - Fix Missing CSS Stylings After Deployments
+- Updated `frontend/vercel.json` to exclude `/assets/` from the `/index.html` SPA rewrite (`/:path((?!assets/).*)`) so missing old CSS/JS hashes return 404 instead of `text/html`.
+- Added a `window.load` stylesheet check in `frontend/index.html` to auto-reload if `/assets/*.css` fails to apply.
