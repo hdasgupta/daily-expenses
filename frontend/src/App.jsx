@@ -29,12 +29,15 @@ function lazyWithRetry(importer) {
       if (isChunkLoadError(error) && typeof window !== "undefined") {
         try {
           const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
-          if (!lastReload || Date.now() - lastReload > 10000) {
+          if (!lastReload || Date.now() - lastReload > 3000) {
             sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+            await fetch("/", { cache: "reload" }).catch(() => {});
             const url = new URL(window.location.href);
             url.searchParams.set("_v", String(Date.now()));
             window.location.replace(url.toString());
-            return new Promise(() => {});
+            return await new Promise((_, reject) => {
+              setTimeout(() => reject(error), 2000);
+            });
           }
         } catch {
           // Fall through and let RouteErrorBoundary display Reload button

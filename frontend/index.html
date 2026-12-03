@@ -18,7 +18,7 @@
             try {
               var k = "daily-expenses:entry-reload";
               var last = Number(sessionStorage.getItem(k) || 0);
-              if (!last || Date.now() - last > 10000) {
+              if (!last || Date.now() - last > 3000) {
                 sessionStorage.setItem(k, String(Date.now()));
                 var u = new URL(window.location.href);
                 u.searchParams.set("_v", String(Date.now()));

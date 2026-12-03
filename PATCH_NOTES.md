@@ -1614,3 +1614,7 @@
 ## 259 - Hide Type Column & Set Fixed Min-Width on Item Column in Recent Stock Movements
 - Removed the redundant **Type** column from **Recent Stock Movements** in `Inventory.jsx`.
 - Added `.inventory-txn-table .inventory-col-item` (`min-width: 190px; width: 240px; white-space: normal; overflow-wrap: anywhere;`) in `inventory.css`.
+
+## 260 - Prevent Hanging Blank Suspense on Stale Chunk Reloads
+- Updated `lazyWithRetry` in `frontend/src/App.jsx` to `fetch('/', { cache: 'reload' })` before replacing the URL and reject after 2 seconds if navigation hasn't completed (instead of hanging indefinitely on `new Promise(() => {})`).
+- Reduced the stale-script reload cooldown in `frontend/index.html` from 10s to 3s.
