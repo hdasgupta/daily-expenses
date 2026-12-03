@@ -1599,3 +1599,7 @@
 ## 255 - Today/Yesterday Guard & Green/Red Stock Out Icon Indicators on Food Chart
 - Restricted recipe ingredient Stock Out registration to today and yesterday (`Asia/Kolkata`) in both `inventoryController.js` (`addTransaction`) and `FoodChart.jsx`.
 - Styled the **Stock Out** (`PackageMinus`) icon buttons on both recipe rows and recipe detail ingredients green (`.diet-stock-out-btn.is-registered`) when a Stock Out entry exists, and red (`.diet-stock-out-btn`) otherwise.
+
+## 256 - Pre-Fill Quantity & Unit from Last Stock Out of Same Recipe
+- Returned `itemId` and `unitId` in `getLastStockOutForRecipe` (`inventoryService.js`).
+- Updated `openIngredientStockOut` in `FoodChart.jsx` to fetch the last Stock Out for the same recipe and auto-fill **Quantity** and **Unit** for that item when available.

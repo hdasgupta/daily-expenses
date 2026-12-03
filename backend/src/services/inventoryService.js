@@ -1165,9 +1165,11 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
 
   const itemsRes = await q(
     `SELECT t.id,
+            t.item_id,
             i.name AS item_name,
             c.name AS category_name,
             t.quantity::float8 AS quantity,
+            t.unit_id,
             u.name AS unit_name,
             ml.name AS location_name,
             t.food_timing,
@@ -1191,9 +1193,11 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
     foodTiming: latest.food_timing || null,
     items: (itemsRes.rows || []).map((row) => ({
       id: Number(row.id),
+      itemId: Number(row.item_id),
       itemName: row.item_name,
       categoryName: row.category_name,
       quantity: Number(row.quantity || 0),
+      unitId: row.unit_id ? Number(row.unit_id) : null,
       unitName: row.unit_name || "",
       locationName: row.location_name || "",
       notes: row.notes || "",

@@ -431,24 +431,31 @@ export default function FoodChart() {
         : "";
 
     let unitsList = marketingUnits;
-    if (!marketingCategories.length || !unitsList.length) {
-      try {
-        const [cats, uList] = await Promise.all([
-          marketingCategories.length
-            ? Promise.resolve(marketingCategories)
-            : api("/meta/categories", { silent: true }).catch(() => []),
-          unitsList.length
-            ? Promise.resolve(unitsList)
-            : api("/meta/units", { silent: true }).catch(() => []),
-        ]);
-        if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
-        if (Array.isArray(uList) && uList.length) {
-          setMarketingUnits(uList);
-          unitsList = uList;
-        }
-      } catch {
-        // ignore fetch errors
+    let lastStockOutRes = null;
+    try {
+      const lastQs = new URLSearchParams({ recipeName: recName });
+      if (locationId) lastQs.set("locationId", locationId);
+      const [cats, uList, lastRes] = await Promise.all([
+        marketingCategories.length
+          ? Promise.resolve(marketingCategories)
+          : api("/meta/categories", { silent: true }).catch(() => []),
+        unitsList.length
+          ? Promise.resolve(unitsList)
+          : api("/meta/units", { silent: true }).catch(() => []),
+        recName
+          ? api(`/inventory/recipe-last-stock-out?${lastQs.toString()}`, { silent: true }).catch(
+              () => null,
+            )
+          : Promise.resolve(null),
+      ]);
+      if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
+      if (Array.isArray(uList) && uList.length) {
+        setMarketingUnits(uList);
+        unitsList = uList;
       }
+      lastStockOutRes = lastRes;
+    } catch {
+      // ignore fetch errors
     }
 
     const normUnit = (s) =>
@@ -482,12 +489,32 @@ export default function FoodChart() {
       return unitsList.find((u) => candidates.includes(normUnit(u.name))) || null;
     };
     const matchedUnit = matchByAliases(ingNorm) || matchByAliases(stockUnitNorm) || null;
+    const ingLower = String(ingredient?.name || "").trim().toLowerCase();
+    const lastItems = Array.isArray(lastStockOutRes?.items) ? lastStockOutRes.items : [];
+    const matchedLast =
+      lastItems.find((it) =>
+        mapped?.itemId
+          ? Number(it.itemId) === Number(mapped.itemId)
+          : String(it.itemName || "").trim().toLowerCase() === ingLower,
+      ) || null;
+
+    const finalQuantity =
+      matchedLast && Number(matchedLast.quantity) > 0
+        ? String(matchedLast.quantity)
+        : scaled;
+    const finalUnitId = matchedLast?.unitId
+      ? String(matchedLast.unitId)
+      : matchedLast?.unitName
+        ? String(matchByAliases(normUnit(matchedLast.unitName))?.id || matchedUnit?.id || "")
+        : matchedUnit?.id
+          ? String(matchedUnit.id)
+          : "";
 
     setIngStockOutForm({
       categoryId: mapped?.categoryId ? String(mapped.categoryId) : "",
       itemId: mapped?.itemId ? String(mapped.itemId) : "",
-      quantity: scaled,
-      unitId: matchedUnit?.id ? String(matchedUnit.id) : "",
+      quantity: finalQuantity,
+      unitId: finalUnitId,
       notes:
         recName && mealName
           ? `to prepare ${recName.toLowerCase()} for ${mealName.toLowerCase()}`
