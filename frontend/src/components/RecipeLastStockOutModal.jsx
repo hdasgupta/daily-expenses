@@ -26,7 +26,7 @@ export default function RecipeLastStockOutModal({ open, loading, data, recipeNam
         </p>
       ) : (
         <div>
-          <p className="muted" style={{ margin: "0 0 12px", fontSize: "0.86rem" }}>
+          <p className="muted" style={{ margin: "0 0 10px", fontSize: "0.86rem" }}>
             Last used on <strong>{formatDateKolkata(data.date)}</strong>
             {data.foodTiming ? (
               <>
@@ -36,26 +36,27 @@ export default function RecipeLastStockOutModal({ open, loading, data, recipeNam
             ) : null}
           </p>
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table recipe-last-stockout-table">
               <thead>
                 <tr>
-                  <th>Item</th>
-                  <th>Category</th>
+                  <th className="recipe-stockout-col-item">Item</th>
                   <th>Amount</th>
-                  <th>Location</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((it) => (
                   <tr key={it.id}>
-                    <td>
-                      <strong>{it.itemName}</strong>
+                    <td className="recipe-stockout-col-item">
+                      <div className="recipe-stockout-item-wrap">
+                        <strong>{it.itemName}</strong>
+                        {it.categoryName ? (
+                          <span className="recipe-stockout-cat-badge">{it.categoryName}</span>
+                        ) : null}
+                      </div>
                     </td>
-                    <td>{it.categoryName}</td>
                     <td>
                       <strong>{formatInventoryAmount(it.quantity, it.unitName)}</strong>
                     </td>
-                    <td>{it.locationName || "All"}</td>
                   </tr>
                 ))}
               </tbody>
