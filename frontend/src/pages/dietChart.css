@@ -1140,3 +1140,53 @@
   color: var(--diet-muted, #64748b);
   background: color-mix(in srgb, var(--diet-muted, #64748b) 12%, var(--card));
 }
+
+/* Ultra-compact padding/margins for Update Inventory modal in Food Chart */
+.fc-batch-inv-form {
+  margin: 0;
+  padding: 0;
+}
+
+.fc-batch-inv-table th,
+.fc-batch-inv-table td {
+  padding: 2px 3px !important;
+  vertical-align: middle;
+}
+
+.fc-batch-inv-table th {
+  font-size: 0.74rem;
+  padding: 3px 4px !important;
+}
+
+.fc-batch-inv-table select,
+.fc-batch-inv-table input {
+  padding: 3px 5px !important;
+  font-size: 0.8rem;
+  min-height: 28px;
+  height: 28px;
+  margin: 0;
+}
+
+.fc-batch-inv-table .icon-button {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+}
+
+.fc-batch-inv-form .secondary {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+
+.fc-batch-inv-form label {
+  font-size: 0.8rem;
+}
+
+.fc-batch-inv-form input[type="text"] {
+  padding: 4px 7px;
+  font-size: 0.82rem;
+  min-height: 28px;
+  height: 28px;
+}

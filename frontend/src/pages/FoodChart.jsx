@@ -2013,15 +2013,15 @@ export default function FoodChart() {
             Loading last stock out items…
           </p>
         ) : (
-          <form id="fc-batch-inv-form" onSubmit={submitBatchUpdateInventory}>
+          <form id="fc-batch-inv-form" className="fc-batch-inv-form" onSubmit={submitBatchUpdateInventory}>
             {batchInvMeta.lastDate ? (
-              <p className="muted" style={{ margin: "0 0 10px", fontSize: "0.84rem" }}>
+              <p className="muted" style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}>
                 Pre-filled from last Stock Out on{" "}
                 <strong>{formatDateKolkata(batchInvMeta.lastDate)}</strong>. Edit, add, or remove
                 items below.
               </p>
             ) : (
-              <p className="muted" style={{ margin: "0 0 10px", fontSize: "0.84rem" }}>
+              <p className="muted" style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}>
                 No previous Stock Out found for this recipe. Add items below to register Stock Out.
               </p>
             )}
@@ -2031,9 +2031,9 @@ export default function FoodChart() {
                   <tr>
                     <th>Category</th>
                     <th>Item</th>
-                    <th style={{ width: "105px" }}>Qty</th>
-                    <th style={{ width: "120px" }}>Unit</th>
-                    <th style={{ width: "44px" }} />
+                    <th style={{ width: "74px" }}>Qty</th>
+                    <th style={{ width: "92px" }}>Unit</th>
+                    <th style={{ width: "30px" }} />
                   </tr>
                 </thead>
                 <tbody>
@@ -2144,7 +2144,7 @@ export default function FoodChart() {
                 </tbody>
               </table>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", marginTop: "6px", flexWrap: "wrap" }}>
               <button
                 type="button"
                 className="secondary"
@@ -2161,10 +2161,10 @@ export default function FoodChart() {
                   ])
                 }
               >
-                <Plus size={15} /> Add Item
+                <Plus size={14} /> Add Item
               </button>
             </div>
-            <label style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "12px" }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "6px" }}>
               Notes
               <input
                 type="text"
