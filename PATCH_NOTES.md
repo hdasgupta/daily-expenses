@@ -1595,3 +1595,7 @@
 ## 254 - Load Categories & Units for Food Chart Ingredient Stock Out Modal
 - Preloaded `/meta/categories` and `/meta/units` on mount in `FoodChart.jsx` and ensured `openIngredientStockOut` fetches them if missing.
 - Added alias-based unit matching (falling back to the item's inventory stock unit) so Category and Unit auto-populate reliably in the Register Stock Out modal.
+
+## 255 - Today/Yesterday Guard & Green/Red Stock Out Icon Indicators on Food Chart
+- Restricted recipe ingredient Stock Out registration to today and yesterday (`Asia/Kolkata`) in both `inventoryController.js` (`addTransaction`) and `FoodChart.jsx`.
+- Styled the **Stock Out** (`PackageMinus`) icon buttons on both recipe rows and recipe detail ingredients green (`.diet-stock-out-btn.is-registered`) when a Stock Out entry exists, and red (`.diet-stock-out-btn`) otherwise.

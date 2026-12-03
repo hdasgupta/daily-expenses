@@ -164,6 +164,7 @@ function RecipeViewer({
   onAddIngredient,
   onRegisterStockOut,
   isLocked = false,
+  canRegisterStockOut = true,
   foodChartStockOuts = [],
   mappedItemsByIngredient = {},
   inStockItemIdSet = new Set(),
@@ -245,12 +246,14 @@ function RecipeViewer({
                 <div className="diet-view-ingredient-actions">
                   <button
                     type="button"
-                    className="icon-button diet-stock-out-btn"
-                    disabled={isLocked}
+                    className={`icon-button diet-stock-out-btn${matchedStockOuts.length > 0 ? " is-registered" : ""}`}
+                    disabled={isLocked || !canRegisterStockOut}
                     title={
                       isLocked
                         ? "Locked: 1 week old or older"
-                        : `Register Stock Out for ${x.name}`
+                        : !canRegisterStockOut
+                          ? "Stock Out can only be registered for today or yesterday"
+                          : `Register Stock Out for ${x.name}`
                     }
                     aria-label={`Register Stock Out for ${x.name}`}
                     onClick={() => onRegisterStockOut(x, mapped, ratio, entry, recipe)}
@@ -303,6 +306,8 @@ function RecipeViewer({
 export default function FoodChart() {
   const [date, setDate] = useState(todayKolkata());
   const isSelectedDateLocked = isOneWeekOldOrOlder(date);
+  const canRegisterIngredientStockOut =
+    date === todayKolkata() || date === shiftIsoDate(todayKolkata(), -1);
   const [locationId, setLocationId] = useState("");
   const [locations, setLocations] = useState([]);
   const [currentCoords, setCurrentCoords] = useState(null);
@@ -1369,6 +1374,14 @@ export default function FoodChart() {
                   <div className="diet-meal-entries">
                     {list.map((entry) => {
                       const resolved = resolveEntryRecipe(entry, recipesMap);
+                      const recLower = String(resolved.name || "").trim().toLowerCase();
+                      const mealLower = String(entry.meal || m || "").trim().toLowerCase();
+                      const hasRecipeStockOut = foodChartStockOuts.some(
+                        (s) =>
+                          String(s.recipeName || "").trim().toLowerCase() === recLower &&
+                          (!s.foodTiming ||
+                            String(s.foodTiming).trim().toLowerCase() === mealLower),
+                      );
                       return (
                         <article className="diet-recipe-row" key={entry.id}>
                           <div className="diet-recipe-main">
@@ -1393,8 +1406,12 @@ export default function FoodChart() {
                             </button>
                             <button
                               type="button"
-                              className="icon-button"
-                              title="Last stock out items for this recipe"
+                              className={`icon-button diet-stock-out-btn${hasRecipeStockOut ? " is-registered" : ""}`}
+                              title={
+                                hasRecipeStockOut
+                                  ? "Stock out registered — click to view items"
+                                  : "No stock out registered — click to view last stock out"
+                              }
                               aria-label="Last stock out items"
                               onClick={() => void openLastStockOut(entry)}
                             >
@@ -1627,6 +1644,7 @@ export default function FoodChart() {
         onAddIngredient={openAddIngredient}
         onRegisterStockOut={openIngredientStockOut}
         isLocked={isSelectedDateLocked}
+        canRegisterStockOut={canRegisterIngredientStockOut}
         foodChartStockOuts={foodChartStockOuts}
         mappedItemsByIngredient={mappedItemsByIngredient}
         inStockItemIdSet={inStockItemIdSet}

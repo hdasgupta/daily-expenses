@@ -1,3 +1,4 @@
+import { dateMinusDays, todayIso } from "../utils/dates.js";
 import {
   deductFoodChartDayFromInventory,
   deleteTodayStockOutTransaction,
@@ -45,6 +46,16 @@ export async function listTransactions(req, res) {
 
 export async function addTransaction(req, res) {
   const b = req.body || {};
+  if (b.txnType === "stock_out" && String(b.recipeName || "").trim()) {
+    const cleanDate = String(b.txnDate || todayIso()).slice(0, 10);
+    const today = todayIso();
+    const yesterday = dateMinusDays(1);
+    if (cleanDate !== today && cleanDate !== yesterday) {
+      return res
+        .status(400)
+        .json({ error: "Recipe ingredient stock out can only be registered for today or yesterday." });
+    }
+  }
   const result = await recordInventoryTransaction({
     locationId: b.locationId,
     itemId: b.itemId,
