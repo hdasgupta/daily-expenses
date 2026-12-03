@@ -119,6 +119,7 @@ export function createRouter(maxUploadBytes) {
   router.post("/marketing-list/change-date-bulk", auth, marketingController.changeDateBulk);
 
   router.get("/inventory", auth, permit("add-expense"), inventoryController.listBalances);
+  router.post("/inventory", auth, permit("add-expense"), inventoryController.handleInventoryAction);
   router.get(
     "/inventory/transactions",
     auth,

@@ -22,6 +22,12 @@ import {
 
 export async function listBalances(req, res) {
   res.set("Cache-Control", "private, no-cache");
+  if (req.query.mode === "food-chart-stock-outs") {
+    return getFoodChartStockOuts(req, res);
+  }
+  if (req.query.mode === "recipe-last-stock-out") {
+    return getRecipeLastStockOut(req, res);
+  }
   const includeTransactions = req.query.includeTransactions === "true";
   const [balances, transactions] = await Promise.all([
     listInventoryBalances({
@@ -249,4 +255,15 @@ export async function batchRecipeStockOut(req, res) {
   }
 
   res.status(201).json({ submittedCount });
+}
+
+export async function handleInventoryAction(req, res) {
+  const action = String(req.body?.action || "").trim();
+  if (action === "recipe-stock-out-batch") {
+    return batchRecipeStockOut(req, res);
+  }
+  if (action === "transaction") {
+    return addTransaction(req, res);
+  }
+  return res.status(400).json({ error: "Unsupported inventory action." });
 }

@@ -421,7 +421,7 @@ export default function FoodChart() {
         marketingUnits.length
           ? Promise.resolve(marketingUnits)
           : api("/meta/units", { silent: true }).catch(() => []),
-        api(`/inventory/recipe-last-stock-out?${lastQs.toString()}`, { silent: true }).catch(
+        api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, { silent: true }).catch(
           () => null,
         ),
       ]);
@@ -473,9 +473,10 @@ export default function FoodChart() {
     }
     setBatchInvSaving(true);
     try {
-      const res = await api("/inventory/recipe-stock-out-batch", {
+      const res = await api("/inventory", {
         method: "POST",
         body: JSON.stringify({
+          action: "recipe-stock-out-batch",
           locationId: locationId || null,
           txnDate: date,
           notes: batchInvMeta.notes,
@@ -531,7 +532,7 @@ export default function FoodChart() {
     try {
       const qs = new URLSearchParams({ recipeName: name });
       if (locationId) qs.set("locationId", locationId);
-      const res = await api(`/inventory/recipe-last-stock-out?${qs.toString()}`, {
+      const res = await api(`/inventory?mode=recipe-last-stock-out&${qs.toString()}`, {
         silent: true,
       });
       setStockOutModalData(res || null);
@@ -565,7 +566,7 @@ export default function FoodChart() {
     try {
       const qs = new URLSearchParams({ date });
       if (locationId) qs.set("locationId", locationId);
-      const list = await api(`/inventory/food-chart-stock-outs?${qs.toString()}`, {
+      const list = await api(`/inventory?mode=food-chart-stock-outs&${qs.toString()}`, {
         silent: true,
       });
       setFoodChartStockOuts(Array.isArray(list) ? list : []);
@@ -614,7 +615,7 @@ export default function FoodChart() {
           ? Promise.resolve(unitsList)
           : api("/meta/units", { silent: true }).catch(() => []),
         recName
-          ? api(`/inventory/recipe-last-stock-out?${lastQs.toString()}`, { silent: true }).catch(
+          ? api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, { silent: true }).catch(
               () => null,
             )
           : Promise.resolve(null),
@@ -711,9 +712,10 @@ export default function FoodChart() {
     }
     setSavingIngStockOut(true);
     try {
-      await api("/inventory/transactions", {
+      await api("/inventory", {
         method: "POST",
         body: JSON.stringify({
+          action: "transaction",
           locationId: locationId || null,
           itemId: ingStockOutForm.itemId,
           txnType: "stock_out",
