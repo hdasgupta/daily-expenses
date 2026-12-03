@@ -62,15 +62,22 @@ function isCapacitorNative() {
 }
 
 const configuredBaseUrl = String(import.meta.env.VITE_API_BASE_URL || "").trim();
-const useDirectBackend = Boolean(import.meta.env.PROD) || isCapacitorNative();
+const isNative = isCapacitorNative();
+const isVercelWeb =
+  !isNative &&
+  typeof window !== "undefined" &&
+  /\.vercel\.app$/i.test(String(window.location?.hostname || ""));
+const useDirectBackend = isNative || (Boolean(import.meta.env.PROD) && !isVercelWeb);
 
 /*
- * In production, a relative /api URL can be rewritten to the SPA's
- * index.html if the frontend's Vercel rewrite configuration is missing or
- * stale. Resolve that default to the deployed backend directly. Keep /api
- * for local web development, where Vite proxies it to localhost:4000.
+ * On deployed Vercel web (daily-expenses-wbffmh.vercel.app), route through
+ * same-origin /api so frontend/vercel.json proxies server-to-server without
+ * browser CORS preflight or cross-origin 502/504 fetch failures. Use the
+ * direct backend URL for Capacitor Android builds.
  */
-const requestedBaseUrl = configuredBaseUrl || (useDirectBackend ? BACKEND_API_BASE_URL : "/api");
+const requestedBaseUrl = isVercelWeb
+  ? "/api"
+  : configuredBaseUrl || (useDirectBackend ? BACKEND_API_BASE_URL : "/api");
 const resolvedBaseUrl =
   useDirectBackend && /^\/api\/?$/i.test(requestedBaseUrl)
     ? BACKEND_API_BASE_URL
