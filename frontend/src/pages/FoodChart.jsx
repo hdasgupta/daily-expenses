@@ -4,10 +4,11 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Download,
   LocateFixed,
   MapPin,
-  PackageCheck,
+  PackagePlus,
   PackageMinus,
   Pencil,
   Plus,
@@ -1599,7 +1600,7 @@ export default function FoodChart() {
                               disabled={isSelectedDateLocked}
                               onClick={() => edit(entry)}
                             >
-                              <Pencil size={16} />
+                              <Pencil size={15} />
                             </button>
                             <button
                               type="button"
@@ -1609,10 +1610,10 @@ export default function FoodChart() {
                                   ? "Stock out registered — click to view items"
                                   : "No stock out registered — click to view last stock out"
                               }
-                              aria-label="Last stock out items"
+                              aria-label="View last stock out items"
                               onClick={() => void openLastStockOut(entry)}
                             >
-                              <PackageMinus size={16} />
+                              <ClipboardList size={15} />
                             </button>
                             <button
                               type="button"
@@ -1623,12 +1624,12 @@ export default function FoodChart() {
                                   ? "Locked: 1 week old or older"
                                   : !canRegisterIngredientStockOut
                                     ? "Update Inventory is only available for today or yesterday"
-                                    : "Update inventory from last stock out of this recipe"
+                                    : "Add / update inventory from last stock out of this recipe"
                               }
-                              aria-label="Update inventory"
+                              aria-label="Add or update inventory"
                               onClick={() => void openBatchUpdateInventory(entry, resolved)}
                             >
-                              <PackageCheck size={16} />
+                              <PackagePlus size={15} />
                             </button>
                             <button
                               className="icon-button"
@@ -1636,7 +1637,7 @@ export default function FoodChart() {
                               aria-label="View recipe"
                               onClick={() => setViewer(entry)}
                             >
-                              <BookOpen size={16} />
+                              <BookOpen size={15} />
                             </button>
                             <button
                               className="icon-button danger"
@@ -1649,7 +1650,7 @@ export default function FoodChart() {
                               disabled={isSelectedDateLocked}
                               onClick={() => remove(entry)}
                             >
-                              <Trash2 size={16} />
+                              <Trash2 size={15} />
                             </button>
                           </div>
                         </article>
