@@ -1201,12 +1201,29 @@
   cursor: not-allowed;
 }
 
-/* Recipe Last Stock Out modal: wrapped Item + Category badge, no Location column */
+/* Recipe Last Stock Out modal: fit viewport without .data-table 680px min-width */
+.data-table.recipe-last-stockout-table {
+  min-width: 0;
+  width: 100%;
+}
+
+.recipe-last-stockout-table th,
+.recipe-last-stockout-table td {
+  padding: 7px 8px;
+}
+
 .recipe-last-stockout-table .recipe-stockout-col-item {
-  min-width: 170px;
+  min-width: 160px;
+  width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.recipe-last-stockout-table th:last-child,
+.recipe-last-stockout-table td:last-child {
+  white-space: nowrap;
+  text-align: right;
 }
 
 .recipe-stockout-item-wrap {
