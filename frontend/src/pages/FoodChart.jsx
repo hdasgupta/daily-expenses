@@ -455,16 +455,52 @@ export default function FoodChart() {
         lastDate: lastRes?.date || null,
       }));
 
-      if (lastItems.length) {
-        const catIds = [...new Set(lastItems.map((it) => String(it.categoryId || "")).filter(Boolean))];
+      const recLower = recName.toLowerCase();
+      const mealLower = mealName.toLowerCase();
+      const registeredForRecipe = foodChartStockOuts.filter(
+        (s) =>
+          String(s.recipeName || "").trim().toLowerCase() === recLower &&
+          (!s.foodTiming || !mealLower || String(s.foodTiming).trim().toLowerCase() === mealLower),
+      );
+      const registeredItemIds = new Set(
+        registeredForRecipe.map((s) => String(s.itemId || "")).filter(Boolean),
+      );
+
+      const mergedRows = [];
+      const seenRegIds = new Set();
+      for (const s of registeredForRecipe) {
+        const itemKey = String(s.itemId || "");
+        if (!itemKey || seenRegIds.has(itemKey)) continue;
+        seenRegIds.add(itemKey);
+        mergedRows.push({
+          categoryId: s.categoryId ? String(s.categoryId) : "",
+          itemId: itemKey,
+          quantity: s.quantity != null ? String(s.quantity) : "",
+          unitId: s.unitId ? String(s.unitId) : "",
+          isRegistered: true,
+        });
+      }
+      for (const it of lastItems) {
+        const itemKey = String(it.itemId || "");
+        if (itemKey && registeredItemIds.has(itemKey)) continue;
+        mergedRows.push({
+          categoryId: it.categoryId ? String(it.categoryId) : "",
+          itemId: itemKey,
+          quantity: it.quantity != null ? String(it.quantity) : "",
+          unitId: it.unitId ? String(it.unitId) : "",
+          isRegistered: false,
+        });
+      }
+
+      if (mergedRows.length) {
+        const catIds = [
+          ...new Set(mergedRows.map((it) => String(it.categoryId || "")).filter(Boolean)),
+        ];
         await Promise.all(catIds.map((cid) => ensureBatchCategoryItems(cid)));
         setBatchInvRows(
-          lastItems.map((it, idx) => ({
+          mergedRows.map((it, idx) => ({
             key: `row-${Date.now()}-${idx}`,
-            categoryId: it.categoryId ? String(it.categoryId) : "",
-            itemId: it.itemId ? String(it.itemId) : "",
-            quantity: it.quantity != null ? String(it.quantity) : "",
-            unitId: it.unitId ? String(it.unitId) : "",
+            ...it,
           })),
         );
       } else {
@@ -475,6 +511,7 @@ export default function FoodChart() {
             itemId: "",
             quantity: "",
             unitId: "",
+            isRegistered: false,
           },
         ]);
       }
@@ -486,10 +523,10 @@ export default function FoodChart() {
   const submitBatchUpdateInventory = async (e) => {
     e.preventDefault();
     const valid = batchInvRows.filter(
-      (r) => r.itemId && r.quantity !== "" && Number(r.quantity) > 0,
+      (r) => !r.isRegistered && r.itemId && r.quantity !== "" && Number(r.quantity) > 0,
     );
     if (!valid.length) {
-      showToast("Add at least one item with a valid quantity.", "error");
+      showToast("Add at least one new item with a valid quantity.", "error");
       return;
     }
     setBatchInvSaving(true);
@@ -2001,7 +2038,9 @@ export default function FoodChart() {
               type="submit"
               form="fc-batch-inv-form"
               className="primary"
-              disabled={batchInvLoading || batchInvSaving}
+              disabled={
+                batchInvLoading || batchInvSaving || !batchInvRows.some((r) => !r.isRegistered)
+              }
             >
               {batchInvSaving ? "Submitting…" : "Submit Stock Out"}
             </button>
@@ -2040,10 +2079,15 @@ export default function FoodChart() {
                   {batchInvRows.map((row) => {
                     const catItems = batchItemsByCat[String(row.categoryId || "")] || [];
                     return (
-                      <tr key={row.key}>
+                      <tr
+                        key={row.key}
+                        className={row.isRegistered ? "fc-batch-row-readonly" : undefined}
+                        title={row.isRegistered ? "Already added to Stock Out registry" : undefined}
+                      >
                         <td>
                           <select
-                            required
+                            required={!row.isRegistered}
+                            disabled={Boolean(row.isRegistered)}
                             value={row.categoryId}
                             onChange={(e) => {
                               const nextCat = e.target.value;
@@ -2069,7 +2113,8 @@ export default function FoodChart() {
                         </td>
                         <td>
                           <select
-                            required
+                            required={!row.isRegistered}
+                            disabled={Boolean(row.isRegistered)}
                             value={row.itemId}
                             onChange={(e) => {
                               const nextItem = e.target.value;
@@ -2093,7 +2138,9 @@ export default function FoodChart() {
                             type="number"
                             step="0.001"
                             min="0.001"
-                            required
+                            required={!row.isRegistered}
+                            readOnly={Boolean(row.isRegistered)}
+                            disabled={Boolean(row.isRegistered)}
                             value={row.quantity}
                             onChange={(e) => {
                               const nextQty = e.target.value;
@@ -2107,6 +2154,7 @@ export default function FoodChart() {
                         </td>
                         <td>
                           <select
+                            disabled={Boolean(row.isRegistered)}
                             value={row.unitId}
                             onChange={(e) => {
                               const nextUnit = e.target.value;
@@ -2129,8 +2177,10 @@ export default function FoodChart() {
                           <button
                             type="button"
                             className="icon-button danger-soft"
-                            disabled={batchInvRows.length <= 1}
-                            title="Remove row"
+                            disabled={Boolean(row.isRegistered) || batchInvRows.length <= 1}
+                            title={
+                              row.isRegistered ? "Already in Stock Out registry" : "Remove row"
+                            }
                             onClick={() =>
                               setBatchInvRows((prev) => prev.filter((r) => r.key !== row.key))
                             }

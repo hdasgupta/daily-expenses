@@ -1190,3 +1190,13 @@
   min-height: 28px;
   height: 28px;
 }
+
+.fc-batch-row-readonly {
+  background: color-mix(in srgb, var(--diet-muted, #64748b) 8%, transparent);
+}
+
+.fc-batch-row-readonly select,
+.fc-batch-row-readonly input {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
