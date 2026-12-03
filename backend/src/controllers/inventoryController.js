@@ -201,3 +201,42 @@ export async function getFoodChartStockOuts(req, res) {
     }),
   );
 }
+
+export async function batchRecipeStockOut(req, res) {
+  const b = req.body || {};
+  const cleanDate = String(b.txnDate || todayIso()).slice(0, 10);
+  const today = todayIso();
+  const yesterday = dateMinusDays(1);
+  if (cleanDate !== today && cleanDate !== yesterday) {
+    return res
+      .status(400)
+      .json({ error: "Recipe stock out can only be registered for today or yesterday." });
+  }
+  const items = Array.isArray(b.items) ? b.items : [];
+  const validItems = items.filter(
+    (it) => it && it.itemId && Number.isFinite(Number(it.quantity)) && Number(it.quantity) > 0,
+  );
+  if (!validItems.length) {
+    return res.status(400).json({ error: "Add at least one item with a valid quantity." });
+  }
+
+  let submittedCount = 0;
+  for (const it of validItems) {
+    await recordInventoryTransaction({
+      locationId: b.locationId || null,
+      itemId: it.itemId,
+      txnType: "stock_out",
+      quantity: Number(it.quantity),
+      unitId: it.unitId || null,
+      txnDate: cleanDate,
+      notes: b.notes || "",
+      foodTiming: b.foodTiming || null,
+      recipeName: b.recipeName || null,
+      sourceType: "manual",
+      userId: req.user?.id || null,
+    });
+    submittedCount += 1;
+  }
+
+  res.status(201).json({ submittedCount });
+}

@@ -1641,3 +1641,7 @@
 ## 266 - Restore Fast Chunked Build & Fix Unable to Load Page
 - Restored `manualChunks` in `frontend/vite.config.js` and `lazyWithRetry` + `<Suspense>` in `frontend/src/App.jsx` so the initial bundle stays small and loads reliably.
 - Removed the 5-second `#root` watchdog in `frontend/index.html` and updated `frontend/vercel.json` to use standard `/((?!assets/).*)` exclusion.
+
+## 267 - Update Inventory Batch Table Inside Food Chart Recipe Details
+- Added `POST /api/inventory/recipe-stock-out-batch` (`batchRecipeStockOut` in `inventoryController.js`) with today/yesterday enforcement and `categoryId` returned from `getLastStockOutForRecipe`.
+- Added **Update Inventory** button inside `RecipeViewer` (`FoodChart.jsx`) opening an editable tabular modal pre-filled from the recipe's last Stock Out, supporting add/remove item, quantity/unit edits, and batch submission.

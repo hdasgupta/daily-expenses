@@ -191,6 +191,7 @@ export function createRouter(maxUploadBytes) {
   router.get("/inventory/today-recipes", auth, permit("add-expense"), inventoryController.getTodayFoodChartRecipes);
   router.get("/inventory/recipe-last-stock-out", auth, permit("add-expense"), inventoryController.getRecipeLastStockOut);
   router.get("/inventory/food-chart-stock-outs", auth, permit("add-expense"), inventoryController.getFoodChartStockOuts);
+  router.post("/inventory/recipe-stock-out-batch", auth, permit("add-expense"), inventoryController.batchRecipeStockOut);
   router.get("/marketing-locations", auth, marketingController.listLocations);
   router.post("/marketing-locations", auth, marketingController.createLocation);
   router.post(

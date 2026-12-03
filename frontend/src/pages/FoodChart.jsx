@@ -164,6 +164,7 @@ function RecipeViewer({
   onClose,
   onAddIngredient,
   onRegisterStockOut,
+  onOpenBatchUpdateInventory,
   isLocked = false,
   canRegisterStockOut = true,
   foodChartStockOuts = [],
@@ -183,9 +184,27 @@ function RecipeViewer({
       <section className="diet-modal">
         <header>
           <h2>{recipe.name}</h2>
-          <button className="icon-button" onClick={onClose} aria-label="Close">
-            <X size={18} />
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <button
+              type="button"
+              className="diet-secondary"
+              disabled={isLocked || !canRegisterStockOut}
+              title={
+                isLocked
+                  ? "Locked: 1 week old or older"
+                  : !canRegisterStockOut
+                    ? "Update Inventory is only available for today or yesterday"
+                    : "Update inventory from last stock out of this recipe"
+              }
+              onClick={() => onOpenBatchUpdateInventory(entry, recipe)}
+            >
+              <PackageMinus size={15} />
+              Update Inventory
+            </button>
+            <button className="icon-button" onClick={onClose} aria-label="Close">
+              <X size={18} />
+            </button>
+          </div>
         </header>
         <p className="diet-muted">
           {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
@@ -348,6 +367,155 @@ export default function FoodChart() {
   });
   const [ingStockOutItems, setIngStockOutItems] = useState([]);
   const [savingIngStockOut, setSavingIngStockOut] = useState(false);
+  const [batchInvOpen, setBatchInvOpen] = useState(false);
+  const [batchInvLoading, setBatchInvLoading] = useState(false);
+  const [batchInvSaving, setBatchInvSaving] = useState(false);
+  const [batchInvMeta, setBatchInvMeta] = useState({
+    recipeName: "",
+    foodTiming: "",
+    notes: "",
+    lastDate: null,
+  });
+  const [batchInvRows, setBatchInvRows] = useState([]);
+  const [batchItemsByCat, setBatchItemsByCat] = useState({});
+
+  const ensureBatchCategoryItems = async (catId) => {
+    const key = String(catId || "").trim();
+    if (!key || batchItemsByCat[key]) return;
+    try {
+      const list = await api(`/meta/items/${key}`, { silent: true });
+      const visible = Array.isArray(list) ? list.filter((it) => it.show_in_inventory !== false) : [];
+      setBatchItemsByCat((prev) => ({ ...prev, [key]: visible }));
+    } catch {
+      setBatchItemsByCat((prev) => ({ ...prev, [key]: [] }));
+    }
+  };
+
+  const openBatchUpdateInventory = async (entryObj, recipeObj) => {
+    const recName = String(recipeObj?.name || entryObj?.recipeName || "").trim();
+    const mealName = String(entryObj?.meal || "").trim();
+    if (!recName) return;
+
+    setBatchInvMeta({
+      recipeName: recName,
+      foodTiming: mealName,
+      notes: mealName
+        ? `to prepare ${recName.toLowerCase()} for ${mealName.toLowerCase()}`
+        : `to prepare ${recName.toLowerCase()}`,
+      lastDate: null,
+    });
+    setBatchInvRows([]);
+    setBatchInvOpen(true);
+    setBatchInvLoading(true);
+
+    try {
+      const lastQs = new URLSearchParams({ recipeName: recName });
+      if (locationId) lastQs.set("locationId", locationId);
+      const [cats, uList, lastRes] = await Promise.all([
+        marketingCategories.length
+          ? Promise.resolve(marketingCategories)
+          : api("/meta/categories", { silent: true }).catch(() => []),
+        marketingUnits.length
+          ? Promise.resolve(marketingUnits)
+          : api("/meta/units", { silent: true }).catch(() => []),
+        api(`/inventory/recipe-last-stock-out?${lastQs.toString()}`, { silent: true }).catch(
+          () => null,
+        ),
+      ]);
+      if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
+      if (Array.isArray(uList) && uList.length) setMarketingUnits(uList);
+
+      const lastItems = Array.isArray(lastRes?.items) ? lastRes.items : [];
+      setBatchInvMeta((prev) => ({
+        ...prev,
+        lastDate: lastRes?.date || null,
+      }));
+
+      if (lastItems.length) {
+        const catIds = [...new Set(lastItems.map((it) => String(it.categoryId || "")).filter(Boolean))];
+        await Promise.all(catIds.map((cid) => ensureBatchCategoryItems(cid)));
+        setBatchInvRows(
+          lastItems.map((it, idx) => ({
+            key: `row-${Date.now()}-${idx}`,
+            categoryId: it.categoryId ? String(it.categoryId) : "",
+            itemId: it.itemId ? String(it.itemId) : "",
+            quantity: it.quantity != null ? String(it.quantity) : "",
+            unitId: it.unitId ? String(it.unitId) : "",
+          })),
+        );
+      } else {
+        setBatchInvRows([
+          {
+            key: `row-${Date.now()}-0`,
+            categoryId: "",
+            itemId: "",
+            quantity: "",
+            unitId: "",
+          },
+        ]);
+      }
+    } finally {
+      setBatchInvLoading(false);
+    }
+  };
+
+  const submitBatchUpdateInventory = async (e) => {
+    e.preventDefault();
+    const valid = batchInvRows.filter(
+      (r) => r.itemId && r.quantity !== "" && Number(r.quantity) > 0,
+    );
+    if (!valid.length) {
+      showToast("Add at least one item with a valid quantity.", "error");
+      return;
+    }
+    setBatchInvSaving(true);
+    try {
+      const res = await api("/inventory/recipe-stock-out-batch", {
+        method: "POST",
+        body: JSON.stringify({
+          locationId: locationId || null,
+          txnDate: date,
+          notes: batchInvMeta.notes,
+          foodTiming: batchInvMeta.foodTiming || null,
+          recipeName: batchInvMeta.recipeName || null,
+          items: valid.map((r) => ({
+            itemId: r.itemId,
+            quantity: Number(r.quantity),
+            unitId: r.unitId || null,
+          })),
+        }),
+        loadingMessage: "Updating inventory…",
+      });
+      setBatchInvOpen(false);
+      showToast(
+        `Updated inventory with ${res?.submittedCount || valid.length} stock out item(s).`,
+        "success",
+      );
+      await Promise.all([
+        loadFoodChartStockOuts(),
+        api("/ingredient-mappings/skipped", { silent: true })
+          .then((meta) => {
+            if (Array.isArray(meta?.inStockItemIds)) {
+              setInStockItemIds(meta.inStockItemIds.map((id) => Number(id)));
+            }
+            if (Array.isArray(meta?.inStockItemNames)) {
+              setInStockItemNames(meta.inStockItemNames);
+            }
+            if (meta?.stockStatusByItemId && typeof meta.stockStatusByItemId === "object") {
+              setStockStatusByItemId(meta.stockStatusByItemId);
+            }
+            if (meta?.stockStatusByItemName && typeof meta.stockStatusByItemName === "object") {
+              setStockStatusByItemName(meta.stockStatusByItemName);
+            }
+          })
+          .catch(() => {}),
+      ]);
+    } catch (err) {
+      showToast(err.message || "Failed to update inventory.", "error");
+    } finally {
+      setBatchInvSaving(false);
+    }
+  };
 
   const openLastStockOut = async (entry) => {
     const resolved = resolveEntryRecipe(entry, recipesMap);
@@ -1670,6 +1838,7 @@ export default function FoodChart() {
         onClose={() => setViewer(null)}
         onAddIngredient={openAddIngredient}
         onRegisterStockOut={openIngredientStockOut}
+        onOpenBatchUpdateInventory={openBatchUpdateInventory}
         isLocked={isSelectedDateLocked}
         canRegisterStockOut={canRegisterIngredientStockOut}
         foodChartStockOuts={foodChartStockOuts}
@@ -1772,6 +1941,199 @@ export default function FoodChart() {
             />
           </label>
         </form>
+      </Modal>
+      <Modal
+        open={batchInvOpen}
+        title={`Update Inventory — ${batchInvMeta.recipeName || "Recipe"}`}
+        onClose={() => setBatchInvOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setBatchInvOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="fc-batch-inv-form"
+              className="primary"
+              disabled={batchInvLoading || batchInvSaving}
+            >
+              {batchInvSaving ? "Submitting…" : "Submit Stock Out"}
+            </button>
+          </>
+        }
+      >
+        {batchInvLoading ? (
+          <p className="muted" style={{ margin: 0 }}>
+            Loading last stock out items…
+          </p>
+        ) : (
+          <form id="fc-batch-inv-form" onSubmit={submitBatchUpdateInventory}>
+            {batchInvMeta.lastDate ? (
+              <p className="muted" style={{ margin: "0 0 10px", fontSize: "0.84rem" }}>
+                Pre-filled from last Stock Out on{" "}
+                <strong>{formatDateKolkata(batchInvMeta.lastDate)}</strong>. Edit, add, or remove
+                items below.
+              </p>
+            ) : (
+              <p className="muted" style={{ margin: "0 0 10px", fontSize: "0.84rem" }}>
+                No previous Stock Out found for this recipe. Add items below to register Stock Out.
+              </p>
+            )}
+            <div className="table-scroll">
+              <table className="data-table fc-batch-inv-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Item</th>
+                    <th style={{ width: "105px" }}>Qty</th>
+                    <th style={{ width: "120px" }}>Unit</th>
+                    <th style={{ width: "44px" }} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {batchInvRows.map((row) => {
+                    const catItems = batchItemsByCat[String(row.categoryId || "")] || [];
+                    return (
+                      <tr key={row.key}>
+                        <td>
+                          <select
+                            required
+                            value={row.categoryId}
+                            onChange={(e) => {
+                              const nextCat = e.target.value;
+                              void ensureBatchCategoryItems(nextCat);
+                              setBatchInvRows((prev) =>
+                                prev.map((r) =>
+                                  r.key === row.key
+                                    ? { ...r, categoryId: nextCat, itemId: "" }
+                                    : r,
+                                ),
+                              );
+                            }}
+                          >
+                            <option value="">Category</option>
+                            {marketingCategories
+                              .filter((c) => c.show_in_inventory !== false)
+                              .map((cat) => (
+                                <option key={cat.id} value={cat.id}>
+                                  {cat.name}
+                                </option>
+                              ))}
+                          </select>
+                        </td>
+                        <td>
+                          <select
+                            required
+                            value={row.itemId}
+                            onChange={(e) => {
+                              const nextItem = e.target.value;
+                              setBatchInvRows((prev) =>
+                                prev.map((r) =>
+                                  r.key === row.key ? { ...r, itemId: nextItem } : r,
+                                ),
+                              );
+                            }}
+                          >
+                            <option value="">Item</option>
+                            {catItems.map((it) => (
+                              <option key={it.id} value={it.id}>
+                                {it.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            step="0.001"
+                            min="0.001"
+                            required
+                            value={row.quantity}
+                            onChange={(e) => {
+                              const nextQty = e.target.value;
+                              setBatchInvRows((prev) =>
+                                prev.map((r) =>
+                                  r.key === row.key ? { ...r, quantity: nextQty } : r,
+                                ),
+                              );
+                            }}
+                          />
+                        </td>
+                        <td>
+                          <select
+                            value={row.unitId}
+                            onChange={(e) => {
+                              const nextUnit = e.target.value;
+                              setBatchInvRows((prev) =>
+                                prev.map((r) =>
+                                  r.key === row.key ? { ...r, unitId: nextUnit } : r,
+                                ),
+                              );
+                            }}
+                          >
+                            <option value="">Unit</option>
+                            {marketingUnits.map((u) => (
+                              <option key={u.id} value={u.id}>
+                                {u.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-button danger-soft"
+                            disabled={batchInvRows.length <= 1}
+                            title="Remove row"
+                            onClick={() =>
+                              setBatchInvRows((prev) => prev.filter((r) => r.key !== row.key))
+                            }
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() =>
+                  setBatchInvRows((prev) => [
+                    ...prev,
+                    {
+                      key: `row-${Date.now()}-${prev.length}`,
+                      categoryId: "",
+                      itemId: "",
+                      quantity: "",
+                      unitId: "",
+                    },
+                  ])
+                }
+              >
+                <Plus size={15} /> Add Item
+              </button>
+            </div>
+            <label style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "12px" }}>
+              Notes
+              <input
+                type="text"
+                value={batchInvMeta.notes}
+                onChange={(e) =>
+                  setBatchInvMeta((prev) => ({ ...prev, notes: e.target.value }))
+                }
+              />
+            </label>
+          </form>
+        )}
       </Modal>
       <AddIngredientToMarketingModal
         ingredient={addIngredient}
