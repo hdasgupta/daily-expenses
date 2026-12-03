@@ -336,3 +336,70 @@ export async function getRecipeIngredientFrequency({
     },
   };
 }
+
+let recipeFreqPrefsSchemaPromise = null;
+
+async function ensureRecipeFrequencyPreferencesTable() {
+  if (!recipeFreqPrefsSchemaPromise) {
+    recipeFreqPrefsSchemaPromise = q(`
+      CREATE TABLE IF NOT EXISTS public.recipe_frequency_user_preferences (
+        user_id BIGINT PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+        location_id VARCHAR(32) NOT NULL DEFAULT '',
+        category_id VARCHAR(32) NOT NULL DEFAULT '',
+        item_id VARCHAR(128) NOT NULL DEFAULT '',
+        unit_id VARCHAR(32) NOT NULL DEFAULT '',
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `).catch((err) => {
+      recipeFreqPrefsSchemaPromise = null;
+      throw err;
+    });
+  }
+  await recipeFreqPrefsSchemaPromise;
+}
+
+export async function getUserRecipeFrequencyPreferences(userId) {
+  await ensureRecipeFrequencyPreferencesTable();
+  const res = await q(
+    `SELECT location_id, category_id, item_id, unit_id
+       FROM public.recipe_frequency_user_preferences
+      WHERE user_id = $1`,
+    [userId],
+  );
+  const row = res.rows[0];
+  if (!row) return { preferences: null };
+  return {
+    preferences: {
+      locationId: String(row.location_id || ""),
+      categoryId: String(row.category_id || ""),
+      itemId: String(row.item_id || ""),
+      unitId: String(row.unit_id || ""),
+    },
+  };
+}
+
+export async function saveUserRecipeFrequencyPreferences(userId, payload = {}) {
+  await ensureRecipeFrequencyPreferencesTable();
+  const cleanId = (v) => (/^\d+$/.test(String(v || "").trim()) ? String(v).trim() : "");
+  const locationId = cleanId(payload.locationId);
+  const categoryId = cleanId(payload.categoryId);
+  const itemId = cleanId(payload.itemId);
+  const unitId = cleanId(payload.unitId);
+
+  await q(
+    `INSERT INTO public.recipe_frequency_user_preferences (user_id, location_id, category_id, item_id, unit_id, updated_at)
+     VALUES ($1, $2, $3, $4, $5, now())
+     ON CONFLICT (user_id)
+     DO UPDATE SET
+       location_id = EXCLUDED.location_id,
+       category_id = EXCLUDED.category_id,
+       item_id = EXCLUDED.item_id,
+       unit_id = EXCLUDED.unit_id,
+       updated_at = now()`,
+    [userId, locationId, categoryId, itemId, unitId],
+  );
+
+  return {
+    preferences: { locationId, categoryId, itemId, unitId },
+  };
+}

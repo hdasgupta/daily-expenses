@@ -58,16 +58,47 @@ function formatAmount(value, unitName = "") {
   return displayUnit ? `${formatted} ${displayUnit}` : formatted;
 }
 
-export default function RecipeFrequency() {
+function prefStorageKey(userId) {
+  return `recipe_frequency_prefs:${userId || "anon"}`;
+}
+
+function readCachedPrefs(userId) {
+  try {
+    const raw = localStorage.getItem(prefStorageKey(userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      locationId: String(parsed.locationId || ""),
+      categoryId: String(parsed.categoryId || ""),
+      itemId: String(parsed.itemId || ""),
+      unitId: String(parsed.unitId || ""),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedPrefs(userId, prefs) {
+  try {
+    localStorage.setItem(prefStorageKey(userId), JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export default function RecipeFrequency({ user }) {
+  const initialCached = useMemo(() => readCachedPrefs(user?.id), [user?.id]);
+
   const [locations, setLocations] = useState([]);
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
   const [units, setUnits] = useState([]);
 
-  const [locationId, setLocationId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [itemId, setItemId] = useState("");
-  const [unitId, setUnitId] = useState("");
+  const [locationId, setLocationId] = useState(() => initialCached?.locationId || "");
+  const [categoryId, setCategoryId] = useState(() => initialCached?.categoryId || "");
+  const [itemId, setItemId] = useState(() => initialCached?.itemId || "");
+  const [unitId, setUnitId] = useState(() => initialCached?.unitId || "");
 
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
@@ -76,15 +107,20 @@ export default function RecipeFrequency() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const userChoseLocationRef = useRef(false);
+  const prefsHydratedRef = useRef(false);
+  const userChoseLocationRef = useRef(Boolean(initialCached?.locationId));
+  const pendingRestoredItemIdRef = useRef(initialCached?.itemId || "");
+  const saveTimerRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
+    prefsHydratedRef.current = false;
     Promise.all([
       fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => ({ locations: [] })),
       api("/meta/categories", { silent: true }).catch(() => []),
       api("/meta/units", { silent: true }).catch(() => []),
-    ]).then(([locBundle, cats, unitList]) => {
+      api("/recipe-frequency/preferences", { silent: true }).catch(() => ({ preferences: null })),
+    ]).then(([locBundle, cats, unitList, prefRes]) => {
       if (cancelled) return;
       const locs = Array.isArray(locBundle?.locations) ? locBundle.locations : [];
       setLocations(locs);
@@ -93,18 +129,41 @@ export default function RecipeFrequency() {
       if (isValidCoordinates(locBundle?.coords)) {
         setCurrentCoords(locBundle.coords);
       }
-      if (locs.length && !userChoseLocationRef.current) {
-        const best = locBundle?.bestLocation || pickBestLocation(locs, locBundle?.coords)?.bestLocation;
+
+      const saved = prefRes?.preferences || readCachedPrefs(user?.id);
+      if (saved && (saved.locationId || saved.categoryId || saved.itemId || saved.unitId)) {
+        if (saved.locationId) {
+          userChoseLocationRef.current = true;
+          setLocationId(saved.locationId);
+        } else if (locs.length) {
+          const best =
+            locBundle?.bestLocation || pickBestLocation(locs, locBundle?.coords)?.bestLocation;
+          if (best?.id) {
+            setLocationId(String(best.id));
+            setAutoLocationHint(describeAutoMatchReason(best));
+          }
+        }
+        if (saved.categoryId) {
+          pendingRestoredItemIdRef.current = saved.itemId || "";
+          setCategoryId(saved.categoryId);
+        }
+        if (saved.unitId) {
+          setUnitId(saved.unitId);
+        }
+      } else if (locs.length && !userChoseLocationRef.current) {
+        const best =
+          locBundle?.bestLocation || pickBestLocation(locs, locBundle?.coords)?.bestLocation;
         if (best?.id) {
           setLocationId(String(best.id));
           setAutoLocationHint(describeAutoMatchReason(best));
         }
       }
+      prefsHydratedRef.current = true;
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +211,11 @@ export default function RecipeFrequency() {
         }
         if (cancelled) return;
         setItems(arr);
-        if (!arr.some((it) => String(it.id) === String(itemId))) {
+        const pendingId = pendingRestoredItemIdRef.current;
+        pendingRestoredItemIdRef.current = "";
+        if (pendingId && arr.some((it) => String(it.id) === String(pendingId))) {
+          setItemId(String(pendingId));
+        } else if (!arr.some((it) => String(it.id) === String(itemId))) {
           setItemId("");
           setUnitId("");
         }
@@ -198,6 +261,23 @@ export default function RecipeFrequency() {
       cancelled = true;
     };
   }, [itemId, categoryId, locationId, unitId, units]);
+
+  useEffect(() => {
+    if (!prefsHydratedRef.current) return undefined;
+    const payload = { locationId, categoryId, itemId, unitId };
+    writeCachedPrefs(user?.id, payload);
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      api("/recipe-frequency/preferences", {
+        method: "PUT",
+        body: JSON.stringify(payload),
+        silent: true,
+      }).catch(() => {});
+    }, 300);
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, [user?.id, locationId, categoryId, itemId, unitId]);
 
   const fetchRecipeFrequency = async () => {
     if (!categoryId || !itemId || !unitId) {

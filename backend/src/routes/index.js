@@ -412,6 +412,18 @@ export function createRouter(maxUploadBytes) {
     permit("dashboard"),
     recipeFrequencyController.getItemsWithData,
   );
+  router.get(
+    "/recipe-frequency/preferences",
+    auth,
+    permit("dashboard"),
+    recipeFrequencyController.getPreferences,
+  );
+  router.put(
+    "/recipe-frequency/preferences",
+    auth,
+    permit("dashboard"),
+    recipeFrequencyController.savePreferences,
+  );
   router.post("/dashboard/query", auth, permit("dashboard"), dashboardController.queryReport);
   router.get(
     "/dashboard/filters/:reportKey",
