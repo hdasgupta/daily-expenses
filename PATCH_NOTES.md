@@ -1603,3 +1603,6 @@
 ## 256 - Pre-Fill Quantity & Unit from Last Stock Out of Same Recipe
 - Returned `itemId` and `unitId` in `getLastStockOutForRecipe` (`inventoryService.js`).
 - Updated `openIngredientStockOut` in `FoodChart.jsx` to fetch the last Stock Out for the same recipe and auto-fill **Quantity** and **Unit** for that item when available.
+
+## 257 - Broaden < 1 kg/L to g/ml Unit Conversion in Recent Stock Movements
+- Updated `formatInventoryAmount` in `Inventory.jsx` (`isKgUnit`, `isLitreUnit`) to handle spaced/annotated unit names such as `Kilo Gram`, `Kilogram (kg)`, and `Litre (L)` when converting quantities `< 1` to `g` / `ml`.

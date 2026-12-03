@@ -33,19 +33,54 @@ import { shareOnWhatsApp } from "../lib/whatsappShare";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import "./inventory.css";
 
-const KG_UNIT_NAMES = new Set(["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"]);
-const LITRE_UNIT_NAMES = new Set(["l", "ltr", "ltrs", "liter", "liters", "litre", "litres"]);
+const KG_UNIT_NAMES = new Set([
+  "kg",
+  "kgs",
+  "kilo",
+  "kilos",
+  "kilogram",
+  "kilograms",
+  "kilogramkg",
+]);
+const LITRE_UNIT_NAMES = new Set([
+  "l",
+  "ltr",
+  "ltrs",
+  "liter",
+  "liters",
+  "litre",
+  "litres",
+  "litrel",
+  "literl",
+]);
+
+function isKgUnit(unitName) {
+  const lower = String(unitName || "").trim().toLowerCase();
+  const norm = lower.replace(/[^a-z]/g, "");
+  return (
+    KG_UNIT_NAMES.has(norm) ||
+    /\b(kg|kgs|kilo|kilos|kilo\s*gram|kilo\s*grams|kilogram|kilograms)\b/i.test(lower)
+  );
+}
+
+function isLitreUnit(unitName) {
+  const lower = String(unitName || "").trim().toLowerCase();
+  const norm = lower.replace(/[^a-z]/g, "");
+  return (
+    LITRE_UNIT_NAMES.has(norm) ||
+    (/\b(l|ltr|ltrs|liter|liters|litre|litres)\b/i.test(lower) && !/milli/i.test(lower))
+  );
+}
 
 function formatInventoryAmount(value, unitName = "") {
   let num = Number(value || 0);
   let displayUnit = String(unitName || "").trim();
-  const normUnit = displayUnit.toLowerCase().replace(/[^a-z]/g, "");
 
   if (num > 0 && num < 1) {
-    if (KG_UNIT_NAMES.has(normUnit)) {
+    if (isKgUnit(displayUnit)) {
       num = num * 1000;
       displayUnit = "g";
-    } else if (LITRE_UNIT_NAMES.has(normUnit)) {
+    } else if (isLitreUnit(displayUnit)) {
       num = num * 1000;
       displayUnit = "ml";
     }
