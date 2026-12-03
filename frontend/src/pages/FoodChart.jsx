@@ -1665,10 +1665,11 @@ export default function FoodChart() {
                             <button
                               type="button"
                               className={`icon-button diet-stock-out-btn${hasRecipeStockOut ? " is-registered" : ""}`}
+                              disabled={!hasRecipeStockOut}
                               title={
                                 hasRecipeStockOut
                                   ? "Stock out registered — click to view items"
-                                  : "No stock out registered — click to view last stock out"
+                                  : "No stock out registered for this recipe"
                               }
                               aria-label="View last stock out items"
                               onClick={() => void openLastStockOut(entry)}

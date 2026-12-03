@@ -1242,3 +1242,8 @@
   color: var(--diet-muted, #64748b);
   background: color-mix(in srgb, var(--diet-muted, #64748b) 13%, var(--card));
 }
+
+.diet-stock-out-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
