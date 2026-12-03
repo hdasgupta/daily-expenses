@@ -22,14 +22,23 @@ import {
 
 export async function listBalances(req, res) {
   res.set("Cache-Control", "private, no-cache");
-  res.json(
-    await listInventoryBalances({
+  const includeTransactions = req.query.includeTransactions === "true";
+  const [balances, transactions] = await Promise.all([
+    listInventoryBalances({
       locationId: req.query.locationId,
       categoryId: req.query.categoryId,
       search: req.query.search,
       lowStockOnly: req.query.lowStockOnly === "true",
     }),
-  );
+    includeTransactions
+      ? listInventoryTransactions({
+          locationId: req.query.txnLocationId || "",
+          limit: req.query.txnLimit || 100,
+          includeGlobal: req.query.includeGlobal !== "false",
+        })
+      : Promise.resolve(null),
+  ]);
+  res.json(includeTransactions ? { ...balances, transactions } : balances);
 }
 
 export async function listTransactions(req, res) {

@@ -243,50 +243,45 @@ export default function Inventory({ user }) {
 
   const loadBalances = useCallback(async () => {
     setLoading(true);
-    try {
-      const qs = new URLSearchParams();
-      if (locationId) qs.set("locationId", locationId);
-      if (categoryId) qs.set("categoryId", categoryId);
-      const balRes = await api(`/inventory?${qs.toString()}`, { silent: true });
-      setRows(Array.isArray(balRes?.rows) ? balRes.rows : []);
-      setSummary(balRes?.summary || { totalTracked: 0, lowStockCount: 0, outOfStockCount: 0 });
-    } catch (e) {
-      showToast(e.message || "Unable to load inventory.", "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [locationId, categoryId]);
-
-  const loadTransactions = useCallback(async () => {
     setTxnLoading(true);
     setTxnError("");
     try {
-      const txnQs = new URLSearchParams({ limit: "100", _t: String(Date.now()) });
+      const qs = new URLSearchParams({
+        includeTransactions: "true",
+        txnLimit: "100",
+      });
+      if (locationId) qs.set("locationId", locationId);
+      if (categoryId) qs.set("categoryId", categoryId);
       if (txnLocationScope === "selected" && locationId) {
-        txnQs.set("locationId", locationId);
+        qs.set("txnLocationId", locationId);
       }
-      const txnRes = await api(`/inventory/transactions?${txnQs.toString()}`, { silent: true });
-      setTransactions(Array.isArray(txnRes) ? txnRes : []);
+      const balRes = await api(`/inventory?${qs.toString()}`, { silent: true });
+      setRows(Array.isArray(balRes?.rows) ? balRes.rows : []);
+      setSummary(balRes?.summary || { totalTracked: 0, lowStockCount: 0, outOfStockCount: 0 });
+      if (Array.isArray(balRes?.transactions)) {
+        setTransactions(balRes.transactions);
+      }
     } catch (e) {
-      const msg = e?.message || "Unable to load stock movements.";
+      const msg = e?.message || "Unable to load inventory.";
       setTxnError(msg);
       showToast(msg, "error");
     } finally {
+      setLoading(false);
       setTxnLoading(false);
     }
-  }, [locationId, txnLocationScope]);
+  }, [locationId, categoryId, txnLocationScope]);
+
+  const loadTransactions = useCallback(async () => {
+    await loadBalances();
+  }, [loadBalances]);
 
   const loadInventory = useCallback(async () => {
-    await Promise.all([loadBalances(), loadTransactions()]);
-  }, [loadBalances, loadTransactions]);
+    await loadBalances();
+  }, [loadBalances]);
 
   useEffect(() => {
     void loadBalances();
   }, [loadBalances]);
-
-  useEffect(() => {
-    void loadTransactions();
-  }, [loadTransactions]);
 
   useEffect(() => {
     let active = true;
