@@ -250,6 +250,7 @@ export default function Inventory({ user }) {
       const qs = new URLSearchParams({
         includeTransactions: "true",
         txnLimit: "100",
+        _t: String(Date.now()),
       });
       if (locationId) qs.set("locationId", locationId);
       if (categoryId) qs.set("categoryId", categoryId);

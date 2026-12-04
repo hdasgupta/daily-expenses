@@ -21,7 +21,8 @@ import {
 } from "../services/inventoryService.js";
 
 export async function listBalances(req, res) {
-  res.set("Cache-Control", "private, no-cache");
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
   if (req.query.mode === "food-chart-stock-outs") {
     return getFoodChartStockOuts(req, res);
   }
@@ -48,7 +49,8 @@ export async function listBalances(req, res) {
 }
 
 export async function listTransactions(req, res) {
-  res.set("Cache-Control", "private, no-cache");
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
   res.json(
     await listInventoryTransactions({
       locationId: req.query.locationId,
@@ -131,7 +133,8 @@ export async function updateCategoryVisibility(req, res) {
 }
 
 export async function getItemVisibilityList(req, res) {
-  res.set("Cache-Control", "private, no-cache");
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
   res.json(await listItemsVisibility({ categoryId: req.query.categoryId }));
 }
 
@@ -154,7 +157,8 @@ export async function deleteStockOut(req, res) {
 }
 
 export async function getPreferences(req, res) {
-  res.set("Cache-Control", "private, no-cache");
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
   res.json(await getInventoryUserPreferences(req.user?.id || null));
 }
 
@@ -174,7 +178,8 @@ export async function togglePin(req, res) {
 }
 
 export async function getRecipeCategories(req, res) {
-  res.set("Cache-Control", "private, no-cache");
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
   res.json(await listRecipeCategories());
 }
 
@@ -189,7 +194,8 @@ export async function updateRecipeCategoryFlag(req, res) {
 }
 
 export async function getTodayFoodChartRecipes(req, res) {
-  res.set("Cache-Control", "private, no-cache");
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
   res.json(
     await listFoodChartRecipesForDate({
       date: req.query.date,
@@ -199,7 +205,8 @@ export async function getTodayFoodChartRecipes(req, res) {
 }
 
 export async function getRecipeLastStockOut(req, res) {
-  res.set("Cache-Control", "private, no-cache");
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
   res.json(
     await getLastStockOutForRecipe({
       recipeName: req.query.recipeName,
@@ -209,7 +216,8 @@ export async function getRecipeLastStockOut(req, res) {
 }
 
 export async function getFoodChartStockOuts(req, res) {
-  res.set("Cache-Control", "private, no-cache");
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
   res.json(
     await listFoodChartStockOuts({
       date: req.query.date,
