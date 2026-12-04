@@ -307,8 +307,7 @@ export async function listInventoryTransactions({
     : "";
   const safeLimit = Math.min(500, Math.max(10, Number(limit) || 500));
 
-  const [res, unitsRes] = await Promise.all([
-    q(
+  const res = await q(
     `SELECT t.id,
             t.location_id,
             ml.name AS location_name,
@@ -1305,7 +1304,8 @@ export async function listFoodChartStockOuts({ date, locationId = "" } = {}) {
       : todayIso();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
 
-  const res = await q(
+  const [res, unitsRes] = await Promise.all([
+    q(
     `SELECT t.id,
             t.item_id,
             i.name AS item_name,
