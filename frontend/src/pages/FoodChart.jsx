@@ -416,10 +416,6 @@ export default function FoodChart() {
     }
   };
 
-  const visibleBatchCategories = useMemo(
-    () => (marketingCategories || []).filter((c) => c.show_in_inventory !== false),
-    [marketingCategories],
-  );
 
   const openBatchUpdateInventory = async (entryObj, recipeObj) => {
     const recName = String(recipeObj?.name || entryObj?.recipeName || "").trim();
@@ -643,6 +639,10 @@ export default function FoodChart() {
   };
   const [saving, setSaving] = useState(false);
   const [marketingCategories, setMarketingCategories] = useState([]);
+  const visibleBatchCategories = useMemo(
+    () => (marketingCategories || []).filter((c) => c.show_in_inventory !== false),
+    [marketingCategories],
+  );
   const [marketingLocations, setMarketingLocations] = useState([]);
   const [marketingUnits, setMarketingUnits] = useState([]);
   const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);
