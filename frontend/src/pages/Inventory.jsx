@@ -551,10 +551,12 @@ export default function Inventory({ user }) {
         const locs = Array.isArray(bundle?.locations) ? bundle.locations : [];
         if (locs.length) {
           setLocations(locs);
-          const best = pickBestLocation(locs);
-          if (best) {
+          const best = bundle?.bestLocation || pickBestLocation(locs, coords)?.bestLocation;
+          if (best?.id) {
             userChoseLocationRef.current = false;
             setLocationId(String(best.id));
+            setStockLocationTab(String(best.id));
+            setTxnLocationScope("selected");
             setAutoLocationHint(describeAutoMatchReason(best));
           }
         }
@@ -850,6 +852,8 @@ export default function Inventory({ user }) {
               userChoseLocationRef.current = Boolean(val);
               setAutoLocationHint("");
               setLocationId(val);
+              setStockLocationTab(val ? String(val) : "");
+              setTxnLocationScope(val ? "selected" : "all");
               setStockPage(1);
               setTxnPage(1);
               if (val) {
