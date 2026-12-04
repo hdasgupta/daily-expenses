@@ -43,7 +43,11 @@ ${errorInfo?.componentStack || ""}`,
   }
   handleReload = async () => {
     try {
-      await fetch("/", { cache: "reload" }).catch(() => {});
+      if (typeof caches !== "undefined" && caches?.keys) {
+        const keys = await caches.keys().catch(() => []);
+        await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
+      }
+      await fetch(window.location.pathname || "/", { cache: "no-store" }).catch(() => {});
       const url = new URL(window.location.href);
       url.searchParams.set("_v", String(Date.now()));
       window.location.replace(url.toString());
