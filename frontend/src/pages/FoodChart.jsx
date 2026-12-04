@@ -402,6 +402,7 @@ export default function FoodChart() {
   });
   const [batchInvRows, setBatchInvRows] = useState([]);
   const [batchItemsByCat, setBatchItemsByCat] = useState({});
+  const [batchLiveStockByItemId, setBatchLiveStockByItemId] = useState({});
 
   const ensureBatchCategoryItems = async (catId) => {
     const key = String(catId || "").trim();
@@ -414,6 +415,11 @@ export default function FoodChart() {
       setBatchItemsByCat((prev) => ({ ...prev, [key]: [] }));
     }
   };
+
+  const visibleBatchCategories = useMemo(
+    () => (marketingCategories || []).filter((c) => c.show_in_inventory !== false),
+    [marketingCategories],
+  );
 
   const openBatchUpdateInventory = async (entryObj, recipeObj) => {
     const recName = String(recipeObj?.name || entryObj?.recipeName || "").trim();
@@ -435,7 +441,9 @@ export default function FoodChart() {
     try {
       const lastQs = new URLSearchParams({ recipeName: recName });
       if (locationId) lastQs.set("locationId", locationId);
-      const [cats, uList, lastRes] = await Promise.all([
+      const balQs = new URLSearchParams();
+      if (locationId) balQs.set("locationId", locationId);
+      const [cats, uList, lastRes, balRes] = await Promise.all([
         marketingCategories.length
           ? Promise.resolve(marketingCategories)
           : api("/meta/categories", { silent: true }).catch(() => []),
@@ -445,8 +453,27 @@ export default function FoodChart() {
         api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, { silent: true }).catch(
           () => null,
         ),
+        api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
       ]);
       if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
+      if (Array.isArray(balRes?.rows)) {
+        const stockMap = {};
+        for (const r of balRes.rows) {
+          const idKey = String(r.item_id || "");
+          if (!idKey) continue;
+          const qty = Number(r.quantity_on_hand || 0);
+          if (!stockMap[idKey]) {
+            stockMap[idKey] = { totalQty: qty, unitName: r.unit_name || "" };
+          } else {
+            stockMap[idKey].totalQty += qty;
+          }
+        }
+        setBatchLiveStockByItemId(stockMap);
+      }
+      const allVisibleCats = (Array.isArray(cats) ? cats : []).filter(
+        (c) => c.show_in_inventory !== false,
+      );
+      await Promise.all(allVisibleCats.map((c) => ensureBatchCategoryItems(c.id)));
       const availableUnits = Array.isArray(uList) && uList.length ? uList : marketingUnits;
       if (Array.isArray(uList) && uList.length) setMarketingUnits(uList);
       const resolveRowUnitId = (rowUnitId, rowUnitName) => {
@@ -2083,7 +2110,6 @@ export default function FoodChart() {
               <table className="data-table fc-batch-inv-table">
                 <thead>
                   <tr>
-                    <th>Category</th>
                     <th>Item</th>
                     <th style={{ width: "74px" }}>Qty</th>
                     <th style={{ width: "92px" }}>Unit</th>
@@ -2092,7 +2118,6 @@ export default function FoodChart() {
                 </thead>
                 <tbody>
                   {batchInvRows.map((row) => {
-                    const catItems = batchItemsByCat[String(row.categoryId || "")] || [];
                     return (
                       <tr
                         key={row.key}
@@ -2103,49 +2128,54 @@ export default function FoodChart() {
                           <select
                             required={!row.isRegistered}
                             disabled={Boolean(row.isRegistered)}
-                            value={row.categoryId}
+                            value={row.itemId}
                             onChange={(e) => {
-                              const nextCat = e.target.value;
-                              void ensureBatchCategoryItems(nextCat);
+                              const nextItem = e.target.value;
+                              const matchedCat = visibleBatchCategories.find((c) =>
+                                (batchItemsByCat[String(c.id)] || []).some(
+                                  (it) => String(it.id) === String(nextItem),
+                                ),
+                              );
                               setBatchInvRows((prev) =>
                                 prev.map((r) =>
                                   r.key === row.key
-                                    ? { ...r, categoryId: nextCat, itemId: "" }
+                                    ? {
+                                        ...r,
+                                        itemId: nextItem,
+                                        categoryId: matchedCat
+                                          ? String(matchedCat.id)
+                                          : r.categoryId,
+                                      }
                                     : r,
                                 ),
                               );
                             }}
                           >
-                            <option value="">Category</option>
-                            {marketingCategories
-                              .filter((c) => c.show_in_inventory !== false)
-                              .map((cat) => (
-                                <option key={cat.id} value={cat.id}>
-                                  {cat.name}
-                                </option>
-                              ))}
-                          </select>
-                        </td>
-                        <td>
-                          <select
-                            required={!row.isRegistered}
-                            disabled={Boolean(row.isRegistered)}
-                            value={row.itemId}
-                            onChange={(e) => {
-                              const nextItem = e.target.value;
-                              setBatchInvRows((prev) =>
-                                prev.map((r) =>
-                                  r.key === row.key ? { ...r, itemId: nextItem } : r,
-                                ),
+                            <option value="">Select item</option>
+                            {visibleBatchCategories.map((cat) => {
+                              const catItems = batchItemsByCat[String(cat.id)] || [];
+                              if (!catItems.length) return null;
+                              return (
+                                <optgroup key={cat.id} label={cat.name}>
+                                  {catItems.map((it) => {
+                                    const bal =
+                                      batchLiveStockByItemId[String(it.id)] ||
+                                      stockStatusByItemId?.[String(it.id)];
+                                    const qty = Number(bal?.totalQty ?? 0);
+                                    const unitName = bal?.unitName || "";
+                                    const label =
+                                      qty > 0
+                                        ? `${it.name} (${formatInventoryAmount(qty, unitName)})`
+                                        : it.name;
+                                    return (
+                                      <option key={it.id} value={it.id}>
+                                        {label}
+                                      </option>
+                                    );
+                                  })}
+                                </optgroup>
                               );
-                            }}
-                          >
-                            <option value="">Item</option>
-                            {catItems.map((it) => (
-                              <option key={it.id} value={it.id}>
-                                {it.name}
-                              </option>
-                            ))}
+                            })}
                           </select>
                         </td>
                         <td>
