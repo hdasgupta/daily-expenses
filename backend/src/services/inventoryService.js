@@ -398,6 +398,22 @@ export async function recordInventoryTransaction({
   const srcUnitName = srcUnitRes.rows[0]?.name || "";
 
   let balanceRow = existingBalRes.rows[0] || null;
+  let effectiveLoc = cleanLoc;
+  if (!balanceRow && !cleanLoc) {
+    const anyBalRes = await q(
+      `SELECT b.*, u.name AS unit_name
+         FROM public.inventory_balances b
+         LEFT JOIN public.units u ON u.id = b.unit_id
+        WHERE b.item_id = $1::bigint
+        ORDER BY b.updated_at DESC
+        LIMIT 2`,
+      [cleanItem],
+    );
+    if (anyBalRes.rowCount === 1) {
+      balanceRow = anyBalRes.rows[0];
+      effectiveLoc = balanceRow.location_id ?? null;
+    }
+  }
   let effectiveQty = numQty;
   let effectiveUnitId = cleanUnit;
 
@@ -448,7 +464,7 @@ export async function recordInventoryTransaction({
       `INSERT INTO public.inventory_balances (location_id, item_id, unit_id, quantity_on_hand, reorder_level, updated_by)
        VALUES ($1, $2, $3, $4, 0, $5)
        RETURNING *`,
-      [cleanLoc, cleanItem, effectiveUnitId, initialQty, userId],
+      [effectiveLoc, cleanItem, effectiveUnitId, initialQty, userId],
     );
     balanceRow = inserted.rows[0];
   }
@@ -468,7 +484,7 @@ export async function recordInventoryTransaction({
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10, $11, $12)
      RETURNING *`,
     [
-      cleanLoc,
+      effectiveLoc,
       cleanItem,
       cleanType,
       Math.round(effectiveQty * 1000) / 1000,

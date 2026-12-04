@@ -170,6 +170,7 @@ export default function Inventory({ user }) {
   // Stock Movement Modal
   const [txnModalOpen, setTxnModalOpen] = useState(false);
   const [txnForm, setTxnForm] = useState({
+    locationId: "",
     categoryId: "",
     itemId: "",
     unitId: "",
@@ -592,7 +593,12 @@ export default function Inventory({ user }) {
   }, [recipeCatModalOpen, txnModalOpen, recipeCategories.length]);
 
   const openMovementModal = (preset = {}) => {
+    const resolvedLoc =
+      preset.locationId !== undefined && preset.locationId !== null
+        ? String(preset.locationId || "")
+        : locationId || stockLocationTab || "";
     setTxnForm({
+      locationId: resolvedLoc,
       categoryId: preset.categoryId ? String(preset.categoryId) : categoryId || "",
       itemId: preset.itemId ? String(preset.itemId) : "",
       unitId: preset.unitId ? String(preset.unitId) : "",
@@ -614,10 +620,11 @@ export default function Inventory({ user }) {
     }
     setSavingTxn(true);
     try {
-      await api("/inventory/transactions", {
+      await api("/inventory", {
         method: "POST",
         body: JSON.stringify({
-          locationId: locationId || null,
+          action: "transaction",
+          locationId: txnForm.locationId || locationId || null,
           itemId: txnForm.itemId,
           txnType: txnForm.txnType,
           quantity: Number(txnForm.quantity),
@@ -1097,6 +1104,7 @@ export default function Inventory({ user }) {
                           className="secondary inventory-mini-btn"
                           onClick={() =>
                             openMovementModal({
+                              locationId: row.location_id || "",
                               categoryId: row.category_id,
                               itemId: row.item_id,
                               unitId: row.unit_id,
@@ -1112,6 +1120,7 @@ export default function Inventory({ user }) {
                           className="secondary inventory-mini-btn"
                           onClick={() =>
                             openMovementModal({
+                              locationId: row.location_id || "",
                               categoryId: row.category_id,
                               itemId: row.item_id,
                               unitId: row.unit_id,
@@ -1417,6 +1426,20 @@ export default function Inventory({ user }) {
         }
       >
         <form id="inventory-txn-form" className="form-grid" onSubmit={submitTransaction}>
+          <label>
+            Location
+            <select
+              value={txnForm.locationId}
+              onChange={(e) => setTxnForm((c) => ({ ...c, locationId: e.target.value }))}
+            >
+              <option value="">All locations</option>
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             Movement Type
             <select
