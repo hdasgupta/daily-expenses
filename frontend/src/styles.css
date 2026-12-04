@@ -37,10 +37,16 @@
 * {
   box-sizing: border-box;
 }
+html {
+  background: var(--bg);
+}
 html,
 body,
 #root {
   min-height: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 body {
   margin: 0;
@@ -88,6 +94,9 @@ button:disabled {
 
 .app-shell {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 .site-header {
   position: sticky;
@@ -2692,4 +2701,12 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   font-weight: 600;
   color: var(--primary);
   background: color-mix(in srgb, var(--primary) 13%, var(--card));
+}
+
+.page-stack,
+.main-area,
+.page-content,
+.card {
+  min-width: 0;
+  max-width: 100%;
 }
