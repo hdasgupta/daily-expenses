@@ -412,6 +412,22 @@ export default function Inventory({ user }) {
     [categories],
   );
 
+  const stockByItemId = useMemo(() => {
+    const map = new Map();
+    for (const r of rows) {
+      const idKey = String(r.item_id || "");
+      if (!idKey) continue;
+      const qty = Number(r.quantity_on_hand || 0);
+      const existing = map.get(idKey);
+      if (!existing) {
+        map.set(idKey, { qty, unitName: r.unit_name || "" });
+      } else {
+        existing.qty += qty;
+      }
+    }
+    return map;
+  }, [rows]);
+
   const inStockRows = useMemo(() => rows.filter((r) => r.status === "in_stock"), [rows]);
   const lowStockRows = useMemo(() => rows.filter((r) => r.status === "low_stock"), [rows]);
   const outOfStockRows = useMemo(() => rows.filter((r) => r.status === "out_of_stock"), [rows]);
@@ -1437,11 +1453,15 @@ export default function Inventory({ user }) {
               onChange={(e) => setTxnForm((c) => ({ ...c, itemId: e.target.value }))}
             >
               <option value="">Select item</option>
-              {modalItems.map((it) => (
-                <option key={it.id} value={it.id}>
-                  {it.name}
-                </option>
-              ))}
+              {modalItems.map((it) => {
+                const stock = stockByItemId.get(String(it.id));
+                const stockLabel = stock ? formatInventoryAmount(stock.qty, stock.unitName) : "0";
+                return (
+                  <option key={it.id} value={it.id}>
+                    {it.name} ({stockLabel})
+                  </option>
+                );
+              })}
             </select>
           </label>
           <label>
