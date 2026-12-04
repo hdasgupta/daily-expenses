@@ -447,7 +447,21 @@ export default function FoodChart() {
         ),
       ]);
       if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
+      const availableUnits = Array.isArray(uList) && uList.length ? uList : marketingUnits;
       if (Array.isArray(uList) && uList.length) setMarketingUnits(uList);
+      const resolveRowUnitId = (rowUnitId, rowUnitName) => {
+        if (rowUnitId && availableUnits.some((u) => String(u.id) === String(rowUnitId))) {
+          return String(rowUnitId);
+        }
+        const targetNorm = String(rowUnitName || "").trim().toLowerCase();
+        if (targetNorm) {
+          const matched = availableUnits.find(
+            (u) => String(u.name || "").trim().toLowerCase() === targetNorm,
+          );
+          if (matched) return String(matched.id);
+        }
+        return rowUnitId ? String(rowUnitId) : "";
+      };
 
       const lastItems = Array.isArray(lastRes?.items) ? lastRes.items : [];
       setBatchInvMeta((prev) => ({
@@ -476,7 +490,7 @@ export default function FoodChart() {
           categoryId: s.categoryId ? String(s.categoryId) : "",
           itemId: itemKey,
           quantity: s.quantity != null ? String(s.quantity) : "",
-          unitId: s.unitId ? String(s.unitId) : "",
+          unitId: resolveRowUnitId(s.unitId, s.unitName),
           isRegistered: true,
         });
       }
@@ -487,7 +501,7 @@ export default function FoodChart() {
           categoryId: it.categoryId ? String(it.categoryId) : "",
           itemId: itemKey,
           quantity: it.quantity != null ? String(it.quantity) : "",
-          unitId: it.unitId ? String(it.unitId) : "",
+          unitId: resolveRowUnitId(it.unitId, it.unitName),
           isRegistered: false,
         });
       }

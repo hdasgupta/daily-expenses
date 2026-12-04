@@ -66,6 +66,35 @@ function formatSmallMovementUnit(quantity, unitName = "") {
   return { quantity: num, unitName: rawUnit };
 }
 
+function resolveMovementUnitAndQty(quantity, unitId, unitName = "", allUnits = []) {
+  const num = Number(quantity || 0);
+  const rawUnit = String(unitName || "").trim();
+  const fmt = formatSmallMovementUnit(num, rawUnit);
+  if (fmt.unitName === rawUnit) {
+    return {
+      quantity: fmt.quantity,
+      unitId: unitId ? Number(unitId) : null,
+      unitName: rawUnit,
+    };
+  }
+  const targetNorm = fmt.unitName === "g"
+    ? new Set(["g", "gm", "gms", "gram", "grams"])
+    : new Set(["ml", "milliliter", "millilitre", "milliliters", "millilitres"]);
+  const matched = (allUnits || []).find((u) => targetNorm.has(normalizeUnitName(u.name)));
+  if (matched) {
+    return {
+      quantity: fmt.quantity,
+      unitId: Number(matched.id),
+      unitName: matched.name,
+    };
+  }
+  return {
+    quantity: Math.round(num * 1000) / 1000,
+    unitId: unitId ? Number(unitId) : null,
+    unitName: rawUnit,
+  };
+}
+
 function convertQty(quantity, sourceUnitId, sourceUnitName, targetUnitId, targetUnitName) {
   const qty = Number(quantity);
   if (!Number.isFinite(qty) || qty < 0) return null;
@@ -278,7 +307,8 @@ export async function listInventoryTransactions({
     : "";
   const safeLimit = Math.min(500, Math.max(10, Number(limit) || 500));
 
-  const res = await q(
+  const [res, unitsRes] = await Promise.all([
+    q(
     `SELECT t.id,
             t.location_id,
             ml.name AS location_name,
@@ -1216,7 +1246,8 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
     };
   }
 
-  const itemsRes = await q(
+  const [itemsRes, unitsRes] = await Promise.all([
+    q(
     `SELECT t.id,
             t.item_id,
             i.name AS item_name,
@@ -1239,24 +1270,30 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
         AND COALESCE(t.food_timing, '') = COALESCE($3, '')
       ORDER BY t.id DESC`,
     [cleanName, latest.txn_date, latest.food_timing || ""],
-  );
+    ),
+    q(`SELECT id, name FROM public.units ORDER BY id ASC`),
+  ]);
+  const allUnits = unitsRes.rows || [];
 
   return {
     recipeName: latest.recipe_name || cleanName,
     date: latest.txn_date,
     foodTiming: latest.food_timing || null,
-    items: (itemsRes.rows || []).map((row) => ({
-      id: Number(row.id),
-      itemId: Number(row.item_id),
-      itemName: row.item_name,
-      categoryId: row.category_id ? Number(row.category_id) : null,
-      categoryName: row.category_name,
-      quantity: formatSmallMovementUnit(row.quantity, row.unit_name).quantity,
-      unitId: row.unit_id ? Number(row.unit_id) : null,
-      unitName: formatSmallMovementUnit(row.quantity, row.unit_name).unitName,
-      locationName: row.location_name || "",
-      notes: row.notes || "",
-    })),
+    items: (itemsRes.rows || []).map((row) => {
+      const resolved = resolveMovementUnitAndQty(row.quantity, row.unit_id, row.unit_name, allUnits);
+      return {
+        id: Number(row.id),
+        itemId: Number(row.item_id),
+        itemName: row.item_name,
+        categoryId: row.category_id ? Number(row.category_id) : null,
+        categoryName: row.category_name,
+        quantity: resolved.quantity,
+        unitId: resolved.unitId,
+        unitName: resolved.unitName,
+        locationName: row.location_name || "",
+        notes: row.notes || "",
+      };
+    }),
   };
 }
 
@@ -1290,22 +1327,25 @@ export async function listFoodChartStockOuts({ date, locationId = "" } = {}) {
         AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)
       ORDER BY t.id DESC`,
     [cleanDate, cleanLoc],
-  );
+    ),
+    q(`SELECT id, name FROM public.units ORDER BY id ASC`),
+  ]);
+  const allUnits = unitsRes.rows || [];
 
   return (res.rows || []).map((row) => {
-    const fmt = formatSmallMovementUnit(row.quantity, row.unit_name);
+    const resolved = resolveMovementUnitAndQty(row.quantity, row.unit_id, row.unit_name, allUnits);
     return {
-    id: Number(row.id),
-    itemId: Number(row.item_id),
-    itemName: row.item_name,
-    categoryId: Number(row.category_id),
-    categoryName: row.category_name,
-    quantity: fmt.quantity,
-    unitId: row.unit_id ? Number(row.unit_id) : null,
-    unitName: fmt.unitName,
-    foodTiming: row.food_timing || "",
-    recipeName: row.recipe_name || "",
-    notes: row.notes || "",
+      id: Number(row.id),
+      itemId: Number(row.item_id),
+      itemName: row.item_name,
+      categoryId: Number(row.category_id),
+      categoryName: row.category_name,
+      quantity: resolved.quantity,
+      unitId: resolved.unitId,
+      unitName: resolved.unitName,
+      foodTiming: row.food_timing || "",
+      recipeName: row.recipe_name || "",
+      notes: row.notes || "",
     };
   });
 }
