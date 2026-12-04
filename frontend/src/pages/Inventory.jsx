@@ -1455,10 +1455,12 @@ export default function Inventory({ user }) {
               <option value="">Select item</option>
               {modalItems.map((it) => {
                 const stock = stockByItemId.get(String(it.id));
-                const stockLabel = stock ? formatInventoryAmount(stock.qty, stock.unitName) : "0";
+                const hasStock = stock && Number(stock.qty) > 0;
                 return (
                   <option key={it.id} value={it.id}>
-                    {it.name} ({stockLabel})
+                    {hasStock
+                      ? `${it.name} (${formatInventoryAmount(stock.qty, stock.unitName)})`
+                      : it.name}
                   </option>
                 );
               })}
