@@ -1,4 +1,4 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "../config/env.js";
 
@@ -63,4 +63,40 @@ export async function signedObjectUrl(key) {
     });
     return null;
   }
+}
+
+export async function headObjectMeta(key) {
+  if (!client || !key) return null;
+  try {
+    const res = await client.send(new HeadObjectCommand({ Bucket: env.s3Bucket, Key: key }));
+    return {
+      contentType: res.ContentType || "",
+      contentLength: Number(res.ContentLength || 0),
+      eTag: res.ETag || "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getObjectBuffer(key) {
+  if (!client) throw new Error("S3-compatible storage is not configured");
+  const res = await client.send(new GetObjectCommand({ Bucket: env.s3Bucket, Key: key }));
+  if (!res?.Body) return Buffer.alloc(0);
+  if (typeof res.Body.transformToByteArray === "function") {
+    const bytes = await res.Body.transformToByteArray();
+    return Buffer.from(bytes);
+  }
+  const chunks = [];
+  for await (const chunk of res.Body) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
+export async function deleteObject(key) {
+  if (!client) throw new Error("S3-compatible storage is not configured");
+  if (!key) return false;
+  await client.send(new DeleteObjectCommand({ Bucket: env.s3Bucket, Key: key }));
+  return true;
 }

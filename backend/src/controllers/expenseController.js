@@ -6,6 +6,7 @@ import {
 } from "../services/expenseService.js";
 import { uploadExpenseProof } from "../services/proofService.js";
 import { signedObjectUrl } from "../services/storageService.js";
+import { deduplicatePdfProofs, findDuplicatePdfProofs } from "../services/proofDedupeService.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 
 const ONE_WEEK_EXPENSE_LOCK_ERROR = "Expenses that are 1 week old or older cannot be edited.";
@@ -71,4 +72,15 @@ export async function proofUrl(req, res) {
   const url = await signedObjectUrl(expense.proof_key);
   if (!url) return res.status(503).json({ error: "Storage is not configured" });
   res.json({ url });
+}
+
+export async function listDuplicatePdfProofs(req, res) {
+  const result = await findDuplicatePdfProofs();
+  res.json(result);
+}
+
+export async function removeDuplicatePdfProofs(req, res) {
+  const hashes = Array.isArray(req.body?.hashes) ? req.body.hashes : null;
+  const result = await deduplicatePdfProofs({ hashes });
+  res.json(result);
 }

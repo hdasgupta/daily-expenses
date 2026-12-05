@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  FileText,
   FileUp,
   LocateFixed,
   Plus,
@@ -801,6 +802,11 @@ export default function Expense() {
   const [proofFile, setProofFile] = useState(null);
   const [proofViewerUrl, setProofViewerUrl] = useState("");
   const [deleteId, setDeleteId] = useState(null);
+  const [dedupeModalOpen, setDedupeModalOpen] = useState(false);
+  const [dedupeLoading, setDedupeLoading] = useState(false);
+  const [dedupeSaving, setDedupeSaving] = useState(false);
+  const [dedupeData, setDedupeData] = useState(null);
+  const [dedupeError, setDedupeError] = useState("");
   const [formError, setFormError] = useState("");
   const [proofInputKey, setProofInputKey] = useState(0);
   const [scanningProof, setScanningProof] = useState(false);
@@ -1344,12 +1350,67 @@ export default function Expense() {
     setProofViewerUrl(result.url || "");
   };
 
+  const openDedupePdfModal = async () => {
+    setDedupeModalOpen(true);
+    setDedupeLoading(true);
+    setDedupeError("");
+    setDedupeData(null);
+    try {
+      const res = await api("/expenses/proofs/duplicate-pdfs", { silent: true });
+      setDedupeData(res || null);
+    } catch (err) {
+      setDedupeError(err?.message || "Failed to scan S3 PDF proofs.");
+    } finally {
+      setDedupeLoading(false);
+    }
+  };
+
+  const handleConfirmDeduplicatePdfs = async () => {
+    if (!dedupeData?.groups?.length) return;
+    setDedupeSaving(true);
+    setDedupeError("");
+    try {
+      const res = await api("/expenses/proofs/deduplicate-pdfs", {
+        method: "POST",
+        body: JSON.stringify({
+          hashes: dedupeData.groups.map((g) => g.sha256),
+        }),
+        loadingMessage: "Removing duplicate PDF proofs…",
+      });
+      setDedupeModalOpen(false);
+      setDedupeData(null);
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "success",
+            message: `Removed ${res?.deletedFiles || 0} duplicate PDF(s) and remapped ${res?.remappedExpenses || 0} expense(s).`,
+          },
+        }),
+      );
+      await loadExpenses();
+    } catch (err) {
+      setDedupeError(err?.message || "Failed to remove duplicate PDF proofs.");
+    } finally {
+      setDedupeSaving(false);
+    }
+  };
+
   return (
     <section>
       <div className="page-heading">
         <div>
           <h1>Add Expenses</h1>
           <p>Record an expense and allocate its cost across survivors.</p>
+        </div>
+        <div className="form-actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => void openDedupePdfModal()}
+            title="Scan S3 bucket for duplicate PDF proofs by content"
+          >
+            <FileText size={15} /> Deduplicate PDF Proofs
+          </button>
         </div>
       </div>
 
@@ -2002,6 +2063,97 @@ export default function Expense() {
         </form>
       </Modal>
 
+      <Modal
+        open={dedupeModalOpen}
+        title="Duplicate PDF Proofs in S3"
+        onClose={() => !dedupeSaving && setDedupeModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={dedupeSaving}
+              onClick={() => setDedupeModalOpen(false)}
+            >
+              Close
+            </button>
+            {dedupeData?.groups?.length ? (
+              <button
+                type="button"
+                className="primary"
+                disabled={dedupeLoading || dedupeSaving}
+                onClick={() => void handleConfirmDeduplicatePdfs()}
+              >
+                {dedupeSaving
+                  ? "Removing…"
+                  : `Remove ${dedupeData.totalDuplicateFiles || 0} Duplicate(s)`}
+              </button>
+            ) : null}
+          </>
+        }
+      >
+        {dedupeLoading ? (
+          <p className="muted" style={{ margin: 0 }}>
+            Scanning S3 PDF proofs by content…
+          </p>
+        ) : dedupeError ? (
+          <div className="error-banner" style={{ margin: 0 }}>
+            {dedupeError}
+          </div>
+        ) : !dedupeData?.groups?.length ? (
+          <p className="muted" style={{ margin: 0 }}>
+            No duplicate PDF proofs found across {dedupeData?.scannedPdfs || 0} scanned PDF(s).
+          </p>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+              Found <strong>{dedupeData.totalDuplicateFiles}</strong> duplicate PDF file(s) across{" "}
+              <strong>{dedupeData.groups.length}</strong> group(s) (
+              {Math.round((dedupeData.totalBytesSaved || 0) / 1024)} KB recoverable). Accepting
+              keeps one PDF per group, remaps all listed expenses to it, and deletes the extra S3
+              files.
+            </p>
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Group</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Item</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dedupeData.groups.flatMap((g, gIdx) =>
+                    g.expenses.map((ex) => (
+                      <tr key={`${g.sha256}-${ex.id}`}>
+                        <td>#{gIdx + 1}</td>
+                        <td>{formatDateKolkata(ex.expenseDate)}</td>
+                        <td>
+                          <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
+                        </td>
+                        <td>{ex.itemName || ex.categoryName || "Expense"}</td>
+                        <td>
+                          {ex.willKeep ? (
+                            <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
+                              Keep PDF
+                            </span>
+                          ) : (
+                            <span style={{ color: "var(--danger, #dc2626)", fontWeight: 600 }}>
+                              Remap &amp; Remove
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    )),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </Modal>
       <ConfirmDialog
         open={Boolean(deleteId)}
         message="This will permanently remove the expense and its survivor shares."

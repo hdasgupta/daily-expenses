@@ -292,6 +292,18 @@ export function createRouter(maxUploadBytes) {
     upload.single("proof"),
     expenseController.uploadProof,
   );
+  router.get(
+    "/expenses/proofs/duplicate-pdfs",
+    auth,
+    permit("add-expense"),
+    expenseController.listDuplicatePdfProofs,
+  );
+  router.post(
+    "/expenses/proofs/deduplicate-pdfs",
+    auth,
+    permit("add-expense"),
+    expenseController.removeDuplicatePdfProofs,
+  );
   router.get("/expenses/:id/proof-url", auth, permit("add-expense"), expenseController.proofUrl);
 
   router.post(
