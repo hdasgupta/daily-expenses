@@ -251,6 +251,9 @@ function inferLoadingMessage(path, method = "GET") {
   if (cleanPath.startsWith("/order-frequency")) {
     return "Calculating weekly order frequency…";
   }
+  if (cleanPath.startsWith("/recipe-frequency")) {
+    return "Calculating 4-week recipe ingredient usage…";
+  }
   if (cleanPath.startsWith("/dashboard")) {
     return "Aggregating dashboard totals & charts…";
   }
@@ -294,7 +297,18 @@ export async function api(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const showLoader = !options.silent;
+  const cleanApiPath = String(path || "").split("?")[0].toLowerCase();
+  const isBackgroundRequest =
+    Boolean(options.background) ||
+    Boolean(options.hideLoader) ||
+    cleanApiPath === "/scheduler/tick" ||
+    cleanApiPath === "/me/last-page" ||
+    cleanApiPath === "/client-errors" ||
+    cleanApiPath === "/marketing-locations/track-selection" ||
+    cleanApiPath.startsWith("/pagination/") ||
+    cleanApiPath.endsWith("/preferences");
+
+  const showLoader = !isBackgroundRequest;
 
   if (showLoader) {
     const resolvedMessage = options.loadingMessage || inferLoadingMessage(path, options.method);
