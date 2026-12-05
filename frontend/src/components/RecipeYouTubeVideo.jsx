@@ -50,6 +50,9 @@ export default function RecipeYouTubeVideo({ recipeName }) {
     <>
       <h3>Recipe Video (YouTube)</h3>
       <div className="diet-youtube-section">
+        <p className="diet-youtube-disclaimer">
+          Disclaimer: The written recipe above may not match the YouTube video.
+        </p>
         {ytLoading ? (
           <p className="diet-muted">
             Searching YouTube (Bengali → Hindi → English)…
