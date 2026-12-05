@@ -588,6 +588,10 @@ export default function Inventory({ user }) {
       showToast("Select an item and enter a valid quantity.", "error");
       return;
     }
+    if (txnForm.txnType === "stock_out" && !String(txnForm.notes || "").trim()) {
+      showToast("Note is required for stock out.", "error");
+      return;
+    }
     setSavingTxn(true);
     try {
       await api("/inventory", {
@@ -1555,12 +1559,17 @@ export default function Inventory({ user }) {
             </>
           ) : null}
           <label style={{ gridColumn: "1 / -1" }}>
-            Notes
+            {txnForm.txnType === "stock_out" ? "Notes *" : "Notes"}
             <input
               type="text"
+              required={txnForm.txnType === "stock_out"}
               value={txnForm.notes}
               onChange={(e) => setTxnForm((c) => ({ ...c, notes: e.target.value }))}
-              placeholder="Optional reason or kitchen note"
+              placeholder={
+                txnForm.txnType === "stock_out"
+                  ? "Enter reason or kitchen note (required)"
+                  : "Optional reason or kitchen note"
+              }
             />
           </label>
         </form>
