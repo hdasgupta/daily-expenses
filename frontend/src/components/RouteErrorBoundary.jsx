@@ -41,16 +41,17 @@ export default class RouteErrorBoundary extends React.Component {
 ${errorInfo?.componentStack || ""}`,
     });
   }
-  handleReload = async () => {
+  handleReload = () => {
     try {
       if (typeof caches !== "undefined" && caches?.keys) {
-        const keys = await caches.keys().catch(() => []);
-        await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
+        void caches
+          .keys()
+          .then((keys) => Promise.all(keys.map((k) => caches.delete(k).catch(() => {}))))
+          .catch(() => {});
       }
-      await fetch(window.location.pathname || "/", { cache: "no-store" }).catch(() => {});
       const url = new URL(window.location.href);
       url.searchParams.set("_v", String(Date.now()));
-      window.location.replace(url.toString());
+      window.location.href = url.toString();
     } catch {
       window.location.reload();
     }

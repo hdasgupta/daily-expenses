@@ -54,17 +54,20 @@
 .job-status-table {
   min-width: 1150px;
 }
+.job-status-table th,
+.job-status-table td {
+  white-space: nowrap;
+}
 .job-error-cell {
-  max-width: 360px;
   color: var(--text);
-  white-space: normal !important;
-  overflow-wrap: anywhere;
+  white-space: nowrap !important;
 }
 .job-detail-split {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
   gap: 6px;
+  white-space: nowrap;
 }
 .job-detail-chip {
   display: inline-block;
@@ -181,7 +184,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 .job-status-icon-badge {
   padding: 3px 6px;
