@@ -3,7 +3,10 @@ import { buildWeeklyFoodChartPdf } from "../services/weeklyFoodChartPdfService.j
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
 import { recordLocationGpsSelection } from "./marketingController.js";
-import { searchRecipeOnYouTube } from "../services/youtubeRecipeSearchService.js";
+import {
+  markRecipeYouTubeVideoUnmatching,
+  searchRecipeOnYouTube,
+} from "../services/youtubeRecipeSearchService.js";
 
 // The recipe catalogue is version-controlled project data. Update recipes.json and redeploy to change it.
 const staticRecipes = JSON.parse(
@@ -916,6 +919,24 @@ export async function searchRecipeYouTube(req, res) {
   if (!recipeName) {
     return res.status(400).json({ error: "recipeName is required" });
   }
-  const result = await searchRecipeOnYouTube(recipeName);
+  const excludeIds = String(req.query?.excludeIds || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  const result = await searchRecipeOnYouTube(recipeName, excludeIds);
+  res.json(result);
+}
+
+export async function unmatchRecipeYouTube(req, res) {
+  const recipeName = String(req.body?.recipeName || "").trim();
+  const videoId = String(req.body?.videoId || "").trim();
+  if (!recipeName || !videoId) {
+    return res.status(400).json({ error: "recipeName and videoId are required" });
+  }
+  const result = await markRecipeYouTubeVideoUnmatching({
+    recipeName,
+    videoId,
+    userId: req.user?.id || null,
+  });
   res.json(result);
 }

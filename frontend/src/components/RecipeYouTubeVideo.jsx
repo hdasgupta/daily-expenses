@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { ExternalLink, Play } from "lucide-react";
-import { api } from "../lib/api";
+import { ExternalLink, Play, RefreshCw } from "lucide-react";
+import { api, showToast } from "../lib/api";
 
 export default function RecipeYouTubeVideo({ recipeName }) {
   const [ytLoading, setYtLoading] = useState(false);
+  const [ytUnmatching, setYtUnmatching] = useState(false);
   const [ytResult, setYtResult] = useState(null);
 
   useEffect(() => {
@@ -43,6 +44,29 @@ export default function RecipeYouTubeVideo({ recipeName }) {
       active = false;
     };
   }, [recipeName]);
+
+  const handleMarkUnmatching = async () => {
+    const cleanName = String(recipeName || "").trim();
+    const videoId = String(ytResult?.video?.videoId || "").trim();
+    if (!cleanName || !videoId || ytUnmatching) return;
+
+    setYtUnmatching(true);
+    try {
+      const next = await api("/recipes/youtube-unmatch", {
+        method: "POST",
+        body: JSON.stringify({ recipeName: cleanName, videoId }),
+        loadingMessage: "Finding a different YouTube video…",
+      });
+      setYtResult(next || null);
+      if (!next?.video) {
+        showToast("No more matching videos found. Use the YouTube search link below.", "info");
+      }
+    } catch (err) {
+      showToast(err?.message || "Failed to search for a new video.", "error");
+    } finally {
+      setYtUnmatching(false);
+    }
+  };
 
   if (!String(recipeName || "").trim()) return null;
 
@@ -89,6 +113,20 @@ export default function RecipeYouTubeVideo({ recipeName }) {
                 </span>
               </div>
             </a>
+            <div className="diet-youtube-actions">
+              <button
+                type="button"
+                className="diet-secondary diet-youtube-unmatch-btn"
+                disabled={ytUnmatching}
+                onClick={handleMarkUnmatching}
+                title="Mark this video as not matching the recipe and search for another video"
+              >
+                <RefreshCw size={14} />
+                {ytUnmatching
+                  ? "Searching for a new video…"
+                  : "Not matching? Search new video"}
+              </button>
+            </div>
             {Array.isArray(ytResult.alternatives) && ytResult.alternatives.length > 0 ? (
               <div className="diet-youtube-alts">
                 <span className="diet-muted">Other languages:</span>

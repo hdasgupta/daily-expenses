@@ -1,6 +1,23 @@
+import { q } from "../db/index.js";
+
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 500;
-const searchCache = new Map();
+const candidateCache = new Map();
+let exclusionTableReady = false;
+
+async function ensureExclusionTable() {
+  if (exclusionTableReady) return;
+  await q(`
+    CREATE TABLE IF NOT EXISTS public.recipe_youtube_exclusions (
+      recipe_name_key TEXT NOT NULL,
+      video_id TEXT NOT NULL,
+      created_by BIGINT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (recipe_name_key, video_id)
+    )
+  `);
+  exclusionTableReady = true;
+}
 
 const LANGUAGE_PREFERENCES = [
   {
@@ -46,6 +63,13 @@ const LANGUAGE_PREFERENCES = [
     },
   },
 ];
+
+function normalizeRecipeKey(recipeName) {
+  return String(recipeName || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
 
 function buildSearchQuery(recipeName, langPref) {
   const cleanName = String(recipeName || "").trim();
@@ -104,7 +128,7 @@ function extractYtInitialData(html) {
   return null;
 }
 
-function collectVideoRenderers(node, out = [], limit = 12) {
+function collectVideoRenderers(node, out = [], limit = 20) {
   if (!node || typeof node !== "object" || out.length >= limit) return out;
   if (node.videoRenderer && typeof node.videoRenderer === "object") {
     out.push(node.videoRenderer);
@@ -143,7 +167,7 @@ async function searchViaYouTubeApi(query, langPref) {
   const url = new URL("https://www.googleapis.com/youtube/v3/search");
   url.searchParams.set("part", "snippet");
   url.searchParams.set("type", "video");
-  url.searchParams.set("maxResults", "6");
+  url.searchParams.set("maxResults", "15");
   url.searchParams.set("regionCode", "IN");
   url.searchParams.set("relevanceLanguage", langPref.code);
   url.searchParams.set("q", query);
@@ -196,7 +220,7 @@ async function searchViaYouTubeHtml(query, langPref) {
   const initialData = extractYtInitialData(html);
   if (!initialData) return [];
 
-  const renderers = collectVideoRenderers(initialData, [], 12);
+  const renderers = collectVideoRenderers(initialData, [], 20);
   return renderers
     .map((vr) => {
       const videoId = String(vr.videoId || "").trim();
@@ -224,33 +248,78 @@ async function searchViaYouTubeHtml(query, langPref) {
     .filter(Boolean);
 }
 
-async function searchSingleLanguage(recipeName, langPref) {
+async function fetchCandidatesForLanguage(recipeName, langPref) {
   const query = buildSearchQuery(recipeName, langPref);
-  if (!query) return null;
+  if (!query) return [];
 
   let candidates = await searchViaYouTubeApi(query, langPref).catch(() => null);
   if (!candidates || !candidates.length) {
     candidates = await searchViaYouTubeHtml(query, langPref).catch(() => []);
   }
-  if (!candidates.length) return null;
+  if (!candidates.length) return [];
 
-  let best = candidates[0];
-  let bestScore = -1;
-  for (let i = 0; i < candidates.length; i += 1) {
-    const candidate = candidates[i];
-    const langScore = langPref.matchScore(candidate.title, candidate.channel);
-    const rankBonus = Math.max(0, 5 - i) * 0.2;
-    const totalScore = langScore + rankBonus;
-    if (totalScore > bestScore) {
-      bestScore = totalScore;
-      best = candidate;
-    }
-  }
-
-  return best;
+  return candidates
+    .map((candidate, idx) => ({
+      candidate,
+      score: langPref.matchScore(candidate.title, candidate.channel) + Math.max(0, 10 - idx) * 0.2,
+    }))
+    .sort((a, b) => b.score - a.score)
+    .map((item) => item.candidate);
 }
 
-export async function searchRecipeOnYouTube(recipeName) {
+async function getCandidatesByLanguage(recipeName) {
+  const cacheKey = normalizeRecipeKey(recipeName);
+  const cached = candidateCache.get(cacheKey);
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
+    return cached.byLang;
+  }
+
+  const settled = await Promise.allSettled(
+    LANGUAGE_PREFERENCES.map((langPref) => fetchCandidatesForLanguage(recipeName, langPref)),
+  );
+
+  const byLang = {};
+  let hasAny = false;
+  LANGUAGE_PREFERENCES.forEach((langPref, idx) => {
+    const item = settled[idx];
+    const list = item?.status === "fulfilled" && Array.isArray(item.value) ? item.value : [];
+    byLang[langPref.code] = list;
+    if (list.length) hasAny = true;
+  });
+
+  if (hasAny) {
+    if (candidateCache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = candidateCache.keys().next().value;
+      if (oldestKey) candidateCache.delete(oldestKey);
+    }
+    candidateCache.set(cacheKey, { cachedAt: Date.now(), byLang });
+  }
+
+  return byLang;
+}
+
+async function loadExcludedVideoIds(recipeKey, extraExcludeIds = []) {
+  const excluded = new Set(
+    (Array.isArray(extraExcludeIds) ? extraExcludeIds : [])
+      .map((id) => String(id || "").trim())
+      .filter(Boolean),
+  );
+  try {
+    await ensureExclusionTable();
+    const res = await q(
+      `SELECT video_id FROM public.recipe_youtube_exclusions WHERE recipe_name_key = $1`,
+      [recipeKey],
+    );
+    for (const row of res.rows || []) {
+      if (row.video_id) excluded.add(String(row.video_id).trim());
+    }
+  } catch (err) {
+    console.error("Failed to load recipe YouTube exclusions:", err?.message || err);
+  }
+  return excluded;
+}
+
+export async function searchRecipeOnYouTube(recipeName, extraExcludeIds = []) {
   const cleanName = String(recipeName || "").trim();
   if (!cleanName) {
     return {
@@ -261,32 +330,28 @@ export async function searchRecipeOnYouTube(recipeName) {
     };
   }
 
-  const cacheKey = cleanName.toLowerCase().replace(/\s+/g, " ");
-  const cached = searchCache.get(cacheKey);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
-    return cached.payload;
-  }
-
+  const recipeKey = normalizeRecipeKey(cleanName);
   const fallbackSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
     `${cleanName} bengali recipe`,
   )}`;
 
-  const settled = await Promise.allSettled(
-    LANGUAGE_PREFERENCES.map((langPref) => searchSingleLanguage(cleanName, langPref)),
-  );
+  const [byLang, excludedSet] = await Promise.all([
+    getCandidatesByLanguage(cleanName),
+    loadExcludedVideoIds(recipeKey, extraExcludeIds),
+  ]);
 
   const perLanguageMatches = [];
-  const seenVideoIds = new Set();
-
-  for (const item of settled) {
-    if (item.status === "fulfilled" && item.value) {
-      perLanguageMatches.push(item.value);
+  for (const langPref of LANGUAGE_PREFERENCES) {
+    const list = Array.isArray(byLang[langPref.code]) ? byLang[langPref.code] : [];
+    const match = list.find((v) => v?.videoId && !excludedSet.has(String(v.videoId)));
+    if (match) {
+      perLanguageMatches.push(match);
     }
   }
 
-  // Primary video follows strict priority order: Bengali -> Hindi -> English
   const primaryVideo = perLanguageMatches[0] || null;
   const alternatives = [];
+  const seenVideoIds = new Set();
   for (const match of perLanguageMatches) {
     if (primaryVideo && match.videoId === primaryVideo.videoId) {
       seenVideoIds.add(match.videoId);
@@ -298,20 +363,36 @@ export async function searchRecipeOnYouTube(recipeName) {
     }
   }
 
-  const payload = {
+  return {
     recipeName: cleanName,
     video: primaryVideo,
     alternatives,
     searchUrl: fallbackSearchUrl,
+    excludedCount: excludedSet.size,
   };
+}
 
-  if (primaryVideo) {
-    if (searchCache.size >= MAX_CACHE_ENTRIES) {
-      const oldestKey = searchCache.keys().next().value;
-      if (oldestKey) searchCache.delete(oldestKey);
-    }
-    searchCache.set(cacheKey, { cachedAt: Date.now(), payload });
+export async function markRecipeYouTubeVideoUnmatching({
+  recipeName,
+  videoId,
+  userId = null,
+}) {
+  const cleanName = String(recipeName || "").trim();
+  const cleanVideoId = String(videoId || "").trim();
+  if (!cleanName || !cleanVideoId) {
+    const err = new Error("recipeName and videoId are required");
+    err.status = 400;
+    throw err;
   }
 
-  return payload;
+  const recipeKey = normalizeRecipeKey(cleanName);
+  await ensureExclusionTable();
+  await q(
+    `INSERT INTO public.recipe_youtube_exclusions (recipe_name_key, video_id, created_by)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (recipe_name_key, video_id) DO NOTHING`,
+    [recipeKey, cleanVideoId, userId || null],
+  );
+
+  return searchRecipeOnYouTube(cleanName, [cleanVideoId]);
 }

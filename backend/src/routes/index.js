@@ -92,6 +92,7 @@ export function createRouter(maxUploadBytes) {
   router.put("/recipe-master/preferences", auth, dietChartController.saveRecipeMasterPreferences);
   router.get("/recipes", auth, dietChartController.listRecipes);
   router.get("/recipes/youtube-search", auth, dietChartController.searchRecipeYouTube);
+  router.post("/recipes/youtube-unmatch", auth, dietChartController.unmatchRecipeYouTube);
   router.post("/recipes", auth, dietChartController.createRecipe);
   router.put("/recipes/:id", auth, dietChartController.updateRecipe);
   router.delete("/recipes/:id", auth, dietChartController.deleteRecipe);
