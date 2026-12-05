@@ -12,6 +12,7 @@
     <script>
       (function () {
         var startupError = "";
+        var retriedAssets = {};
 
         function showFallbackCard(reason) {
           var root = document.getElementById("root");
@@ -20,7 +21,7 @@
           root.innerHTML =
             '<div style="max-width:520px;margin:48px auto;padding:20px;font-family:system-ui,sans-serif;background:#fff;border:1px solid #d6e4ef;border-radius:12px;color:#19344d;box-shadow:0 8px 24px rgba(25,70,101,0.08)">' +
             '<h2 style="margin:0 0 8px;font-size:18px">Unable to load page</h2>' +
-            '<p style="margin:0 0 12px;font-size:14px;color:#475569;word-break:break-word"></p>' +
+            '<p style="margin:0 0 12px;font-size:14px;color:#475569;word-break:break-word;white-space:pre-wrap"></p>' +
             '<button id="de-fallback-reload" type="button" style="padding:9px 16px;border:0;border-radius:8px;background:#1769aa;color:#fff;font-weight:600;cursor:pointer">Clear cache &amp; Reload</button>' +
             "</div>";
           var p = root.querySelector("p");
@@ -55,20 +56,29 @@
           }
         }
 
-        function triggerReload(reason) {
-          if (reason && !startupError) startupError = reason;
-          try {
-            var k = "daily-expenses:entry-reload";
-            var last = Number(sessionStorage.getItem(k) || 0);
-            if (!last || Date.now() - last > 10000) {
-              sessionStorage.setItem(k, String(Date.now()));
-              var u = new URL(window.location.href);
-              u.searchParams.set("_v", String(Date.now()));
-              window.location.replace(u.toString());
-              return;
-            }
-          } catch (e) {}
-          showFallbackCard(reason);
+        function probeAndRecoverAsset(url, isScript) {
+          if (retriedAssets[url]) return;
+          retriedAssets[url] = true;
+
+          fetch(url, { cache: "no-store" })
+            .then(function (res) {
+              var ct = res.headers.get("content-type") || "unknown";
+              if (res.ok && isScript && ct.indexOf("javascript") !== -1) {
+                var s = document.createElement("script");
+                s.type = "module";
+                s.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "_retry=" + Date.now();
+                document.body.appendChild(s);
+                return;
+              }
+              showFallbackCard(
+                "Failed to load app asset: " + url + "\nHTTP " + res.status + " (" + ct + ")"
+              );
+            })
+            .catch(function (err) {
+              showFallbackCard(
+                "Failed to load app asset: " + url + "\nNetwork error: " + (err && err.message ? err.message : String(err))
+              );
+            });
         }
 
         window.addEventListener(
@@ -82,15 +92,16 @@
               var isFatalAsset =
                 tag === "SCRIPT" || (tag === "LINK" && rel === "stylesheet");
               if (isFatalAsset && url.indexOf("/assets/") !== -1) {
-                triggerReload("Failed to load app asset: " + url);
+                probeAndRecoverAsset(url, tag === "SCRIPT");
               }
               return;
             }
-            var msg = (ev && (ev.message || (ev.error && ev.error.message))) || "Startup script error";
+            var msg =
+              (ev && (ev.message || (ev.error && ev.error.message))) || "Startup script error";
             if (!startupError) startupError = msg;
             var root = document.getElementById("root");
             if (root && !root.childElementCount) {
-              triggerReload(msg);
+              showFallbackCard(msg);
             }
           },
           true
@@ -112,7 +123,7 @@
             if (root && !root.childElementCount) {
               showFallbackCard(startupError || "Application did not finish mounting.");
             }
-          }, 4000);
+          }, 6000);
         });
       })();
     </script>
