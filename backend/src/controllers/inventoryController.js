@@ -39,6 +39,12 @@ export async function listBalances(req, res) {
       categoryId: req.query.categoryId,
       search: req.query.search,
       lowStockOnly: req.query.lowStockOnly === "true",
+      statusTab: req.query.statusTab,
+      stockLocationTab: req.query.stockLocationTab,
+      page: req.query.page,
+      pageSize: req.query.pageSize,
+      sortCol: req.query.sortCol,
+      sortDir: req.query.sortDir,
     }),
     includeTransactions
       ? listInventoryTransactions({

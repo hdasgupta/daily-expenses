@@ -217,6 +217,12 @@ export async function listInventoryBalances({
   categoryId = "",
   search = "",
   lowStockOnly = false,
+  statusTab = "",
+  stockLocationTab = "",
+  page = null,
+  pageSize = null,
+  sortCol = "item_name",
+  sortDir = "asc",
 }) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
@@ -279,17 +285,91 @@ export async function listInventoryBalances({
     };
   });
 
-  const filteredRows = lowStockOnly
-    ? allRows.filter((r) => r.status === "low_stock" || r.status === "out_of_stock")
-    : allRows;
+  const inStockList = allRows.filter((r) => r.status === "in_stock");
+  const lowStockList = allRows.filter((r) => r.status === "low_stock");
+  const outOfStockList = allRows.filter((r) => r.status === "out_of_stock");
 
   const summary = {
     totalTracked: allRows.length,
-    lowStockCount: allRows.filter((r) => r.status === "low_stock").length,
-    outOfStockCount: allRows.filter((r) => r.status === "out_of_stock").length,
+    inStockCount: inStockList.length,
+    lowStockCount: lowStockList.length,
+    outOfStockCount: outOfStockList.length,
   };
 
-  return { rows: filteredRows, summary };
+  const isPaginated = page !== null && page !== undefined && String(page) !== "";
+  if (!isPaginated) {
+    const filteredRows = lowStockOnly
+      ? allRows.filter((r) => r.status === "low_stock" || r.status === "out_of_stock")
+      : statusTab === "in_stock"
+        ? inStockList
+        : statusTab === "out_of_stock"
+          ? outOfStockList
+          : statusTab === "low_stock"
+            ? lowStockList
+            : allRows;
+    return { rows: filteredRows, summary };
+  }
+
+  const statusBase =
+    statusTab === "in_stock"
+      ? inStockList
+      : statusTab === "out_of_stock"
+        ? outOfStockList
+        : lowStockList;
+
+  const locationCounts = {};
+  for (const r of statusBase) {
+    const key = String(r.location_id || "");
+    locationCounts[key] = (locationCounts[key] || 0) + 1;
+  }
+
+  const cleanStockLoc = /^\d+$/.test(String(stockLocationTab || "").trim())
+    ? String(stockLocationTab).trim()
+    : "";
+  const locFiltered = cleanStockLoc
+    ? statusBase.filter((r) => String(r.location_id || "") === cleanStockLoc)
+    : statusBase;
+
+  const dir = String(sortDir || "").toLowerCase() === "desc" ? -1 : 1;
+  const sorted = [...locFiltered].sort((a, b) => {
+    const pinDiff = (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
+    if (pinDiff !== 0) return pinDiff;
+    if (a.is_pinned && b.is_pinned) {
+      return String(a.item_name || "").localeCompare(String(b.item_name || ""));
+    }
+    if (sortCol === "quantity_on_hand" || sortCol === "reorder_level") {
+      return (Number(a[sortCol] || 0) - Number(b[sortCol] || 0)) * dir;
+    }
+    const va = String(a[sortCol] || "").toLowerCase();
+    const vb = String(b[sortCol] || "").toLowerCase();
+    return va.localeCompare(vb) * dir;
+  });
+
+  const safePageSize = Math.min(100, Math.max(5, Number(pageSize) || 10));
+  const safePage = Math.max(1, Number(page) || 1);
+  const startIdx = (safePage - 1) * safePageSize;
+  const pagedRows = sorted.slice(startIdx, startIdx + safePageSize);
+
+  const itemStockLookup = {};
+  for (const r of allRows) {
+    const idKey = String(r.item_id || "");
+    if (!idKey) continue;
+    const qty = Number(r.quantity_on_hand || 0);
+    if (!itemStockLookup[idKey]) {
+      itemStockLookup[idKey] = { qty, unitName: r.unit_name || "" };
+    } else {
+      itemStockLookup[idKey].qty += qty;
+    }
+  }
+
+  return {
+    rows: pagedRows,
+    total: sorted.length,
+    statusBaseCount: statusBase.length,
+    summary,
+    locationCounts,
+    itemStockLookup,
+  };
 }
 
 export async function listInventoryTransactions({

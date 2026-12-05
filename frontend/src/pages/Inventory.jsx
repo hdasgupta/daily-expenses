@@ -145,7 +145,16 @@ export default function Inventory({ user }) {
   const [txnSortDir, setTxnSortDir] = useState("desc");
 
   const [rows, setRows] = useState([]);
-  const [summary, setSummary] = useState({ totalTracked: 0, lowStockCount: 0, outOfStockCount: 0 });
+  const [stockTotal, setStockTotal] = useState(0);
+  const [stockStatusBaseCount, setStockStatusBaseCount] = useState(0);
+  const [serverLocationCounts, setServerLocationCounts] = useState({});
+  const [serverItemStockLookup, setServerItemStockLookup] = useState({});
+  const [summary, setSummary] = useState({
+    totalTracked: 0,
+    inStockCount: 0,
+    lowStockCount: 0,
+    outOfStockCount: 0,
+  });
   const [transactions, setTransactions] = useState([]);
   const [txnTotal, setTxnTotal] = useState(0);
   const [txnCounts, setTxnCounts] = useState({ stock_in: 0, stock_out: 0, adjustment: 0 });
@@ -248,19 +257,48 @@ export default function Inventory({ user }) {
     setLoading(true);
     try {
       const qs = new URLSearchParams({
+        statusTab: activeTab,
+        page: String(stockPage),
+        pageSize: String(stockPageSize),
+        sortCol: stockSortCol,
+        sortDir: stockSortDir,
         _t: String(Date.now()),
       });
       if (locationId) qs.set("locationId", locationId);
       if (categoryId) qs.set("categoryId", categoryId);
+      if (stockLocationTab) qs.set("stockLocationTab", stockLocationTab);
+      if (stockSearch.trim()) qs.set("search", stockSearch.trim());
       const balRes = await api(`/inventory?${qs.toString()}`, { silent: true });
-      setRows(Array.isArray(balRes?.rows) ? balRes.rows : []);
-      setSummary(balRes?.summary || { totalTracked: 0, lowStockCount: 0, outOfStockCount: 0 });
+      const fetchedRows = Array.isArray(balRes?.rows) ? balRes.rows : [];
+      setRows(fetchedRows);
+      setStockTotal(Number(balRes?.total ?? fetchedRows.length));
+      setStockStatusBaseCount(Number(balRes?.statusBaseCount ?? fetchedRows.length));
+      setServerLocationCounts(balRes?.locationCounts || {});
+      setServerItemStockLookup(balRes?.itemStockLookup || {});
+      setSummary(
+        balRes?.summary || {
+          totalTracked: 0,
+          inStockCount: 0,
+          lowStockCount: 0,
+          outOfStockCount: 0,
+        },
+      );
     } catch (e) {
       showToast(e?.message || "Unable to load inventory.", "error");
     } finally {
       setLoading(false);
     }
-  }, [locationId, categoryId]);
+  }, [
+    locationId,
+    categoryId,
+    activeTab,
+    stockLocationTab,
+    stockPage,
+    stockPageSize,
+    stockSearch,
+    stockSortCol,
+    stockSortDir,
+  ]);
 
   const loadTransactions = useCallback(async () => {
     setTxnLoading(true);
@@ -302,8 +340,11 @@ export default function Inventory({ user }) {
   }, [loadBalances, loadTransactions]);
 
   useEffect(() => {
-    void loadBalances();
-  }, [loadBalances]);
+    const timer = setTimeout(() => {
+      void loadBalances();
+    }, stockSearch.trim() ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [loadBalances, stockSearch]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -443,91 +484,36 @@ export default function Inventory({ user }) {
 
   const stockByItemId = useMemo(() => {
     const map = new Map();
-    for (const r of rows) {
-      const idKey = String(r.item_id || "");
-      if (!idKey) continue;
-      const qty = Number(r.quantity_on_hand || 0);
-      const existing = map.get(idKey);
-      if (!existing) {
-        map.set(idKey, { qty, unitName: r.unit_name || "" });
-      } else {
-        existing.qty += qty;
+    for (const [idKey, info] of Object.entries(serverItemStockLookup || {})) {
+      map.set(idKey, { qty: Number(info?.qty || 0), unitName: info?.unitName || "" });
+    }
+    if (!map.size) {
+      for (const r of rows) {
+        const idKey = String(r.item_id || "");
+        if (!idKey) continue;
+        const qty = Number(r.quantity_on_hand || 0);
+        const existing = map.get(idKey);
+        if (!existing) {
+          map.set(idKey, { qty, unitName: r.unit_name || "" });
+        } else {
+          existing.qty += qty;
+        }
       }
     }
     return map;
-  }, [rows]);
-
-  const inStockRows = useMemo(() => rows.filter((r) => r.status === "in_stock"), [rows]);
-  const lowStockRows = useMemo(() => rows.filter((r) => r.status === "low_stock"), [rows]);
-  const outOfStockRows = useMemo(() => rows.filter((r) => r.status === "out_of_stock"), [rows]);
-
-  const statusBaseRows = useMemo(
-    () =>
-      activeTab === "in_stock"
-        ? inStockRows
-        : activeTab === "out_of_stock"
-          ? outOfStockRows
-          : lowStockRows,
-    [activeTab, inStockRows, lowStockRows, outOfStockRows],
-  );
+  }, [serverItemStockLookup, rows]);
 
   const stockLocationCounts = useMemo(() => {
     const map = new Map();
-    for (const r of statusBaseRows) {
-      const key = String(r.location_id || "");
-      map.set(key, (map.get(key) || 0) + 1);
+    for (const [k, v] of Object.entries(serverLocationCounts || {})) {
+      map.set(k, Number(v || 0));
     }
     return map;
-  }, [statusBaseRows]);
+  }, [serverLocationCounts]);
 
-  const activeTabRows = useMemo(() => {
-    const baseList = stockLocationTab
-      ? statusBaseRows.filter((r) => String(r.location_id || "") === String(stockLocationTab))
-      : statusBaseRows;
-    const term = stockSearch.trim().toLowerCase();
-    const filtered = term
-      ? baseList.filter(
-          (r) =>
-            String(r.item_name || "")
-              .toLowerCase()
-              .includes(term) ||
-            String(r.category_name || "")
-              .toLowerCase()
-              .includes(term) ||
-            String(r.location_name || "")
-              .toLowerCase()
-              .includes(term),
-        )
-      : baseList;
-
-    const dir = stockSortDir === "desc" ? -1 : 1;
-    return [...filtered].sort((a, b) => {
-      const pinDiff = (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
-      if (pinDiff !== 0) return pinDiff;
-      if (a.is_pinned && b.is_pinned) {
-        return String(a.item_name || "").localeCompare(String(b.item_name || ""));
-      }
-      if (stockSortCol === "quantity_on_hand" || stockSortCol === "reorder_level") {
-        return (Number(a[stockSortCol] || 0) - Number(b[stockSortCol] || 0)) * dir;
-      }
-      const va = String(a[stockSortCol] || "").toLowerCase();
-      const vb = String(b[stockSortCol] || "").toLowerCase();
-      return va.localeCompare(vb) * dir;
-    });
-  }, [
-    statusBaseRows,
-    stockLocationTab,
-    stockSearch,
-    stockSortCol,
-    stockSortDir,
-  ]);
-
-  const stockPageCount = Math.max(1, Math.ceil(activeTabRows.length / stockPageSize));
+  const stockPageCount = Math.max(1, Math.ceil(stockTotal / stockPageSize));
   const safeStockPage = Math.min(stockPage, stockPageCount);
-  const visibleStockRows = activeTabRows.slice(
-    (safeStockPage - 1) * stockPageSize,
-    safeStockPage * stockPageSize,
-  );
+  const visibleStockRows = rows;
 
   const txnPageCount = Math.max(1, Math.ceil(txnTotal / txnPageSize));
   const safeTxnPage = Math.min(txnPage, txnPageCount);
@@ -717,9 +703,19 @@ export default function Inventory({ user }) {
     }
   };
 
-  const handleShareLowStockWhatsApp = () => {
-    const combinedLowOut = [...lowStockRows, ...outOfStockRows];
-    const targetList = activeTabRows.length ? activeTabRows : combinedLowOut;
+  const handleShareLowStockWhatsApp = async () => {
+    let targetList = rows;
+    try {
+      const qs = new URLSearchParams({ statusTab: activeTab, _t: String(Date.now()) });
+      if (locationId) qs.set("locationId", locationId);
+      if (categoryId) qs.set("categoryId", categoryId);
+      const fullRes = await api(`/inventory?${qs.toString()}`, { silent: true });
+      if (Array.isArray(fullRes?.rows) && fullRes.rows.length) {
+        targetList = fullRes.rows;
+      }
+    } catch {
+      // fall back to currently loaded rows
+    }
     if (!targetList.length) {
       void shareOnWhatsApp("", "No inventory items to share.");
       return;
@@ -759,8 +755,8 @@ export default function Inventory({ user }) {
           <button
             type="button"
             className="secondary whatsapp-share-btn"
-            disabled={!lowStockRows.length && !outOfStockRows.length && !activeTabRows.length}
-            onClick={handleShareLowStockWhatsApp}
+            disabled={!summary.lowStockCount && !summary.outOfStockCount && !stockTotal}
+            onClick={() => void handleShareLowStockWhatsApp()}
             title="Share Low / Out of Stock list on WhatsApp"
           >
             <WhatsAppIcon size={15} />
@@ -890,7 +886,7 @@ export default function Inventory({ user }) {
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
             {loading
               ? "Loading…"
-              : `${activeTabRows.length} item${activeTabRows.length === 1 ? "" : "s"}`}
+              : `${stockTotal} item${stockTotal === 1 ? "" : "s"}`}
           </span>
         </div>
 
@@ -907,7 +903,7 @@ export default function Inventory({ user }) {
           >
             <Package size={15} />
             <span>In Stock</span>
-            <span className="inventory-tab-count">{inStockRows.length}</span>
+            <span className="inventory-tab-count">{summary.inStockCount ?? 0}</span>
           </button>
           <button
             type="button"
@@ -921,7 +917,7 @@ export default function Inventory({ user }) {
           >
             <AlertTriangle size={15} />
             <span>Low Stock</span>
-            <span className="inventory-tab-count">{lowStockRows.length}</span>
+            <span className="inventory-tab-count">{summary.lowStockCount ?? 0}</span>
           </button>
           <button
             type="button"
@@ -935,7 +931,7 @@ export default function Inventory({ user }) {
           >
             <PackageX size={15} />
             <span>Out of Stock</span>
-            <span className="inventory-tab-count">{outOfStockRows.length}</span>
+            <span className="inventory-tab-count">{summary.outOfStockCount ?? 0}</span>
           </button>
         </div>
 
@@ -951,7 +947,7 @@ export default function Inventory({ user }) {
             }}
           >
             <span>All Locations</span>
-            <span className="inventory-tab-count">{statusBaseRows.length}</span>
+            <span className="inventory-tab-count">{stockStatusBaseCount}</span>
           </button>
           {locations.map((loc) => {
             const locKey = String(loc.id);
@@ -1147,7 +1143,7 @@ export default function Inventory({ user }) {
         <Pagination
           page={safeStockPage}
           setPage={setStockPage}
-          total={activeTabRows.length}
+          total={stockTotal}
           pageSize={stockPageSize}
           setPageSize={(next) => {
             setStockPageSize(next);
