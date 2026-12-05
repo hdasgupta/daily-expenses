@@ -13,15 +13,23 @@
       (function () {
         var startupError = "";
         var retriedAssets = {};
+        var bootSteps = ["html-init"];
+
+        window.__deBoot = function (step) {
+          bootSteps.push(step);
+        };
 
         function showFallbackCard(reason) {
           var root = document.getElementById("root");
           if (!root || root.childElementCount > 0) return;
-          var msg = reason || startupError || "The application could not start.";
+          var msg =
+            (reason || startupError || "Application did not finish mounting.") +
+            "\n\nSteps: " +
+            bootSteps.join(" -> ");
           root.innerHTML =
             '<div style="max-width:520px;margin:48px auto;padding:20px;font-family:system-ui,sans-serif;background:#fff;border:1px solid #d6e4ef;border-radius:12px;color:#19344d;box-shadow:0 8px 24px rgba(25,70,101,0.08)">' +
             '<h2 style="margin:0 0 8px;font-size:18px">Unable to load page</h2>' +
-            '<p style="margin:0 0 12px;font-size:14px;color:#475569;word-break:break-word;white-space:pre-wrap"></p>' +
+            '<p style="margin:0 0 12px;font-size:13px;color:#475569;word-break:break-word;white-space:pre-wrap"></p>' +
             '<button id="de-fallback-reload" type="button" style="padding:9px 16px;border:0;border-radius:8px;background:#1769aa;color:#fff;font-weight:600;cursor:pointer">Clear cache &amp; Reload</button>' +
             "</div>";
           var p = root.querySelector("p");
@@ -59,14 +67,20 @@
         function probeAndRecoverAsset(url, isScript) {
           if (retriedAssets[url]) return;
           retriedAssets[url] = true;
+          bootSteps.push("asset-err:" + url.split("/").pop());
 
           fetch(url, { cache: "no-store" })
             .then(function (res) {
               var ct = res.headers.get("content-type") || "unknown";
+              bootSteps.push("probe:" + res.status + ":" + ct);
               if (res.ok && isScript && ct.indexOf("javascript") !== -1) {
                 var s = document.createElement("script");
                 s.type = "module";
                 s.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "_retry=" + Date.now();
+                s.onerror = function () {
+                  bootSteps.push("retry-script-onerror");
+                  showFallbackCard("Retried module script failed to load: " + url);
+                };
                 document.body.appendChild(s);
                 return;
               }
@@ -75,8 +89,12 @@
               );
             })
             .catch(function (err) {
+              bootSteps.push("probe-fetch-err");
               showFallbackCard(
-                "Failed to load app asset: " + url + "\nNetwork error: " + (err && err.message ? err.message : String(err))
+                "Failed to load app asset: " +
+                  url +
+                  "\nNetwork error: " +
+                  (err && err.message ? err.message : String(err))
               );
             });
         }
@@ -98,6 +116,7 @@
             }
             var msg =
               (ev && (ev.message || (ev.error && ev.error.message))) || "Startup script error";
+            bootSteps.push("win-err:" + msg);
             if (!startupError) startupError = msg;
             var root = document.getElementById("root");
             if (root && !root.childElementCount) {
@@ -110,6 +129,7 @@
         window.addEventListener("unhandledrejection", function (ev) {
           var reason = ev && ev.reason;
           var msg = (reason && reason.message) || String(reason || "");
+          bootSteps.push("unhandled-rej:" + msg);
           if (msg && !startupError) startupError = msg;
           var root = document.getElementById("root");
           if (root && !root.childElementCount) {
@@ -118,6 +138,7 @@
         });
 
         window.addEventListener("DOMContentLoaded", function () {
+          bootSteps.push("dom-ready");
           setTimeout(function () {
             var root = document.getElementById("root");
             if (root && !root.childElementCount) {

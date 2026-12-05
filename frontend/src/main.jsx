@@ -1,3 +1,4 @@
+if (typeof window !== "undefined" && window.__deBoot) window.__deBoot("main.jsx evaluated");
 import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
@@ -114,6 +115,7 @@ window.addEventListener("vite:preloadError", (event) => {
     // Let lazyWithRetry / RouteErrorBoundary handle it cleanly
   }
 });
+if (typeof window !== "undefined" && window.__deBoot) window.__deBoot("calling createRoot");
 initBootstrapReactBridge();
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
