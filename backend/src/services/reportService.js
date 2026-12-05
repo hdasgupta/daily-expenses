@@ -258,6 +258,73 @@ export async function runReport(input) {
    * without breaking up the share of each survivor into separate rows.
    */
   if (!config.groupBy.length) {
+    const hasPagination =
+      (input?.page !== undefined && input?.page !== null) ||
+      (input?.pageSize !== undefined && input?.pageSize !== null);
+
+    if (!config.summarise && hasPagination) {
+      const requestedPage = Math.max(1, Number.parseInt(input?.page, 10) || 1);
+      const pageSize = Math.min(200, Math.max(1, Number.parseInt(input?.pageSize, 10) || 20));
+      const searchText = String(input?.search || "").trim();
+
+      const paginatedParams = [...params];
+      let paginatedWhere = where;
+      if (searchText) {
+        paginatedParams.push(`%${searchText}%`);
+        const searchClause = reportSql.filterSearch("expense_source", paginatedParams.length);
+        paginatedWhere = paginatedWhere
+          ? `${paginatedWhere} AND ${searchClause}`
+          : `WHERE ${searchClause}`;
+      }
+
+      const summaryResult = await q(
+        reportSql.rawSummary(reportSql.sourcePerExpense, paginatedWhere),
+        paginatedParams,
+      );
+      const totalRows = Number(summaryResult.rows[0]?.total_rows || 0);
+      const grandTotal = Number(summaryResult.rows[0]?.total || 0);
+      const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+      const page = Math.min(requestedPage, totalPages);
+      const offset = (page - 1) * pageSize;
+
+      const pageParams = [...paginatedParams, pageSize, offset];
+      const result = await q(
+        reportSql.rawPaginated(
+          reportSql.sourcePerExpense,
+          reportSql.rawSelectPerExpense,
+          paginatedWhere,
+          detailOrderSql(config),
+          pageParams.length - 1,
+          pageParams.length,
+        ),
+        pageParams,
+      );
+      const rows = await hydrateRows(result.rows);
+
+      return {
+        mode: "raw",
+        paginated: true,
+        page,
+        pageSize,
+        totalRows,
+        totalPages,
+        columns: [
+          "expense_date",
+          "category",
+          "item",
+          "quantity",
+          "unit",
+          "share",
+          "expense_amount",
+          "comment",
+          "proof_url",
+        ],
+        rows,
+        total: grandTotal,
+        chartData: [],
+      };
+    }
+
     const result = await q(
       reportSql.raw(
         reportSql.sourcePerExpense,

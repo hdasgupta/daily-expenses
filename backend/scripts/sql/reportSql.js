@@ -137,6 +137,30 @@ export const reportSql = {
   raw: (cte, select, where, orderSql) =>
     `WITH ${cte} SELECT ${select} FROM expense_source ${where} ORDER BY ${orderSql} LIMIT 5000`,
 
+  rawSummary: (cte, where) =>
+    `WITH ${cte}
+     SELECT COUNT(*)::int AS total_rows, COALESCE(SUM(report_amount), 0) AS total
+     FROM expense_source
+     ${where}`,
+
+  rawPaginated: (cte, select, where, orderSql, limitIndex, offsetIndex) =>
+    `WITH ${cte}
+     SELECT ${select}
+     FROM expense_source
+     ${where}
+     ORDER BY ${orderSql}
+     LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
+
+  filterSearch: (alias, index) => `(
+    COALESCE(${alias}.category, '') ILIKE $${index}
+    OR COALESCE(${alias}.item, '') ILIKE $${index}
+    OR COALESCE(${alias}.survivor, '') ILIKE $${index}
+    OR COALESCE(${alias}.comment, '') ILIKE $${index}
+    OR COALESCE(${alias}.unit, '') ILIKE $${index}
+    OR TO_CHAR(${alias}.expense_date, 'YYYY-MM-DD') ILIKE $${index}
+    OR COALESCE(${alias}.report_amount::text, '') ILIKE $${index}
+  )`,
+
   where: (clauses) => (clauses.length ? `WHERE ${clauses.join(" AND ")}` : ""),
 
   or: (clauses) => `(${clauses.join(" OR ")})`,

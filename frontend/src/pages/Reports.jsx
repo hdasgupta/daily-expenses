@@ -481,6 +481,12 @@ export default function Reports({ user }) {
   const savePreferenceTimerRef = useRef(null);
 
   const [result, setResult] = useState(null);
+  const [reportPage, setReportPage] = useState(1);
+  const [reportPageSize, setReportPageSize] = useState(20);
+  const [reportSearch, setReportSearch] = useState("");
+  const lastRunConfigRef = useRef(null);
+  const reportSearchTimerRef = useRef(null);
+  const suppressNextReportPageRef = useRef(false);
 
   const [categories, setCategories] = useState([]);
 
@@ -530,18 +536,47 @@ export default function Reports({ user }) {
   const [selectedScheduleManagerIds, setSelectedScheduleManagerIds] = useState([]);
   const [scheduleManagersLoading, setScheduleManagersLoading] = useState(false);
 
-  const runReportWithConfig = async (targetConfig) => {
+  const runReportWithConfig = async (targetConfig, paginationOverrides = {}) => {
     const queryConfig = targetConfig || config;
+    const isPaginatedRaw = !queryConfig.groupBy?.length && !queryConfig.summarise;
+    const nextPage = paginationOverrides.page ?? 1;
+    const nextPageSize = paginationOverrides.pageSize ?? reportPageSize;
+    const nextSearch =
+      paginationOverrides.search !== undefined ? paginationOverrides.search : reportSearch;
+
+    lastRunConfigRef.current = queryConfig;
+    if (isPaginatedRaw) {
+      setReportPage(nextPage);
+      setReportPageSize(nextPageSize);
+      if (paginationOverrides.search !== undefined) {
+        setReportSearch(nextSearch);
+      }
+    }
+
+    const payload = isPaginatedRaw
+      ? {
+          ...queryConfig,
+          page: nextPage,
+          pageSize: nextPageSize,
+          search: String(nextSearch || "").trim(),
+        }
+      : queryConfig;
+
     const data = await api("/reports/query", {
       method: "POST",
-      body: JSON.stringify(queryConfig),
+      body: JSON.stringify(payload),
       loadingMessage: "Running report query…",
     });
 
     const serverTotal = Number(data?.total);
     const fallbackTotal = calculateDisplayTotal(data?.rows);
-    const resolvedTotal =
-      Number.isFinite(serverTotal) && serverTotal !== 0 ? serverTotal : fallbackTotal;
+    const resolvedTotal = data?.paginated
+      ? Number.isFinite(serverTotal)
+        ? serverTotal
+        : fallbackTotal
+      : Number.isFinite(serverTotal) && serverTotal !== 0
+        ? serverTotal
+        : fallbackTotal;
 
     // The API already returns one row per resolved survivor share. Never merge
     // rows back into the original expense, because that would hide the split
@@ -551,10 +586,55 @@ export default function Reports({ user }) {
       total: resolvedTotal,
     };
 
+    if (data?.paginated) {
+      setReportPage(Number(data.page) || nextPage);
+      setReportPageSize(Number(data.pageSize) || nextPageSize);
+    }
+
     setResult(next);
     if (queryConfig.summarise && queryConfig.groupBy?.length) {
       setShowChart(true);
     }
+  };
+
+  const handleReportPageChange = (nextPage) => {
+    if (suppressNextReportPageRef.current) {
+      suppressNextReportPageRef.current = false;
+      return;
+    }
+    setReportPage(nextPage);
+    void runReportWithConfig(lastRunConfigRef.current || config, {
+      page: nextPage,
+      pageSize: reportPageSize,
+      search: reportSearch,
+    }).catch(() => {});
+  };
+
+  const handleReportPageSizeChange = (nextSize) => {
+    suppressNextReportPageRef.current = true;
+    setReportPageSize(nextSize);
+    setReportPage(1);
+    void runReportWithConfig(lastRunConfigRef.current || config, {
+      page: 1,
+      pageSize: nextSize,
+      search: reportSearch,
+    }).catch(() => {});
+  };
+
+  const handleReportSearchChange = (nextSearch) => {
+    suppressNextReportPageRef.current = true;
+    setReportSearch(nextSearch);
+    setReportPage(1);
+    if (reportSearchTimerRef.current) {
+      clearTimeout(reportSearchTimerRef.current);
+    }
+    reportSearchTimerRef.current = setTimeout(() => {
+      void runReportWithConfig(lastRunConfigRef.current || config, {
+        page: 1,
+        pageSize: reportPageSize,
+        search: nextSearch,
+      }).catch(() => {});
+    }, 350);
   };
 
   useEffect(() => {
@@ -951,6 +1031,9 @@ export default function Reports({ user }) {
     setConfig(initialConfig);
     setResult(null);
     setShowChart(false);
+    setReportPage(1);
+    setReportSearch("");
+    lastRunConfigRef.current = null;
   };
 
   const shareReportWhatsApp = () => {
@@ -981,8 +1064,11 @@ export default function Reports({ user }) {
       lines.push(`${idx + 1}. ${parts.join(" — ")}`);
     });
 
-    if (result.rows.length > maxRows) {
-      lines.push(`... and ${result.rows.length - maxRows} more rows`);
+    const totalAvailableRows = result.paginated
+      ? Number(result.totalRows ?? result.rows.length)
+      : result.rows.length;
+    if (totalAvailableRows > rowsToPrint.length) {
+      lines.push(`... and ${totalAvailableRows - rowsToPrint.length} more rows`);
     }
 
     const totalExpense = Number(result.total ?? result.totalAmount ?? result.grandTotal ?? 0);
@@ -1487,7 +1573,16 @@ export default function Reports({ user }) {
           })()
         : null}
 
-      <ReportContent result={result} renderCell={renderCell} />
+      <ReportContent
+        result={result}
+        renderCell={renderCell}
+        reportPage={reportPage}
+        reportPageSize={reportPageSize}
+        reportSearch={reportSearch}
+        onReportPageChange={handleReportPageChange}
+        onReportPageSizeChange={handleReportPageSizeChange}
+        onReportSearchChange={handleReportSearchChange}
+      />
 
       <Modal
         open={filterModal}
@@ -2199,7 +2294,16 @@ function MultiPicker({ label, options = [], selected = [], onToggle }) {
   );
 }
 
-function ReportContent({ result, renderCell }) {
+function ReportContent({
+  result,
+  renderCell,
+  reportPage,
+  reportPageSize,
+  reportSearch,
+  onReportPageChange,
+  onReportPageSizeChange,
+  onReportSearchChange,
+}) {
   if (!result) {
     return (
       <div className="empty-card">
@@ -2226,7 +2330,11 @@ function ReportContent({ result, renderCell }) {
         <div>
           <span>Rows</span>
 
-          <strong>{result.rows.length}</strong>
+          <strong>
+            {result.paginated
+              ? Number(result.totalRows ?? result.rows.length)
+              : result.rows.length}
+          </strong>
         </div>
 
         <div>
@@ -2235,6 +2343,18 @@ function ReportContent({ result, renderCell }) {
           <strong>₹{Number(result.total || 0).toFixed(2)}</strong>
         </div>
       </div>
+
+      {result.paginated ? (
+        <Pagination
+          page={Number(result.page || reportPage || 1)}
+          total={Number(result.totalRows || 0)}
+          pageSize={Number(result.pageSize || reportPageSize || 20)}
+          setPage={onReportPageChange}
+          setPageSize={onReportPageSizeChange}
+          search={reportSearch}
+          setSearch={onReportSearchChange}
+        />
+      ) : null}
 
       <div className="report-grid">
         {result.rows.map((row, index) => (
