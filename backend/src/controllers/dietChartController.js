@@ -3,6 +3,7 @@ import { buildWeeklyFoodChartPdf } from "../services/weeklyFoodChartPdfService.j
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
 import { recordLocationGpsSelection } from "./marketingController.js";
+import { searchRecipeOnYouTube } from "../services/youtubeRecipeSearchService.js";
 
 // The recipe catalogue is version-controlled project data. Update recipes.json and redeploy to change it.
 const staticRecipes = JSON.parse(
@@ -908,4 +909,13 @@ export async function exportWeeklyFoodChartPdf(req, res) {
     `attachment; filename="weekly-food-chart-${weekStart}-to-${weekEnd}.pdf"`,
   );
   res.send(pdfBuffer);
+}
+
+export async function searchRecipeYouTube(req, res) {
+  const recipeName = String(req.query?.recipeName || req.query?.name || "").trim();
+  if (!recipeName) {
+    return res.status(400).json({ error: "recipeName is required" });
+  }
+  const result = await searchRecipeOnYouTube(recipeName);
+  res.json(result);
 }
