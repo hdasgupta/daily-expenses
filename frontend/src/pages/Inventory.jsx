@@ -9,7 +9,6 @@ import {
   Pin,
   PinOff,
   Plus,
-  RefreshCw,
   ShoppingBasket,
   SlidersHorizontal,
   Trash2,
@@ -795,16 +794,6 @@ export default function Inventory({ user }) {
           </button>
           <button
             type="button"
-            className="secondary"
-            disabled={syncing}
-            onClick={() => void handleSyncPurchases()}
-            title="Import unlinked Marketing List & Expense purchases from the last 30 days"
-          >
-            <RefreshCw size={15} />
-            {syncing ? "Syncing…" : "Sync Recent Purchases"}
-          </button>
-          <button
-            type="button"
             className="primary"
             onClick={() => openMovementModal({ txnType: "stock_in" })}
           >
@@ -1146,7 +1135,7 @@ export default function Inventory({ user }) {
         ) : (
           <p style={{ color: "var(--muted)", margin: "8px 0" }}>
             {rows.length === 0
-              ? 'No inventory items yet. Click "Sync Recent Purchases" to import your last 30 days of purchased items, or click "Record Stock Movement".'
+              ? 'No inventory items yet. Click "Record Stock Movement" to add stock.'
               : activeTab === "in_stock"
                 ? "No in-stock items match your filters."
                 : "No low-stock or out-of-stock items."}
