@@ -147,6 +147,8 @@ export default function Inventory({ user }) {
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({ totalTracked: 0, lowStockCount: 0, outOfStockCount: 0 });
   const [transactions, setTransactions] = useState([]);
+  const [txnTotal, setTxnTotal] = useState(0);
+  const [txnCounts, setTxnCounts] = useState({ stock_in: 0, stock_out: 0, adjustment: 0 });
   const [txnLocationScope, setTxnLocationScope] = useState("all");
   const [txnLoading, setTxnLoading] = useState(false);
   const [txnError, setTxnError] = useState("");
@@ -244,46 +246,71 @@ export default function Inventory({ user }) {
 
   const loadBalances = useCallback(async () => {
     setLoading(true);
-    setTxnLoading(true);
-    setTxnError("");
     try {
       const qs = new URLSearchParams({
-        includeTransactions: "true",
-        txnLimit: "100",
         _t: String(Date.now()),
       });
       if (locationId) qs.set("locationId", locationId);
       if (categoryId) qs.set("categoryId", categoryId);
-      if (txnLocationScope === "selected" && locationId) {
-        qs.set("txnLocationId", locationId);
-      }
       const balRes = await api(`/inventory?${qs.toString()}`, { silent: true });
       setRows(Array.isArray(balRes?.rows) ? balRes.rows : []);
       setSummary(balRes?.summary || { totalTracked: 0, lowStockCount: 0, outOfStockCount: 0 });
-      if (Array.isArray(balRes?.transactions)) {
-        setTransactions(balRes.transactions);
+    } catch (e) {
+      showToast(e?.message || "Unable to load inventory.", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [locationId, categoryId]);
+
+  const loadTransactions = useCallback(async () => {
+    setTxnLoading(true);
+    setTxnError("");
+    try {
+      const qs = new URLSearchParams({
+        mode: "transactions",
+        txnType: txnTab,
+        page: String(txnPage),
+        pageSize: String(txnPageSize),
+        sortCol: txnSortCol,
+        sortDir: txnSortDir,
+        _t: String(Date.now()),
+      });
+      if (txnSearch.trim()) qs.set("search", txnSearch.trim());
+      if (txnLocationScope === "selected" && locationId) {
+        qs.set("locationId", locationId);
+      }
+      const res = await api(`/inventory?${qs.toString()}`, { silent: true });
+      if (Array.isArray(res)) {
+        setTransactions(res);
+        setTxnTotal(res.length);
+      } else {
+        setTransactions(Array.isArray(res?.rows) ? res.rows : []);
+        setTxnTotal(Number(res?.total || 0));
+        if (res?.counts) setTxnCounts(res.counts);
       }
     } catch (e) {
-      const msg = e?.message || "Unable to load inventory.";
+      const msg = e?.message || "Unable to load stock movements.";
       setTxnError(msg);
       showToast(msg, "error");
     } finally {
-      setLoading(false);
       setTxnLoading(false);
     }
-  }, [locationId, categoryId, txnLocationScope]);
-
-  const loadTransactions = useCallback(async () => {
-    await loadBalances();
-  }, [loadBalances]);
+  }, [locationId, txnLocationScope, txnTab, txnPage, txnPageSize, txnSearch, txnSortCol, txnSortDir]);
 
   const loadInventory = useCallback(async () => {
-    await loadBalances();
-  }, [loadBalances]);
+    await Promise.all([loadBalances(), loadTransactions()]);
+  }, [loadBalances, loadTransactions]);
 
   useEffect(() => {
     void loadBalances();
   }, [loadBalances]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadTransactions();
+    }, txnSearch.trim() ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [loadTransactions, txnSearch]);
 
   useEffect(() => {
     let active = true;
@@ -502,62 +529,9 @@ export default function Inventory({ user }) {
     safeStockPage * stockPageSize,
   );
 
-  const stockInTxns = useMemo(
-    () => transactions.filter((t) => t.txn_type === "stock_in"),
-    [transactions],
-  );
-  const stockOutTxns = useMemo(
-    () => transactions.filter((t) => t.txn_type === "stock_out"),
-    [transactions],
-  );
-  const adjustmentTxns = useMemo(
-    () => transactions.filter((t) => t.txn_type === "adjustment"),
-    [transactions],
-  );
-
-  const filteredTxns = useMemo(() => {
-    const baseTxns =
-      txnTab === "stock_in" ? stockInTxns : txnTab === "stock_out" ? stockOutTxns : adjustmentTxns;
-    const term = txnSearch.trim().toLowerCase();
-    const filtered = term
-      ? baseTxns.filter(
-          (t) =>
-            String(t.item_name || "")
-              .toLowerCase()
-              .includes(term) ||
-            String(t.category_name || "")
-              .toLowerCase()
-              .includes(term) ||
-            String(t.notes || "")
-              .toLowerCase()
-              .includes(term) ||
-            String(SOURCE_LABELS[t.source_type] || t.source_type || "")
-              .toLowerCase()
-              .includes(term),
-        )
-      : baseTxns;
-
-    const dir = txnSortDir === "asc" ? 1 : -1;
-    return [...filtered].sort((a, b) => {
-      if (txnSortCol === "quantity") {
-        return (Number(a.quantity || 0) - Number(b.quantity || 0)) * dir;
-      }
-      if (txnSortCol === "txn_date") {
-        const cmp = String(a.txn_date || "").localeCompare(String(b.txn_date || ""));
-        return (cmp !== 0 ? cmp : Number(a.id) - Number(b.id)) * dir;
-      }
-      const va = String(a[txnSortCol] || "").toLowerCase();
-      const vb = String(b[txnSortCol] || "").toLowerCase();
-      return va.localeCompare(vb) * dir;
-    });
-  }, [txnTab, stockInTxns, stockOutTxns, adjustmentTxns, txnSearch, txnSortCol, txnSortDir]);
-
-  const txnPageCount = Math.max(1, Math.ceil(filteredTxns.length / txnPageSize));
+  const txnPageCount = Math.max(1, Math.ceil(txnTotal / txnPageSize));
   const safeTxnPage = Math.min(txnPage, txnPageCount);
-  const visibleTxns = filteredTxns.slice(
-    (safeTxnPage - 1) * txnPageSize,
-    safeTxnPage * txnPageSize,
-  );
+  const visibleTxns = transactions;
 
   const handleUseGps = async () => {
     setDetectingGps(true);
@@ -1214,7 +1188,7 @@ export default function Inventory({ user }) {
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
             {txnLoading
               ? "Loading…"
-              : `${filteredTxns.length} movement${filteredTxns.length === 1 ? "" : "s"}`}
+              : `${txnTotal} movement${txnTotal === 1 ? "" : "s"}`}
           </span>
         </div>
 
@@ -1262,7 +1236,7 @@ export default function Inventory({ user }) {
           >
             <ArrowUpCircle size={15} />
             <span>Stock In</span>
-            <span className="inventory-tab-count">{stockInTxns.length}</span>
+            <span className="inventory-tab-count">{txnCounts.stock_in}</span>
           </button>
           <button
             type="button"
@@ -1276,7 +1250,7 @@ export default function Inventory({ user }) {
           >
             <ArrowDownCircle size={15} />
             <span>Stock Out</span>
-            <span className="inventory-tab-count">{stockOutTxns.length}</span>
+            <span className="inventory-tab-count">{txnCounts.stock_out}</span>
           </button>
           <button
             type="button"
@@ -1290,7 +1264,7 @@ export default function Inventory({ user }) {
           >
             <SlidersHorizontal size={15} />
             <span>Adjustments</span>
-            <span className="inventory-tab-count">{adjustmentTxns.length}</span>
+            <span className="inventory-tab-count">{txnCounts.adjustment}</span>
           </button>
         </div>
         {txnError ? (
@@ -1378,7 +1352,7 @@ export default function Inventory({ user }) {
         <Pagination
           page={safeTxnPage}
           setPage={setTxnPage}
-          total={filteredTxns.length}
+          total={txnTotal}
           pageSize={txnPageSize}
           setPageSize={(next) => {
             setTxnPageSize(next);

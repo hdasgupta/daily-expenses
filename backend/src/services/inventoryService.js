@@ -298,6 +298,11 @@ export async function listInventoryTransactions({
   txnType = "",
   limit = 500,
   includeGlobal = true,
+  page = null,
+  pageSize = null,
+  search = "",
+  sortCol = "txn_date",
+  sortDir = "desc",
 }) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
@@ -305,50 +310,161 @@ export async function listInventoryTransactions({
   const cleanType = ["stock_in", "stock_out", "adjustment"].includes(String(txnType || "").trim())
     ? String(txnType).trim()
     : "";
-  const safeLimit = Math.min(500, Math.max(10, Number(limit) || 500));
+  const cleanSearch = String(search || "").trim();
+  const dir = String(sortDir || "").toLowerCase() === "asc" ? "ASC" : "DESC";
+  const orderMap = {
+    txn_date: `t.txn_date ${dir}, t.id ${dir}`,
+    item_name: `LOWER(i.name) ${dir}, t.id ${dir}`,
+    txn_type: `t.txn_type ${dir}, t.txn_date DESC, t.id DESC`,
+    quantity: `t.quantity ${dir}, t.id ${dir}`,
+    source_type: `LOWER(t.source_type) ${dir}, t.id ${dir}`,
+  };
+  const orderSql = orderMap[sortCol] || orderMap.txn_date;
+  const searchPattern = cleanSearch ? `%${cleanSearch}%` : "";
 
-  const res = await q(
-    `SELECT t.id,
-            t.location_id,
-            ml.name AS location_name,
-            t.item_id,
-            i.name AS item_name,
-            c.name AS category_name,
-            t.txn_type,
-            t.quantity::float8 AS quantity,
-            t.unit_id,
-            u.name AS unit_name,
-            t.source_type,
-            t.source_id,
-            t.txn_date::text AS txn_date,
-            t.notes,
-            t.food_timing,
-            t.recipe_name,
-            usr.full_name AS created_by_name,
-            t.created_at
-       FROM public.inventory_transactions t
-       JOIN public.items i ON i.id = t.item_id
-       JOIN public.categories c ON c.id = i.category_id
-       LEFT JOIN public.units u ON u.id = t.unit_id
-       LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
-       LEFT JOIN public.users usr ON usr.id = t.created_by
+  const isPaginated = page !== null && page !== undefined && String(page) !== "";
+  if (!isPaginated) {
+    const safeLimit = Math.min(500, Math.max(10, Number(limit) || 500));
+    const res = await q(
+      `SELECT t.id,
+              t.location_id,
+              ml.name AS location_name,
+              t.item_id,
+              i.name AS item_name,
+              c.name AS category_name,
+              t.txn_type,
+              t.quantity::float8 AS quantity,
+              t.unit_id,
+              u.name AS unit_name,
+              t.source_type,
+              t.source_id,
+              t.txn_date::text AS txn_date,
+              t.notes,
+              t.food_timing,
+              t.recipe_name,
+              usr.full_name AS created_by_name,
+              t.created_at
+         FROM public.inventory_transactions t
+         JOIN public.items i ON i.id = t.item_id
+         JOIN public.categories c ON c.id = i.category_id
+         LEFT JOIN public.units u ON u.id = t.unit_id
+         LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
+         LEFT JOIN public.users usr ON usr.id = t.created_by
+        WHERE COALESCE(c.show_in_inventory, true) = true
+          AND COALESCE(i.show_in_inventory, true) = true
+          AND ($1 = '' OR t.location_id = NULLIF($1, '')::bigint OR ($5::boolean AND t.location_id IS NULL))
+          AND ($2 = '' OR t.item_id = NULLIF($2, '')::bigint)
+          AND ($3 = '' OR t.txn_type = $3)
+        ORDER BY ${orderSql}
+        LIMIT $4`,
+      [cleanLoc, cleanItem, cleanType, safeLimit, Boolean(includeGlobal)],
+    );
+    return (res.rows || []).map((row) => {
+      const fmt = formatSmallMovementUnit(row.quantity, row.unit_name);
+      return {
+        ...row,
+        quantity: fmt.quantity,
+        unit_name: fmt.unitName,
+      };
+    });
+  }
+
+  const safePageSize = Math.min(100, Math.max(5, Number(pageSize) || 10));
+  const safePage = Math.max(1, Number(page) || 1);
+  const offset = (safePage - 1) * safePageSize;
+  const baseWhere = `
       WHERE COALESCE(c.show_in_inventory, true) = true
         AND COALESCE(i.show_in_inventory, true) = true
-        AND ($1 = '' OR t.location_id = NULLIF($1, '')::bigint OR ($5::boolean AND t.location_id IS NULL))
+        AND ($1 = '' OR t.location_id = NULLIF($1, '')::bigint OR ($3::boolean AND t.location_id IS NULL))
         AND ($2 = '' OR t.item_id = NULLIF($2, '')::bigint)
-        AND ($3 = '' OR t.txn_type = $3)
-      ORDER BY t.txn_date DESC, t.id DESC
-      LIMIT $4`,
-    [cleanLoc, cleanItem, cleanType, safeLimit, Boolean(includeGlobal)],
-  );
-  return (res.rows || []).map((row) => {
-    const fmt = formatSmallMovementUnit(row.quantity, row.unit_name);
-    return {
-      ...row,
-      quantity: fmt.quantity,
-      unit_name: fmt.unitName,
-    };
-  });
+        AND (
+          $4 = ''
+          OR i.name ILIKE $4
+          OR c.name ILIKE $4
+          OR COALESCE(t.notes, '') ILIKE $4
+          OR COALESCE(t.source_type, '') ILIKE $4
+          OR COALESCE(t.recipe_name, '') ILIKE $4
+        )`;
+
+  const [rowsRes, countRes, typeCountsRes] = await Promise.all([
+    q(
+      `SELECT t.id,
+              t.location_id,
+              ml.name AS location_name,
+              t.item_id,
+              i.name AS item_name,
+              c.name AS category_name,
+              t.txn_type,
+              t.quantity::float8 AS quantity,
+              t.unit_id,
+              u.name AS unit_name,
+              t.source_type,
+              t.source_id,
+              t.txn_date::text AS txn_date,
+              t.notes,
+              t.food_timing,
+              t.recipe_name,
+              usr.full_name AS created_by_name,
+              t.created_at
+         FROM public.inventory_transactions t
+         JOIN public.items i ON i.id = t.item_id
+         JOIN public.categories c ON c.id = i.category_id
+         LEFT JOIN public.units u ON u.id = t.unit_id
+         LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
+         LEFT JOIN public.users usr ON usr.id = t.created_by
+        ${baseWhere}
+          AND ($5 = '' OR t.txn_type = $5)
+        ORDER BY ${orderSql}
+        LIMIT $6 OFFSET $7`,
+      [
+        cleanLoc,
+        cleanItem,
+        Boolean(includeGlobal),
+        searchPattern,
+        cleanType,
+        safePageSize,
+        offset,
+      ],
+    ),
+    q(
+      `SELECT COUNT(*)::int AS total
+         FROM public.inventory_transactions t
+         JOIN public.items i ON i.id = t.item_id
+         JOIN public.categories c ON c.id = i.category_id
+        ${baseWhere}
+          AND ($5 = '' OR t.txn_type = $5)`,
+      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanType],
+    ),
+    q(
+      `SELECT t.txn_type, COUNT(*)::int AS cnt
+         FROM public.inventory_transactions t
+         JOIN public.items i ON i.id = t.item_id
+         JOIN public.categories c ON c.id = i.category_id
+        ${baseWhere}
+        GROUP BY t.txn_type`,
+      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern],
+    ),
+  ]);
+
+  const counts = { stock_in: 0, stock_out: 0, adjustment: 0 };
+  for (const r of typeCountsRes.rows || []) {
+    if (Object.prototype.hasOwnProperty.call(counts, r.txn_type)) {
+      counts[r.txn_type] = Number(r.cnt || 0);
+    }
+  }
+
+  return {
+    rows: (rowsRes.rows || []).map((row) => {
+      const fmt = formatSmallMovementUnit(row.quantity, row.unit_name);
+      return {
+        ...row,
+        quantity: fmt.quantity,
+        unit_name: fmt.unitName,
+      };
+    }),
+    total: Number(countRes.rows?.[0]?.total || 0),
+    counts,
+  };
 }
 
 export async function recordInventoryTransaction({

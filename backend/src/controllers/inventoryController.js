@@ -29,6 +29,9 @@ export async function listBalances(req, res) {
   if (req.query.mode === "recipe-last-stock-out") {
     return getRecipeLastStockOut(req, res);
   }
+  if (req.query.mode === "transactions") {
+    return listTransactions(req, res);
+  }
   const includeTransactions = req.query.includeTransactions === "true";
   const [balances, transactions] = await Promise.all([
     listInventoryBalances({
@@ -58,6 +61,11 @@ export async function listTransactions(req, res) {
       txnType: req.query.txnType,
       limit: req.query.limit,
       includeGlobal: req.query.includeGlobal !== "false",
+      page: req.query.page,
+      pageSize: req.query.pageSize,
+      search: req.query.search,
+      sortCol: req.query.sortCol,
+      sortDir: req.query.sortDir,
     }),
   );
 }
