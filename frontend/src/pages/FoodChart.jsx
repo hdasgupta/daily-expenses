@@ -25,6 +25,7 @@ import { shareOnWhatsApp } from "../lib/whatsappShare";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import { formatInventoryAmount } from "../lib/inventoryFormat";
 import WhatsAppIcon from "../components/WhatsAppIcon";
+import RecipeYouTubeVideo from "../components/RecipeYouTubeVideo";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -341,6 +342,7 @@ function RecipeViewer({
             <p>{recipe.notes}</p>
           </>
         )}
+        <RecipeYouTubeVideo recipeName={recipe.name} />
       </section>
     </div>
   );
