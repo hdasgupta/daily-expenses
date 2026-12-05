@@ -176,3 +176,13 @@
   visibility: visible;
   transform: translate(-50%, 0);
 }
+
+.job-name-with-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.job-status-icon-badge {
+  padding: 3px 6px;
+}

@@ -1054,7 +1054,6 @@ export default function JobStatus({ user, navigate }) {
               <tr>
                 <th>Job</th>
                 {user?.role === "admin" ? <th>Owner / manager</th> : null}
-                <th>Status</th>
                 <th>Scheduled key</th>
                 <th>Started</th>
                 <th>Finished</th>
@@ -1068,12 +1067,23 @@ export default function JobStatus({ user, navigate }) {
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td>
-                    {String(
-                      scheduleLabels[row.job_name] ||
-                        row.scheduled_report_name ||
-                        row.job_name ||
-                        "",
-                    ).replace(/\s*\(next day\)/gi, "")}
+                    <span className="job-name-with-status">
+                      <span>
+                        {String(
+                          scheduleLabels[row.job_name] ||
+                            row.scheduled_report_name ||
+                            row.job_name ||
+                            "",
+                        ).replace(/\s*\(next day\)/gi, "")}
+                      </span>
+                      <span
+                        className={`job-status-badge job-status-icon-badge ${row.status}`}
+                        title={row.status}
+                        aria-label={`Status: ${row.status}`}
+                      >
+                        {statusIcon(row.status)}
+                      </span>
+                    </span>
                   </td>
 
                   {user?.role === "admin" ? (
@@ -1085,13 +1095,6 @@ export default function JobStatus({ user, navigate }) {
                           : "All managers / system"}
                     </td>
                   ) : null}
-
-                  <td>
-                    <span className={`job-status-badge ${row.status}`}>
-                      {statusIcon(row.status)}
-                      {row.status}
-                    </span>
-                  </td>
 
                   <td>{row.scheduled_key || "—"}</td>
 
@@ -1115,7 +1118,7 @@ export default function JobStatus({ user, navigate }) {
 
               {!rows.length ? (
                 <tr>
-                  <td colSpan={user?.role === "admin" ? 9 : 8}>
+                  <td colSpan={user?.role === "admin" ? 8 : 7}>
                     <div className="empty-card">
                       No scheduler executions have been recorded yet.
                     </div>
