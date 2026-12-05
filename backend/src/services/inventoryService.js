@@ -139,6 +139,9 @@ export async function ensureInventorySchema() {
       await q(
         `ALTER TABLE public.inventory_user_preferences ADD COLUMN IF NOT EXISTS stock_category_id VARCHAR(32) NOT NULL DEFAULT ''`,
       );
+      await q(
+        `ALTER TABLE public.inventory_user_preferences ADD COLUMN IF NOT EXISTS txn_location_scope VARCHAR(32) NOT NULL DEFAULT 'all'`,
+      );
       await q(`
         CREATE TABLE IF NOT EXISTS public.inventory_balances (
           id BIGSERIAL PRIMARY KEY,
@@ -1221,10 +1224,11 @@ export async function getInventoryUserPreferences(userId) {
       txnPageSize: 10,
       stockLocationTab: "",
       stockCategoryId: "",
+      txnLocationScope: "all",
     };
   }
   const res = await q(
-    `SELECT stock_tab, stock_page_size, txn_tab, txn_page_size, stock_location_tab, stock_category_id
+    `SELECT stock_tab, stock_page_size, txn_tab, txn_page_size, stock_location_tab, stock_category_id, txn_location_scope
        FROM public.inventory_user_preferences
       WHERE user_id = $1`,
     [userId],
@@ -1238,6 +1242,7 @@ export async function getInventoryUserPreferences(userId) {
       txnPageSize: 10,
       stockLocationTab: "",
       stockCategoryId: "",
+      txnLocationScope: "all",
     };
   }
   return {
@@ -1253,6 +1258,7 @@ export async function getInventoryUserPreferences(userId) {
     stockCategoryId: /^\d+$/.test(String(row.stock_category_id || "").trim())
       ? String(row.stock_category_id).trim()
       : "",
+    txnLocationScope: row.txn_location_scope === "selected" ? "selected" : "all",
   };
 }
 
@@ -1265,6 +1271,7 @@ export async function saveInventoryUserPreferences(
     txnPageSize = 10,
     stockLocationTab = "",
     stockCategoryId = "",
+    txnLocationScope = "all",
   } = {},
 ) {
   await ensureInventorySchema();
@@ -1279,11 +1286,12 @@ export async function saveInventoryUserPreferences(
   const cleanStockCat = /^\d+$/.test(String(stockCategoryId || "").trim())
     ? String(stockCategoryId).trim()
     : "";
+  const cleanTxnScope = txnLocationScope === "selected" ? "selected" : "all";
 
   await q(
     `INSERT INTO public.inventory_user_preferences
-       (user_id, stock_tab, stock_page_size, txn_tab, txn_page_size, stock_location_tab, stock_category_id, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+       (user_id, stock_tab, stock_page_size, txn_tab, txn_page_size, stock_location_tab, stock_category_id, txn_location_scope, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
      ON CONFLICT (user_id) DO UPDATE SET
        stock_tab = EXCLUDED.stock_tab,
        stock_page_size = EXCLUDED.stock_page_size,
@@ -1291,8 +1299,18 @@ export async function saveInventoryUserPreferences(
        txn_page_size = EXCLUDED.txn_page_size,
        stock_location_tab = EXCLUDED.stock_location_tab,
        stock_category_id = EXCLUDED.stock_category_id,
+       txn_location_scope = EXCLUDED.txn_location_scope,
        updated_at = now()`,
-    [userId, cleanStockTab, cleanStockSize, cleanTxnTab, cleanTxnSize, cleanStockLoc, cleanStockCat],
+    [
+      userId,
+      cleanStockTab,
+      cleanStockSize,
+      cleanTxnTab,
+      cleanTxnSize,
+      cleanStockLoc,
+      cleanStockCat,
+      cleanTxnScope,
+    ],
   );
   return {
     stockTab: cleanStockTab,
@@ -1301,6 +1319,7 @@ export async function saveInventoryUserPreferences(
     txnPageSize: cleanTxnSize,
     stockLocationTab: cleanStockLoc,
     stockCategoryId: cleanStockCat,
+    txnLocationScope: cleanTxnScope,
   };
 }
 

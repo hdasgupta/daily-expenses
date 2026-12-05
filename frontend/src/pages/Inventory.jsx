@@ -158,7 +158,9 @@ export default function Inventory({ user }) {
   const [transactions, setTransactions] = useState([]);
   const [txnTotal, setTxnTotal] = useState(0);
   const [txnCounts, setTxnCounts] = useState({ stock_in: 0, stock_out: 0, adjustment: 0 });
-  const [txnLocationScope, setTxnLocationScope] = useState("all");
+  const [txnLocationScope, setTxnLocationScope] = useState(
+    initialPrefs?.txnLocationScope === "selected" ? "selected" : "all",
+  );
   const [txnLoading, setTxnLoading] = useState(false);
   const [txnError, setTxnError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -363,6 +365,9 @@ export default function Inventory({ user }) {
       if (localPrefs.txnPageSize) setTxnPageSize(Number(localPrefs.txnPageSize) || 10);
       if (localPrefs.stockLocationTab !== undefined) setStockLocationTab(String(localPrefs.stockLocationTab || ""));
       if (localPrefs.stockCategoryId !== undefined) setCategoryId(String(localPrefs.stockCategoryId || ""));
+      if (localPrefs.txnLocationScope === "selected" || localPrefs.txnLocationScope === "all") {
+        setTxnLocationScope(localPrefs.txnLocationScope);
+      }
     }
     api("/inventory/preferences", { silent: true })
       .then((res) => {
@@ -373,6 +378,9 @@ export default function Inventory({ user }) {
         if (res.txnPageSize) setTxnPageSize(Number(res.txnPageSize) || 10);
         if (res.stockLocationTab !== undefined) setStockLocationTab(String(res.stockLocationTab || ""));
         if (res.stockCategoryId !== undefined) setCategoryId(String(res.stockCategoryId || ""));
+        if (res.txnLocationScope === "selected" || res.txnLocationScope === "all") {
+          setTxnLocationScope(res.txnLocationScope);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -392,6 +400,7 @@ export default function Inventory({ user }) {
       txnPageSize: Number(txnPageSize) || 10,
       stockLocationTab: stockLocationTab || "",
       stockCategoryId: categoryId || "",
+      txnLocationScope: txnLocationScope === "selected" ? "selected" : "all",
     };
     try {
       localStorage.setItem(
@@ -410,7 +419,7 @@ export default function Inventory({ user }) {
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(timer);
-  }, [prefsReady, activeTab, stockPageSize, txnTab, txnPageSize, stockLocationTab, categoryId, user?.id]);
+  }, [prefsReady, activeTab, stockPageSize, txnTab, txnPageSize, stockLocationTab, categoryId, txnLocationScope, user?.id]);
 
   useEffect(() => {
     if (!txnForm.categoryId) {
