@@ -298,7 +298,7 @@ export default function MarketingLocations() {
           <div>
             <h2 id="locations-heading">Saved locations</h2>
             <p>
-              {filteredRows.length} {filteredRows.length === 1 ? "location" : "locations"}
+              {total} {total === 1 ? "location" : "locations"}
               {isValidCoordinates(currentCoords)
                 ? ` · Current GPS active (${Number(currentCoords.latitude).toFixed(4)}, ${Number(currentCoords.longitude).toFixed(4)})`
                 : ""}
