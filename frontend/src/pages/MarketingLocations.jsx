@@ -14,6 +14,7 @@ import "./marketing.css";
 
 export default function MarketingLocations() {
   const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState("");
@@ -30,14 +31,32 @@ export default function MarketingLocations() {
   const load = async (overrideCoords = null) => {
     setLoading(true);
     try {
-      const { locations, coords } = await fetchLocationsWithGps({
-        coords: overrideCoords || currentCoords,
-        silent: true,
-      });
-      if (isValidCoordinates(coords)) {
-        setCurrentCoords(coords);
+      let coords = overrideCoords || currentCoords;
+      if (!isValidCoordinates(coords)) {
+        coords = await getCurrentGpsPosition({ timeout: 4000 }).catch(() => null);
+        if (isValidCoordinates(coords)) {
+          setCurrentCoords(coords);
+        }
       }
-      setRows(Array.isArray(locations) ? locations : []);
+      const qs = new URLSearchParams({
+        page: String(page),
+        pageSize: String(Number(pagination.pageSize) || 10),
+      });
+      if (pagination.search?.trim()) qs.set("search", pagination.search.trim());
+      if (pagination.sortColumn) qs.set("sortColumn", pagination.sortColumn);
+      if (pagination.sortDirection) qs.set("sortDirection", pagination.sortDirection);
+      if (isValidCoordinates(coords)) {
+        qs.set("lat", String(coords.latitude));
+        qs.set("lng", String(coords.longitude));
+      }
+      const data = await api(`/marketing-locations?${qs.toString()}`, { silent: true });
+      if (Array.isArray(data)) {
+        setRows(data);
+        setTotal(data.length);
+      } else {
+        setRows(Array.isArray(data?.rows) ? data.rows : []);
+        setTotal(Number(data?.total || 0));
+      }
       setError("");
     } catch (e) {
       setError(e.message || "Unable to load locations");
@@ -47,8 +66,11 @@ export default function MarketingLocations() {
   };
 
   useEffect(() => {
-    load();
-  }, []);
+    const timer = setTimeout(() => {
+      void load();
+    }, pagination.search?.trim() ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [page, pagination.pageSize, pagination.search, pagination.sortColumn, pagination.sortDirection]);
 
   const captureCurrentGpsForForm = async () => {
     setDetectingGps(true);
@@ -103,49 +125,14 @@ export default function MarketingLocations() {
     }
   };
 
-  const filteredRows = useMemo(() => {
-    const term = String(pagination.search || "")
-      .trim()
-      .toLowerCase();
-    const filtered = rows.filter(
-      (row) => !term || `${row.name || ""} ${row.address || ""}`.toLowerCase().includes(term),
-    );
-    const column = pagination.sortColumn;
-    if (column) {
-      filtered.sort((a, b) => {
-        if (column === "distance_km") {
-          const leftDist =
-            a.distance_km === null || a.distance_km === undefined
-              ? Infinity
-              : Number(a.distance_km);
-          const rightDist =
-            b.distance_km === null || b.distance_km === undefined
-              ? Infinity
-              : Number(b.distance_km);
-          const result = leftDist - rightDist;
-          return pagination.sortDirection === "desc" ? -result : result;
-        }
-        if (column === "usage_count") {
-          const result = Number(a.usage_count || 0) - Number(b.usage_count || 0);
-          return pagination.sortDirection === "desc" ? -result : result;
-        }
-        const left = String(a[column] ?? "").toLowerCase();
-        const right = String(b[column] ?? "").toLowerCase();
-        const result = left.localeCompare(right, undefined, { numeric: true });
-        return pagination.sortDirection === "desc" ? -result : result;
-      });
-    }
-    return filtered;
-  }, [rows, pagination.search, pagination.sortColumn, pagination.sortDirection]);
-
   const pageSize = Number(pagination.pageSize) || 10;
-  const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, pageCount);
-  const visibleRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const visibleRows = rows;
 
   useEffect(() => {
-    if (page !== safePage) setPage(safePage);
-  }, [page, safePage]);
+    if (page > pageCount && total > 0) setPage(pageCount);
+  }, [page, pageCount, total]);
 
   const resetForm = () => {
     setEditing(null);
@@ -322,7 +309,7 @@ export default function MarketingLocations() {
         <Pagination
           page={safePage}
           setPage={setPage}
-          total={filteredRows.length}
+          total={total}
           {...pagination}
           sortOptions={[
             { value: "name", label: "Location" },

@@ -845,7 +845,48 @@ export async function listLocations(req, res) {
     auto_recommended: bestLocationId !== null && String(loc.id) === String(bestLocationId),
   }));
 
-  res.json(finalRows);
+  const rawPage = req.query?.page;
+  if (rawPage === undefined || rawPage === "") {
+    return res.json(finalRows);
+  }
+
+  const term = String(req.query?.search || "")
+    .trim()
+    .toLowerCase();
+  const filtered = term
+    ? finalRows.filter((row) =>
+        `${row.name || ""} ${row.address || ""}`.toLowerCase().includes(term),
+      )
+    : finalRows;
+
+  const sortCol = String(req.query?.sortColumn || "").trim();
+  const sortDir = String(req.query?.sortDirection || "asc").toLowerCase() === "desc" ? -1 : 1;
+  const sorted = sortCol
+    ? [...filtered].sort((a, b) => {
+        if (sortCol === "distance_km") {
+          const leftDist =
+            a.distance_km === null || a.distance_km === undefined ? Infinity : Number(a.distance_km);
+          const rightDist =
+            b.distance_km === null || b.distance_km === undefined ? Infinity : Number(b.distance_km);
+          return (leftDist - rightDist) * sortDir;
+        }
+        if (sortCol === "usage_count") {
+          return (Number(a.usage_count || 0) - Number(b.usage_count || 0)) * sortDir;
+        }
+        const left = String(a[sortCol] ?? "").toLowerCase();
+        const right = String(b[sortCol] ?? "").toLowerCase();
+        return left.localeCompare(right, undefined, { numeric: true }) * sortDir;
+      })
+    : filtered;
+
+  const pageSize = Math.min(100, Math.max(5, Number(req.query?.pageSize) || 10));
+  const page = Math.max(1, Number(rawPage) || 1);
+  const start = (page - 1) * pageSize;
+
+  return res.json({
+    rows: sorted.slice(start, start + pageSize),
+    total: sorted.length,
+  });
 }
 
 export async function createLocation(req, res) {
