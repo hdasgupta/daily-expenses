@@ -18,10 +18,9 @@ import {
 const scheduleDefinitions = [
   {
     jobName: "daily-planned-recipe-email",
-    label: "Daily planned recipe email (admin only)",
+    label: "Food chart daily mail (planned recipes)",
     cron: env.dailyPlannedRecipeCron,
     timezone: env.dailyPlannedRecipeTimezone,
-    adminOnly: true,
   },
   {
     jobName: "daily-email-report",
@@ -139,12 +138,14 @@ export async function getJobStatus({
   page = 1,
   pageSize = 10,
   search = "",
+  jobName = "",
   userId,
   isAdmin = false,
 }) {
   const safePage = Math.max(1, Number(page) || 1);
   const safePageSize = [5, 10, 20, 50].includes(Number(pageSize)) ? Number(pageSize) : 10;
   const safeSearch = String(search || "").trim();
+  const safeJobName = String(jobName || "").trim();
   const searchPattern = safeSearch ? `%${safeSearch}%` : "";
   const offset = (safePage - 1) * safePageSize;
 
@@ -179,7 +180,7 @@ export async function getJobStatus({
            e.job_name, e.scheduled_key, e.status, e.started_at, e.completed_at,
            e.duration_ms, e.error_message,
            CASE e.job_name
-             WHEN 'daily-planned-recipe-email' THEN 'Daily planned recipe email (admin only)'
+             WHEN 'daily-planned-recipe-email' THEN 'Food chart daily mail (planned recipes)'
              WHEN 'daily-email-report' THEN 'Daily 7-day email report'
              WHEN 'weekly-email-report' THEN 'Weekly 4-week email report'
              WHEN 'monthly-email-report' THEN 'Monthly 3-month email report'
@@ -189,7 +190,7 @@ export async function getJobStatus({
            END AS scheduled_report_name,
            NULL::text AS owner_name, NULL::text AS owner_email
       FROM public.scheduler_job_executions e
-     WHERE ($1::boolean = TRUE OR e.job_name <> 'daily-planned-recipe-email')
+
     UNION ALL
     SELECT ('scheduled-' || split_part(r.job_name, ':', 2) || '-' || r.scheduled_key)::text AS id,
            r.job_name, r.scheduled_key, r.status, r.started_at, r.completed_at,
@@ -217,16 +218,17 @@ export async function getJobStatus({
          OR r.job_name LIKE 'one-time-report:%:user:' || NULLIF($2::text, '')
        )
   ) history`;
-  const historyWhere = `$3 = '' OR history.job_name ILIKE $3 OR history.scheduled_report_name ILIKE $3
+  const historyWhere = `($3 = '' OR history.job_name ILIKE $3 OR history.scheduled_report_name ILIKE $3
       OR history.status ILIKE $3 OR history.scheduled_key ILIKE $3 OR history.error_message ILIKE $3
-      OR ($1::boolean = TRUE AND (history.owner_name ILIKE $3 OR history.owner_email ILIKE $3))`;
+      OR ($1::boolean = TRUE AND (history.owner_name ILIKE $3 OR history.owner_email ILIKE $3)))
+      AND ($4 = '' OR history.job_name = $4)`;
 
   const [countResult, rowsResult] = await Promise.all([
     q(
       `SELECT COUNT(*)::int AS total
          FROM ${historySql}
         WHERE ${historyWhere}`,
-      [Boolean(isAdmin), userId, searchPattern],
+      [Boolean(isAdmin), userId, searchPattern, safeJobName],
     ),
     q(
       `SELECT id, job_name, scheduled_key, status, started_at, completed_at,
@@ -234,8 +236,8 @@ export async function getJobStatus({
          FROM ${historySql}
         WHERE ${historyWhere}
         ORDER BY started_at DESC
-        LIMIT $4 OFFSET $5`,
-      [Boolean(isAdmin), userId, searchPattern, safePageSize, offset],
+        LIMIT $5 OFFSET $6`,
+      [Boolean(isAdmin), userId, searchPattern, safeJobName, safePageSize, offset],
     ),
   ]);
 

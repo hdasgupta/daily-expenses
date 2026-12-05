@@ -186,3 +186,29 @@
 .job-status-icon-badge {
   padding: 3px 6px;
 }
+
+.job-schedule-card.is-selectable {
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+.job-schedule-card.is-selectable:hover {
+  border-color: var(--primary);
+}
+.job-schedule-card.is-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent);
+  background: color-mix(in srgb, var(--primary) 6%, var(--card));
+}
+.job-history-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  font-size: 13px;
+}

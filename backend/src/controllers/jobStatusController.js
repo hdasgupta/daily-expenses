@@ -4,8 +4,9 @@ export async function status(req, res) {
   const page = Number(req.query.page || 1);
   const pageSize = Number(req.query.pageSize || 10);
   const search = String(req.query.search || "");
+  const jobName = String(req.query.jobName || "").trim();
   const isAdmin = String(req.user?.role || "").toLowerCase() === "admin";
-  res.json(await getJobStatus({ page, pageSize, search, userId: req.user.id, isAdmin }));
+  res.json(await getJobStatus({ page, pageSize, search, jobName, userId: req.user.id, isAdmin }));
 }
 
 export async function tick(req, res) {

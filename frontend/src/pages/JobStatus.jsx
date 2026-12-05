@@ -21,7 +21,7 @@ import "./jobStatus.css";
 import "./scheduledReports.css";
 
 const scheduleLabels = {
-  "daily-planned-recipe-email": "Daily planned recipe email (admin only)",
+  "daily-planned-recipe-email": "Food chart daily mail (planned recipes)",
   "daily-email-report": "Daily 7-day email report",
   "weekly-email-report": "Weekly 4-week email report",
   "monthly-email-report": "Monthly 3-month email report",
@@ -473,6 +473,7 @@ export default function JobStatus({ user, navigate }) {
   const pagination = usePagination("job-status", null);
 
   const [page, setPage] = useState(1);
+  const [selectedJobName, setSelectedJobName] = useState("");
   const [schedules, setSchedules] = useState([]);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
@@ -519,7 +520,7 @@ export default function JobStatus({ user, navigate }) {
         api(
           `/job-status?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(
             pagination.search,
-          )}`,
+          )}${selectedJobName ? `&jobName=${encodeURIComponent(selectedJobName)}` : ""}`,
           {
             loadingMessage: silent ? undefined : "Loading job status…",
             silent,
@@ -571,11 +572,11 @@ export default function JobStatus({ user, navigate }) {
 
   useEffect(() => {
     setPage(1);
-  }, [pagination.search, pagination.pageSize]);
+  }, [pagination.search, pagination.pageSize, selectedJobName]);
 
   useEffect(() => {
     load().catch(() => {});
-  }, [page, pagination.pageSize, pagination.search, pagination.ready]);
+  }, [page, pagination.pageSize, pagination.search, selectedJobName, pagination.ready]);
 
   useEffect(() => {
     if (!pagination.ready) return undefined;
@@ -585,7 +586,7 @@ export default function JobStatus({ user, navigate }) {
     }, 15000);
 
     return () => clearInterval(timer);
-  }, [page, pagination.pageSize, pagination.search, pagination.ready]);
+  }, [page, pagination.pageSize, pagination.search, selectedJobName, pagination.ready]);
 
   // Immediately trigger a silent poll as soon as any scheduled one-time email
   // or custom dashboard report crosses its scheduled timestamp.
@@ -1007,37 +1008,81 @@ export default function JobStatus({ user, navigate }) {
       </div>
 
       <div className="job-schedule-grid">
-        {schedules.map((schedule) => (
-          <article className="card job-schedule-card" key={schedule.jobName}>
-            <div className="job-schedule-head">
-              <strong>{schedule.label}</strong>
+        {schedules.map((schedule) => {
+          const isSelected = selectedJobName === schedule.jobName;
+          const toggleSelect = () => {
+            setSelectedJobName((curr) => (curr === schedule.jobName ? "" : schedule.jobName));
+            setPage(1);
+          };
+          return (
+            <article
+              className={`card job-schedule-card is-selectable${isSelected ? " is-selected" : ""}`}
+              key={schedule.jobName}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSelected}
+              onClick={toggleSelect}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  toggleSelect();
+                }
+              }}
+              title={
+                isSelected
+                  ? "Click to clear filter and show all jobs"
+                  : `Click to show only ${schedule.label} in execution history`
+              }
+            >
+              <div className="job-schedule-head">
+                <strong>{schedule.label}</strong>
 
-              <span
-                className={`job-config-badge ${
-                  schedule.configured && schedule.valid ? "configured" : "not-configured"
-                }`}
-              >
-                {schedule.configured && schedule.valid ? "Configured" : "Not configured"}
-              </span>
-            </div>
+                <span
+                  className={`job-config-badge ${
+                    schedule.configured && schedule.valid ? "configured" : "not-configured"
+                  }`}
+                >
+                  {schedule.configured && schedule.valid ? "Configured" : "Not configured"}
+                </span>
+              </div>
 
-            <div className="job-schedule-details">
-              <span>
-                <b>Execution timing:</b> {describeCron(schedule.cron, schedule.jobName)}
-              </span>
+              <div className="job-schedule-details">
+                <span>
+                  <b>Execution timing:</b> {describeCron(schedule.cron, schedule.jobName)}
+                </span>
 
-              <span>
-                <b>Timezone:</b> {schedule.timezone || "—"}
-              </span>
+                <span>
+                  <b>Timezone:</b> {schedule.timezone || "—"}
+                </span>
 
-              <span>
-                <b>Next scheduled run:</b>{" "}
-                {schedule.nextRunAt ? formatDate(schedule.nextRunAt) : "—"}
-              </span>
-            </div>
-          </article>
-        ))}
+                <span>
+                  <b>Next scheduled run:</b>{" "}
+                  {schedule.nextRunAt ? formatDate(schedule.nextRunAt) : "—"}
+                </span>
+              </div>
+            </article>
+          );
+        })}
       </div>
+
+      {selectedJobName ? (
+        <div className="job-history-filter-bar">
+          <span>
+            Showing execution history for:{" "}
+            <strong>{scheduleLabels[selectedJobName] || selectedJobName}</strong>
+          </span>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setSelectedJobName("");
+              setPage(1);
+            }}
+          >
+            Reset
+          </button>
+        </div>
+      ) : null}
 
       <Pagination page={page} setPage={setPage} total={total} {...pagination} sortOptions={[]} />
 
@@ -1045,7 +1090,22 @@ export default function JobStatus({ user, navigate }) {
         <div className="card-title">
           <strong>Execution history</strong>
 
-          <span>{total} recorded execution(s)</span>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <span>{total} recorded execution(s)</span>
+            {selectedJobName ? (
+              <button
+                type="button"
+                className="secondary"
+                style={{ padding: "4px 10px", fontSize: "12px" }}
+                onClick={() => {
+                  setSelectedJobName("");
+                  setPage(1);
+                }}
+              >
+                Reset
+              </button>
+            ) : null}
+          </div>
         </div>
 
         <div className="table-scroll">
