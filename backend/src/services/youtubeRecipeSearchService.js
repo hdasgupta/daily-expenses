@@ -1,9 +1,14 @@
 import { q } from "../db/index.js";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const CHANNEL_COUNTRY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 500;
 const candidateCache = new Map();
+const channelCountryCache = new Map();
 let exclusionTableReady = false;
+
+const NON_INDIA_TEXT_REGEX =
+  /\b(bangladesh|bangladeshi|dhaka|sylhet|chittagong|rajshahi|khulna|pakistani|pakistan|lahore|karachi)\b|বাংলাদেশ|ঢাকা/i;
 
 async function ensureExclusionTable() {
   if (exclusionTableReady) return;
@@ -25,12 +30,12 @@ const LANGUAGE_PREFERENCES = [
     label: "Bengali",
     hl: "bn",
     acceptLanguage: "bn-IN,bn;q=0.9,en-IN;q=0.7,en;q=0.6",
-    querySuffix: "bengali recipe",
+    querySuffix: "bengali recipe india",
     alreadyTaggedRegex: /\b(bengali|bangla)\b|[\u0980-\u09FF]/i,
     matchScore: (title = "", channel = "") => {
       const combined = `${title} ${channel}`;
       if (/[\u0980-\u09FF]/.test(combined)) return 10;
-      if (/\b(bengali|bangla|bong|rannaghor|ranna|bengoli)\b/i.test(combined)) return 7;
+      if (/\b(bengali|bangla|bong|rannaghor|ranna|bengoli|kolkata)\b/i.test(combined)) return 7;
       return 1;
     },
   },
@@ -39,7 +44,7 @@ const LANGUAGE_PREFERENCES = [
     label: "Hindi",
     hl: "hi",
     acceptLanguage: "hi-IN,hi;q=0.9,en-IN;q=0.7,en;q=0.6",
-    querySuffix: "hindi recipe",
+    querySuffix: "hindi recipe india",
     alreadyTaggedRegex: /\b(hindi)\b|[\u0900-\u097F]/i,
     matchScore: (title = "", channel = "") => {
       const combined = `${title} ${channel}`;
@@ -55,7 +60,7 @@ const LANGUAGE_PREFERENCES = [
     label: "English",
     hl: "en",
     acceptLanguage: "en-IN,en;q=0.9",
-    querySuffix: "recipe",
+    querySuffix: "indian recipe",
     alreadyTaggedRegex: /\brecipe\b/i,
     matchScore: (title = "") => {
       const hasBengaliOrHindiScript = /[\u0980-\u09FF\u0900-\u097F]/.test(title);
@@ -75,7 +80,7 @@ function buildSearchQuery(recipeName, langPref) {
   const cleanName = String(recipeName || "").trim();
   if (!cleanName) return "";
   if (langPref.alreadyTaggedRegex.test(cleanName)) {
-    return /\brecipe\b/i.test(cleanName) ? cleanName : `${cleanName} recipe`;
+    return /\brecipe\b/i.test(cleanName) ? `${cleanName} india` : `${cleanName} recipe india`;
   }
   return `${cleanName} ${langPref.querySuffix}`;
 }
@@ -160,6 +165,96 @@ function readText(field) {
   return "";
 }
 
+function isIndiaCountry(country) {
+  const norm = String(country || "").trim().toLowerCase();
+  return norm === "in" || norm === "india";
+}
+
+async function fetchChannelCountriesFromApi(channelIds, apiKey) {
+  const missing = channelIds.filter((id) => {
+    const cached = channelCountryCache.get(id);
+    return !cached || Date.now() - cached.cachedAt >= CHANNEL_COUNTRY_TTL_MS;
+  });
+  if (!missing.length) return;
+
+  const url = new URL("https://www.googleapis.com/youtube/v3/channels");
+  url.searchParams.set("part", "snippet");
+  url.searchParams.set("id", missing.slice(0, 50).join(","));
+  url.searchParams.set("key", apiKey);
+
+  const response = await fetch(url.toString(), {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) return;
+  const data = await response.json();
+  for (const ch of data?.items || []) {
+    if (ch?.id) {
+      channelCountryCache.set(ch.id, {
+        country: String(ch?.snippet?.country || "").trim(),
+        cachedAt: Date.now(),
+      });
+    }
+  }
+}
+
+async function fetchChannelCountryFromHtml(channelId) {
+  if (!channelId) return "";
+  const cached = channelCountryCache.get(channelId);
+  if (cached && Date.now() - cached.cachedAt < CHANNEL_COUNTRY_TTL_MS) {
+    return cached.country;
+  }
+
+  try {
+    const response = await fetch(
+      `https://www.youtube.com/channel/${encodeURIComponent(channelId)}/about?hl=en&gl=IN`,
+      {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+          "Accept-Language": "en-IN,en;q=0.9",
+        },
+        signal: AbortSignal.timeout(2500),
+      },
+    );
+    if (!response.ok) return "";
+    const html = await response.text();
+    const match = html.match(/"country"\s*:\s*\{\s*"simpleText"\s*:\s*"([^"]+)"/);
+    const country = match ? String(match[1]).trim() : "";
+    channelCountryCache.set(channelId, { country, cachedAt: Date.now() });
+    return country;
+  } catch {
+    return "";
+  }
+}
+
+async function annotateAndFilterIndiaCandidates(candidates) {
+  const uniqueChannelIds = [
+    ...new Set(candidates.map((c) => c.channelId).filter(Boolean)),
+  ].slice(0, 6);
+
+  await Promise.allSettled(uniqueChannelIds.map((id) => fetchChannelCountryFromHtml(id)));
+
+  const withCountry = candidates.map((c) => {
+    const cached = c.channelId ? channelCountryCache.get(c.channelId) : null;
+    const country = c.country || cached?.country || "";
+    const textBlocked = NON_INDIA_TEXT_REGEX.test(`${c.title} ${c.channel}`);
+    return {
+      ...c,
+      country: isIndiaCountry(country) ? "India" : country,
+      _isIndia: isIndiaCountry(country) && !textBlocked,
+      _isNonIndia:
+        textBlocked || (Boolean(country) && !isIndiaCountry(country)),
+    };
+  });
+
+  // Exclude videos explicitly from outside India (e.g., Bangladesh, Pakistan, etc.)
+  const allowed = withCountry.filter((c) => !c._isNonIndia);
+  const confirmedIndia = allowed.filter((c) => c._isIndia);
+  const pool = confirmedIndia.length ? confirmedIndia : allowed;
+
+  return pool.map(({ _isIndia, _isNonIndia, ...clean }) => clean);
+}
+
 async function searchViaYouTubeApi(query, langPref) {
   const apiKey = String(process.env.YOUTUBE_API_KEY || "").trim();
   if (!apiKey) return null;
@@ -179,7 +274,7 @@ async function searchViaYouTubeApi(query, langPref) {
   if (!response.ok) return null;
   const data = await response.json();
   const items = Array.isArray(data?.items) ? data.items : [];
-  return items
+  const raw = items
     .map((item) => {
       const videoId = item?.id?.videoId;
       if (!videoId) return null;
@@ -191,6 +286,7 @@ async function searchViaYouTubeApi(query, langPref) {
         `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
       return {
         videoId,
+        channelId: String(snippet.channelId || "").trim(),
         title: String(snippet.title || "").trim(),
         url: `https://www.youtube.com/watch?v=${videoId}`,
         channel: String(snippet.channelTitle || "").trim(),
@@ -201,6 +297,12 @@ async function searchViaYouTubeApi(query, langPref) {
       };
     })
     .filter((v) => v && v.videoId && v.title);
+
+  const channelIds = [...new Set(raw.map((r) => r.channelId).filter(Boolean))];
+  if (channelIds.length) {
+    await fetchChannelCountriesFromApi(channelIds, apiKey).catch(() => {});
+  }
+  return raw;
 }
 
 async function searchViaYouTubeHtml(query, langPref) {
@@ -226,6 +328,11 @@ async function searchViaYouTubeHtml(query, langPref) {
       const videoId = String(vr.videoId || "").trim();
       const title = readText(vr.title).trim();
       const channel = readText(vr.ownerText || vr.longBylineText).trim();
+      const channelId = String(
+        vr.ownerText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
+          vr.longBylineText?.runs?.[0]?.navigationEndpoint?.browseEndpoint?.browseId ||
+          "",
+      ).trim();
       const duration = readText(vr.lengthText).trim();
       const thumbnails = vr.thumbnail?.thumbnails;
       const thumbnail =
@@ -236,6 +343,7 @@ async function searchViaYouTubeHtml(query, langPref) {
       if (!videoId || !title) return null;
       return {
         videoId,
+        channelId,
         title,
         url: `https://www.youtube.com/watch?v=${videoId}`,
         channel,
@@ -258,13 +366,15 @@ async function fetchCandidatesForLanguage(recipeName, langPref) {
   }
   if (!candidates.length) return [];
 
-  return candidates
+  const sorted = candidates
     .map((candidate, idx) => ({
       candidate,
       score: langPref.matchScore(candidate.title, candidate.channel) + Math.max(0, 10 - idx) * 0.2,
     }))
     .sort((a, b) => b.score - a.score)
     .map((item) => item.candidate);
+
+  return annotateAndFilterIndiaCandidates(sorted);
 }
 
 async function getCandidatesByLanguage(recipeName) {
@@ -332,7 +442,7 @@ export async function searchRecipeOnYouTube(recipeName, extraExcludeIds = []) {
 
   const recipeKey = normalizeRecipeKey(cleanName);
   const fallbackSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
-    `${cleanName} bengali recipe`,
+    `${cleanName} bengali recipe india`,
   )}`;
 
   const [byLang, excludedSet] = await Promise.all([
