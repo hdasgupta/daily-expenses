@@ -8,7 +8,81 @@ import {
 } from "./storageService.js";
 
 function isPdfMagic(buffer) {
-  return Buffer.isBuffer(buffer) && buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+  return (
+    Buffer.isBuffer(buffer) &&
+    buffer.length >= 5 &&
+    buffer.subarray(0, 5).toString("ascii") === "%PDF-"
+  );
+}
+
+/**
+ * Extracts deterministic SHA-256 signatures for all embedded `/Subtype /Image`
+ * streams inside a PDF buffer so identical receipt images wrapped in different
+ * PDF metadata/timestamps are still detected as duplicates.
+ */
+export function computePdfContentSignature(pdfBuffer) {
+  const text = pdfBuffer.toString("latin1");
+  const imageHashes = [];
+  const streamToken = "stream";
+  let searchPos = 0;
+
+  while (searchPos < text.length) {
+    const streamIdx = text.indexOf(streamToken, searchPos);
+    if (streamIdx === -1) break;
+
+    // Ensure "stream" is preceded by whitespace/dict end and followed by newline
+    const prevChar = streamIdx > 0 ? text[streamIdx - 1] : " ";
+    const afterStreamIdx = streamIdx + streamToken.length;
+    const next1 = text[afterStreamIdx];
+    const next2 = text[afterStreamIdx + 1];
+
+    let dataStart = -1;
+    if (next1 === "\r" && next2 === "\n") {
+      dataStart = afterStreamIdx + 2;
+    } else if (next1 === "\n" || next1 === "\r") {
+      dataStart = afterStreamIdx + 1;
+    }
+
+    if (dataStart === -1 || !/[\s>\]]/.test(prevChar)) {
+      searchPos = afterStreamIdx;
+      continue;
+    }
+
+    const endStreamIdx = text.indexOf("endstream", dataStart);
+    if (endStreamIdx === -1) break;
+
+    // Inspect the preceding object dictionary (bounded lookback)
+    const dictWindowStart = Math.max(0, streamIdx - 1200);
+    const dictSlice = text.slice(dictWindowStart, streamIdx);
+    const lastDictOpen = dictSlice.lastIndexOf("<<");
+    const dictText = lastDictOpen !== -1 ? dictSlice.slice(lastDictOpen) : dictSlice;
+
+    if (/\/Subtype\s*\/Image\b/.test(dictText)) {
+      let dataEnd = endStreamIdx;
+      if (dataEnd > dataStart && text[dataEnd - 1] === "\n") dataEnd -= 1;
+      if (dataEnd > dataStart && text[dataEnd - 1] === "\r") dataEnd -= 1;
+
+      if (dataEnd > dataStart) {
+        const imgBytes = pdfBuffer.subarray(dataStart, dataEnd);
+        const widthMatch = dictText.match(/\/Width\s+(\d+)/);
+        const heightMatch = dictText.match(/\/Height\s+(\d+)/);
+        const dims = `${widthMatch ? widthMatch[1] : ""}x${heightMatch ? heightMatch[1] : ""}`;
+        const streamHash = crypto.createHash("sha256").update(imgBytes).digest("hex");
+        imageHashes.push(`${dims}:${streamHash}`);
+      }
+    }
+
+    searchPos = endStreamIdx + "endstream".length;
+  }
+
+  if (imageHashes.length > 0) {
+    imageHashes.sort();
+    const combined = crypto.createHash("sha256").update(imageHashes.join("|")).digest("hex");
+    return `img:${combined}`;
+  }
+
+  const fullHash = crypto.createHash("sha256").update(pdfBuffer).digest("hex");
+  return `pdf:${fullHash}`;
 }
 
 async function mapInBatches(items, batchSize, worker) {
@@ -52,7 +126,7 @@ async function resolvePdfHashForKey(key) {
     const buf = await getObjectBuffer(key);
     if (!buf || !buf.length) return null;
     if (!looksLikePdfKey && !isPdfMagic(buf)) return null;
-    const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
+    const sha256 = computePdfContentSignature(buf);
     return {
       key,
       sha256,
@@ -106,7 +180,6 @@ export async function findDuplicatePdfProofs() {
   for (const entry of byHash.values()) {
     if (entry.keys.length < 2) continue;
 
-    // Gather all expenses pointing to any key in this duplicate content group
     const groupExpenses = [];
     for (const k of entry.keys) {
       for (const r of rowsByKey.get(k) || []) {
@@ -118,7 +191,6 @@ export async function findDuplicatePdfProofs() {
       return d !== 0 ? d : Number(a.id) - Number(b.id);
     });
 
-    // Keep the key with the most references (tie-break by earliest expense)
     const countByKey = new Map(entry.keys.map((k) => [k, (rowsByKey.get(k) || []).length]));
     const firstKey = groupExpenses[0]?.proof_key || entry.keys[0];
     const keepKey = [...entry.keys].sort((a, b) => {
@@ -182,7 +254,6 @@ export async function deduplicatePdfProofs({ hashes = null } = {}) {
   for (const group of targetGroups) {
     if (!group.keepKey || !group.duplicateKeys.length) continue;
 
-    // Re-verify content hashes immediately before mutating DB or S3
     const keepCheck = await resolvePdfHashForKey(group.keepKey);
     if (!keepCheck || keepCheck.sha256 !== group.sha256) continue;
 
