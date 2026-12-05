@@ -28,10 +28,16 @@
           "error",
           function (ev) {
             var t = ev && ev.target;
-            if (!t) return;
-            var tag = t.tagName;
-            var url = t.src || t.href || "";
-            if ((tag === "SCRIPT" || tag === "LINK") && url.indexOf("/assets/") !== -1) {
+            if (t && t !== window) {
+              var tag = t.tagName;
+              var url = t.src || t.href || "";
+              if ((tag === "SCRIPT" || tag === "LINK") && url.indexOf("/assets/") !== -1) {
+                triggerReload();
+              }
+              return;
+            }
+            var root = document.getElementById("root");
+            if (root && !root.childElementCount) {
               triggerReload();
             }
           },
