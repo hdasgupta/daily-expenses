@@ -767,6 +767,7 @@ export default function Inventory({ user }) {
           <button
             type="button"
             className="secondary whatsapp-share-btn"
+            style={{ whiteSpace: "nowrap", flexShrink: 0 }}
             disabled={!summary.lowStockCount && !summary.outOfStockCount && !stockTotal}
             onClick={() => void handleShareLowStockWhatsApp()}
             title="Share Low / Out of Stock list on WhatsApp"
@@ -777,6 +778,7 @@ export default function Inventory({ user }) {
           <button
             type="button"
             className="secondary"
+            style={{ whiteSpace: "nowrap", flexShrink: 0 }}
             onClick={() => setCatVisModalOpen(true)}
             title="Choose which categories or items are shown in Inventory"
           >
@@ -786,6 +788,7 @@ export default function Inventory({ user }) {
           <button
             type="button"
             className="secondary"
+            style={{ whiteSpace: "nowrap", flexShrink: 0 }}
             onClick={() => setRecipeCatModalOpen(true)}
             title="Mark categories required to cook recipes (auto-shows food timing & recipe note on Stock Out)"
           >
@@ -795,6 +798,7 @@ export default function Inventory({ user }) {
           <button
             type="button"
             className="primary"
+            style={{ whiteSpace: "nowrap", flexShrink: 0 }}
             onClick={() => openMovementModal({ txnType: "stock_in" })}
           >
             <Plus size={16} />
