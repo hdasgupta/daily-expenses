@@ -705,8 +705,12 @@ export default function FoodChart() {
     let lastStockOutRes = null;
     try {
       const lastQs = new URLSearchParams({ recipeName: recName });
-      if (locationId) lastQs.set("locationId", locationId);
-      const [cats, uList, lastRes] = await Promise.all([
+      const balQs = new URLSearchParams();
+      if (locationId) {
+        lastQs.set("locationId", locationId);
+        balQs.set("locationId", locationId);
+      }
+      const [cats, uList, lastRes, balRes] = await Promise.all([
         marketingCategories.length
           ? Promise.resolve(marketingCategories)
           : api("/meta/categories", { silent: true }).catch(() => []),
@@ -718,12 +722,31 @@ export default function FoodChart() {
               () => null,
             )
           : Promise.resolve(null),
+        api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
       ]);
       if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
       if (Array.isArray(uList) && uList.length) {
         setMarketingUnits(uList);
         unitsList = uList;
       }
+      if (Array.isArray(balRes?.rows)) {
+        const stockMap = {};
+        for (const r of balRes.rows) {
+          const idKey = String(r.item_id || "");
+          if (!idKey) continue;
+          const qty = Number(r.quantity_on_hand || 0);
+          if (!stockMap[idKey]) {
+            stockMap[idKey] = { totalQty: qty, unitName: r.unit_name || "" };
+          } else {
+            stockMap[idKey].totalQty += qty;
+          }
+        }
+        setBatchLiveStockByItemId(stockMap);
+      }
+      const allVisibleCats = (Array.isArray(cats) ? cats : []).filter(
+        (c) => c.show_in_inventory !== false,
+      );
+      await Promise.all(allVisibleCats.map((c) => ensureBatchCategoryItems(c.id)));
       lastStockOutRes = lastRes;
     } catch {
       // ignore fetch errors
@@ -1995,37 +2018,47 @@ export default function FoodChart() {
       >
         <form id="fc-ing-stock-out-form" className="form-grid" onSubmit={submitIngredientStockOut}>
           <label>
-            Category
-            <select
-              required
-              value={ingStockOutForm.categoryId}
-              onChange={(e) =>
-                setIngStockOutForm((c) => ({ ...c, categoryId: e.target.value, itemId: "" }))
-              }
-            >
-              <option value="">Select category</option>
-              {marketingCategories
-                .filter((c) => c.show_in_inventory !== false)
-                .map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
             Item
             <select
               required
               value={ingStockOutForm.itemId}
-              onChange={(e) => setIngStockOutForm((c) => ({ ...c, itemId: e.target.value }))}
+              onChange={(e) => {
+                const nextItem = e.target.value;
+                const matchedCat = visibleBatchCategories.find((c) =>
+                  (batchItemsByCat[String(c.id)] || []).some(
+                    (it) => String(it.id) === String(nextItem),
+                  ),
+                );
+                setIngStockOutForm((c) => ({
+                  ...c,
+                  itemId: nextItem,
+                  categoryId: matchedCat ? String(matchedCat.id) : c.categoryId,
+                }));
+              }}
             >
               <option value="">Select item</option>
-              {ingStockOutItems.map((it) => (
-                <option key={it.id} value={it.id}>
-                  {it.name}
-                </option>
-              ))}
+              {visibleBatchCategories.map((cat) => {
+                const catItems = batchItemsByCat[String(cat.id)] || [];
+                if (!catItems.length) return null;
+                return (
+                  <optgroup key={cat.id} label={cat.name}>
+                    {catItems.map((it) => {
+                      const bal =
+                        batchLiveStockByItemId[String(it.id)] ||
+                        stockStatusByItemId?.[String(it.id)];
+                      const qty = Number(bal?.totalQty ?? 0);
+                      const unitName = bal?.unitName || "";
+                      const label =
+                        qty > 0 ? `${it.name} (${formatInventoryAmount(qty, unitName)})` : it.name;
+                      return (
+                        <option key={it.id} value={it.id}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                );
+              })}
             </select>
           </label>
           <label>
