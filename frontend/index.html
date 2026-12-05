@@ -77,8 +77,11 @@
             var t = ev && ev.target;
             if (t && t !== window) {
               var tag = t.tagName;
+              var rel = (t.getAttribute && t.getAttribute("rel")) || "";
               var url = t.src || t.href || "";
-              if ((tag === "SCRIPT" || tag === "LINK") && url.indexOf("/assets/") !== -1) {
+              var isFatalAsset =
+                tag === "SCRIPT" || (tag === "LINK" && rel === "stylesheet");
+              if (isFatalAsset && url.indexOf("/assets/") !== -1) {
                 triggerReload("Failed to load app asset: " + url);
               }
               return;
