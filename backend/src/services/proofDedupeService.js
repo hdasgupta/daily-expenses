@@ -25,7 +25,7 @@ async function fetchExpensePdfRows() {
   const res = await q(
     `SELECT e.id,
             e.expense_date::text AS expense_date,
-            e.amount::float8 AS amount,
+            e.total_cost::float8 AS amount,
             e.proof_key,
             c.name AS category_name,
             COALESCE(i.name, e.other_item, '') AS item_name
