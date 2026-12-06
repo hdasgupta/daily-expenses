@@ -1436,3 +1436,24 @@
 .diet-recipe-stock-out-btn.no-stock-out:hover {
   background: rgba(220, 38, 38, 0.16);
 }
+
+.diet-recipe-feedback-btn.is-like {
+  color: var(--success, #16a34a);
+  border-color: rgba(22, 163, 74, 0.45);
+  background: rgba(22, 163, 74, 0.12);
+}
+.diet-recipe-feedback-btn.is-like:hover:not(:disabled) {
+  background: rgba(22, 163, 74, 0.2);
+}
+.diet-recipe-feedback-btn.is-dislike {
+  color: var(--danger, #dc2626);
+  border-color: rgba(220, 38, 38, 0.45);
+  background: rgba(220, 38, 38, 0.1);
+}
+.diet-recipe-feedback-btn.is-dislike:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.18);
+}
+.diet-recipe-feedback-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -63,11 +63,27 @@ function normalizeRecipeSnapshot(snapshot, recipeId = null) {
   );
 }
 
+let recipeFeedbackTableReady = false;
+async function ensureRecipeFeedbackTable() {
+  if (recipeFeedbackTableReady) return;
+  await q(`
+    CREATE TABLE IF NOT EXISTS public.recipe_feedback (
+      recipe_id TEXT PRIMARY KEY,
+      recipe_name TEXT NOT NULL,
+      status VARCHAR(16) NOT NULL DEFAULT 'none' CHECK (status IN ('none', 'like', 'dislike')),
+      updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+  recipeFeedbackTableReady = true;
+}
+
 export async function listRecipes(req, res) {
   res.set("Cache-Control", "private, no-cache");
   try {
     const userId = req.user?.id || null;
-    const [usageResult, stockOutResult] = await Promise.all([
+    await ensureRecipeFeedbackTable().catch(() => {});
+    const [usageResult, stockOutResult, feedbackResult] = await Promise.all([
       q(
         `SELECT COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
                 LOWER(COALESCE(recipe_snapshot->>'name', '')) AS recipe_name,
@@ -84,6 +100,10 @@ export async function listRecipes(req, res) {
             AND recipe_name IS NOT NULL
             AND TRIM(recipe_name) <> ''`,
       ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT recipe_id, LOWER(TRIM(recipe_name)) AS recipe_name, status
+           FROM public.recipe_feedback`,
+      ).catch(() => ({ rows: [] })),
     ]);
 
     const stockOutRecipeSet = new Set(
@@ -91,6 +111,16 @@ export async function listRecipes(req, res) {
         .map((r) => String(r.recipe_name || "").trim().toLowerCase())
         .filter(Boolean),
     );
+
+    const feedbackById = new Map();
+    const feedbackByName = new Map();
+    let feedbackSig = "";
+    for (const row of feedbackResult?.rows || []) {
+      const st = ["like", "dislike"].includes(row.status) ? row.status : "none";
+      if (row.recipe_id) feedbackById.set(String(row.recipe_id), st);
+      if (row.recipe_name) feedbackByName.set(String(row.recipe_name), st);
+      feedbackSig += `${row.recipe_id}:${st}|`;
+    }
 
     let signatureHash = 0;
     const byId = new Map();
@@ -113,7 +143,11 @@ export async function listRecipes(req, res) {
       }
     }
 
-    const etag = `W/"recipes-${STATIC_RECIPES_VERSION}-${userId || "anon"}-${usageResult.rows.length}-${stockOutRecipeSet.size}-${signatureHash >>> 0}"`;
+    let feedbackHash = 0;
+    for (let i = 0; i < feedbackSig.length; i += 1) {
+      feedbackHash = ((feedbackHash << 5) - feedbackHash + feedbackSig.charCodeAt(i)) | 0;
+    }
+    const etag = `W/"recipes-${STATIC_RECIPES_VERSION}-${userId || "anon"}-${usageResult.rows.length}-${stockOutRecipeSet.size}-${feedbackHash >>> 0}-${signatureHash >>> 0}"`;
     res.set("ETag", etag);
     if (req.headers["if-none-match"] === etag) {
       return res.status(304).end();
@@ -133,6 +167,10 @@ export async function listRecipes(req, res) {
         usageCount,
         userUsageCount,
         hasRecentStockOut: stockOutRecipeSet.has(staticRecipesLowerNames[i]),
+        feedback:
+          feedbackById.get(String(recipe.id)) ||
+          feedbackByName.get(staticRecipesLowerNames[i]) ||
+          "none",
       };
       if (usageCount > 0 || userUsageCount > 0) {
         used.push(item);
@@ -955,4 +993,29 @@ export async function unmatchRecipeYouTube(req, res) {
     userId: req.user?.id || null,
   });
   res.json(result);
+}
+
+export async function updateRecipeFeedback(req, res) {
+  const recipeId = String(req.body?.recipeId || "").trim();
+  const recipeName = String(req.body?.recipeName || "").trim();
+  const status = String(req.body?.status || "").trim().toLowerCase();
+  if (!recipeId || !["none", "like", "dislike"].includes(status)) {
+    return res.status(400).json({ error: "Valid recipeId and status (none, like, dislike) are required" });
+  }
+  await ensureRecipeFeedbackTable();
+  if (status === "none") {
+    await q(`DELETE FROM public.recipe_feedback WHERE recipe_id = $1`, [recipeId]);
+  } else {
+    await q(
+      `INSERT INTO public.recipe_feedback (recipe_id, recipe_name, status, updated_by, updated_at)
+       VALUES ($1, $2, $3, $4, now())
+       ON CONFLICT (recipe_id)
+       DO UPDATE SET recipe_name = EXCLUDED.recipe_name,
+                     status = EXCLUDED.status,
+                     updated_by = EXCLUDED.updated_by,
+                     updated_at = now()`,
+      [recipeId, recipeName || "Recipe", status, req.user?.id || null],
+    );
+  }
+  res.json({ ok: true, recipeId, status });
 }

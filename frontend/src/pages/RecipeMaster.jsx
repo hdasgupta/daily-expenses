@@ -19,6 +19,8 @@ import {
   RefreshCw,
   Search,
   ShoppingBasket,
+  ThumbsDown,
+  ThumbsUp,
   X,
 } from "lucide-react";
 import { api, showToast } from "../lib/api";
@@ -564,6 +566,37 @@ export default function RecipeMaster({ user }) {
   const [stockOutModalRecipe, setStockOutModalRecipe] = useState("");
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
   const [stockOutModalData, setStockOutModalData] = useState(null);
+  const [feedbackBusyId, setFeedbackBusyId] = useState("");
+
+  const toggleRecipeFeedback = async (recipe) => {
+    const recipeId = String(recipe?.id || "").trim();
+    if (!recipeId || feedbackBusyId === recipeId) return;
+    const current = ["like", "dislike"].includes(recipe?.feedback) ? recipe.feedback : "none";
+    const nextStatus = current === "none" ? "like" : current === "like" ? "dislike" : "none";
+
+    setFeedbackBusyId(recipeId);
+    setRecipes((prev) =>
+      prev.map((r) => (String(r.id) === recipeId ? { ...r, feedback: nextStatus } : r)),
+    );
+    try {
+      await api("/recipes/feedback", {
+        method: "PUT",
+        body: JSON.stringify({
+          recipeId,
+          recipeName: recipe.name || "",
+          status: nextStatus,
+        }),
+        silent: true,
+      });
+    } catch (err) {
+      setRecipes((prev) =>
+        prev.map((r) => (String(r.id) === recipeId ? { ...r, feedback: current } : r)),
+      );
+      showToast(err?.message || "Failed to update recipe feedback.", "error");
+    } finally {
+      setFeedbackBusyId("");
+    }
+  };
 
   const openLastStockOut = async (recipe) => {
     const name = String(recipe?.name || "").trim();
@@ -1332,6 +1365,39 @@ export default function RecipeMaster({ user }) {
                     </span>
                   </div>
                   <div className="diet-actions">
+                    {(() => {
+                      const neverChosen =
+                        Number(recipe.usageCount || 0) <= 0 &&
+                        Number(recipe.userUsageCount || 0) <= 0;
+                      const fb = ["like", "dislike"].includes(recipe.feedback)
+                        ? recipe.feedback
+                        : "none";
+                      const fbClass =
+                        fb === "like"
+                          ? "is-like"
+                          : fb === "dislike"
+                            ? "is-dislike"
+                            : "is-none";
+                      const fbTitle = neverChosen
+                        ? "Disabled: recipe has never been chosen in Food Chart"
+                        : fb === "like"
+                          ? "Liked — click to dislike"
+                          : fb === "dislike"
+                            ? "Disliked — click to clear"
+                            : "No answer — click to like";
+                      return (
+                        <button
+                          type="button"
+                          className={`icon-button diet-recipe-feedback-btn ${fbClass}`}
+                          disabled={neverChosen || feedbackBusyId === String(recipe.id)}
+                          title={fbTitle}
+                          aria-label={fbTitle}
+                          onClick={() => void toggleRecipeFeedback(recipe)}
+                        >
+                          {fb === "dislike" ? <ThumbsDown size={17} /> : <ThumbsUp size={17} />}
+                        </button>
+                      );
+                    })()}
                     <button
                       type="button"
                       className="icon-button diet-add-chart-btn"
