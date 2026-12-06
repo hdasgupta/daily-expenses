@@ -1182,6 +1182,51 @@ export default function Inventory({ user }) {
           </span>
         </div>
 
+        <div className="inventory-tabs" role="tablist" aria-label="Stock movement type tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={txnTab === "stock_in"}
+            className={`inventory-tab-btn${txnTab === "stock_in" ? " is-active" : ""}`}
+            onClick={() => {
+              setTxnTab("stock_in");
+              setTxnPage(1);
+            }}
+          >
+            <ArrowUpCircle size={15} />
+            <span>Stock In</span>
+            <span className="inventory-tab-count">{txnCounts.stock_in}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={txnTab === "stock_out"}
+            className={`inventory-tab-btn${txnTab === "stock_out" ? " is-active" : ""}`}
+            onClick={() => {
+              setTxnTab("stock_out");
+              setTxnPage(1);
+            }}
+          >
+            <ArrowDownCircle size={15} />
+            <span>Stock Out</span>
+            <span className="inventory-tab-count">{txnCounts.stock_out}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={txnTab === "adjustment"}
+            className={`inventory-tab-btn${txnTab === "adjustment" ? " is-active" : ""}`}
+            onClick={() => {
+              setTxnTab("adjustment");
+              setTxnPage(1);
+            }}
+          >
+            <SlidersHorizontal size={15} />
+            <span>Adjustments</span>
+            <span className="inventory-tab-count">{txnCounts.adjustment}</span>
+          </button>
+        </div>
+
         {(() => {
           const activeTxnLocId = /^\d+$/.test(String(txnLocationScope || ""))
             ? String(txnLocationScope)
@@ -1246,51 +1291,6 @@ export default function Inventory({ user }) {
             </>
           );
         })()}
-
-        <div className="inventory-tabs" role="tablist" aria-label="Stock movement type tabs">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={txnTab === "stock_in"}
-            className={`inventory-tab-btn${txnTab === "stock_in" ? " is-active" : ""}`}
-            onClick={() => {
-              setTxnTab("stock_in");
-              setTxnPage(1);
-            }}
-          >
-            <ArrowUpCircle size={15} />
-            <span>Stock In</span>
-            <span className="inventory-tab-count">{txnCounts.stock_in}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={txnTab === "stock_out"}
-            className={`inventory-tab-btn${txnTab === "stock_out" ? " is-active" : ""}`}
-            onClick={() => {
-              setTxnTab("stock_out");
-              setTxnPage(1);
-            }}
-          >
-            <ArrowDownCircle size={15} />
-            <span>Stock Out</span>
-            <span className="inventory-tab-count">{txnCounts.stock_out}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={txnTab === "adjustment"}
-            className={`inventory-tab-btn${txnTab === "adjustment" ? " is-active" : ""}`}
-            onClick={() => {
-              setTxnTab("adjustment");
-              setTxnPage(1);
-            }}
-          >
-            <SlidersHorizontal size={15} />
-            <span>Adjustments</span>
-            <span className="inventory-tab-count">{txnCounts.adjustment}</span>
-          </button>
-        </div>
         {txnError ? (
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
             <span style={{ color: "var(--danger, #dc2626)", fontSize: "0.9rem" }}>{txnError}</span>
