@@ -2373,6 +2373,18 @@ function ReportContent({
           <div className="empty-card">No records match the selected filters.</div>
         ) : null}
       </div>
+
+      {result.paginated ? (
+        <Pagination
+          page={Number(result.page || reportPage || 1)}
+          total={Number(result.totalRows || 0)}
+          pageSize={Number(result.pageSize || reportPageSize || 20)}
+          setPage={onReportPageChange}
+          setPageSize={onReportPageSizeChange}
+          search={reportSearch}
+          setSearch={onReportSearchChange}
+        />
+      ) : null}
     </div>
   );
 }
