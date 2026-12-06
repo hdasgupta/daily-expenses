@@ -2320,6 +2320,13 @@ export default function MarketingList({ navigate }) {
           </div>
         )}
         {selectionControls("bottom")}
+        <Pagination
+          page={safePage}
+          setPage={setPage}
+          total={filteredRows.length}
+          {...pagination}
+          sortOptions={sortOptions}
+        />
       </section>
       {detailItem && (
         <div
