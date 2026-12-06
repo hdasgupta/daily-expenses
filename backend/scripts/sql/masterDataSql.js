@@ -41,7 +41,7 @@ export const masterDataSql = {
            LEFT JOIN public.units u ON u.id = e.unit_id
           WHERE e.item_id = i.id
             AND e.total_cost > 0
-          ORDER BY e.expense_date DESC, e.id DESC
+          ORDER BY (COALESCE(e.quantity, 0) > 0) DESC, e.expense_date DESC, e.id DESC
           LIMIT 1
        ) lp ON true
       WHERE ${where}
