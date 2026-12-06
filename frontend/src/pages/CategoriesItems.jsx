@@ -97,7 +97,7 @@ export default function CategoriesItems() {
     setItemModal(null);
     setItemName("");
     setItemCategoryId(categoryId);
-    await loadItems();
+    await Promise.all([loadItems(), loadCategories()]);
   };
 
   const removeCategory = async () => {
@@ -114,7 +114,7 @@ export default function CategoriesItems() {
   const removeItem = async () => {
     await api(`/items/${deleteItemId}`, { method: "DELETE", loadingMessage: "Removing item…" });
     setDeleteItemId(null);
-    await loadItems();
+    await Promise.all([loadItems(), loadCategories()]);
   };
 
   const addCategory = () => {
@@ -150,7 +150,7 @@ export default function CategoriesItems() {
             <option value="">Select category</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
-                {category.name}
+                {category.name} ({Number(category.total_item_count || 0)})
                 {category.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
               </option>
             ))}
@@ -189,12 +189,33 @@ export default function CategoriesItems() {
             ]}
           />
           <div className="list-stack">
-            {items.map((item) => (
+            {items.map((item) => {
+              const unitPrice = Number(item.latest_price_per_unit);
+              const totalPrice = Number(item.latest_total_cost);
+              const priceLabel =
+                Number.isFinite(unitPrice) && unitPrice > 0
+                  ? `₹${unitPrice.toFixed(2)} / ${item.latest_unit_name || "unit"}`
+                  : Number.isFinite(totalPrice) && totalPrice > 0
+                    ? `₹${totalPrice.toFixed(2)}${item.latest_unit_name ? ` / ${item.latest_unit_name}` : ""}`
+                    : "";
+              return (
               <article className="list-card" key={item.id}>
                 <div className="list-main">
                   <strong>
                     {item.name}
                     {item.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
+                    {priceLabel ? (
+                      <span
+                        style={{
+                          marginLeft: "8px",
+                          fontSize: "0.82rem",
+                          fontWeight: 600,
+                          color: "var(--primary, #1769aa)",
+                        }}
+                      >
+                        · {priceLabel}
+                      </span>
+                    ) : null}
                   </strong>
                   <span>{item.category}</span>
                 </div>
@@ -219,7 +240,8 @@ export default function CategoriesItems() {
                   </button>
                 </div>
               </article>
-            ))}
+              );
+            })}
             {!items.length ? <div className="empty-card">No items in this category.</div> : null}
           </div>
           <Pagination

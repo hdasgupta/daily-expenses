@@ -19,7 +19,34 @@ export const masterDataSql = {
   itemCategoryCondition: (index) => `i.category_id=$${index}`,
   itemCount: (where) => `SELECT COUNT(*) FROM public.items i WHERE ${where}`,
   items: (where, orderBy, limitParam, offsetParam) =>
-    `SELECT i.id,i.name,i.category_id,c.name AS category,COALESCE(i.show_in_inventory,true) AS show_in_inventory FROM public.items i JOIN public.categories c ON c.id=i.category_id WHERE ${where} ORDER BY ${orderBy} LIMIT ${limitParam} OFFSET ${offsetParam}`,
+    `SELECT i.id,
+            i.name,
+            i.category_id,
+            c.name AS category,
+            COALESCE(i.show_in_inventory,true) AS show_in_inventory,
+            lp.latest_total_cost,
+            lp.latest_quantity,
+            lp.latest_unit_name,
+            CASE
+              WHEN COALESCE(lp.latest_quantity, 0) > 0 THEN (lp.latest_total_cost / lp.latest_quantity)::float8
+              ELSE NULL
+            END AS latest_price_per_unit
+       FROM public.items i
+       JOIN public.categories c ON c.id=i.category_id
+       LEFT JOIN LATERAL (
+         SELECT e.total_cost::float8 AS latest_total_cost,
+                e.quantity::float8 AS latest_quantity,
+                u.name AS latest_unit_name
+           FROM public.expenses e
+           LEFT JOIN public.units u ON u.id = e.unit_id
+          WHERE e.item_id = i.id
+            AND e.total_cost > 0
+          ORDER BY e.expense_date DESC, e.id DESC
+          LIMIT 1
+       ) lp ON true
+      WHERE ${where}
+      ORDER BY ${orderBy}
+      LIMIT ${limitParam} OFFSET ${offsetParam}`,
   addItem:
     "INSERT INTO public.items(category_id,name,show_in_inventory) VALUES($1,$2,$3) RETURNING id,category_id,name,COALESCE(show_in_inventory,true) AS show_in_inventory",
   updateItem:
