@@ -941,7 +941,6 @@ export default function Inventory({ user }) {
             }}
           >
             <span>All Locations</span>
-            <span className="inventory-tab-count">{stockStatusBaseCount}</span>
           </button>
           {locations.map((loc) => {
             const locKey = String(loc.id);
@@ -959,7 +958,6 @@ export default function Inventory({ user }) {
                 }}
               >
                 <span>{loc.name}</span>
-                <span className="inventory-tab-count">{cnt}</span>
               </button>
             );
           })}
