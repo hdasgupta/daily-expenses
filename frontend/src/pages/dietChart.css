@@ -1465,3 +1465,10 @@
   opacity: 0.65;
   cursor: not-allowed;
 }
+
+.diet-actions.diet-recipe-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px;
+  align-content: center;
+}

@@ -1381,7 +1381,7 @@ export default function RecipeMaster({ user }) {
                       )}
                     </span>
                   </div>
-                  <div className="diet-actions">
+                  <div className="diet-actions diet-recipe-actions-grid">
                     {(() => {
                       const neverChosen =
                         Number(recipe.usageCount || 0) <= 0 &&
