@@ -777,6 +777,25 @@ export default function JobStatus({ user, navigate }) {
         </div>
 
         {scheduledJobs.length ? (
+          <Pagination
+            page={dashboardEmailPage}
+            total={filteredDashboardEmails.length}
+            pageSize={dashboardEmailPageSize}
+            setPage={setDashboardEmailPage}
+            setPageSize={setDashboardEmailPageSize}
+            search={dashboardEmailSearch}
+            setSearch={(value) => {
+              setDashboardEmailSearch(value);
+              setDashboardEmailPage(1);
+            }}
+            sortColumn={null}
+            sortDirection="asc"
+            setSort={() => {}}
+            sortOptions={[]}
+          />
+        ) : null}
+
+        {scheduledJobs.length ? (
           <div className="scheduled-job-stack">
             {visibleDashboardEmails.map((job) => (
               <article className="scheduled-job-card" key={job.id}>
@@ -909,6 +928,25 @@ export default function JobStatus({ user, navigate }) {
             triggered.
           </span>
         </div>
+
+        {oneTimeJobs.length ? (
+          <Pagination
+            page={oneTimeEmailPage}
+            total={filteredOneTimeEmails.length}
+            pageSize={oneTimeEmailPageSize}
+            setPage={setOneTimeEmailPage}
+            setPageSize={setOneTimeEmailPageSize}
+            search={oneTimeEmailSearch}
+            setSearch={(value) => {
+              setOneTimeEmailSearch(value);
+              setOneTimeEmailPage(1);
+            }}
+            sortColumn={null}
+            sortDirection="asc"
+            setSort={() => {}}
+            sortOptions={[]}
+          />
+        ) : null}
 
         {oneTimeJobs.length ? (
           <div className="scheduled-job-stack">

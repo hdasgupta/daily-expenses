@@ -1723,6 +1723,31 @@ export default function Reports({ user }) {
       </Modal>
 
       <Modal open={loadModal} title="Load report selection" onClose={() => setLoadModal(false)}>
+        {selections.length > 0 ? (
+          <Pagination
+            page={selectionPage}
+            total={
+              selections.filter((selection) =>
+                String(selection.name || "")
+                  .toLocaleLowerCase()
+                  .includes(selectionSearch.trim().toLocaleLowerCase()),
+              ).length
+            }
+            pageSize={selectionsPageSize}
+            setPage={setSelectionPage}
+            setPageSize={setSelectionsPageSize}
+            search={selectionSearch}
+            setSearch={(value) => {
+              setSelectionSearch(value);
+              setSelectionPage(1);
+            }}
+            sortColumn={null}
+            sortDirection="asc"
+            setSort={() => {}}
+            sortOptions={[]}
+          />
+        ) : null}
+
         <div className="selection-list">
           {selections
             .filter((selection) =>

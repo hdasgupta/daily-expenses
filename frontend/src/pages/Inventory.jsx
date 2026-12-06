@@ -983,6 +983,36 @@ export default function Inventory({ user }) {
           </label>
         </div>
 
+        <Pagination
+          page={safeStockPage}
+          setPage={setStockPage}
+          total={stockTotal}
+          pageSize={stockPageSize}
+          setPageSize={(next) => {
+            setStockPageSize(next);
+            setStockPage(1);
+          }}
+          search={stockSearch}
+          setSearch={(val) => {
+            setStockSearch(val);
+            setStockPage(1);
+          }}
+          sortColumn={stockSortCol}
+          sortDirection={stockSortDir}
+          setSort={(col, dir) => {
+            setStockSortCol(col);
+            setStockSortDir(dir);
+            setStockPage(1);
+          }}
+          sortOptions={[
+            { value: "item_name", label: "Item" },
+            { value: "category_name", label: "Category" },
+            { value: "location_name", label: "Location" },
+            { value: "quantity_on_hand", label: "On Hand" },
+            { value: "reorder_level", label: "Reorder Level" },
+          ]}
+        />
+
         {visibleStockRows.length ? (
           <div className="inventory-table-wrap">
             <table className="inventory-table inventory-stock-table">
@@ -1297,6 +1327,36 @@ export default function Inventory({ user }) {
             </button>
           </div>
         ) : null}
+        <Pagination
+          page={safeTxnPage}
+          setPage={setTxnPage}
+          total={txnTotal}
+          pageSize={txnPageSize}
+          setPageSize={(next) => {
+            setTxnPageSize(next);
+            setTxnPage(1);
+          }}
+          search={txnSearch}
+          setSearch={(val) => {
+            setTxnSearch(val);
+            setTxnPage(1);
+          }}
+          sortColumn={txnSortCol}
+          sortDirection={txnSortDir}
+          setSort={(col, dir) => {
+            setTxnSortCol(col);
+            setTxnSortDir(dir);
+            setTxnPage(1);
+          }}
+          sortOptions={[
+            { value: "txn_date", label: "Date" },
+            { value: "item_name", label: "Item" },
+            { value: "txn_type", label: "Type" },
+            { value: "quantity", label: "Quantity" },
+            { value: "source_type", label: "Source" },
+          ]}
+        />
+
         {visibleTxns.length ? (
           <div className="inventory-table-wrap">
             <table className="inventory-table inventory-txn-table">
