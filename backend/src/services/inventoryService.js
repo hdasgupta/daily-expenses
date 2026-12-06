@@ -380,6 +380,7 @@ export async function listInventoryBalances({
 
 export async function listInventoryTransactions({
   locationId = "",
+  categoryId = "",
   itemId = "",
   txnType = "",
   limit = 500,
@@ -392,6 +393,7 @@ export async function listInventoryTransactions({
 }) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+  const cleanCat = /^\d+$/.test(String(categoryId || "").trim()) ? String(categoryId).trim() : "";
   const cleanItem = /^\d+$/.test(String(itemId || "").trim()) ? String(itemId).trim() : "";
   const cleanType = ["stock_in", "stock_out", "adjustment"].includes(String(txnType || "").trim())
     ? String(txnType).trim()
@@ -470,7 +472,8 @@ export async function listInventoryTransactions({
           OR COALESCE(t.notes, '') ILIKE $4
           OR COALESCE(t.source_type, '') ILIKE $4
           OR COALESCE(t.recipe_name, '') ILIKE $4
-        )`;
+        )
+        AND ($5 = '' OR i.category_id = NULLIF($5, '')::bigint)`;
 
   const [rowsRes, countRes, typeCountsRes] = await Promise.all([
     q(
@@ -499,14 +502,15 @@ export async function listInventoryTransactions({
          LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
          LEFT JOIN public.users usr ON usr.id = t.created_by
         ${baseWhere}
-          AND ($5 = '' OR t.txn_type = $5)
+          AND ($6 = '' OR t.txn_type = $6)
         ORDER BY ${orderSql}
-        LIMIT $6 OFFSET $7`,
+        LIMIT $7 OFFSET $8`,
       [
         cleanLoc,
         cleanItem,
         Boolean(includeGlobal),
         searchPattern,
+        cleanCat,
         cleanType,
         safePageSize,
         offset,
@@ -518,8 +522,8 @@ export async function listInventoryTransactions({
          JOIN public.items i ON i.id = t.item_id
          JOIN public.categories c ON c.id = i.category_id
         ${baseWhere}
-          AND ($5 = '' OR t.txn_type = $5)`,
-      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanType],
+          AND ($6 = '' OR t.txn_type = $6)`,
+      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanType],
     ),
     q(
       `SELECT t.txn_type, COUNT(*)::int AS cnt
@@ -528,7 +532,7 @@ export async function listInventoryTransactions({
          JOIN public.categories c ON c.id = i.category_id
         ${baseWhere}
         GROUP BY t.txn_type`,
-      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern],
+      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat],
     ),
   ]);
 
@@ -1277,7 +1281,7 @@ export async function getInventoryUserPreferences(userId) {
     stockCategoryId: /^\d+$/.test(String(row.stock_category_id || "").trim())
       ? String(row.stock_category_id).trim()
       : "",
-    txnLocationScope: row.txn_location_scope === "selected" ? "selected" : "all",
+    txnLocationScope: (row.txn_location_scope === "selected" || /^\d+$/.test(String(row.txn_location_scope || ""))) ? String(row.txn_location_scope) : "all",
   };
 }
 
@@ -1305,7 +1309,7 @@ export async function saveInventoryUserPreferences(
   const cleanStockCat = /^\d+$/.test(String(stockCategoryId || "").trim())
     ? String(stockCategoryId).trim()
     : "";
-  const cleanTxnScope = txnLocationScope === "selected" ? "selected" : "all";
+  const cleanTxnScope = (txnLocationScope === "selected" || /^\d+$/.test(String(txnLocationScope || ""))) ? String(txnLocationScope) : "all";
 
   await q(
     `INSERT INTO public.inventory_user_preferences

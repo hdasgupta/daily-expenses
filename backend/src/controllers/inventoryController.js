@@ -63,6 +63,7 @@ export async function listTransactions(req, res) {
   res.json(
     await listInventoryTransactions({
       locationId: req.query.locationId,
+      categoryId: req.query.categoryId,
       itemId: req.query.itemId,
       txnType: req.query.txnType,
       limit: req.query.limit,

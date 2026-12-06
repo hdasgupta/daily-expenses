@@ -157,8 +157,12 @@ export default function Inventory({ user }) {
   const [transactions, setTransactions] = useState([]);
   const [txnTotal, setTxnTotal] = useState(0);
   const [txnCounts, setTxnCounts] = useState({ stock_in: 0, stock_out: 0, adjustment: 0 });
-  const [txnLocationScope, setTxnLocationScope] = useState(
-    initialPrefs?.txnLocationScope === "selected" ? "selected" : "all",
+  const [txnLocationScope, setTxnLocationScope] = useState(() => {
+    const raw = String(initialPrefs?.txnLocationScope || "all");
+    return raw === "selected" || /^\d+$/.test(raw) ? raw : "all";
+  });
+  const [txnCategoryId, setTxnCategoryId] = useState(
+    initialPrefs?.txnCategoryId ? String(initialPrefs.txnCategoryId) : "",
   );
   const [txnLoading, setTxnLoading] = useState(false);
   const [txnError, setTxnError] = useState("");
@@ -315,8 +319,17 @@ export default function Inventory({ user }) {
         _t: String(Date.now()),
       });
       if (txnSearch.trim()) qs.set("search", txnSearch.trim());
-      if (txnLocationScope === "selected" && locationId) {
-        qs.set("locationId", locationId);
+      const resolvedTxnLocId = /^\d+$/.test(String(txnLocationScope || ""))
+        ? String(txnLocationScope)
+        : txnLocationScope === "selected" && locationId
+          ? String(locationId)
+          : "";
+      if (resolvedTxnLocId) {
+        qs.set("locationId", resolvedTxnLocId);
+        qs.set("includeGlobal", "false");
+      }
+      if (txnCategoryId) {
+        qs.set("categoryId", txnCategoryId);
       }
       const res = await api(`/inventory?${qs.toString()}`, { silent: true });
       if (Array.isArray(res)) {
@@ -334,7 +347,7 @@ export default function Inventory({ user }) {
     } finally {
       setTxnLoading(false);
     }
-  }, [locationId, txnLocationScope, txnTab, txnPage, txnPageSize, txnSearch, txnSortCol, txnSortDir]);
+  }, [locationId, txnLocationScope, txnCategoryId, txnTab, txnPage, txnPageSize, txnSearch, txnSortCol, txnSortDir]);
 
   const loadInventory = useCallback(async () => {
     await Promise.all([loadBalances(), loadTransactions()]);
@@ -364,8 +377,15 @@ export default function Inventory({ user }) {
       if (localPrefs.txnPageSize) setTxnPageSize(Number(localPrefs.txnPageSize) || 10);
       if (localPrefs.stockLocationTab !== undefined) setStockLocationTab(String(localPrefs.stockLocationTab || ""));
       if (localPrefs.stockCategoryId !== undefined) setCategoryId(String(localPrefs.stockCategoryId || ""));
-      if (localPrefs.txnLocationScope === "selected" || localPrefs.txnLocationScope === "all") {
-        setTxnLocationScope(localPrefs.txnLocationScope);
+      if (
+        localPrefs.txnLocationScope === "selected" ||
+        localPrefs.txnLocationScope === "all" ||
+        /^\d+$/.test(String(localPrefs.txnLocationScope || ""))
+      ) {
+        setTxnLocationScope(String(localPrefs.txnLocationScope));
+      }
+      if (localPrefs.txnCategoryId !== undefined) {
+        setTxnCategoryId(String(localPrefs.txnCategoryId || ""));
       }
     }
     api("/inventory/preferences", { silent: true })
@@ -377,8 +397,12 @@ export default function Inventory({ user }) {
         if (res.txnPageSize) setTxnPageSize(Number(res.txnPageSize) || 10);
         if (res.stockLocationTab !== undefined) setStockLocationTab(String(res.stockLocationTab || ""));
         if (res.stockCategoryId !== undefined) setCategoryId(String(res.stockCategoryId || ""));
-        if (res.txnLocationScope === "selected" || res.txnLocationScope === "all") {
-          setTxnLocationScope(res.txnLocationScope);
+        if (
+          res.txnLocationScope === "selected" ||
+          res.txnLocationScope === "all" ||
+          /^\d+$/.test(String(res.txnLocationScope || ""))
+        ) {
+          setTxnLocationScope(String(res.txnLocationScope));
         }
       })
       .catch(() => {})
@@ -399,7 +423,11 @@ export default function Inventory({ user }) {
       txnPageSize: Number(txnPageSize) || 10,
       stockLocationTab: stockLocationTab || "",
       stockCategoryId: categoryId || "",
-      txnLocationScope: txnLocationScope === "selected" ? "selected" : "all",
+      txnLocationScope:
+        txnLocationScope === "selected" || /^\d+$/.test(String(txnLocationScope || ""))
+          ? String(txnLocationScope)
+          : "all",
+      txnCategoryId: txnCategoryId || "",
     };
     try {
       localStorage.setItem(
@@ -418,7 +446,7 @@ export default function Inventory({ user }) {
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(timer);
-  }, [prefsReady, activeTab, stockPageSize, txnTab, txnPageSize, stockLocationTab, categoryId, txnLocationScope, user?.id]);
+  }, [prefsReady, activeTab, stockPageSize, txnTab, txnPageSize, stockLocationTab, categoryId, txnLocationScope, txnCategoryId, user?.id]);
 
   useEffect(() => {
     if (!txnForm.categoryId) {
@@ -1154,36 +1182,70 @@ export default function Inventory({ user }) {
           </span>
         </div>
 
-        {locationId ? (
-          <div className="inventory-subtabs" role="tablist" aria-label="Movement location scope">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={txnLocationScope === "all"}
-              className={`inventory-subtab-btn${txnLocationScope === "all" ? " is-active" : ""}`}
-              onClick={() => {
-                setTxnLocationScope("all");
-                setTxnPage(1);
-              }}
-            >
-              <span>All Locations</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={txnLocationScope === "selected"}
-              className={`inventory-subtab-btn${txnLocationScope === "selected" ? " is-active" : ""}`}
-              onClick={() => {
-                setTxnLocationScope("selected");
-                setTxnPage(1);
-              }}
-            >
-              <span>
-                {locations.find((l) => String(l.id) === String(locationId))?.name || "Selected Location"}
-              </span>
-            </button>
-          </div>
-        ) : null}
+        {(() => {
+          const activeTxnLocId = /^\d+$/.test(String(txnLocationScope || ""))
+            ? String(txnLocationScope)
+            : txnLocationScope === "selected" && locationId
+              ? String(locationId)
+              : "";
+          return (
+            <>
+              <div className="inventory-subtabs" role="tablist" aria-label="Movement location tabs">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!activeTxnLocId}
+                  className={`inventory-subtab-btn${!activeTxnLocId ? " is-active" : ""}`}
+                  onClick={() => {
+                    setTxnLocationScope("all");
+                    setTxnPage(1);
+                  }}
+                >
+                  <span>All Locations</span>
+                </button>
+                {locations.map((loc) => {
+                  const locKey = String(loc.id);
+                  const isActive = activeTxnLocId === locKey;
+                  return (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`inventory-subtab-btn${isActive ? " is-active" : ""}`}
+                      onClick={() => {
+                        setTxnLocationScope(locKey);
+                        setTxnPage(1);
+                      }}
+                    >
+                      <span>{loc.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="inventory-stock-cat-bar">
+                <label className="inventory-stock-cat-label">
+                  <span>Category</span>
+                  <select
+                    value={txnCategoryId}
+                    onChange={(e) => {
+                      setTxnCategoryId(e.target.value);
+                      setTxnPage(1);
+                    }}
+                  >
+                    <option value="">All categories</option>
+                    {inventoryCategories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </>
+          );
+        })()}
 
         <div className="inventory-tabs" role="tablist" aria-label="Stock movement type tabs">
           <button
@@ -1244,7 +1306,7 @@ export default function Inventory({ user }) {
                 <tr>
                   <th>Date</th>
                   <th className="inventory-col-item">Item</th>
-                  {txnLocationScope === "all" ? <th className="inventory-col-location">Location</th> : null}
+                  {!/^\d+$/.test(String(txnLocationScope || "")) && !(txnLocationScope === "selected" && locationId) ? <th className="inventory-col-location">Location</th> : null}
                   <th>Quantity</th>
                   <th>Source</th>
                   <th>Notes</th>
@@ -1267,7 +1329,7 @@ export default function Inventory({ user }) {
                           ({txn.category_name})
                         </span>
                       </td>
-                      {txnLocationScope === "all" ? (
+                      {!/^\d+$/.test(String(txnLocationScope || "")) && !(txnLocationScope === "selected" && locationId) ? (
                         <td className="inventory-col-location">{txn.location_name || "All"}</td>
                       ) : null}
                       <td>
