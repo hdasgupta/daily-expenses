@@ -514,6 +514,76 @@ export default function MarketingList({ navigate }) {
   const [autoCostHint, setAutoCostHint] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [purchasedEditRow, setPurchasedEditRow] = useState(null);
+  const [purchasedEditForm, setPurchasedEditForm] = useState({
+    quantity: "",
+    unitId: "",
+    approximateCost: "",
+  });
+  const [savingPurchasedEdit, setSavingPurchasedEdit] = useState(false);
+
+  const toKolkataIsoDate = (val) => {
+    if (!val) return "";
+    const str = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    try {
+      const d = new Date(str);
+      if (Number.isNaN(d.getTime())) return str.slice(0, 10);
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
+    } catch {
+      return str.slice(0, 10);
+    }
+  };
+
+  const isSameDayPurchased = (row) => {
+    if (!row || row.status !== "purchased") return false;
+    const today = todayKolkata();
+    return (
+      toKolkataIsoDate(row.purchase_date) === today ||
+      toKolkataIsoDate(row.expense_date) === today ||
+      toKolkataIsoDate(row.updated_at) === today
+    );
+  };
+
+  const openPurchasedEdit = (row) => {
+    const qtyVal =
+      Number(row.quantity) > 0
+        ? row.quantity
+        : Number(row.purchased_quantity) > 0
+          ? row.purchased_quantity
+          : "";
+    const unitVal = row.unit_id || row.purchased_unit_id || "";
+    const approxVal = row.approximate_cost != null ? formatCostInputValue(row.approximate_cost) : "";
+    setPurchasedEditRow(row);
+    setPurchasedEditForm({
+      quantity: formatQuantityInputValue(qtyVal),
+      unitId: String(unitVal || ""),
+      approximateCost: approxVal,
+    });
+  };
+
+  const submitPurchasedEdit = async (e) => {
+    e.preventDefault();
+    if (!purchasedEditRow) return;
+    setSavingPurchasedEdit(true);
+    try {
+      await api(`/marketing-list/${purchasedEditRow.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          quantity: purchasedEditForm.quantity,
+          unitId: purchasedEditForm.unitId,
+          approximateCost: purchasedEditForm.approximateCost,
+        }),
+        loadingMessage: "Updating purchased item…",
+      });
+      setPurchasedEditRow(null);
+      await load();
+    } catch (err) {
+      setError(err.message || "Unable to update purchased item");
+    } finally {
+      setSavingPurchasedEdit(false);
+    }
+  };
   const [pendingRemoval, setPendingRemoval] = useState(null);
   const [removing, setRemoving] = useState(false);
   const [detailItem, setDetailItem] = useState(null);
@@ -2147,6 +2217,17 @@ export default function MarketingList({ navigate }) {
                     )}
                     {status === "purchased" && (
                       <div className="marketing-item-icon-actions">
+                        {isSameDayPurchased(row) && !rowLocked && (
+                          <button
+                            type="button"
+                            className="marketing-item-edit-icon"
+                            onClick={() => openPurchasedEdit(row)}
+                            aria-label={`Edit ${row.item_name || "purchased item"}`}
+                            title="Edit quantity, unit & approx price (same day)"
+                          >
+                            <Pencil size={16} />
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="marketing-item-detail-icon"
@@ -2745,6 +2826,99 @@ export default function MarketingList({ navigate }) {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+      {purchasedEditRow && (
+        <div
+          className="marketing-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !savingPurchasedEdit && setPurchasedEditRow(null)}
+        >
+          <div className="marketing-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="marketing-modal-head">
+              <div>
+                <h2>Edit Purchased Item</h2>
+                <p className="muted" style={{ margin: "2px 0 0", fontSize: "13px" }}>
+                  {purchasedEditRow.item_name} ({purchasedEditRow.category_name || "Uncategorized"})
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => !savingPurchasedEdit && setPurchasedEditRow(null)}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={submitPurchasedEdit} className="form-grid" style={{ marginTop: 12 }}>
+              <label>
+                Quantity
+                <input
+                  type="number"
+                  step="0.001"
+                  min="0"
+                  value={purchasedEditForm.quantity}
+                  onChange={(e) =>
+                    setPurchasedEditForm((f) => ({ ...f, quantity: e.target.value }))
+                  }
+                  disabled={savingPurchasedEdit}
+                />
+              </label>
+              <label>
+                Unit
+                <select
+                  value={purchasedEditForm.unitId}
+                  onChange={(e) =>
+                    setPurchasedEditForm((f) => ({ ...f, unitId: e.target.value }))
+                  }
+                  disabled={savingPurchasedEdit}
+                >
+                  <option value="">Select unit</option>
+                  {units.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label style={{ gridColumn: "1 / -1" }}>
+                Approximate Price (₹)
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={purchasedEditForm.approximateCost}
+                  onChange={(e) =>
+                    setPurchasedEditForm((f) => ({ ...f, approximateCost: e.target.value }))
+                  }
+                  disabled={savingPurchasedEdit}
+                />
+              </label>
+              <div
+                style={{
+                  gridColumn: "1 / -1",
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: 8,
+                  marginTop: 6,
+                }}
+              >
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={savingPurchasedEdit}
+                  onClick={() => setPurchasedEditRow(null)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="primary" disabled={savingPurchasedEdit}>
+                  {savingPurchasedEdit ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

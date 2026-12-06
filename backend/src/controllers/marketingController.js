@@ -1,5 +1,5 @@
 import { autoRecordPurchaseStockIn } from "../services/inventoryService.js";
-import { isOneWeekOldOrOlder } from "../utils/dates.js";
+import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 import crypto from "node:crypto";
 import { q } from "../db/index.js";
 import { env } from "../config/env.js";
@@ -416,11 +416,13 @@ export async function updateItem(req, res) {
   await ensureMarketingItemCostSchema();
   const b = req.body || {};
   const existing = await q(
-    `SELECT status,
-            purchase_date::text AS purchase_date,
-            (updated_at AT TIME ZONE 'Asia/Kolkata')::date::text AS updated_date_ist
-       FROM public.marketing_list_items
-      WHERE id=$1`,
+    `SELECT m.status,
+            m.purchase_date::text AS purchase_date,
+            (m.updated_at AT TIME ZONE 'Asia/Kolkata')::date::text AS updated_date_ist,
+            e.expense_date::text AS expense_date
+       FROM public.marketing_list_items m
+       LEFT JOIN public.expenses e ON e.id = m.expense_id
+      WHERE m.id=$1`,
     [req.params.id],
   );
   if (!existing.rowCount) return res.status(404).json({ error: "Marketing item not found" });
@@ -431,7 +433,8 @@ export async function updateItem(req, res) {
     const today = todayIso();
     const pDate = String(existing.rows[0].purchase_date || "").slice(0, 10);
     const uDate = String(existing.rows[0].updated_date_ist || "").slice(0, 10);
-    if (pDate !== today && uDate !== today) {
+    const eDate = String(existing.rows[0].expense_date || "").slice(0, 10);
+    if (pDate !== today && uDate !== today && eDate !== today) {
       return res.status(409).json({ error: "Purchased items can only be edited on the same day" });
     }
     const approximateCost = normalizeApproximateCost(b.approximateCost ?? b.approximate_cost);
