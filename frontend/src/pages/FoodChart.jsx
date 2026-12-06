@@ -406,6 +406,40 @@ export default function FoodChart() {
   const [batchItemsByCat, setBatchItemsByCat] = useState({});
   const [batchLiveStockByItemId, setBatchLiveStockByItemId] = useState({});
 
+  const resolveUnitIdForFoodChartItem = (targetItemId) => {
+    const idKey = String(targetItemId || "").trim();
+    if (!idKey) return "";
+    const matchUnit = (unitId, unitName) => {
+      if (unitId && marketingUnits.some((u) => String(u.id) === String(unitId))) {
+        return String(unitId);
+      }
+      const norm = String(unitName || "").trim().toLowerCase();
+      if (norm) {
+        const found = marketingUnits.find(
+          (u) => String(u.name || "").trim().toLowerCase() === norm,
+        );
+        if (found) return String(found.id);
+      }
+      return unitId ? String(unitId) : "";
+    };
+    const batchBal = batchLiveStockByItemId[idKey];
+    if (batchBal) {
+      const resolved = matchUnit(batchBal.unitId, batchBal.unitName);
+      if (resolved) return resolved;
+    }
+    const statusBal = stockStatusByItemId?.[idKey];
+    if (statusBal) {
+      const resolved = matchUnit(statusBal.unitId, statusBal.unitName);
+      if (resolved) return resolved;
+    }
+    const prevOut = foodChartStockOuts.find((s) => String(s.itemId || "") === idKey);
+    if (prevOut) {
+      const resolved = matchUnit(prevOut.unitId, prevOut.unitName);
+      if (resolved) return resolved;
+    }
+    return "";
+  };
+
   const ensureBatchCategoryItems = async (catId) => {
     const key = String(catId || "").trim();
     if (!key || batchItemsByCat[key]) return;
@@ -461,7 +495,11 @@ export default function FoodChart() {
           if (!idKey) continue;
           const qty = Number(r.quantity_on_hand || 0);
           if (!stockMap[idKey]) {
-            stockMap[idKey] = { totalQty: qty, unitName: r.unit_name || "" };
+            stockMap[idKey] = {
+              totalQty: qty,
+              unitId: r.unit_id ? String(r.unit_id) : "",
+              unitName: r.unit_name || "",
+            };
           } else {
             stockMap[idKey].totalQty += qty;
           }
@@ -2031,10 +2069,12 @@ export default function FoodChart() {
                     (it) => String(it.id) === String(nextItem),
                   ),
                 );
+                const autoUnitId = nextItem ? resolveUnitIdForFoodChartItem(nextItem) : "";
                 setIngStockOutForm((c) => ({
                   ...c,
                   itemId: nextItem,
                   categoryId: matchedCat ? String(matchedCat.id) : c.categoryId,
+                  unitId: nextItem ? autoUnitId || c.unitId : "",
                 }));
               }}
             >
@@ -2171,6 +2211,9 @@ export default function FoodChart() {
                                   (it) => String(it.id) === String(nextItem),
                                 ),
                               );
+                              const autoUnitId = nextItem
+                                ? resolveUnitIdForFoodChartItem(nextItem)
+                                : "";
                               setBatchInvRows((prev) =>
                                 prev.map((r) =>
                                   r.key === row.key
@@ -2180,6 +2223,7 @@ export default function FoodChart() {
                                         categoryId: matchedCat
                                           ? String(matchedCat.id)
                                           : r.categoryId,
+                                        unitId: nextItem ? autoUnitId || r.unitId : "",
                                       }
                                     : r,
                                 ),

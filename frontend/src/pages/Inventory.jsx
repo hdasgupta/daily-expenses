@@ -561,6 +561,38 @@ export default function Inventory({ user }) {
       .catch(() => {});
   }, [recipeCatModalOpen, txnModalOpen, recipeCategories.length]);
 
+  const resolveUnitIdForItem = (targetItemId) => {
+    const idKey = String(targetItemId || "").trim();
+    if (!idKey) return "";
+    const matchUnit = (unitId, unitName) => {
+      if (unitId && units.some((u) => String(u.id) === String(unitId))) {
+        return String(unitId);
+      }
+      const norm = String(unitName || "").trim().toLowerCase();
+      if (norm) {
+        const found = units.find((u) => String(u.name || "").trim().toLowerCase() === norm);
+        if (found) return String(found.id);
+      }
+      return unitId ? String(unitId) : "";
+    };
+    const rowMatch = rows.find((r) => String(r.item_id || "") === idKey);
+    if (rowMatch) {
+      const resolved = matchUnit(rowMatch.unit_id, rowMatch.unit_name);
+      if (resolved) return resolved;
+    }
+    const stockInfo = stockByItemId.get(idKey);
+    if (stockInfo?.unitName) {
+      const resolved = matchUnit(null, stockInfo.unitName);
+      if (resolved) return resolved;
+    }
+    const txnMatch = transactions.find((t) => String(t.item_id || "") === idKey);
+    if (txnMatch) {
+      const resolved = matchUnit(txnMatch.unit_id, txnMatch.unit_name);
+      if (resolved) return resolved;
+    }
+    return "";
+  };
+
   const openMovementModal = (preset = {}) => {
     const resolvedLoc =
       preset.locationId !== undefined && preset.locationId !== null
@@ -1450,7 +1482,15 @@ export default function Inventory({ user }) {
             <select
               required
               value={txnForm.itemId}
-              onChange={(e) => setTxnForm((c) => ({ ...c, itemId: e.target.value }))}
+              onChange={(e) => {
+                const nextItemId = e.target.value;
+                const autoUnitId = nextItemId ? resolveUnitIdForItem(nextItemId) : "";
+                setTxnForm((c) => ({
+                  ...c,
+                  itemId: nextItemId,
+                  unitId: nextItemId ? autoUnitId || c.unitId : "",
+                }));
+              }}
             >
               <option value="">Select item</option>
               {modalItems.map((it) => {
