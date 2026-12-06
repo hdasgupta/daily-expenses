@@ -202,6 +202,9 @@ export async function ensureInventorySchema() {
         `ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS recipe_name VARCHAR(255)`,
       );
       await q(
+        `ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS deducted_quantity NUMERIC(12,3)`,
+      );
+      await q(
         `CREATE INDEX IF NOT EXISTS idx_inventory_txn_type_date_desc ON public.inventory_transactions(txn_type, txn_date DESC, id DESC)`,
       );
       await q(
@@ -650,6 +653,7 @@ export async function recordInventoryTransaction({
   let effectiveQty = numQty;
   let effectiveUnitId = cleanUnit;
 
+  let actualDeductedQty = cleanType === "stock_out" ? 0 : null;
   if (balanceRow) {
     if (balanceRow.unit_id && cleanUnit) {
       const converted = convertQty(
@@ -674,6 +678,10 @@ export async function recordInventoryTransaction({
     else nextQty = effectiveQty;
 
     nextQty = Math.round(nextQty * 1000) / 1000;
+    actualDeductedQty =
+      cleanType === "stock_out"
+        ? Math.round(Math.max(0, prevQty - nextQty) * 1000) / 1000
+        : null;
 
     const becameOutOfStock = prevQty > 0 && nextQty <= 0;
     const updated = await q(
@@ -713,14 +721,15 @@ export async function recordInventoryTransaction({
 
   const txn = await q(
     `INSERT INTO public.inventory_transactions
-      (location_id, item_id, txn_type, quantity, unit_id, source_type, source_id, txn_date, notes, food_timing, recipe_name, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10, $11, $12)
+      (location_id, item_id, txn_type, quantity, deducted_quantity, unit_id, source_type, source_id, txn_date, notes, food_timing, recipe_name, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date, $10, $11, $12, $13)
      RETURNING *`,
     [
       effectiveLoc,
       cleanItem,
       cleanType,
       Math.round(effectiveQty * 1000) / 1000,
+      actualDeductedQty,
       effectiveUnitId,
       sourceType,
       sourceId ? Number(sourceId) : null,
@@ -1119,6 +1128,7 @@ export async function deleteTodayStockOutTransaction({ transactionId, userId = n
             t.item_id,
             t.txn_type,
             t.quantity,
+            t.deducted_quantity,
             t.unit_id,
             TO_CHAR(t.txn_date, 'YYYY-MM-DD') AS txn_date_iso,
             u.name AS unit_name
@@ -1168,10 +1178,14 @@ export async function deleteTodayStockOutTransaction({ transactionId, userId = n
       );
 
   let balanceRow = existingBalRes.rows?.[0] || null;
-  let restoreQty = txnQty;
+  const hasRecordedDeducted =
+    txn.deducted_quantity !== null &&
+    txn.deducted_quantity !== undefined &&
+    Number.isFinite(Number(txn.deducted_quantity));
+  let restoreQty = hasRecordedDeducted ? Math.max(0, Number(txn.deducted_quantity)) : txnQty;
 
   if (balanceRow) {
-    if (balanceRow.unit_id && txn.unit_id) {
+    if (!hasRecordedDeducted && balanceRow.unit_id && txn.unit_id) {
       const converted = convertQty(
         txnQty,
         txn.unit_id,
