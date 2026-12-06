@@ -1412,6 +1412,7 @@ export default function RecipeMaster({ user }) {
                       className={`icon-button diet-recipe-stock-out-btn ${
                         recipe.hasRecentStockOut ? "has-stock-out" : "no-stock-out"
                       }`}
+                      disabled={!recipe.hasRecentStockOut}
                       title={
                         recipe.hasRecentStockOut
                           ? "Recent stock out record available — click to view"
