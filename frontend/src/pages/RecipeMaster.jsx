@@ -133,33 +133,33 @@ function RecipeDetails({
       <section className="diet-modal">
         <header>
           <h2>{recipe.name}</h2>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            {onAddToFoodChart && (
-              <button
-                type="button"
-                className="diet-primary"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "6px 12px",
-                  fontSize: "13px",
-                }}
-                title={`Add ${recipe.name} to food chart`}
-                aria-label={`Add ${recipe.name} to food chart`}
-                onClick={() => {
-                  onClose();
-                  onAddToFoodChart(recipe);
-                }}
-              >
-                <CalendarClock size={15} /> Add to Food Chart
-              </button>
-            )}
-            <button className="icon-button" onClick={onClose} aria-label="Close">
-              <X size={18} />
+          <button className="icon-button" onClick={onClose} aria-label="Close">
+            <X size={18} />
+          </button>
+        </header>
+        {onAddToFoodChart && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+            <button
+              type="button"
+              className="diet-primary"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 12px",
+                fontSize: "13px",
+              }}
+              title={`Add ${recipe.name} to food chart`}
+              aria-label={`Add ${recipe.name} to food chart`}
+              onClick={() => {
+                onClose();
+                onAddToFoodChart(recipe);
+              }}
+            >
+              <CalendarClock size={15} /> Add to Food Chart
             </button>
           </div>
-        </header>
+        )}
         <p className="diet-muted">
           {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
           {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}

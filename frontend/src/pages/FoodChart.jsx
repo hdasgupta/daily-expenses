@@ -188,28 +188,28 @@ function RecipeViewer({
       <section className="diet-modal">
         <header>
           <h2>{recipe.name}</h2>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <button
-              type="button"
-              className="diet-secondary"
-              disabled={isLocked || !canRegisterStockOut}
-              title={
-                isLocked
-                  ? "Locked: 1 week old or older"
-                  : !canRegisterStockOut
-                    ? "Update Inventory is only available for today or yesterday"
-                    : "Update inventory from last stock out of this recipe"
-              }
-              onClick={() => onOpenBatchUpdateInventory(entry, recipe)}
-            >
-              <PackageMinus size={15} />
-              Update Inventory
-            </button>
-            <button className="icon-button" onClick={onClose} aria-label="Close">
-              <X size={18} />
-            </button>
-          </div>
+          <button className="icon-button" onClick={onClose} aria-label="Close">
+            <X size={18} />
+          </button>
         </header>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: 10 }}>
+          <button
+            type="button"
+            className="diet-secondary"
+            disabled={isLocked || !canRegisterStockOut}
+            title={
+              isLocked
+                ? "Locked: 1 week old or older"
+                : !canRegisterStockOut
+                  ? "Update Inventory is only available for today or yesterday"
+                  : "Update inventory from last stock out of this recipe"
+            }
+            onClick={() => onOpenBatchUpdateInventory(entry, recipe)}
+          >
+            <PackageMinus size={15} />
+            Update Inventory
+          </button>
+        </div>
         <p className="diet-muted">
           {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
           {recipe.cookMinutes || 0} min · Planned servings {entry.servings}
