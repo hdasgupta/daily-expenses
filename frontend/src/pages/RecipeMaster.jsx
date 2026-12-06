@@ -1343,8 +1343,14 @@ export default function RecipeMaster({ user }) {
                     </button>
                     <button
                       type="button"
-                      className="icon-button"
-                      title="Last stock out items for this recipe"
+                      className={`icon-button diet-recipe-stock-out-btn ${
+                        recipe.hasRecentStockOut ? "has-stock-out" : "no-stock-out"
+                      }`}
+                      title={
+                        recipe.hasRecentStockOut
+                          ? "Recent stock out record available — click to view"
+                          : "No recent stock out record for this recipe"
+                      }
                       aria-label={`Last stock out items for ${recipe.name}`}
                       onClick={() => void openLastStockOut(recipe)}
                     >

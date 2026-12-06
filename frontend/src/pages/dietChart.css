@@ -1419,3 +1419,20 @@
   font-size: 12px;
   padding: 6px 10px;
 }
+
+.diet-recipe-stock-out-btn.has-stock-out {
+  color: var(--success, #16a34a);
+  border-color: rgba(22, 163, 74, 0.45);
+  background: rgba(22, 163, 74, 0.1);
+}
+.diet-recipe-stock-out-btn.has-stock-out:hover {
+  background: rgba(22, 163, 74, 0.18);
+}
+.diet-recipe-stock-out-btn.no-stock-out {
+  color: var(--danger, #dc2626);
+  border-color: rgba(220, 38, 38, 0.4);
+  background: rgba(220, 38, 38, 0.08);
+}
+.diet-recipe-stock-out-btn.no-stock-out:hover {
+  background: rgba(220, 38, 38, 0.16);
+}

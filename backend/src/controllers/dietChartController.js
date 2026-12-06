@@ -67,14 +67,29 @@ export async function listRecipes(req, res) {
   res.set("Cache-Control", "private, no-cache");
   try {
     const userId = req.user?.id || null;
-    const usageResult = await q(
-      `SELECT COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
-              LOWER(COALESCE(recipe_snapshot->>'name', '')) AS recipe_name,
-              COUNT(*)::int AS total_count,
-              COUNT(*) FILTER (WHERE user_id = $1)::int AS user_count
-         FROM public.food_chart_entries
-        GROUP BY COALESCE(recipe_snapshot->>'id', ''), LOWER(COALESCE(recipe_snapshot->>'name', ''))`,
-      [userId],
+    const [usageResult, stockOutResult] = await Promise.all([
+      q(
+        `SELECT COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
+                LOWER(COALESCE(recipe_snapshot->>'name', '')) AS recipe_name,
+                COUNT(*)::int AS total_count,
+                COUNT(*) FILTER (WHERE user_id = $1)::int AS user_count
+           FROM public.food_chart_entries
+          GROUP BY COALESCE(recipe_snapshot->>'id', ''), LOWER(COALESCE(recipe_snapshot->>'name', ''))`,
+        [userId],
+      ),
+      q(
+        `SELECT DISTINCT LOWER(TRIM(recipe_name)) AS recipe_name
+           FROM public.inventory_transactions
+          WHERE txn_type = 'stock_out'
+            AND recipe_name IS NOT NULL
+            AND TRIM(recipe_name) <> ''`,
+      ).catch(() => ({ rows: [] })),
+    ]);
+
+    const stockOutRecipeSet = new Set(
+      (stockOutResult?.rows || [])
+        .map((r) => String(r.recipe_name || "").trim().toLowerCase())
+        .filter(Boolean),
     );
 
     let signatureHash = 0;
@@ -98,7 +113,7 @@ export async function listRecipes(req, res) {
       }
     }
 
-    const etag = `W/"recipes-${STATIC_RECIPES_VERSION}-${userId || "anon"}-${usageResult.rows.length}-${signatureHash >>> 0}"`;
+    const etag = `W/"recipes-${STATIC_RECIPES_VERSION}-${userId || "anon"}-${usageResult.rows.length}-${stockOutRecipeSet.size}-${signatureHash >>> 0}"`;
     res.set("ETag", etag);
     if (req.headers["if-none-match"] === etag) {
       return res.status(304).end();
@@ -117,6 +132,7 @@ export async function listRecipes(req, res) {
         ...recipe,
         usageCount,
         userUsageCount,
+        hasRecentStockOut: stockOutRecipeSet.has(staticRecipesLowerNames[i]),
       };
       if (usageCount > 0 || userUsageCount > 0) {
         used.push(item);
