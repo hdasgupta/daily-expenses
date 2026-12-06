@@ -213,6 +213,9 @@ function RecipeViewer({
         <p className="diet-muted">
           {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
           {recipe.cookMinutes || 0} min · Planned servings {entry.servings}
+          {recipe.approxRecipePrice != null
+            ? ` · Approx ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
+            : ""}
         </p>
         <h3>Ingredients</h3>
         <div className="diet-ingredients">
@@ -1747,7 +1750,21 @@ export default function FoodChart() {
                       return (
                         <article className="diet-recipe-row" key={entry.id}>
                           <div className="diet-recipe-main">
-                            <strong>{resolved.name}</strong>
+                            <strong>
+                              {resolved.name}
+                              {resolved.approxRecipePrice != null ? (
+                                <span
+                                  style={{
+                                    marginLeft: 8,
+                                    fontSize: "0.82rem",
+                                    fontWeight: 600,
+                                    color: "var(--primary, #1769aa)",
+                                  }}
+                                >
+                                  · Approx ₹{Number(resolved.approxRecipePrice).toFixed(2)}
+                                </span>
+                              ) : null}
+                            </strong>
                             <span>
                               {resolved.category} · Serves {entry.servings}
                             </span>

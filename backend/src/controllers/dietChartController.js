@@ -172,8 +172,8 @@ export async function listRecipes(req, res) {
           `SELECT DISTINCT ON (m.item_id)
                   m.item_id,
                   m.approximate_cost::float8 AS approx_cost,
-                  COALESCE(NULLIF(m.purchased_quantity, 0), NULLIF(m.quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
-                  COALESCE(pu.name, u.name, eu.name) AS unit_name
+                  COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
+                  COALESCE(u.name, pu.name, eu.name) AS unit_name
              FROM public.marketing_list_items m
              LEFT JOIN public.expenses e ON e.id = m.expense_id
              LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
@@ -183,7 +183,7 @@ export async function listRecipes(req, res) {
               AND m.item_id IS NOT NULL
               AND COALESCE(m.approximate_cost, 0) > 0
             ORDER BY m.item_id,
-                     (COALESCE(NULLIF(m.purchased_quantity, 0), NULLIF(m.quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
+                     (COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
                      m.purchase_date DESC,
                      m.updated_at DESC,
                      m.id DESC`,

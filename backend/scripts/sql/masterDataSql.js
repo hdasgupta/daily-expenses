@@ -35,8 +35,8 @@ export const masterDataSql = {
        JOIN public.categories c ON c.id=i.category_id
        LEFT JOIN LATERAL (
          SELECT m.approximate_cost::float8 AS latest_total_cost,
-                COALESCE(NULLIF(m.purchased_quantity, 0), NULLIF(m.quantity, 0), NULLIF(e.quantity, 0))::float8 AS latest_quantity,
-                COALESCE(pu.name, u.name, eu.name) AS latest_unit_name
+                COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS latest_quantity,
+                COALESCE(u.name, pu.name, eu.name) AS latest_unit_name
            FROM public.marketing_list_items m
            LEFT JOIN public.expenses e ON e.id = m.expense_id
            LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
@@ -52,7 +52,7 @@ export const masterDataSql = {
               )
             )
             AND COALESCE(m.approximate_cost, 0) > 0
-          ORDER BY (COALESCE(NULLIF(m.purchased_quantity, 0), NULLIF(m.quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
+          ORDER BY (COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
                    m.purchase_date DESC,
                    m.updated_at DESC,
                    m.id DESC

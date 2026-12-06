@@ -163,6 +163,9 @@ function RecipeDetails({
         <p className="diet-muted">
           {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
           {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}
+          {recipe.approxRecipePrice != null
+            ? ` · Approx ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
+            : ""}
         </p>
         <h3>Ingredients</h3>
         <div className="diet-ingredients">
@@ -1333,7 +1336,21 @@ export default function RecipeMaster({ user }) {
               return (
                 <article className="diet-recipe-row" key={recipe.id}>
                   <div className="diet-recipe-main">
-                    <strong>{recipe.name}</strong>
+                    <strong>
+                      {recipe.name}
+                      {recipe.approxRecipePrice != null ? (
+                        <span
+                          style={{
+                            marginLeft: 8,
+                            fontSize: "0.82rem",
+                            fontWeight: 600,
+                            color: "var(--primary, #1769aa)",
+                          }}
+                        >
+                          · Approx ₹{Number(recipe.approxRecipePrice).toFixed(2)}
+                        </span>
+                      ) : null}
+                    </strong>
                     <span>
                       {recipe.category} · {recipe.region} · {recipe.ingredients?.length || 0}{" "}
                       ingredients ·{" "}

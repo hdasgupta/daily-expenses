@@ -191,13 +191,10 @@ export default function CategoriesItems() {
           <div className="list-stack">
             {items.map((item) => {
               const unitPrice = Number(item.latest_price_per_unit);
-              const totalPrice = Number(item.latest_total_cost);
               const priceLabel =
                 Number.isFinite(unitPrice) && unitPrice > 0
                   ? `Approx ₹${unitPrice.toFixed(2)} / ${item.latest_unit_name || "unit"}`
-                  : Number.isFinite(totalPrice) && totalPrice > 0
-                    ? `Approx ₹${totalPrice.toFixed(2)}${item.latest_unit_name ? ` / ${item.latest_unit_name}` : ""}`
-                    : "";
+                  : "";
               return (
               <article className="list-card" key={item.id}>
                 <div className="list-main">
