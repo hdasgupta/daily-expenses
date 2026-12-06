@@ -194,9 +194,9 @@ export default function CategoriesItems() {
               const totalPrice = Number(item.latest_total_cost);
               const priceLabel =
                 Number.isFinite(unitPrice) && unitPrice > 0
-                  ? `₹${unitPrice.toFixed(2)} / ${item.latest_unit_name || "unit"}`
+                  ? `Approx ₹${unitPrice.toFixed(2)} / ${item.latest_unit_name || "unit"}`
                   : Number.isFinite(totalPrice) && totalPrice > 0
-                    ? `₹${totalPrice.toFixed(2)}${item.latest_unit_name ? ` / ${item.latest_unit_name}` : ""}`
+                    ? `Approx ₹${totalPrice.toFixed(2)}${item.latest_unit_name ? ` / ${item.latest_unit_name}` : ""}`
                     : "";
               return (
               <article className="list-card" key={item.id}>
