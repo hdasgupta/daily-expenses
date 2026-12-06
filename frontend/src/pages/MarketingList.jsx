@@ -28,6 +28,7 @@ import {
   pickBestLocation,
   recordLocationSelection,
 } from "../lib/locationTracker";
+import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import ProofViewer from "../components/ProofViewer";
 import { usePagination } from "../hooks/usePagination";
@@ -2829,99 +2830,90 @@ export default function MarketingList({ navigate }) {
           </div>
         </div>
       )}
-      {purchasedEditRow && (
-        <div
-          className="marketing-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => !savingPurchasedEdit && setPurchasedEditRow(null)}
-        >
-          <div className="marketing-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="marketing-modal-head">
-              <div>
-                <h2>Edit Purchased Item</h2>
-                <p className="muted" style={{ margin: "2px 0 0", fontSize: "13px" }}>
-                  {purchasedEditRow.item_name} ({purchasedEditRow.category_name || "Uncategorized"})
-                </p>
-              </div>
-              <button
-                type="button"
-                className="icon-button"
-                onClick={() => !savingPurchasedEdit && setPurchasedEditRow(null)}
-                aria-label="Close"
+      <Modal
+        open={Boolean(purchasedEditRow)}
+        title={
+          purchasedEditRow
+            ? `Edit Purchased Item — ${purchasedEditRow.item_name || ""}`
+            : "Edit Purchased Item"
+        }
+        onClose={() => !savingPurchasedEdit && setPurchasedEditRow(null)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={savingPurchasedEdit}
+              onClick={() => setPurchasedEditRow(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="marketing-purchased-edit-form"
+              className="primary"
+              disabled={savingPurchasedEdit}
+            >
+              {savingPurchasedEdit ? "Saving…" : "Save"}
+            </button>
+          </>
+        }
+      >
+        {purchasedEditRow ? (
+          <form
+            id="marketing-purchased-edit-form"
+            onSubmit={submitPurchasedEdit}
+            className="form-grid"
+          >
+            <p className="muted" style={{ gridColumn: "1 / -1", margin: 0, fontSize: "13px" }}>
+              Category: <strong>{purchasedEditRow.category_name || "Uncategorized"}</strong>
+            </p>
+            <label>
+              Quantity
+              <input
+                type="number"
+                step="0.001"
+                min="0"
+                value={purchasedEditForm.quantity}
+                onChange={(e) =>
+                  setPurchasedEditForm((f) => ({ ...f, quantity: e.target.value }))
+                }
+                disabled={savingPurchasedEdit}
+              />
+            </label>
+            <label>
+              Unit
+              <select
+                value={purchasedEditForm.unitId}
+                onChange={(e) =>
+                  setPurchasedEditForm((f) => ({ ...f, unitId: e.target.value }))
+                }
+                disabled={savingPurchasedEdit}
               >
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={submitPurchasedEdit} className="form-grid" style={{ marginTop: 12 }}>
-              <label>
-                Quantity
-                <input
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  value={purchasedEditForm.quantity}
-                  onChange={(e) =>
-                    setPurchasedEditForm((f) => ({ ...f, quantity: e.target.value }))
-                  }
-                  disabled={savingPurchasedEdit}
-                />
-              </label>
-              <label>
-                Unit
-                <select
-                  value={purchasedEditForm.unitId}
-                  onChange={(e) =>
-                    setPurchasedEditForm((f) => ({ ...f, unitId: e.target.value }))
-                  }
-                  disabled={savingPurchasedEdit}
-                >
-                  <option value="">Select unit</option>
-                  {units.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label style={{ gridColumn: "1 / -1" }}>
-                Approximate Price (₹)
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={purchasedEditForm.approximateCost}
-                  onChange={(e) =>
-                    setPurchasedEditForm((f) => ({ ...f, approximateCost: e.target.value }))
-                  }
-                  disabled={savingPurchasedEdit}
-                />
-              </label>
-              <div
-                style={{
-                  gridColumn: "1 / -1",
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: 8,
-                  marginTop: 6,
-                }}
-              >
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={savingPurchasedEdit}
-                  onClick={() => setPurchasedEditRow(null)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="primary" disabled={savingPurchasedEdit}>
-                  {savingPurchasedEdit ? "Saving…" : "Save"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                <option value="">Select unit</option>
+                {units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label style={{ gridColumn: "1 / -1" }}>
+              Approximate Price (₹)
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={purchasedEditForm.approximateCost}
+                onChange={(e) =>
+                  setPurchasedEditForm((f) => ({ ...f, approximateCost: e.target.value }))
+                }
+                disabled={savingPurchasedEdit}
+              />
+            </label>
+          </form>
+        ) : null}
+      </Modal>
       <ProofViewer
         url={proofViewerUrl}
         title="Expense proof"
