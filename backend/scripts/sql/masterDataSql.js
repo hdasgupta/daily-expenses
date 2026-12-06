@@ -34,14 +34,28 @@ export const masterDataSql = {
        FROM public.items i
        JOIN public.categories c ON c.id=i.category_id
        LEFT JOIN LATERAL (
-         SELECT e.total_cost::float8 AS latest_total_cost,
-                e.quantity::float8 AS latest_quantity,
-                u.name AS latest_unit_name
-           FROM public.expenses e
-           LEFT JOIN public.units u ON u.id = e.unit_id
-          WHERE e.item_id = i.id
-            AND e.total_cost > 0
-          ORDER BY (COALESCE(e.quantity, 0) > 0) DESC, e.expense_date DESC, e.id DESC
+         SELECT COALESCE(NULLIF(m.expense_price, 0), NULLIF(e.total_cost, 0), NULLIF(m.approximate_cost, 0))::float8 AS latest_total_cost,
+                COALESCE(NULLIF(m.purchased_quantity, 0), NULLIF(m.quantity, 0), NULLIF(e.quantity, 0))::float8 AS latest_quantity,
+                COALESCE(pu.name, u.name, eu.name) AS latest_unit_name
+           FROM public.marketing_list_items m
+           LEFT JOIN public.expenses e ON e.id = m.expense_id
+           LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
+           LEFT JOIN public.units u ON u.id = m.unit_id
+           LEFT JOIN public.units eu ON eu.id = e.unit_id
+          WHERE m.status = 'purchased'
+            AND (
+              m.item_id = i.id
+              OR (
+                m.item_id IS NULL
+                AND LOWER(TRIM(m.item_name)) = LOWER(TRIM(i.name))
+                AND (m.category_id IS NULL OR m.category_id = i.category_id)
+              )
+            )
+            AND COALESCE(NULLIF(m.expense_price, 0), NULLIF(e.total_cost, 0), NULLIF(m.approximate_cost, 0), 0) > 0
+          ORDER BY (COALESCE(NULLIF(m.purchased_quantity, 0), NULLIF(m.quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
+                   m.purchase_date DESC,
+                   m.updated_at DESC,
+                   m.id DESC
           LIMIT 1
        ) lp ON true
       WHERE ${where}
