@@ -416,15 +416,48 @@ export async function updateItem(req, res) {
   await ensureMarketingItemCostSchema();
   const b = req.body || {};
   const existing = await q(
-    "SELECT status, purchase_date FROM public.marketing_list_items WHERE id=$1",
+    `SELECT status,
+            purchase_date::text AS purchase_date,
+            (updated_at AT TIME ZONE 'Asia/Kolkata')::date::text AS updated_date_ist
+       FROM public.marketing_list_items
+      WHERE id=$1`,
     [req.params.id],
   );
   if (!existing.rowCount) return res.status(404).json({ error: "Marketing item not found" });
   if (isOneWeekOldOrOlder(existing.rows[0].purchase_date)) {
     return res.status(403).json({ error: ONE_WEEK_MARKETING_LOCK_ERROR });
   }
+  if (existing.rows[0].status === "purchased") {
+    const today = todayIso();
+    const pDate = String(existing.rows[0].purchase_date || "").slice(0, 10);
+    const uDate = String(existing.rows[0].updated_date_ist || "").slice(0, 10);
+    if (pDate !== today && uDate !== today) {
+      return res.status(409).json({ error: "Purchased items can only be edited on the same day" });
+    }
+    const approximateCost = normalizeApproximateCost(b.approximateCost ?? b.approximate_cost);
+    const r = await q(
+      `UPDATE public.marketing_list_items
+          SET quantity = NULLIF($2,'')::numeric,
+              unit_id = NULLIF($3,'')::bigint,
+              purchased_quantity = CASE WHEN purchased_quantity IS NOT NULL THEN NULLIF($2,'')::numeric ELSE purchased_quantity END,
+              purchased_unit_id = CASE WHEN purchased_unit_id IS NOT NULL THEN NULLIF($3,'')::bigint ELSE purchased_unit_id END,
+              approximate_cost = NULLIF($4,'')::numeric,
+              updated_by = $5,
+              updated_at = now()
+        WHERE id = $1
+        RETURNING *`,
+      [
+        req.params.id,
+        String(b.quantity ?? ""),
+        String(b.unitId || ""),
+        approximateCost,
+        req.user.id,
+      ],
+    );
+    return res.json(r.rows[0]);
+  }
   if (existing.rows[0].status !== "pending") {
-    return res.status(409).json({ error: "Purchased or removed items are read-only" });
+    return res.status(409).json({ error: "Removed items are read-only" });
   }
   if (!String(b.itemName || "").trim() || !b.purchaseDate) {
     return res.status(400).json({ error: "Item name and purchase date are required" });
