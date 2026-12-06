@@ -414,6 +414,19 @@ export default function MarketingLocations() {
               : "No locations added yet. Add your first location above."}
           </div>
         )}
+
+        <Pagination
+          page={safePage}
+          setPage={setPage}
+          total={total}
+          {...pagination}
+          sortOptions={[
+            { value: "name", label: "Location" },
+            { value: "distance_km", label: "Nearest GPS distance" },
+            { value: "usage_count", label: "Most frequently used" },
+            { value: "address", label: "Address / notes" },
+          ]}
+        />
       </section>
     </div>
   );

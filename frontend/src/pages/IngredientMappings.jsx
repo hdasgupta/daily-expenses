@@ -347,6 +347,27 @@ export default function IngredientMappings() {
             </tbody>
           </table>
         </div>
+
+        <div style={{ marginTop: "12px" }}>
+          <Pagination
+            page={page}
+            total={total}
+            pageSize={pagination.pageSize}
+            setPage={setPage}
+            setPageSize={pagination.setPageSize}
+            search={pagination.search}
+            setSearch={pagination.setSearch}
+            sortColumn={pagination.sortColumn}
+            sortDirection={pagination.sortDirection}
+            setSort={pagination.setSort}
+            sortOptions={[
+              { value: "recipe_count", label: "Recipe Usage" },
+              { value: "ingredient_name", label: "Ingredient Name" },
+              { value: "mapping_status", label: "Status" },
+              { value: "item_name", label: "Mapped Item" },
+            ]}
+          />
+        </div>
       </div>
 
       <Modal
