@@ -41,6 +41,7 @@ export default function RecipeLastStockOutModal({ open, loading, data, recipeNam
                 <tr>
                   <th className="recipe-stockout-col-item">Item</th>
                   <th>Amount</th>
+                  <th style={{ textAlign: "right" }}>Approx Price</th>
                 </tr>
               </thead>
               <tbody>
@@ -56,6 +57,11 @@ export default function RecipeLastStockOutModal({ open, loading, data, recipeNam
                     </td>
                     <td>
                       <strong>{formatInventoryAmount(it.quantity, it.unitName)}</strong>
+                    </td>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <strong>
+                        {it.approxPrice != null ? `₹${Number(it.approxPrice).toFixed(2)}` : "—"}
+                      </strong>
                     </td>
                   </tr>
                 ))}

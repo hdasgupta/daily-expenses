@@ -1483,7 +1483,7 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
     };
   }
 
-  const [itemsRes, unitsRes] = await Promise.all([
+  const [itemsRes, unitsRes, approxRes] = await Promise.all([
     q(
     `SELECT t.id,
             t.item_id,
@@ -1509,8 +1509,42 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
     [cleanName, latest.txn_date, latest.food_timing || ""],
     ),
     q(`SELECT id, name FROM public.units ORDER BY id ASC`),
+    q(
+      `SELECT DISTINCT ON (m.item_id)
+              m.item_id,
+              m.approximate_cost::float8 AS approx_cost,
+              COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
+              COALESCE(m.unit_id, m.purchased_unit_id, e.unit_id) AS unit_id,
+              COALESCE(u.name, pu.name, eu.name) AS unit_name
+         FROM public.marketing_list_items m
+         LEFT JOIN public.expenses e ON e.id = m.expense_id
+         LEFT JOIN public.units u ON u.id = m.unit_id
+         LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
+         LEFT JOIN public.units eu ON eu.id = e.unit_id
+        WHERE m.status = 'purchased'
+          AND m.item_id IS NOT NULL
+          AND COALESCE(m.approximate_cost, 0) > 0
+        ORDER BY m.item_id,
+                 (COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
+                 m.purchase_date DESC,
+                 m.updated_at DESC,
+                 m.id DESC`,
+    ).catch(() => ({ rows: [] })),
   ]);
   const allUnits = unitsRes.rows || [];
+  const approxByItemId = new Map();
+  for (const row of (approxRes?.rows || [])) {
+    const itemId = String(row.item_id || "");
+    const approxCost = Number(row.approx_cost || 0);
+    const qty = Number(row.qty || 0);
+    if (itemId && approxCost > 0 && qty > 0) {
+      approxByItemId.set(itemId, {
+        unitPrice: approxCost / qty,
+        unitId: row.unit_id || null,
+        unitName: row.unit_name || "",
+      });
+    }
+  }
 
   return {
     recipeName: latest.recipe_name || cleanName,
@@ -1518,6 +1552,20 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
     foodTiming: latest.food_timing || null,
     items: (itemsRes.rows || []).map((row) => {
       const resolved = resolveMovementUnitAndQty(row.quantity, row.unit_id, row.unit_name, allUnits);
+      const pInfo = approxByItemId.get(String(row.item_id || ""));
+      let approxPrice = null;
+      if (pInfo) {
+        const converted = convertQty(
+          resolved.quantity,
+          resolved.unitId,
+          resolved.unitName,
+          pInfo.unitId,
+          pInfo.unitName,
+        );
+        if (converted !== null) {
+          approxPrice = Math.round(converted * pInfo.unitPrice * 100) / 100;
+        }
+      }
       return {
         id: Number(row.id),
         itemId: Number(row.item_id),
@@ -1527,6 +1575,7 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
         quantity: resolved.quantity,
         unitId: resolved.unitId,
         unitName: resolved.unitName,
+        approxPrice,
         locationName: row.location_name || "",
         notes: row.notes || "",
       };
