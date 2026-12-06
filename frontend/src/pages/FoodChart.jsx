@@ -1715,10 +1715,34 @@ export default function FoodChart() {
             const list = entries
               .filter((x) => x.meal === m)
               .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+            let mealApproxTotal = 0;
+            let hasMealApproxPrice = false;
+            for (const entry of list) {
+              const resolved = resolveEntryRecipe(entry, recipesMap);
+              const price = Number(resolved?.approxRecipePrice);
+              if (resolved?.approxRecipePrice != null && Number.isFinite(price)) {
+                mealApproxTotal += price;
+                hasMealApproxPrice = true;
+              }
+            }
             return (
               <section className="diet-meal-card" key={m}>
                 <header>
-                  <h2>{m}</h2>
+                  <h2>
+                    {m}
+                    {hasMealApproxPrice ? (
+                      <span
+                        style={{
+                          marginLeft: 8,
+                          fontSize: "0.84rem",
+                          fontWeight: 600,
+                          color: "var(--primary, #1769aa)",
+                        }}
+                      >
+                        · Approx ₹{mealApproxTotal.toFixed(2)}
+                      </span>
+                    ) : null}
+                  </h2>
                   <span>
                     {list.length} {list.length === 1 ? "recipe" : "recipes"}
                   </span>
