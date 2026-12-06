@@ -1985,7 +1985,21 @@ export default function FoodChart() {
                               flexWrap: "wrap",
                             }}
                           >
-                            <strong>{r.name}</strong>
+                            <strong>
+                              {r.name}
+                              {r.approxRecipePrice != null ? (
+                                <span
+                                  style={{
+                                    marginLeft: 8,
+                                    fontSize: "0.82rem",
+                                    fontWeight: 600,
+                                    color: "var(--primary, #1769aa)",
+                                  }}
+                                >
+                                  · Approx ₹{Number(r.approxRecipePrice).toFixed(2)}
+                                </span>
+                              ) : null}
+                            </strong>
                             {isDuplicate && (
                               <span className="diet-duplicate-badge">
                                 Already planned for {meal}
