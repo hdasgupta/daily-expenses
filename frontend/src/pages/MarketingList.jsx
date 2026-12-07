@@ -1793,6 +1793,22 @@ export default function MarketingList({ navigate }) {
   const listSwipeProps = useSwipePagination({ page: safePage, total: filteredRows.length, pageSize: pagination.pageSize, setPage, stopPropagationOnSwipe: true });
   const dateFieldRef = useRef(null);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
+  const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
+  const jumpToToday = () => {
+    const target = todayKolkata();
+    if (form.purchaseDate !== target) goToMarketingDate(target);
+  };
+  const handleDoubleClick = (e) => {
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("button, a, input, select, textarea, label, .modal-backdrop, .marketing-confirm-overlay")
+    ) {
+      return;
+    }
+    jumpToToday();
+  };
 
   useEffect(() => {
     const headerEl = document.querySelector(".site-header");
@@ -1860,6 +1876,26 @@ export default function MarketingList({ navigate }) {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     const dt = Date.now() - start.t;
+    if (dt < 300 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+      const target = e.target;
+      if (
+        !(
+          target &&
+          typeof target.closest === "function" &&
+          target.closest("button, a, input, select, textarea, label, .modal-backdrop, .marketing-confirm-overlay")
+        )
+      ) {
+        const now = Date.now();
+        const prev = lastTapRef.current;
+        if (now - prev.t < 320 && Math.hypot(touch.clientX - prev.x, touch.clientY - prev.y) < 40) {
+          lastTapRef.current = { t: 0, x: 0, y: 0 };
+          jumpToToday();
+          return;
+        }
+        lastTapRef.current = { t: now, x: touch.clientX, y: touch.clientY };
+      }
+      return;
+    }
     if (dt > 700 || Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) {
       return;
     }
@@ -1877,6 +1913,7 @@ export default function MarketingList({ navigate }) {
       style={{ touchAction: "pan-y" }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      onDoubleClick={handleDoubleClick}
     >
       {showFloatingDate && form.purchaseDate ? (
         <div
