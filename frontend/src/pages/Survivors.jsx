@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 
 const emptyForm = {
   fullName: "",
@@ -24,6 +25,7 @@ export default function Survivors() {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
+  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [pincodeMessage, setPincodeMessage] = useState("");
@@ -117,7 +119,7 @@ export default function Survivors() {
   };
 
   return (
-    <section>
+    <section {...swipeProps}>
       <div className="page-heading">
         <div>
           <h1>Add Survivors</h1>

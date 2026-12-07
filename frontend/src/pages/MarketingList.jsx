@@ -32,6 +32,7 @@ import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import ProofViewer from "../components/ProofViewer";
 import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 import { formatLongDateWithWeekday, isOneWeekOldOrOlder, shiftIsoDate, todayKolkata } from "../utils/dates.js";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
 import WhatsAppIcon from "../components/WhatsAppIcon";
@@ -1753,6 +1754,7 @@ export default function MarketingList({ navigate }) {
 
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
+  const listSwipeProps = useSwipePagination({ page: safePage, total: filteredRows.length, pageSize: pagination.pageSize, setPage, stopPropagationOnSwipe: true });
   const dateFieldRef = useRef(null);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
 
@@ -2134,7 +2136,7 @@ export default function MarketingList({ navigate }) {
         )}
       </form>
 
-      <section className="marketing-items-section" aria-labelledby="marketing-items-heading">
+      <section className="marketing-items-section" aria-labelledby="marketing-items-heading" {...listSwipeProps}>
         <div className="marketing-items-heading">
           <div>
             <h2 id="marketing-items-heading">Shopping items ({dateLocationCount})</h2>

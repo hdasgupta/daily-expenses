@@ -5,6 +5,7 @@ import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 
 export default function CategoriesItems() {
   const pagination = usePagination("items", "name");
@@ -13,6 +14,7 @@ export default function CategoriesItems() {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, disabled: !categoryId });
   const [categoryModal, setCategoryModal] = useState(null);
   const [categoryName, setCategoryName] = useState("");
   const [categoryShowInInventory, setCategoryShowInInventory] = useState(true);
@@ -136,7 +138,7 @@ export default function CategoriesItems() {
   };
 
   return (
-    <section>
+    <section {...swipeProps}>
       <div className="page-heading">
         <div>
           <h1>Categories & Items</h1>

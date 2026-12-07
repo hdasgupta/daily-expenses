@@ -13,6 +13,7 @@ import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
 import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 
 const STATUS_LABELS = {
   auto: "Auto",
@@ -26,6 +27,7 @@ export default function IngredientMappings() {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
   const [statusFilter, setStatusFilter] = useState("all");
   const [summary, setSummary] = useState({
     totalUnique: 0,
@@ -134,7 +136,7 @@ export default function IngredientMappings() {
   };
 
   return (
-    <div className="page-stack">
+    <div className="page-stack" {...swipeProps}>
       <div className="card">
         <div className="card-header-row">
           <div>

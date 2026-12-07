@@ -36,6 +36,7 @@ import Modal from "../components/Modal";
 import ProofViewer from "../components/ProofViewer";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 
 const TOTAL_ITEM = "__total__";
 const OTHER_ITEM = "__other__";
@@ -797,6 +798,7 @@ export default function Expense() {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [dateTotalAmount, setDateTotalAmount] = useState(0);
+  const listSwipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, stopPropagationOnSwipe: true });
 
   const [proofExpense, setProofExpense] = useState(null);
   const isSelectedDateLocked = isOneWeekOldOrOlder(form.expenseDate || date);
@@ -1966,6 +1968,7 @@ export default function Expense() {
         </div>
       </div>
 
+      <div {...listSwipeProps}>
       <Pagination
         page={page}
         setPage={setPage}
@@ -2129,6 +2132,7 @@ export default function Expense() {
           },
         ]}
       />
+      </div>
 
       <Modal
         open={Boolean(proofExpense)}

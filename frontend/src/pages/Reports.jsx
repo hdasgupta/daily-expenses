@@ -35,6 +35,7 @@ import { shareOnWhatsApp } from "../lib/whatsappShare";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import { openRemoteFile } from "../lib/download";
 import Pagination from "../components/Pagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 import Modal from "../components/Modal";
 import ProofViewer from "../components/ProofViewer";
 import { formatDateKolkata, todayKolkata } from "../utils/dates.js";
@@ -518,6 +519,8 @@ export default function Reports({ user }) {
   const [selectionPage, setSelectionPage] = useState(1);
   const [selectionsPageSize, setSelectionsPageSize] = useState(5);
   const [selectionSearch, setSelectionSearch] = useState("");
+  const filteredSelectionsCount = selections.filter((selection) => String(selection.name || "").toLocaleLowerCase().includes(selectionSearch.trim().toLocaleLowerCase())).length;
+  const selectionSwipeProps = useSwipePagination({ page: selectionPage, total: filteredSelectionsCount, pageSize: selectionsPageSize, setPage: setSelectionPage, disabled: !loadModal });
 
   const [shareModal, setShareModal] = useState(false);
   const [shareSelectionTarget, setShareSelectionTarget] = useState(null);
@@ -1723,6 +1726,7 @@ export default function Reports({ user }) {
       </Modal>
 
       <Modal open={loadModal} title="Load report selection" onClose={() => setLoadModal(false)}>
+        <div {...selectionSwipeProps}>
         {selections.length > 0 ? (
           <Pagination
             page={selectionPage}
@@ -1855,6 +1859,7 @@ export default function Reports({ user }) {
             sortOptions={[]}
           />
         ) : null}
+        </div>
       </Modal>
 
       <Modal
@@ -2329,6 +2334,14 @@ function ReportContent({
   onReportPageSizeChange,
   onReportSearchChange,
 }) {
+  const reportSwipeProps = useSwipePagination({
+    page: Number(result?.page || reportPage || 1),
+    total: Number(result?.totalRows || 0),
+    pageSize: Number(result?.pageSize || reportPageSize || 20),
+    setPage: onReportPageChange,
+    disabled: !result?.paginated,
+  });
+
   if (!result) {
     return (
       <div className="empty-card">
@@ -2344,7 +2357,7 @@ function ReportContent({
   }
 
   return (
-    <div className="report-content">
+    <div className="report-content" {...reportSwipeProps}>
       <div className="summary-card">
         <div>
           <span>Result type</span>

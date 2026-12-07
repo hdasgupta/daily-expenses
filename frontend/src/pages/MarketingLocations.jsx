@@ -10,6 +10,7 @@ import {
 } from "../lib/locationTracker";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 import "./marketing.css";
 
 export default function MarketingLocations() {
@@ -27,6 +28,7 @@ export default function MarketingLocations() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const pagination = usePagination("marketing-locations", "name");
+  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
 
   const load = async (overrideCoords = null) => {
     setLoading(true);
@@ -200,7 +202,7 @@ export default function MarketingLocations() {
   };
 
   return (
-    <div className="marketing-page marketing-locations-page">
+    <div className="marketing-page marketing-locations-page" {...swipeProps}>
       <div className="page-heading">
         <div>
           <h1>Add Location</h1>

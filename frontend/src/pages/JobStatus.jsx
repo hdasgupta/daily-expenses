@@ -15,6 +15,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import Modal from "../components/Modal";
 import ScheduledReportForm from "../components/ScheduledReportForm";
 import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 import { getDashboardReports } from "./Dashboard";
 import { shiftIsoDate, todayKolkata } from "../utils/dates.js";
 import "./jobStatus.css";
@@ -749,6 +750,9 @@ export default function JobStatus({ user, navigate }) {
     (Math.min(oneTimeEmailPage, oneTimeEmailPageCount) - 1) * oneTimeEmailPageSize,
     Math.min(oneTimeEmailPage, oneTimeEmailPageCount) * oneTimeEmailPageSize,
   );
+  const dashboardEmailSwipeProps = useSwipePagination({ page: dashboardEmailPage, total: filteredDashboardEmails.length, pageSize: dashboardEmailPageSize, setPage: setDashboardEmailPage });
+  const oneTimeEmailSwipeProps = useSwipePagination({ page: oneTimeEmailPage, total: filteredOneTimeEmails.length, pageSize: oneTimeEmailPageSize, setPage: setOneTimeEmailPage });
+  const historySwipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
 
   return (
     <section>
@@ -766,7 +770,7 @@ export default function JobStatus({ user, navigate }) {
         </button>
       </div>
 
-      <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card" style={{ marginBottom: 14 }} {...dashboardEmailSwipeProps}>
         <div className="card-title">
           <strong>Scheduled dashboard emails</strong>
 
@@ -920,7 +924,7 @@ export default function JobStatus({ user, navigate }) {
         ) : null}
       </div>
 
-      <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card" style={{ marginBottom: 14 }} {...oneTimeEmailSwipeProps}>
         <div className="card-title">
           <strong>One-time report PDF emails</strong>
           <span>
@@ -1122,6 +1126,7 @@ export default function JobStatus({ user, navigate }) {
         </div>
       ) : null}
 
+      <div {...historySwipeProps}>
       <Pagination page={page} setPage={setPage} total={total} {...pagination} sortOptions={[]} />
 
       <div className="card">
@@ -1229,6 +1234,7 @@ export default function JobStatus({ user, navigate }) {
       </div>
 
       <Pagination page={page} setPage={setPage} total={total} {...pagination} sortOptions={[]} />
+      </div>
 
       <Modal
         open={Boolean(editingJob)}

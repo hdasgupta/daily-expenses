@@ -5,12 +5,14 @@ import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 
 export default function Units() {
   const pagination = usePagination("units", "name");
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
+  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
   const [modal, setModal] = useState(null);
   const [name, setName] = useState("");
   const [deleteId, setDeleteId] = useState(null);
@@ -60,7 +62,7 @@ export default function Units() {
   };
 
   return (
-    <section>
+    <section {...swipeProps}>
       <div className="page-heading">
         <div>
           <h1>Add Units</h1>

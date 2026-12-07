@@ -6,6 +6,7 @@ import PasswordField from "../components/PasswordField";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 
 const emptyForm = {
   fullName: "",
@@ -21,6 +22,7 @@ export default function Users() {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
+  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
   const [roles, setRoles] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
@@ -74,7 +76,7 @@ export default function Users() {
   };
 
   return (
-    <section>
+    <section {...swipeProps}>
       <div className="page-heading">
         <div>
           <h1>Add Users</h1>
