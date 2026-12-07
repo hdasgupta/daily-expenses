@@ -1117,6 +1117,25 @@ export default function FoodChart() {
 
   const recipesMap = useMemo(() => new Map(recipes.map((r) => [String(r.id), r])), [recipes]);
 
+  const dayRecipeSummary = useMemo(() => {
+    let total = 0;
+    let pricedCount = 0;
+    for (const entry of entries) {
+      const resolved = resolveEntryRecipe(entry, recipesMap);
+      const price = Number(resolved?.approxRecipePrice);
+      if (resolved?.approxRecipePrice != null && Number.isFinite(price)) {
+        total += price;
+        pricedCount += 1;
+      }
+    }
+    return {
+      total,
+      pricedCount,
+      totalCount: entries.length,
+      hasPrice: pricedCount > 0,
+    };
+  }, [entries, recipesMap]);
+
   const isRecipeAlreadyInMeal = useCallback(
     (recipe, targetMeal = meal) => {
       if (!recipe) return false;
@@ -1796,6 +1815,27 @@ export default function FoodChart() {
           <span>{detectingGps ? "Locating…" : "Auto GPS"}</span>
         </button>
         {autoLocationHint && <span className="diet-auto-location-hint">{autoLocationHint}</span>}
+      </div>
+      <div
+        className="diet-date-bar"
+        style={{
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "8px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          <span style={{ fontWeight: 600 }}>Day&apos;s Total Recipe Expense:</span>
+          <strong style={{ color: "var(--primary, #1769aa)", fontSize: "1.05rem" }}>
+            {dayRecipeSummary.hasPrice ? `Approx ₹${dayRecipeSummary.total.toFixed(2)}` : "—"}
+          </strong>
+        </div>
+        {dayRecipeSummary.totalCount > 0 ? (
+          <span className="diet-muted" style={{ fontSize: "0.84rem" }}>
+            {dayRecipeSummary.pricedCount} of {dayRecipeSummary.totalCount}{" "}
+            {dayRecipeSummary.totalCount === 1 ? "recipe" : "recipes"} priced
+          </span>
+        ) : null}
       </div>
       {showFloatingDate ? (
         <div
