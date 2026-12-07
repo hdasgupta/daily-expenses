@@ -1365,6 +1365,7 @@ export default function Expense() {
   };
 
   const beginEdit = async (row) => {
+    if (isOneWeekOldOrOlder(row?.expense_date)) return;
     setEditingId(row.id);
     setDate(row.expense_date.slice(0, 10));
 

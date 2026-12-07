@@ -1393,6 +1393,10 @@ export default function MarketingList({ navigate }) {
   const save = async (event) => {
     event.preventDefault();
     setError("");
+    if (isSelectedDateLocked) {
+      setError("Marketing list items that are 1 week old or older cannot be edited.");
+      return;
+    }
     if (!form.locationId) {
       setError("Shopping location is required.");
       return;
@@ -2800,6 +2804,11 @@ export default function MarketingList({ navigate }) {
                 onChange={(e) => setTargetDate(e.target.value)}
                 disabled={changingDate}
               />
+              {targetDate && isOneWeekOldOrOlder(targetDate) && (
+                <small style={{ color: "var(--danger, #dc2626)" }}>
+                  Cannot move items to a date that is 1 week old or older.
+                </small>
+              )}
             </label>
             <div className="marketing-confirm-actions">
               <button
@@ -2813,7 +2822,7 @@ export default function MarketingList({ navigate }) {
                 type="button"
                 className="primary"
                 onClick={confirmChangeDate}
-                disabled={changingDate || !targetDate}
+                disabled={changingDate || !targetDate || isOneWeekOldOrOlder(targetDate)}
               >
                 {changingDate ? "Moving items…" : "Change Date"}
               </button>

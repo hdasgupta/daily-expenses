@@ -16,8 +16,7 @@ export function toIsoDateString(value, timeZone = DEFAULT_TIME_ZONE) {
   }
 
   const text = String(value).trim();
-  const isoMatch = text.match(/^(\d{4}-\d{2}-\d{2})/);
-  if (isoMatch) return isoMatch[1];
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
 
   const parsed = new Date(text);
   if (!Number.isNaN(parsed.getTime())) {

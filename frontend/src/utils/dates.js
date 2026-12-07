@@ -74,7 +74,22 @@ export function oneWeekCutoffKolkata() {
 }
 
 export function isOneWeekOldOrOlder(value) {
-  const match = String(value || "").match(/^(\d{4}-\d{2}-\d{2})/);
-  if (!match) return false;
-  return match[1] <= oneWeekCutoffKolkata();
+  if (value == null || value === "") return false;
+  const text = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return text <= oneWeekCutoffKolkata();
+  }
+  const parsed = value instanceof Date ? value : new Date(text);
+  if (!Number.isNaN(parsed.getTime())) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(parsed);
+    const vals = Object.fromEntries(parts.map(({ type, value: v }) => [type, v]));
+    return `${vals.year}-${vals.month}-${vals.day}` <= oneWeekCutoffKolkata();
+  }
+  const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] <= oneWeekCutoffKolkata() : false;
 }
