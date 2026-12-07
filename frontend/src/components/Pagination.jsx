@@ -17,8 +17,8 @@ export default function Pagination({
   endCount = 2,
   midCount = 3,
 }) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  const current = Math.min(Math.max(1, page), pages);
+  const pages = Math.max(1, Math.ceil((Number(total) || 0) / Math.max(1, Number(pageSize) || 10)));
+  const current = Math.min(Math.max(1, Number(page) || 1), pages);
 
   // Generates starting pages, middle pages (covering current or center), and ending pages
   const getPageItems = () => {
@@ -99,6 +99,7 @@ export default function Pagination({
     <div className="pagination">
       <div className="pagination-left">
         <button
+          type="button"
           className="page-button"
           disabled={current <= 1}
           onClick={() => setPage(current - 1)}
@@ -120,16 +121,19 @@ export default function Pagination({
           }
           return (
             <button
+              type="button"
               key={item}
               className={`page-button ${item === current ? "active" : ""}`}
               onClick={() => setPage(item)}
               aria-current={item === current ? "page" : undefined}
+              title={`Page ${item}${item === current ? " (current)" : ""}`}
             >
               {item}
             </button>
           );
         })}
         <button
+          type="button"
           className="page-button"
           disabled={current >= pages}
           onClick={() => setPage(current + 1)}
@@ -137,6 +141,9 @@ export default function Pagination({
         >
           Next <ChevronRight size={16} />
         </button>
+        <span className="page-current-indicator" aria-live="polite">
+          Page <strong>{current}</strong> of {pages}
+        </span>
       </div>
       <div className="pagination-controls">
         <label>
@@ -175,6 +182,7 @@ export default function Pagination({
         ) : null}
         {sortColumn ? (
           <button
+            type="button"
             className="page-button sort-direction"
             onClick={() => {
               setSort(sortColumn);
