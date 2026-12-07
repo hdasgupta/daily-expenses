@@ -246,6 +246,7 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
   });
   const [autoHint, setAutoHint] = useState("");
   const [scheduledMeals, setScheduledMeals] = useState(new Set());
+  const [scheduledEntries, setScheduledEntries] = useState([]);
   const [checkingMeals, setCheckingMeals] = useState(false);
 
   useEffect(() => {
@@ -295,12 +296,14 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
     api(`/food-chart?date=${dateQuery}${locQuery}`, { silent: true })
       .then((rows) => {
         if (!active) return;
+        const safeRows = Array.isArray(rows) ? rows : [];
+        setScheduledEntries(safeRows);
         const busy = new Set();
         const targetId = String(recipe.id || "").trim();
         const targetName = String(recipe.name || "")
           .trim()
           .toLowerCase();
-        for (const row of Array.isArray(rows) ? rows : []) {
+        for (const row of safeRows) {
           const rowRecipe = row.recipe || row.recipe_snapshot || {};
           const rowRecipeId = String(row.recipeId || rowRecipe.id || "").trim();
           const rowRecipeName = String(rowRecipe.name || "")
@@ -327,7 +330,10 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
         });
       })
       .catch(() => {
-        if (active) setScheduledMeals(new Set());
+        if (active) {
+          setScheduledMeals(new Set());
+          setScheduledEntries([]);
+        }
       })
       .finally(() => {
         if (active) setCheckingMeals(false);
@@ -453,6 +459,48 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
             </small>
           )}
         </label>
+
+        {(() => {
+          const mealRows = scheduledEntries.filter(
+            (row) => String(row.meal || "").trim() === String(form.meal || "").trim(),
+          );
+          return (
+            <div
+              style={{
+                padding: "9px 12px",
+                borderRadius: 8,
+                border: "1px solid var(--border, #d9dde3)",
+                background: "var(--diet-surface, #f8fafc)",
+                fontSize: "0.84rem",
+                marginBottom: 10,
+              }}
+            >
+              <strong style={{ display: "block", marginBottom: 4 }}>
+                Already in Food Chart for {form.meal} ({mealRows.length})
+              </strong>
+              {checkingMeals ? (
+                <span className="diet-muted">Checking Food Chart…</span>
+              ) : mealRows.length ? (
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {mealRows.map((row, idx) => {
+                    const rObj = row.recipe || row.recipe_snapshot || {};
+                    const rName = rObj.name || "Recipe";
+                    return (
+                      <li key={row.id || `${rName}-${idx}`}>
+                        {rName}
+                        {row.servings ? ` (Serves ${row.servings})` : ""}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <span className="diet-muted">
+                  No recipes selected yet for {form.meal} on this date and location.
+                </span>
+              )}
+            </div>
+          );
+        })()}
 
         <label>
           <span>Servings</span>
