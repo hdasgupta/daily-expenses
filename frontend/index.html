@@ -84,6 +84,26 @@
                 document.body.appendChild(s);
                 return;
               }
+              if (res.ok && !isScript && ct.indexOf("css") !== -1) {
+                var l = document.createElement("link");
+                l.rel = "stylesheet";
+                l.href = url + (url.indexOf("?") === -1 ? "?" : "&") + "_retry=" + Date.now();
+                document.head.appendChild(l);
+                return;
+              }
+              if (!isScript && !res.ok) {
+                try {
+                  var k = "daily-expenses:css-reload-at";
+                  var last = Number(sessionStorage.getItem(k) || 0);
+                  if (!last || Date.now() - last > 60000) {
+                    sessionStorage.setItem(k, String(Date.now()));
+                    var u = new URL(window.location.href);
+                    u.searchParams.set("_v", String(Date.now()));
+                    window.location.replace(u.toString());
+                    return;
+                  }
+                } catch (e) {}
+              }
               showFallbackCard(
                 "Failed to load app asset: " + url + "\nHTTP " + res.status + " (" + ct + ")"
               );
