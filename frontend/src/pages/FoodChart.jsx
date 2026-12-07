@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   BookOpen,
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -380,6 +381,9 @@ export default function FoodChart() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
+  const [collapsedMeals, setCollapsedMeals] = useState({});
+  const toggleMealCollapse = (mealKey) =>
+    setCollapsedMeals((prev) => ({ ...prev, [mealKey]: !prev[mealKey] }));
   const [pickerLimit, setPickerLimit] = useState(INITIAL_PICKER_LIMIT);
   const [meal, setMeal] = useState("Breakfast");
   const [query, setQuery] = useState("");
@@ -1923,9 +1927,25 @@ export default function FoodChart() {
                 hasMealApproxPrice = true;
               }
             }
+            const isCollapsed = Boolean(collapsedMeals[m]);
             return (
               <section className="diet-meal-card" key={m}>
-                <header>
+                <header
+                  style={{ cursor: "pointer" }}
+                  onClick={() => toggleMealCollapse(m)}
+                  aria-expanded={!isCollapsed}
+                >
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      color: "var(--muted)",
+                      flexShrink: 0,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                  </span>
                   <h2>
                     {m}
                     {hasMealApproxPrice ? (
@@ -1949,7 +1969,8 @@ export default function FoodChart() {
                     className="diet-secondary diet-add-meal"
                     disabled={isSelectedDateLocked}
                     title={isSelectedDateLocked ? "Locked: 1 week old or older" : `Add recipe to ${m}`}
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       if (isSelectedDateLocked) return;
                       setMeal(m);
                       setPickerLimit(INITIAL_PICKER_LIMIT);
@@ -1961,7 +1982,7 @@ export default function FoodChart() {
                     <Plus size={15} /> Add
                   </button>
                 </header>
-                {list.length ? (
+                {isCollapsed ? null : list.length ? (
                   <div className="diet-meal-entries">
                     {list.map((entry) => {
                       const resolved = resolveEntryRecipe(entry, recipesMap);

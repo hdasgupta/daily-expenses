@@ -17,6 +17,8 @@ import {
   Download,
   Mail,
   CalendarClock,
+  ChevronDown,
+  ChevronRight,
   Filter,
   FolderOpen,
   Play,
@@ -2518,6 +2520,11 @@ function ReportContent({
 }
 
 function GroupedRawContent({ result, renderCell }) {
+  const [collapsedGroups, setCollapsedGroups] = useState({});
+  useEffect(() => {
+    setCollapsedGroups({});
+  }, [result]);
+
   const grouped = useMemo(() => {
     if (Array.isArray(result.groups)) return result.groups;
 
@@ -2569,31 +2576,59 @@ function GroupedRawContent({ result, renderCell }) {
       </div>
 
       <div className="grouped-raw-stack">
-        {grouped.map((group, index) => (
-          <section className="grouped-raw" key={index}>
-            <div className="group-header">
-              {result.groupBy.map((column) => (
-                <span className="chip" key={column}>
-                  {column}: {formatCell(group.values[column], column)}
+        {grouped.map((group, index) => {
+          const isCollapsed = Boolean(collapsedGroups[index]);
+          return (
+            <section className="grouped-raw" key={index}>
+              <button
+                type="button"
+                className="group-header group-header-toggle"
+                aria-expanded={!isCollapsed}
+                onClick={() =>
+                  setCollapsedGroups((prev) => ({ ...prev, [index]: !prev[index] }))
+                }
+                style={isCollapsed ? { marginBottom: 0 } : undefined}
+              >
+                <span
+                  style={{ display: "inline-flex", alignItems: "center", color: "var(--muted)" }}
+                  aria-hidden="true"
+                >
+                  {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
                 </span>
-              ))}
-            </div>
+                {result.groupBy.map((column) => (
+                  <span className="chip" key={column}>
+                    {column}: {formatCell(group.values[column], column)}
+                  </span>
+                ))}
+                <span
+                  style={{
+                    marginLeft: "auto",
+                    fontSize: "12px",
+                    color: "var(--muted)",
+                    fontWeight: 600,
+                  }}
+                >
+                  {group.rows.length} {group.rows.length === 1 ? "item" : "items"}
+                </span>
+              </button>
 
-            {group.rows.map((row, rowIndex) => (
-              <article className="report-row" key={`${row.id}-${rowIndex}`}>
-                {result.columns
-                  .filter((column) => !result.groupBy.includes(column))
-                  .map((column) => (
-                    <div key={column}>
-                      <small>{column.replaceAll("_", " ")}</small>
+              {!isCollapsed &&
+                group.rows.map((row, rowIndex) => (
+                  <article className="report-row" key={`${row.id}-${rowIndex}`}>
+                    {result.columns
+                      .filter((column) => !result.groupBy.includes(column))
+                      .map((column) => (
+                        <div key={column}>
+                          <small>{column.replaceAll("_", " ")}</small>
 
-                      <strong>{renderCell(row, column)}</strong>
-                    </div>
-                  ))}
-              </article>
-            ))}
-          </section>
-        ))}
+                          <strong>{renderCell(row, column)}</strong>
+                        </div>
+                      ))}
+                  </article>
+                ))}
+            </section>
+          );
+        })}
 
         {!grouped.length ? (
           <div className="empty-card">No records match the selected filters.</div>

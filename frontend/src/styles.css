@@ -2783,3 +2783,14 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
 .weekly-recipe-cost-table td {
   white-space: nowrap;
 }
+
+.group-header-toggle {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  align-items: center;
+  color: inherit;
+}
