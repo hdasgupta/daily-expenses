@@ -32,7 +32,7 @@ import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import ProofViewer from "../components/ProofViewer";
 import { usePagination } from "../hooks/usePagination";
-import { formatLongDateWithWeekday, isOneWeekOldOrOlder, todayKolkata } from "../utils/dates.js";
+import { formatLongDateWithWeekday, isOneWeekOldOrOlder, shiftIsoDate, todayKolkata } from "../utils/dates.js";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 
@@ -1751,8 +1751,104 @@ export default function MarketingList({ navigate }) {
     return rows.filter((r) => String(r.expense_id || "") === String(detailItem.expense_id));
   }, [rows, detailItem]);
 
+  const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
+  const [showFloatingDate, setShowFloatingDate] = useState(false);
+  const dateFieldRef = useRef(null);
+  const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
+
+  useEffect(() => {
+    const headerEl = document.querySelector(".site-header");
+    const updateOffset = () => {
+      const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
+      const offset = h > 0 ? h : 64;
+      setStickyHeaderOffset(offset);
+      if (dateFieldRef.current) {
+        const rect = dateFieldRef.current.getBoundingClientRect();
+        setShowFloatingDate(rect.bottom <= offset + 2);
+      }
+    };
+    updateOffset();
+    let ro = null;
+    if (headerEl && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(updateOffset);
+      ro.observe(headerEl);
+    }
+    window.addEventListener("scroll", updateOffset, { passive: true });
+    window.addEventListener("resize", updateOffset);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("scroll", updateOffset);
+      window.removeEventListener("resize", updateOffset);
+    };
+  }, []);
+
+  const handleTouchStart = (e) => {
+    if (
+      e.touches.length !== 1 ||
+      Boolean(pendingRemoval) ||
+      Boolean(detailItem) ||
+      Boolean(purchasedEditRow) ||
+      pendingBulkRemoval ||
+      changeDateModalOpen ||
+      weeklyAuditOpen ||
+      Boolean(proofViewerUrl)
+    ) {
+      touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
+      return;
+    }
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("input, select, textarea, .table-scroll, .modal-backdrop, .marketing-confirm-overlay")
+    ) {
+      touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
+      return;
+    }
+    const touch = e.touches[0];
+    touchSwipeRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      t: Date.now(),
+      ignore: false,
+    };
+  };
+
+  const handleTouchEnd = (e) => {
+    const start = touchSwipeRef.current;
+    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) return;
+    touchSwipeRef.current.ignore = true;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    if (dt > 700 || Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) {
+      return;
+    }
+    const baseDate = form.purchaseDate || todayKolkata();
+    if (dx > 0) {
+      goToMarketingDate(previousMarketingDate || shiftIsoDate(baseDate, -1));
+    } else {
+      goToMarketingDate(nextMarketingDate || shiftIsoDate(baseDate, 1));
+    }
+  };
+
   return (
-    <div className="marketing-page marketing-list-page">
+    <div
+      className="marketing-page marketing-list-page"
+      style={{ touchAction: "pan-y" }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      {showFloatingDate && form.purchaseDate ? (
+        <div
+          className="marketing-sticky-date-banner"
+          style={{ top: `${stickyHeaderOffset}px` }}
+        >
+          <Calendar size={16} />
+          <span>{formatLongDateWithWeekday(form.purchaseDate)}</span>
+        </div>
+      ) : null}
       <div className="page-heading">
         <div>
           <h1>Marketing List</h1>
@@ -1773,7 +1869,7 @@ export default function MarketingList({ navigate }) {
           <ShoppingBasket size={20} />
           <h2>{editing ? "Edit marketing item" : "Add an item to the list"}</h2>
         </div>
-        <label className="marketing-date-field">
+        <label className="marketing-date-field" ref={dateFieldRef}>
           Date
           <input
             required
