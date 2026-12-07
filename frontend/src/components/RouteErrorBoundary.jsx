@@ -20,9 +20,9 @@ export default class RouteErrorBoundary extends React.Component {
     console.error("Route rendering error", error, errorInfo);
     if (isChunkError(error)) {
       try {
-        const k = "daily-expenses:reb-chunk-reload";
+        const k = "daily-expenses:chunk-reload-at";
         const last = Number(sessionStorage.getItem(k) || 0);
-        if (!last || Date.now() - last > 10000) {
+        if (!last || Date.now() - last > 60000) {
           sessionStorage.setItem(k, String(Date.now()));
           this.handleReload();
           return;
