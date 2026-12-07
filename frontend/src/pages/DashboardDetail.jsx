@@ -5,6 +5,7 @@ import {
   CalendarClock,
   Check,
   ChevronDown,
+  ChevronRight,
   Filter,
   RefreshCw,
   RotateCcw,
@@ -705,6 +706,7 @@ export default function DashboardDetail({ navigate, user }) {
   const [filterPresets, setFilterPresets] = useState([]);
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [savingPreset, setSavingPreset] = useState(false);
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -1209,7 +1211,20 @@ export default function DashboardDetail({ navigate, user }) {
 
       <div className="card dashboard-detail-filter-bar">
         <div className="dashboard-detail-filter-head">
-          <div className="dashboard-detail-filter-title">
+          <div
+            className="dashboard-detail-filter-title"
+            role="button"
+            tabIndex={0}
+            aria-expanded={!filtersCollapsed}
+            onClick={() => setFiltersCollapsed((v) => !v)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setFiltersCollapsed((v) => !v);
+              }
+            }}
+            style={{ cursor: "pointer" }}
+          >
             <span className="dashboard-detail-filter-icon">
               <Filter size={15} />
             </span>
@@ -1220,19 +1235,32 @@ export default function DashboardDetail({ navigate, user }) {
               </small>
             </div>
           </div>
-          {categoryFilters.length > 0 || survivorFilters.length > 0 ? (
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            {categoryFilters.length > 0 || survivorFilters.length > 0 ? (
+              <button
+                type="button"
+                className="secondary dashboard-filter-clear-btn"
+                onClick={handleResetFilters}
+              >
+                <RotateCcw size={14} />
+                Reset filters ({categoryFilters.length + survivorFilters.length})
+              </button>
+            ) : null}
             <button
               type="button"
-              className="secondary dashboard-filter-clear-btn"
-              onClick={handleResetFilters}
+              className="secondary"
+              style={{ padding: "5px 9px" }}
+              onClick={() => setFiltersCollapsed((v) => !v)}
+              aria-expanded={!filtersCollapsed}
+              title={filtersCollapsed ? "Expand filters" : "Collapse filters"}
             >
-              <RotateCcw size={14} />
-              Reset filters ({categoryFilters.length + survivorFilters.length})
+              {filtersCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
             </button>
-          ) : null}
+          </div>
         </div>
 
-        <div className="dashboard-detail-filter-grid">
+        {!filtersCollapsed ? (
+          <div className="dashboard-detail-filter-grid">
           <SmartMultiSelect
             label="Categories"
             icon={Tags}
@@ -1319,6 +1347,7 @@ export default function DashboardDetail({ navigate, user }) {
             </button>
           </form>
         </div>
+        ) : null}
       </div>
 
       {loading && !filteredData ? (

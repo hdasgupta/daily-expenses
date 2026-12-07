@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { LocateFixed, RefreshCw, RotateCcw, TrendingUp } from "lucide-react";
+import { ChevronDown, ChevronRight, LocateFixed, RefreshCw, RotateCcw, TrendingUp } from "lucide-react";
 import { api } from "../lib/api";
 import {
   describeAutoMatchReason,
@@ -86,6 +86,7 @@ export default function PriceTrend({ user }) {
 
   const [trend, setTrend] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [error, setError] = useState("");
 
   const prefsHydratedRef = useRef(false);
@@ -419,6 +420,20 @@ export default function PriceTrend({ user }) {
       </div>
 
       <div className="card price-trend-filters">
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((v) => !v)}
+          style={!filtersCollapsed ? { marginBottom: 10, gridColumn: "1 / -1" } : { gridColumn: "1 / -1" }}
+        >
+          <span className="collapsible-form-toggle-left">
+            <span>Filters</span>
+          </span>
+          {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+        </button>
+        {!filtersCollapsed ? (
+          <>
         <label>
           <span
             className="location-label-row"
@@ -503,6 +518,9 @@ export default function PriceTrend({ user }) {
             ))}
           </select>
         </label>
+
+          </>
+        ) : null}
       </div>
 
       {error ? <div className="error-banner">{error}</div> : null}

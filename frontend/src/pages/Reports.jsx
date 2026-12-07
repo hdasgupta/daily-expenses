@@ -523,6 +523,7 @@ export default function Reports({ user }) {
   const [selectionSearch, setSelectionSearch] = useState("");
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingFilters, setShowFloatingFilters] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const filterCardRef = useRef(null);
 
   useEffect(() => {
@@ -1378,11 +1379,31 @@ export default function Reports({ user }) {
       </div>
 
       <div className="card report-filter-card" ref={filterCardRef}>
-        <div className="section-title">
-          <Filter size={19} />
-          Filters
-        </div>
+        <button
+          type="button"
+          className="collapsible-form-toggle section-title"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((v) => !v)}
+          style={filtersCollapsed ? { marginBottom: 0 } : undefined}
+        >
+          <span className="collapsible-form-toggle-left">
+            <Filter size={19} />
+            <span>Filters</span>
+          </span>
+          <span className="collapsible-form-toggle-left">
+            {filtersCollapsed ? (
+              <span className="collapsible-form-toggle-hint">
+                {config.activeFilters.length
+                  ? `${config.activeFilters.length} active`
+                  : "All expenses"}
+              </span>
+            ) : null}
+            {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+          </span>
+        </button>
 
+        {!filtersCollapsed ? (
+          <>
         {config.activeFilters.map((type) => (
           <FilterCard
             key={type}
@@ -1409,6 +1430,8 @@ export default function Reports({ user }) {
 
         {!config.activeFilters.length ? (
           <div className="muted-inline">No filters selected. The report uses all expenses.</div>
+        ) : null}
+          </>
         ) : null}
       </div>
 

@@ -3,6 +3,7 @@ import {
   Calendar,
   Check,
   ChevronLeft,
+  ChevronDown,
   ChevronRight,
   Eye,
   FileText,
@@ -819,6 +820,10 @@ export default function Expense() {
   const scanSeqRef = useRef(0);
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
+  const [formCollapsed, setFormCollapsed] = useState(false);
+  useEffect(() => {
+    if (editingId) setFormCollapsed(false);
+  }, [editingId]);
   const dateFieldRef = useRef(null);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
   const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
@@ -1556,8 +1561,26 @@ export default function Expense() {
       </div>
 
       <form className="card form-stack" onSubmit={submit}>
-        <div className="section-label">Expense details</div>
-
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!formCollapsed}
+          onClick={() => setFormCollapsed((v) => !v)}
+        >
+          <span className="section-label" style={{ marginBottom: 0 }}>
+            {editingId ? "Edit expense details" : "Expense details"}
+          </span>
+          <span className="collapsible-form-toggle-left">
+            {formCollapsed && form.expenseDate ? (
+              <span className="collapsible-form-toggle-hint">
+                {formatLongDateWithWeekday(form.expenseDate)}
+              </span>
+            ) : null}
+            {formCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+          </span>
+        </button>
+        {!formCollapsed ? (
+          <>
         <label ref={dateFieldRef}>
           Date of expense
           <input
@@ -1985,6 +2008,8 @@ export default function Expense() {
             removing expenses is disabled.
           </div>
         )}
+          </>
+        ) : null}
       </form>
 
       <div className="subheading" style={{ flexWrap: "wrap" }}>

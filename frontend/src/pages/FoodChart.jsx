@@ -382,6 +382,7 @@ export default function FoodChart() {
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
   const [collapsedMeals, setCollapsedMeals] = useState({});
+  const [controlsCollapsed, setControlsCollapsed] = useState(false);
   const toggleMealCollapse = (mealKey) =>
     setCollapsedMeals((prev) => ({ ...prev, [mealKey]: !prev[mealKey] }));
   const [pickerLimit, setPickerLimit] = useState(INITIAL_PICKER_LIMIT);
@@ -1721,6 +1722,29 @@ export default function FoodChart() {
           </button>
         </div>
       </div>
+      <section className="card" style={{ marginBottom: 12 }}>
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!controlsCollapsed}
+          onClick={() => setControlsCollapsed((v) => !v)}
+          style={!controlsCollapsed ? { marginBottom: 10 } : undefined}
+        >
+          <span className="collapsible-form-toggle-left">
+            <CalendarDays size={17} />
+            <span>Date, Location &amp; Quick Actions</span>
+          </span>
+          <span className="collapsible-form-toggle-left">
+            {controlsCollapsed ? (
+              <span className="collapsible-form-toggle-hint">
+                {formatLongDateWithWeekday(date)}
+              </span>
+            ) : null}
+            {controlsCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+          </span>
+        </button>
+        {!controlsCollapsed ? (
+          <>
       <div
         className="diet-weekly-auto-bar"
         style={{
@@ -1866,6 +1890,9 @@ export default function FoodChart() {
         </button>
         {autoLocationHint && <span className="diet-auto-location-hint">{autoLocationHint}</span>}
       </div>
+          </>
+        ) : null}
+      </section>
       <div
         className="diet-date-bar"
         style={{

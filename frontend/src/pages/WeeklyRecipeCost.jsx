@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { CalendarDays, IndianRupee, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, IndianRupee, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import Pagination from "../components/Pagination";
@@ -40,6 +40,7 @@ export default function WeeklyRecipeCost() {
 
   const [data, setData] = useState({ weeks: [], summary: {} });
   const [loading, setLoading] = useState(true);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [error, setError] = useState("");
   const [selectedWeek, setSelectedWeek] = useState(null);
 
@@ -206,6 +207,20 @@ export default function WeeklyRecipeCost() {
       </div>
 
       <div className="card form-stack" style={{ marginBottom: 14 }}>
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((v) => !v)}
+          style={!filtersCollapsed ? { marginBottom: 10, gridColumn: "1 / -1" } : { gridColumn: "1 / -1" }}
+        >
+          <span className="collapsible-form-toggle-left">
+            <span>Filters</span>
+          </span>
+          {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+        </button>
+        {!filtersCollapsed ? (
+          <>
         <div className="two-col">
           <label>
             <span
@@ -280,6 +295,9 @@ export default function WeeklyRecipeCost() {
             </label>
           </div>
         </div>
+
+          </>
+        ) : null}
       </div>
 
       {error ? <div className="error-notice" style={{ marginBottom: 14 }}>{error}</div> : null}

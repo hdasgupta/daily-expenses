@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   ChevronLeft,
+  ChevronDown,
   ChevronRight,
   Clock3,
   Eye,
@@ -1790,6 +1791,10 @@ export default function MarketingList({ navigate }) {
 
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
+  const [formCollapsed, setFormCollapsed] = useState(false);
+  useEffect(() => {
+    if (editing) setFormCollapsed(false);
+  }, [editing]);
   const listSwipeProps = useSwipePagination({ page: safePage, total: filteredRows.length, pageSize: pagination.pageSize, setPage, stopPropagationOnSwipe: true });
   const dateFieldRef = useRef(null);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
@@ -1940,10 +1945,27 @@ export default function MarketingList({ navigate }) {
       )}
 
       <form className="card marketing-form-grid marketing-list-form" onSubmit={save}>
-        <div className="marketing-form-title">
-          <ShoppingBasket size={20} />
-          <h2>{editing ? "Edit marketing item" : "Add an item to the list"}</h2>
-        </div>
+        <button
+          type="button"
+          className="collapsible-form-toggle marketing-form-title"
+          aria-expanded={!formCollapsed}
+          onClick={() => setFormCollapsed((v) => !v)}
+        >
+          <span className="collapsible-form-toggle-left">
+            <ShoppingBasket size={20} />
+            <h2>{editing ? "Edit marketing item" : "Add an item to the list"}</h2>
+          </span>
+          <span className="collapsible-form-toggle-left">
+            {formCollapsed && form.purchaseDate ? (
+              <span className="collapsible-form-toggle-hint">
+                {formatLongDateWithWeekday(form.purchaseDate)}
+              </span>
+            ) : null}
+            {formCollapsed ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
+          </span>
+        </button>
+        {!formCollapsed ? (
+          <>
         <label className="marketing-date-field" ref={dateFieldRef}>
           Date
           <input
@@ -2211,6 +2233,8 @@ export default function MarketingList({ navigate }) {
             purchase items for this date.
           </div>
         )}
+          </>
+        ) : null}
       </form>
 
       <section className="marketing-items-section" aria-labelledby="marketing-items-heading" {...listSwipeProps}>

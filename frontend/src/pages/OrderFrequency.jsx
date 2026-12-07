@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { BarChart3, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronRight, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
 import { api } from "../lib/api";
 import {
   describeAutoMatchReason,
@@ -91,6 +91,7 @@ export default function OrderFrequency({ user }) {
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [error, setError] = useState("");
 
   const prefsHydratedRef = useRef(false);
@@ -362,7 +363,20 @@ export default function OrderFrequency({ user }) {
       </div>
 
       <section className="card">
-        <div className="form-grid">
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((v) => !v)}
+          style={!filtersCollapsed ? { marginBottom: 10, gridColumn: "1 / -1" } : { gridColumn: "1 / -1" }}
+        >
+          <span className="collapsible-form-toggle-left">
+            <span>Filters</span>
+          </span>
+          {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+        </button>
+        {!filtersCollapsed ? (
+          <div className="form-grid">
           <label>
             Location
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -446,6 +460,7 @@ export default function OrderFrequency({ user }) {
             </select>
           </label>
         </div>
+        ) : null}
       </section>
 
       {error ? <div className="error-banner">{error}</div> : null}

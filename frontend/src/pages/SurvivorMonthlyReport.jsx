@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Download, LocateFixed, Users, Utensils, Wallet } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, LocateFixed, Users, Utensils, Wallet } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
 import {
@@ -39,6 +39,7 @@ export default function SurvivorMonthlyReport() {
 
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -196,6 +197,20 @@ export default function SurvivorMonthlyReport() {
       </div>
 
       <div className="card smr-toolbar">
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((v) => !v)}
+          style={!filtersCollapsed ? { marginBottom: 10, gridColumn: "1 / -1" } : { gridColumn: "1 / -1" }}
+        >
+          <span className="collapsible-form-toggle-left">
+            <span>Filters</span>
+          </span>
+          {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+        </button>
+        {!filtersCollapsed ? (
+          <>
         <label>
           <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Location</span>
@@ -263,6 +278,9 @@ export default function SurvivorMonthlyReport() {
             This month
           </button>
         </div>
+
+          </>
+        ) : null}
       </div>
 
       <div className="inventory-kpis">

@@ -23,7 +23,7 @@ const STACK_COLORS = [
   "#ea580c",
   "#4f46e5",
 ];
-import { LocateFixed, RefreshCw, RotateCcw, Utensils } from "lucide-react";
+import { ChevronDown, ChevronRight, LocateFixed, RefreshCw, RotateCcw, Utensils } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDateKolkata } from "../utils/dates";
 import {
@@ -106,6 +106,7 @@ export default function RecipeFrequency({ user }) {
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [error, setError] = useState("");
   const prefsHydratedRef = useRef(false);
   const userChoseLocationRef = useRef(Boolean(initialCached?.locationId));
@@ -380,7 +381,20 @@ export default function RecipeFrequency({ user }) {
       </div>
 
       <section className="card">
-        <div className="form-grid">
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((v) => !v)}
+          style={!filtersCollapsed ? { marginBottom: 10, gridColumn: "1 / -1" } : { gridColumn: "1 / -1" }}
+        >
+          <span className="collapsible-form-toggle-left">
+            <span>Filters</span>
+          </span>
+          {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+        </button>
+        {!filtersCollapsed ? (
+          <div className="form-grid">
           <label>
             Location
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -464,6 +478,7 @@ export default function RecipeFrequency({ user }) {
             </select>
           </label>
         </div>
+        ) : null}
       </section>
 
       {error ? <div className="error-banner">{error}</div> : null}
