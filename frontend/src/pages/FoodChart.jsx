@@ -1705,10 +1705,7 @@ export default function FoodChart() {
           </span>
         ) : null}
       </div>
-      <div
-        className="diet-date-bar diet-date-bar-sticky"
-        style={{ top: `${stickyHeaderOffset}px` }}
-      >
+      <div className="diet-date-bar">
         <CalendarDays size={18} />
         <label htmlFor="food-chart-date">Selected date</label>
         <input
@@ -1717,7 +1714,6 @@ export default function FoodChart() {
           value={date}
           onChange={(e) => setDate(e.target.value)}
         />
-        <span className="date-long-preview">{formatLongDateWithWeekday(date)}</span>
         <div className="date-nav-row">
           <button
             type="button"
@@ -1784,6 +1780,13 @@ export default function FoodChart() {
           <span>{detectingGps ? "Locating…" : "Auto GPS"}</span>
         </button>
         {autoLocationHint && <span className="diet-auto-location-hint">{autoLocationHint}</span>}
+      </div>
+      <div
+        className="diet-sticky-date-banner"
+        style={{ top: `${stickyHeaderOffset}px` }}
+      >
+        <CalendarDays size={16} />
+        <span>{formatLongDateWithWeekday(date)}</span>
       </div>
       {error && <div className="diet-error">{error}</div>}
       {loading ? (
