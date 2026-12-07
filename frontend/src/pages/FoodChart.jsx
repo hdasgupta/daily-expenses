@@ -356,6 +356,11 @@ function RecipeViewer({
 export default function FoodChart() {
   const [date, setDate] = useState(todayKolkata());
   const isSelectedDateLocked = isOneWeekOldOrOlder(date);
+  useEffect(() => {
+    if (isSelectedDateLocked) {
+      setAdding(false);
+    }
+  }, [isSelectedDateLocked]);
   const canRegisterIngredientStockOut =
     date === todayKolkata() || date === shiftIsoDate(todayKolkata(), -1);
   const [locationId, setLocationId] = useState("");
@@ -1847,6 +1852,18 @@ export default function FoodChart() {
         </div>
       ) : null}
       {error && <div className="diet-error">{error}</div>}
+      {isSelectedDateLocked && (
+        <div
+          className="diet-error"
+          style={{
+            background: "var(--soft, #f1f5f9)",
+            color: "var(--muted, #475569)",
+            borderColor: "var(--line, #cbd5e1)",
+          }}
+        >
+          Locked: Food chart entries that are 1 week old or older are read-only and cannot be edited.
+        </div>
+      )}
       {loading ? (
         <p>Loading food chart…</p>
       ) : (
@@ -1887,8 +1904,12 @@ export default function FoodChart() {
                     {list.length} {list.length === 1 ? "recipe" : "recipes"}
                   </span>
                   <button
+                    type="button"
                     className="diet-secondary diet-add-meal"
+                    disabled={isSelectedDateLocked}
+                    title={isSelectedDateLocked ? "Locked: 1 week old or older" : `Add recipe to ${m}`}
                     onClick={() => {
+                      if (isSelectedDateLocked) return;
                       setMeal(m);
                       setPickerLimit(INITIAL_PICKER_LIMIT);
                       setPickerCategory("All");
