@@ -1260,6 +1260,7 @@ export default function DashboardDetail({ navigate, user }) {
         </div>
 
         {!filtersCollapsed ? (
+          <>
           <div className="dashboard-detail-filter-grid">
           <SmartMultiSelect
             label="Categories"
@@ -1347,6 +1348,7 @@ export default function DashboardDetail({ navigate, user }) {
             </button>
           </form>
         </div>
+          </>
         ) : null}
       </div>
 
