@@ -1472,3 +1472,10 @@
   gap: 6px;
   align-content: center;
 }
+
+.diet-date-bar.diet-date-bar-sticky {
+  position: sticky;
+  z-index: 25;
+  background: var(--card, var(--diet-surface, #ffffff));
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}

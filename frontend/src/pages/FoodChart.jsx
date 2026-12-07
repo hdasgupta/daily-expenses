@@ -1516,6 +1516,24 @@ export default function FoodChart() {
     void shareOnWhatsApp(lines.join("\n"));
   };
 
+  const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
+  useEffect(() => {
+    const headerEl = document.querySelector(".site-header");
+    if (!headerEl) return undefined;
+    const updateOffset = () => {
+      const h = Math.round(headerEl.getBoundingClientRect().height || 0);
+      if (h > 0) setStickyHeaderOffset(h);
+    };
+    updateOffset();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(updateOffset);
+      ro.observe(headerEl);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", updateOffset);
+    return () => window.removeEventListener("resize", updateOffset);
+  }, []);
+
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
 
   const handleTouchStart = (e) => {
@@ -1687,7 +1705,10 @@ export default function FoodChart() {
           </span>
         ) : null}
       </div>
-      <div className="diet-date-bar">
+      <div
+        className="diet-date-bar diet-date-bar-sticky"
+        style={{ top: `${stickyHeaderOffset}px` }}
+      >
         <CalendarDays size={18} />
         <label htmlFor="food-chart-date">Selected date</label>
         <input
