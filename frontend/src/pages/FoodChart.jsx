@@ -16,6 +16,8 @@ import {
   Search,
   ShoppingBasket,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
   X,
 } from "lucide-react";
@@ -1892,6 +1894,38 @@ export default function FoodChart() {
                             </span>
                           </div>
                           <div className="diet-actions diet-actions-compact">
+                            {(() => {
+                              const fb = ["like", "dislike"].includes(resolved?.feedback)
+                                ? resolved.feedback
+                                : "none";
+                              const fbClass =
+                                fb === "like"
+                                  ? "is-like"
+                                  : fb === "dislike"
+                                    ? "is-dislike"
+                                    : "is-none";
+                              const fbTitle =
+                                fb === "like"
+                                  ? "Liked"
+                                  : fb === "dislike"
+                                    ? "Disliked"
+                                    : "No feedback";
+                              return (
+                                <button
+                                  type="button"
+                                  className={`icon-button diet-recipe-feedback-btn ${fbClass}`}
+                                  disabled
+                                  title={fbTitle}
+                                  aria-label={fbTitle}
+                                >
+                                  {fb === "dislike" ? (
+                                    <ThumbsDown size={15} />
+                                  ) : (
+                                    <ThumbsUp size={15} />
+                                  )}
+                                </button>
+                              );
+                            })()}
                             <button
                               className="icon-button"
                               title={
