@@ -1516,8 +1516,66 @@ export default function FoodChart() {
     void shareOnWhatsApp(lines.join("\n"));
   };
 
+  const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
+
+  const handleTouchStart = (e) => {
+    if (
+      e.touches.length !== 1 ||
+      adding ||
+      Boolean(viewer) ||
+      ingStockOutOpen ||
+      batchInvOpen ||
+      stockOutModalOpen ||
+      Boolean(addIngredient)
+    ) {
+      touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
+      return;
+    }
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("input, select, textarea, .table-scroll, .diet-modal-backdrop, .modal-backdrop")
+    ) {
+      touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
+      return;
+    }
+    const touch = e.touches[0];
+    touchSwipeRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      t: Date.now(),
+      ignore: false,
+    };
+  };
+
+  const handleTouchEnd = (e) => {
+    const start = touchSwipeRef.current;
+    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) return;
+    touchSwipeRef.current.ignore = true;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    if (dt > 700 || Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) {
+      return;
+    }
+    if (dx > 0) {
+      // Swipe left-to-right -> previous day
+      setDate((c) => shiftIsoDate(c || todayKolkata(), -1));
+    } else {
+      // Swipe right-to-left -> next day
+      setDate((c) => shiftIsoDate(c || todayKolkata(), 1));
+    }
+  };
+
   return (
-    <main className="diet-page">
+    <main
+      className="diet-page"
+      style={{ touchAction: "pan-y" }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       <div className="diet-page-heading">
         <div>
           <h1>Food Chart</h1>
