@@ -807,8 +807,11 @@ export default function Reports({ user }) {
   );
 
   const stickyFilterSummaryText = useMemo(() => {
+    const groupText = config.groupBy?.length
+      ? `Group by: ${config.groupBy.map((g) => optionLabel(GROUP_OPTIONS, g)).join(", ")}`
+      : "Group by: None";
     if (!config.activeFilters.length) {
-      return "Filters: None (All expenses)";
+      return `Filters: None (All expenses) · ${groupText}`;
     }
     const parts = [];
     for (const type of config.activeFilters) {
@@ -850,6 +853,7 @@ export default function Reports({ user }) {
         parts.push(survNames.length ? `Survivors: ${survNames.join(", ")}` : "Survivors: None");
       }
     }
+    parts.push(groupText);
     return parts.join(" · ");
   }, [config, categoryOptions, categoryItemOptions, survivors]);
 
