@@ -124,8 +124,6 @@ function RecipeDetails({
   stockStatusByItemId = {},
   stockStatusByItemName = {},
 }) {
-  const isDateLocked = isOneWeekOldOrOlder(form.date);
-
   if (!recipe) return null;
   return (
     <div
@@ -339,6 +337,8 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
       active = false;
     };
   }, [recipe, form.date, form.locationId]);
+
+  const isDateLocked = isOneWeekOldOrOlder(form.date);
 
   if (!recipe) return null;
 
