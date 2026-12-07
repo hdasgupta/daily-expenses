@@ -47,29 +47,29 @@ function lazyWithRetry(importer) {
   });
 }
 
-const Expense = lazyWithRetry(() => import("./pages/Expense"));
-const Inventory = lazyWithRetry(() => import("./pages/Inventory"));
-const Survivors = lazyWithRetry(() => import("./pages/Survivors"));
-const CategoriesItems = lazyWithRetry(() => import("./pages/CategoriesItems"));
-const IngredientMappings = lazyWithRetry(() => import("./pages/IngredientMappings"));
-const SimilarItems = lazyWithRetry(() => import("./pages/SimilarItems"));
-const Units = lazyWithRetry(() => import("./pages/Units"));
-const BulkUpload = lazyWithRetry(() => import("./pages/BulkUpload"));
-const Reports = lazyWithRetry(() => import("./pages/Reports"));
-const SurvivorMonthlyReport = lazyWithRetry(() => import("./pages/SurvivorMonthlyReport"));
-const Dashboard = lazyWithRetry(() => import("./pages/Dashboard"));
-const PriceTrend = lazyWithRetry(() => import("./pages/PriceTrend"));
-const OrderFrequency = lazyWithRetry(() => import("./pages/OrderFrequency"));
-const RecipeFrequency = lazyWithRetry(() => import("./pages/RecipeFrequency"));
-const WeeklyRecipeCost = lazyWithRetry(() => import("./pages/WeeklyRecipeCost"));
-const DashboardDetail = lazyWithRetry(() => import("./pages/DashboardDetail"));
-const DashboardDrilldown = lazyWithRetry(() => import("./pages/DashboardDrilldown"));
-const Users = lazyWithRetry(() => import("./pages/Users"));
-const JobStatus = lazyWithRetry(() => import("./pages/JobStatus"));
-const MarketingList = lazyWithRetry(() => import("./pages/MarketingList"));
-const MarketingLocations = lazyWithRetry(() => import("./pages/MarketingLocations"));
-const FoodChart = lazyWithRetry(() => import("./pages/FoodChart"));
-const RecipeMaster = lazyWithRetry(() => import("./pages/RecipeMaster"));
+import Expense from "./pages/Expense";
+import Inventory from "./pages/Inventory";
+import Survivors from "./pages/Survivors";
+import CategoriesItems from "./pages/CategoriesItems";
+import IngredientMappings from "./pages/IngredientMappings";
+import SimilarItems from "./pages/SimilarItems";
+import Units from "./pages/Units";
+import BulkUpload from "./pages/BulkUpload";
+import Reports from "./pages/Reports";
+import SurvivorMonthlyReport from "./pages/SurvivorMonthlyReport";
+import Dashboard from "./pages/Dashboard";
+import PriceTrend from "./pages/PriceTrend";
+import OrderFrequency from "./pages/OrderFrequency";
+import RecipeFrequency from "./pages/RecipeFrequency";
+import WeeklyRecipeCost from "./pages/WeeklyRecipeCost";
+import DashboardDetail from "./pages/DashboardDetail";
+import DashboardDrilldown from "./pages/DashboardDrilldown";
+import Users from "./pages/Users";
+import JobStatus from "./pages/JobStatus";
+import MarketingList from "./pages/MarketingList";
+import MarketingLocations from "./pages/MarketingLocations";
+import FoodChart from "./pages/FoodChart";
+import RecipeMaster from "./pages/RecipeMaster";
 import { api } from "./lib/api";
 import {
   clearAccounts,
