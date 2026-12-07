@@ -555,6 +555,69 @@ export default function Inventory({ user }) {
   const safeTxnPage = Math.min(txnPage, txnPageCount);
   const visibleTxns = transactions;
 
+  const stockSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollEl: null, scrollLeft: 0, ignore: true });
+  const txnSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollEl: null, scrollLeft: 0, ignore: true });
+
+  const hasOpenModal =
+    txnModalOpen ||
+    Boolean(reorderModal) ||
+    catVisModalOpen ||
+    Boolean(orderModal) ||
+    recipeCatModalOpen ||
+    Boolean(deleteStockOutTarget);
+
+  const handleSectionTouchStart = (swipeRef) => (e) => {
+    if (e.touches.length !== 1 || hasOpenModal) {
+      swipeRef.current = { x: 0, y: 0, t: 0, scrollEl: null, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("input, select, textarea, .modal-backdrop")
+    ) {
+      swipeRef.current = { x: 0, y: 0, t: 0, scrollEl: null, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const scrollEl =
+      target && typeof target.closest === "function" ? target.closest(".table-scroll") : null;
+    const touch = e.touches[0];
+    swipeRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      t: Date.now(),
+      scrollEl: scrollEl || null,
+      scrollLeft: scrollEl ? scrollEl.scrollLeft : 0,
+      ignore: false,
+    };
+  };
+
+  const handleSectionTouchEnd = (swipeRef, currentPage, pageCount, setPage) => (e) => {
+    const start = swipeRef.current;
+    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) return;
+    swipeRef.current.ignore = true;
+    if (
+      start.scrollEl &&
+      start.scrollEl.scrollWidth > start.scrollEl.clientWidth + 2 &&
+      Math.abs(start.scrollEl.scrollLeft - start.scrollLeft) > 4
+    ) {
+      return;
+    }
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    if (dt > 700 || Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) {
+      return;
+    }
+    if (dx > 0) {
+      if (currentPage > 1) setPage(currentPage - 1);
+    } else if (currentPage < pageCount) {
+      setPage(currentPage + 1);
+    }
+  };
+
   const handleUseGps = async () => {
     setDetectingGps(true);
     try {
@@ -867,7 +930,12 @@ export default function Inventory({ user }) {
         </div>
       </div>
 
-      <section className="card">
+      <section
+        className="card"
+        style={{ touchAction: "pan-y" }}
+        onTouchStart={handleSectionTouchStart(stockSwipeRef)}
+        onTouchEnd={handleSectionTouchEnd(stockSwipeRef, safeStockPage, stockPageCount, setStockPage)}
+      >
         <div
           style={{
             display: "flex",
@@ -1193,7 +1261,12 @@ export default function Inventory({ user }) {
         />
       </section>
 
-      <section className="card">
+      <section
+        className="card"
+        style={{ touchAction: "pan-y" }}
+        onTouchStart={handleSectionTouchStart(txnSwipeRef)}
+        onTouchEnd={handleSectionTouchEnd(txnSwipeRef, safeTxnPage, txnPageCount, setTxnPage)}
+      >
         <div
           style={{
             display: "flex",
