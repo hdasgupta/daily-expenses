@@ -110,6 +110,13 @@ const navItems = [
     permission: "dashboard",
   },
   {
+    group: "Manipulation",
+    path: "/weekly-recipe-cost",
+    label: "Weekly Recipe Cost",
+    icon: IndianRupee,
+    permission: "dashboard",
+  },
+  {
     group: "Job",
     path: "/job-status",
     label: "Job status",

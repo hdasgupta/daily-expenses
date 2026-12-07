@@ -1,0 +1,280 @@
+import { q } from "../db/index.js";
+
+function normalizeRecipeUnitName(name) {
+  return String(name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+}
+
+function getRecipeUnitMeta(name) {
+  const n = normalizeRecipeUnitName(name);
+  if (["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"].includes(n)) {
+    return { family: "mass", toBase: 1000 };
+  }
+  if (["g", "gm", "gms", "gram", "grams"].includes(n)) {
+    return { family: "mass", toBase: 1 };
+  }
+  if (["mg", "milligram", "milligrams"].includes(n)) {
+    return { family: "mass", toBase: 0.001 };
+  }
+  if (["l", "ltr", "ltrs", "liter", "liters", "litre", "litres"].includes(n)) {
+    return { family: "volume", toBase: 1000 };
+  }
+  if (["ml", "milliliter", "milliliters", "millilitre", "millilitres"].includes(n)) {
+    return { family: "volume", toBase: 1 };
+  }
+  if (["doz", "dozen", "dozens"].includes(n)) {
+    return { family: "count", toBase: 12 };
+  }
+  if (["pc", "pcs", "piece", "pieces", "no", "nos", "unit", "units"].includes(n)) {
+    return { family: "count", toBase: 1 };
+  }
+  return null;
+}
+
+function convertRecipeUnitQty(qty, fromUnitName, toUnitName) {
+  const nQty = Number(qty || 0);
+  if (!Number.isFinite(nQty) || nQty <= 0) return null;
+  const fNorm = normalizeRecipeUnitName(fromUnitName);
+  const tNorm = normalizeRecipeUnitName(toUnitName);
+  if (fNorm && tNorm && fNorm === tNorm) return nQty;
+  const fMeta = getRecipeUnitMeta(fromUnitName);
+  const tMeta = getRecipeUnitMeta(toUnitName);
+  if (fMeta && tMeta && fMeta.family === tMeta.family) {
+    return (nQty * fMeta.toBase) / tMeta.toBase;
+  }
+  return null;
+}
+
+function getSundayWeekBounds(isoDate) {
+  const [y, m, d] = String(isoDate).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const dow = dt.getUTCDay(); // 0 = Sunday .. 6 = Saturday
+  const start = new Date(dt);
+  start.setUTCDate(dt.getUTCDate() - dow);
+  const end = new Date(start);
+  end.setUTCDate(start.getUTCDate() + 6);
+  return {
+    weekStart: start.toISOString().slice(0, 10),
+    weekEnd: end.toISOString().slice(0, 10),
+  };
+}
+
+export async function getWeeklyRecipeCost({
+  locationId = "",
+  from = "",
+  to = "",
+} = {}) {
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? String(locationId).trim()
+    : "";
+  const cleanFrom = /^\d{4}-\d{2}-\d{2}$/.test(String(from || "").trim())
+    ? String(from).trim()
+    : "";
+  const cleanTo = /^\d{4}-\d{2}-\d{2}$/.test(String(to || "").trim())
+    ? String(to).trim()
+    : "";
+
+  const [stockOutBatchItemsRes, purchasedApproxRes, expenseApproxRes, foodChartRes] =
+    await Promise.all([
+      q(
+        `WITH latest_batch AS (
+           SELECT DISTINCT ON (LOWER(TRIM(recipe_name)))
+                  LOWER(TRIM(recipe_name)) AS recipe_key,
+                  txn_date,
+                  COALESCE(food_timing, '') AS food_timing
+             FROM public.inventory_transactions
+            WHERE txn_type = 'stock_out'
+              AND recipe_name IS NOT NULL
+              AND TRIM(recipe_name) <> ''
+            ORDER BY LOWER(TRIM(recipe_name)), txn_date DESC, id DESC
+         )
+         SELECT lb.recipe_key,
+                t.item_id,
+                SUM(t.quantity)::float8 AS qty,
+                u.name AS unit_name
+           FROM latest_batch lb
+           JOIN public.inventory_transactions t
+             ON LOWER(TRIM(t.recipe_name)) = lb.recipe_key
+            AND t.txn_type = 'stock_out'
+            AND t.txn_date = lb.txn_date
+            AND COALESCE(t.food_timing, '') = lb.food_timing
+           LEFT JOIN public.units u ON u.id = t.unit_id
+          GROUP BY lb.recipe_key, t.item_id, u.name`,
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT DISTINCT ON (m.item_id)
+                m.item_id,
+                COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
+                COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
+                COALESCE(u.name, pu.name, eu.name) AS unit_name
+           FROM public.marketing_list_items m
+           LEFT JOIN public.expenses e ON e.id = m.expense_id
+           LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
+           LEFT JOIN public.units u ON u.id = m.unit_id
+           LEFT JOIN public.units eu ON eu.id = e.unit_id
+          WHERE m.status = 'purchased'
+            AND m.item_id IS NOT NULL
+            AND COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0), 0) > 0
+          ORDER BY m.item_id,
+                   (COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
+                   m.purchase_date DESC,
+                   m.updated_at DESC,
+                   m.id DESC`,
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT DISTINCT ON (e.item_id)
+                e.item_id,
+                e.total_cost::float8 AS approx_cost,
+                e.quantity::float8 AS qty,
+                u.name AS unit_name
+           FROM public.expenses e
+           LEFT JOIN public.units u ON u.id = e.unit_id
+          WHERE e.item_id IS NOT NULL
+            AND COALESCE(e.total_cost, 0) > 0
+            AND COALESCE(e.quantity, 0) > 0
+          ORDER BY e.item_id, e.expense_date DESC, e.id DESC`,
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT chart_date::text AS chart_date,
+                meal,
+                LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) AS recipe_key,
+                COALESCE(recipe_snapshot->>'name', '') AS recipe_name
+           FROM public.food_chart_entries
+          WHERE ($1 = '' OR location_id = NULLIF($1, '')::bigint OR location_id IS NULL)
+            AND ($2 = '' OR chart_date >= $2::date)
+            AND ($3 = '' OR chart_date <= $3::date)
+          ORDER BY chart_date ASC, id ASC`,
+        [cleanLoc, cleanFrom, cleanTo],
+      ).catch(() => ({ rows: [] })),
+    ]);
+
+  const approxPriceByItemId = new Map();
+  for (const row of purchasedApproxRes?.rows || []) {
+    const itemId = String(row.item_id || "");
+    const approxCost = Number(row.approx_cost || 0);
+    const qty = Number(row.qty || 0);
+    if (itemId && approxCost > 0 && qty > 0) {
+      approxPriceByItemId.set(itemId, {
+        unitPrice: approxCost / qty,
+        unitName: row.unit_name || "",
+      });
+    }
+  }
+  for (const row of expenseApproxRes?.rows || []) {
+    const itemId = String(row.item_id || "");
+    if (!itemId || approxPriceByItemId.has(itemId)) continue;
+    const approxCost = Number(row.approx_cost || 0);
+    const qty = Number(row.qty || 0);
+    if (approxCost > 0 && qty > 0) {
+      approxPriceByItemId.set(itemId, {
+        unitPrice: approxCost / qty,
+        unitName: row.unit_name || "",
+      });
+    }
+  }
+
+  const approxRecipePriceByKey = new Map();
+  const recipeMatchedCount = new Map();
+  for (const row of stockOutBatchItemsRes?.rows || []) {
+    const rKey = String(row.recipe_key || "").trim().toLowerCase();
+    const pInfo = approxPriceByItemId.get(String(row.item_id || ""));
+    if (!rKey || !pInfo) continue;
+    const converted = convertRecipeUnitQty(row.qty, row.unit_name, pInfo.unitName);
+    if (converted === null) continue;
+    const prev = approxRecipePriceByKey.get(rKey) || 0;
+    approxRecipePriceByKey.set(rKey, prev + converted * pInfo.unitPrice);
+    recipeMatchedCount.set(rKey, (recipeMatchedCount.get(rKey) || 0) + 1);
+  }
+
+  // Group food_chart_entries by date first (matching FoodChart dayRecipeSummary)
+  const dayMap = new Map();
+  for (const row of foodChartRes?.rows || []) {
+    const d = String(row.chart_date || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+    if (!dayMap.has(d)) {
+      dayMap.set(d, {
+        date: d,
+        totalCost: 0,
+        totalRecipes: 0,
+        pricedRecipes: 0,
+      });
+    }
+    const dayObj = dayMap.get(d);
+    dayObj.totalRecipes += 1;
+    const rKey = String(row.recipe_key || "").trim().toLowerCase();
+    if (rKey && recipeMatchedCount.get(rKey)) {
+      const price = Math.round((approxRecipePriceByKey.get(rKey) || 0) * 100) / 100;
+      dayObj.totalCost += price;
+      dayObj.pricedRecipes += 1;
+    }
+  }
+
+  // Group days into Sunday–Saturday weeks
+  const weekMap = new Map();
+  for (const dayObj of dayMap.values()) {
+    const { weekStart, weekEnd } = getSundayWeekBounds(dayObj.date);
+    if (!weekMap.has(weekStart)) {
+      weekMap.set(weekStart, {
+        weekStart,
+        weekEnd,
+        weekLabel: `${weekStart} to ${weekEnd}`,
+        totalWeekCost: 0,
+        activeDays: 0,
+        pricedDays: 0,
+        totalRecipes: 0,
+        pricedRecipes: 0,
+        days: [],
+      });
+    }
+    const wk = weekMap.get(weekStart);
+    const roundedDayCost = Math.round(dayObj.totalCost * 100) / 100;
+    wk.totalWeekCost += roundedDayCost;
+    wk.activeDays += 1;
+    if (dayObj.pricedRecipes > 0) {
+      wk.pricedDays += 1;
+    }
+    wk.totalRecipes += dayObj.totalRecipes;
+    wk.pricedRecipes += dayObj.pricedRecipes;
+    wk.days.push({
+      ...dayObj,
+      totalCost: roundedDayCost,
+    });
+  }
+
+  const weeks = Array.from(weekMap.values())
+    .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
+    .map((wk) => {
+      const totalWeekCost = Math.round(wk.totalWeekCost * 100) / 100;
+      const avgDailyCost =
+        wk.pricedDays > 0 ? Math.round((totalWeekCost / wk.pricedDays) * 100) / 100 : 0;
+      const avgActiveDayCost =
+        wk.activeDays > 0 ? Math.round((totalWeekCost / wk.activeDays) * 100) / 100 : 0;
+      return {
+        ...wk,
+        totalWeekCost,
+        avgDailyCost,
+        avgActiveDayCost,
+      };
+    });
+
+  const totalCost =
+    Math.round(weeks.reduce((sum, w) => sum + w.totalWeekCost, 0) * 100) / 100;
+  const totalPricedDays = weeks.reduce((sum, w) => sum + w.pricedDays, 0);
+  const overallAvgDailyCost =
+    totalPricedDays > 0 ? Math.round((totalCost / totalPricedDays) * 100) / 100 : 0;
+  const latestWeek = weeks.length ? weeks[weeks.length - 1] : null;
+
+  return {
+    weeks,
+    summary: {
+      totalWeeks: weeks.length,
+      totalPricedDays,
+      totalCost,
+      overallAvgDailyCost,
+      latestWeekAvgDailyCost: latestWeek ? latestWeek.avgDailyCost : 0,
+      latestWeekLabel: latestWeek ? latestWeek.weekLabel : "",
+    },
+  };
+}

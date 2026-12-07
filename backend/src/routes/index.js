@@ -13,6 +13,7 @@ import * as dashboardController from "../controllers/dashboardController.js";
 import * as priceTrendController from "../controllers/priceTrendController.js";
 import * as orderFrequencyController from "../controllers/orderFrequencyController.js";
 import * as recipeFrequencyController from "../controllers/recipeFrequencyController.js";
+import * as weeklyRecipeCostController from "../controllers/weeklyRecipeCostController.js";
 import * as inventoryController from "../controllers/inventoryController.js";
 import * as survivorMonthlyReportController from "../controllers/survivorMonthlyReportController.js";
 import * as bulkUploadController from "../controllers/bulkUploadController.js";
@@ -438,6 +439,12 @@ export function createRouter(maxUploadBytes) {
     auth,
     permit("dashboard"),
     recipeFrequencyController.savePreferences,
+  );
+  router.get(
+    "/weekly-recipe-cost",
+    auth,
+    permit("dashboard"),
+    weeklyRecipeCostController.getWeeklyRecipeCostReport,
   );
   router.post("/dashboard/query", auth, permit("dashboard"), dashboardController.queryReport);
   router.get(

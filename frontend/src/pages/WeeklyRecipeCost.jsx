@@ -1,0 +1,449 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { CalendarDays, IndianRupee, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
+import { api } from "../lib/api";
+import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
+import Pagination from "../components/Pagination";
+import Modal from "../components/Modal";
+import { usePagination } from "../hooks/usePagination";
+import { useSwipePagination } from "../hooks/useSwipePagination";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+  pickBestLocation,
+  recordLocationSelection,
+} from "../lib/locationTracker";
+
+export default function WeeklyRecipeCost() {
+  const defaultTo = todayKolkata();
+  const defaultFrom = shiftIsoDate(defaultTo, -83); // 12 weeks (Sun-Sat)
+
+  const [locations, setLocations] = useState([]);
+  const [locationId, setLocationId] = useState("");
+  const [fromDate, setFromDate] = useState(defaultFrom);
+  const [toDate, setToDate] = useState(defaultTo);
+  const [currentCoords, setCurrentCoords] = useState(null);
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [autoLocationHint, setAutoLocationHint] = useState("");
+  const userChoseLocationRef = useRef(false);
+
+  const [data, setData] = useState({ weeks: [], summary: {} });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedWeek, setSelectedWeek] = useState(null);
+
+  const pagination = usePagination("weekly-recipe-cost", "weekStart", "desc");
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    let active = true;
+    fetchLocationsWithGps({ silent: true })
+      .then((bundle) => {
+        if (!active) return;
+        const locs = Array.isArray(bundle?.locations) ? bundle.locations : [];
+        setLocations(locs);
+        if (isValidCoordinates(bundle?.coords)) {
+          setCurrentCoords(bundle.coords);
+        }
+        if (!userChoseLocationRef.current && bundle?.bestLocation?.id) {
+          setLocationId(String(bundle.bestLocation.id));
+          setAutoLocationHint(describeAutoMatchReason(bundle.bestLocation));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const loadReport = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const qs = new URLSearchParams();
+      if (locationId) qs.set("locationId", locationId);
+      if (fromDate) qs.set("from", fromDate);
+      if (toDate) qs.set("to", toDate);
+      const res = await api(`/weekly-recipe-cost?${qs.toString()}`, {
+        loadingMessage: "Calculating weekly recipe costs…",
+      });
+      setData({
+        weeks: Array.isArray(res?.weeks) ? res.weeks : [],
+        summary: res?.summary || {},
+      });
+    } catch (err) {
+      setError(err.message || "Unable to load weekly recipe cost.");
+    } finally {
+      setLoading(false);
+    }
+  }, [locationId, fromDate, toDate]);
+
+  useEffect(() => {
+    void loadReport();
+  }, [loadReport]);
+
+  const handleAutoDetectLocation = async () => {
+    setDetectingGps(true);
+    try {
+      const coords = await getCurrentGpsPosition({ timeout: 6000 });
+      if (isValidCoordinates(coords)) {
+        setCurrentCoords(coords);
+        const bundle = await fetchLocationsWithGps({ coords, silent: true });
+        const locs = Array.isArray(bundle?.locations) ? bundle.locations : locations;
+        if (locs.length) setLocations(locs);
+        const best = bundle?.bestLocation || pickBestLocation(locs, coords)?.bestLocation;
+        if (best?.id) {
+          userChoseLocationRef.current = false;
+          setLocationId(String(best.id));
+          setAutoLocationHint(describeAutoMatchReason(best));
+          setPage(1);
+        }
+      }
+    } catch {
+      // Ignore GPS errors
+    } finally {
+      setDetectingGps(false);
+    }
+  };
+
+  const resetFilters = () => {
+    userChoseLocationRef.current = false;
+    setLocationId("");
+    setAutoLocationHint("");
+    setFromDate(defaultFrom);
+    setToDate(defaultTo);
+    setPage(1);
+  };
+
+  const filteredAndSortedWeeks = useMemo(() => {
+    const search = String(pagination.search || "").trim().toLowerCase();
+    const list = (data.weeks || []).filter((w) => {
+      if (!search) return true;
+      return (
+        String(w.weekLabel || "").toLowerCase().includes(search) ||
+        formatDateKolkata(w.weekStart).toLowerCase().includes(search) ||
+        formatDateKolkata(w.weekEnd).toLowerCase().includes(search)
+      );
+    });
+    const col = pagination.sortColumn || "weekStart";
+    const dir = pagination.sortDirection === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => {
+      if (col === "avgDailyCost") return (a.avgDailyCost - b.avgDailyCost) * dir;
+      if (col === "totalWeekCost") return (a.totalWeekCost - b.totalWeekCost) * dir;
+      if (col === "pricedDays") return (a.pricedDays - b.pricedDays) * dir;
+      return String(a.weekStart || "").localeCompare(String(b.weekStart || "")) * dir;
+    });
+  }, [data.weeks, pagination.search, pagination.sortColumn, pagination.sortDirection]);
+
+  const pageCount = Math.max(
+    1,
+    Math.ceil(filteredAndSortedWeeks.length / Math.max(1, pagination.pageSize || 10)),
+  );
+  const safePage = Math.min(page, pageCount);
+  const visibleWeeks = useMemo(() => {
+    const start = (safePage - 1) * (pagination.pageSize || 10);
+    return filteredAndSortedWeeks.slice(start, start + (pagination.pageSize || 10));
+  }, [filteredAndSortedWeeks, safePage, pagination.pageSize]);
+
+  const swipeProps = useSwipePagination({
+    page: safePage,
+    total: filteredAndSortedWeeks.length,
+    pageSize: pagination.pageSize,
+    setPage,
+    disabled: Boolean(selectedWeek),
+  });
+
+  const chartData = useMemo(
+    () =>
+      (data.weeks || []).map((w) => ({
+        weekStart: w.weekStart,
+        label: formatDateKolkata(w.weekStart),
+        weekLabel: `${formatDateKolkata(w.weekStart)} – ${formatDateKolkata(w.weekEnd)}`,
+        avgDailyCost: w.avgDailyCost,
+        totalWeekCost: w.totalWeekCost,
+        pricedDays: w.pricedDays,
+        activeDays: w.activeDays,
+      })),
+    [data.weeks],
+  );
+
+  const summary = data.summary || {};
+
+  return (
+    <section {...swipeProps}>
+      <div className="page-heading">
+        <div>
+          <h1>Weekly Recipe Cost</h1>
+          <p>
+            Per-week average daily recipe cost calculated from Food Chart meal plans and recipe
+            preparation prices.
+          </p>
+        </div>
+        <div className="form-actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => void loadReport()}
+            disabled={loading}
+          >
+            <RefreshCw size={15} /> Refresh
+          </button>
+          <button type="button" className="secondary" onClick={resetFilters}>
+            <RotateCcw size={15} /> Reset
+          </button>
+        </div>
+      </div>
+
+      <div className="card form-stack" style={{ marginBottom: 14 }}>
+        <div className="two-col">
+          <label>
+            <span
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+              }}
+            >
+              <span>Location</span>
+              <button
+                type="button"
+                className="secondary"
+                style={{ padding: "2px 8px", fontSize: 11.5 }}
+                onClick={handleAutoDetectLocation}
+                disabled={detectingGps || !locations.length}
+              >
+                <LocateFixed size={13} />
+                {detectingGps ? "Locating…" : "Auto GPS"}
+              </button>
+            </span>
+            <select
+              value={locationId}
+              onChange={(e) => {
+                const val = e.target.value;
+                userChoseLocationRef.current = Boolean(val);
+                setAutoLocationHint("");
+                setLocationId(val);
+                setPage(1);
+                if (val) {
+                  void recordLocationSelection(val, {
+                    coords: currentCoords,
+                    source: "weekly_recipe_cost_select",
+                  });
+                }
+              }}
+            >
+              <option value="">All locations</option>
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {formatLocationOptionLabel(loc)}
+                </option>
+              ))}
+            </select>
+            {autoLocationHint ? (
+              <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
+            ) : null}
+          </label>
+          <div className="two-col">
+            <label>
+              From date
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label>
+              To date
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => {
+                  setToDate(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      {error ? <div className="error-notice" style={{ marginBottom: 14 }}>{error}</div> : null}
+
+      <div className="summary-card" style={{ marginBottom: 14 }}>
+        <div>
+          <span>Overall Avg / Day</span>
+          <strong>₹{Number(summary.overallAvgDailyCost || 0).toFixed(2)}</strong>
+        </div>
+        <div>
+          <span>Latest Week Avg / Day</span>
+          <strong>₹{Number(summary.latestWeekAvgDailyCost || 0).toFixed(2)}</strong>
+        </div>
+        <div>
+          <span>Total Recipe Cost</span>
+          <strong>₹{Number(summary.totalCost || 0).toFixed(2)}</strong>
+        </div>
+        <div>
+          <span>Weeks Analyzed</span>
+          <strong>{Number(summary.totalWeeks || 0)}</strong>
+        </div>
+      </div>
+
+      {chartData.length ? (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="section-title">
+            <IndianRupee size={17} />
+            Average Daily Recipe Cost per Week (Sun–Sat)
+          </div>
+          <div style={{ width: "100%", height: 280 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} margin={{ top: 10, right: 16, left: 4, bottom: 16 }}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${v}`} />
+                <Tooltip
+                  formatter={(value) => [`₹${Number(value || 0).toFixed(2)}`, "Avg Daily Cost"]}
+                  labelFormatter={(_, payload) =>
+                    payload?.[0]?.payload?.weekLabel
+                      ? `Week: ${payload[0].payload.weekLabel}`
+                      : ""
+                  }
+                />
+                <Bar dataKey="avgDailyCost" fill="var(--primary, #1769aa)" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="card">
+        <div className="section-title">
+          <CalendarDays size={17} />
+          Weekly Breakdown
+        </div>
+        <Pagination
+          page={safePage}
+          setPage={setPage}
+          total={filteredAndSortedWeeks.length}
+          {...pagination}
+          sortOptions={[
+            { value: "weekStart", label: "Week" },
+            { value: "avgDailyCost", label: "Avg Daily Cost" },
+            { value: "totalWeekCost", label: "Total Week Cost" },
+            { value: "pricedDays", label: "Priced Days" },
+          ]}
+        />
+        {visibleWeeks.length ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Week (Sun–Sat)</th>
+                  <th>Priced / Planned Days</th>
+                  <th>Priced / Planned Recipes</th>
+                  <th>Total Week Cost</th>
+                  <th>Avg Daily Recipe Cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleWeeks.map((wk) => (
+                  <tr
+                    key={wk.weekStart}
+                    onClick={() => setSelectedWeek(wk)}
+                    style={{ cursor: "pointer" }}
+                    title="Click to view day-by-day Food Chart totals"
+                  >
+                    <td>
+                      <strong>
+                        {formatDateKolkata(wk.weekStart)} – {formatDateKolkata(wk.weekEnd)}
+                      </strong>
+                    </td>
+                    <td>
+                      {wk.pricedDays} / {wk.activeDays}
+                    </td>
+                    <td>
+                      {wk.pricedRecipes} / {wk.totalRecipes}
+                    </td>
+                    <td>₹{Number(wk.totalWeekCost || 0).toFixed(2)}</td>
+                    <td>
+                      <strong style={{ color: "var(--primary, #1769aa)" }}>
+                        ₹{Number(wk.avgDailyCost || 0).toFixed(2)}
+                      </strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="empty-card">
+            {loading ? "Loading weekly recipe costs…" : "No Food Chart data for the selected range."}
+          </div>
+        )}
+        <Pagination
+          page={safePage}
+          setPage={setPage}
+          total={filteredAndSortedWeeks.length}
+          {...pagination}
+          sortOptions={[
+            { value: "weekStart", label: "Week" },
+            { value: "avgDailyCost", label: "Avg Daily Cost" },
+            { value: "totalWeekCost", label: "Total Week Cost" },
+            { value: "pricedDays", label: "Priced Days" },
+          ]}
+        />
+      </div>
+
+      <Modal
+        open={Boolean(selectedWeek)}
+        title={
+          selectedWeek
+            ? `Daily Breakdown (${formatDateKolkata(selectedWeek.weekStart)} – ${formatDateKolkata(selectedWeek.weekEnd)})`
+            : "Daily Breakdown"
+        }
+        onClose={() => setSelectedWeek(null)}
+      >
+        {selectedWeek ? (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Priced / Planned Recipes</th>
+                  <th>Day Total Cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(selectedWeek.days || []).map((d) => (
+                  <tr key={d.date}>
+                    <td>{formatDateKolkata(d.date)}</td>
+                    <td>
+                      {d.pricedRecipes} / {d.totalRecipes}
+                    </td>
+                    <td>
+                      <strong>₹{Number(d.totalCost || 0).toFixed(2)}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </Modal>
+    </section>
+  );
+}
