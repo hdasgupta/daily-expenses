@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   ArrowLeft,
   BarChart3,
@@ -706,7 +707,7 @@ export default function DashboardDetail({ navigate, user }) {
   const [filterPresets, setFilterPresets] = useState([]);
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("dashboard-detail", false);
   const [savingPreset, setSavingPreset] = useState(false);
 
   const [scheduleOpen, setScheduleOpen] = useState(false);

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   Bar,
   BarChart,
@@ -91,7 +92,7 @@ export default function OrderFrequency({ user }) {
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("order-frequency", false);
   const [error, setError] = useState("");
 
   const prefsHydratedRef = useRef(false);

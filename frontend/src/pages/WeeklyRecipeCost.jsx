@@ -14,6 +14,7 @@ import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
 import { usePagination } from "../hooks/usePagination";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useSwipePagination } from "../hooks/useSwipePagination";
 import {
   describeAutoMatchReason,
@@ -40,7 +41,7 @@ export default function WeeklyRecipeCost() {
 
   const [data, setData] = useState({ weeks: [], summary: {} });
   const [loading, setLoading] = useState(true);
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("weekly-recipe-cost", false);
   const [error, setError] = useState("");
   const [selectedWeek, setSelectedWeek] = useState(null);
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   Bar,
   BarChart,
@@ -106,7 +107,7 @@ export default function RecipeFrequency({ user }) {
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("recipe-frequency", false);
   const [error, setError] = useState("");
   const prefsHydratedRef = useRef(false);
   const userChoseLocationRef = useRef(Boolean(initialCached?.locationId));

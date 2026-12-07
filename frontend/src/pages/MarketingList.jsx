@@ -33,6 +33,7 @@ import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import ProofViewer from "../components/ProofViewer";
 import { usePagination } from "../hooks/usePagination";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useSwipePagination } from "../hooks/useSwipePagination";
 import { formatLongDateWithWeekday, isOneWeekOldOrOlder, shiftIsoDate, todayKolkata } from "../utils/dates.js";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
@@ -1791,7 +1792,7 @@ export default function MarketingList({ navigate }) {
 
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
-  const [formCollapsed, setFormCollapsed] = useState(false);
+  const [formCollapsed, setFormCollapsed] = useCollapsibleState("marketing-list", false);
   useEffect(() => {
     if (editing) setFormCollapsed(false);
   }, [editing]);

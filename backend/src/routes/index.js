@@ -84,6 +84,8 @@ export function createRouter(maxUploadBytes) {
   router.post("/auth/reset-password", authController.resetPasswordController);
   router.get("/me", auth, authController.meController);
   router.put("/me/last-page", auth, authController.updateLastPageController);
+  router.get("/me/ui-preferences", auth, authController.getUiPreferencesController);
+  router.put("/me/ui-preferences", auth, authController.updateUiPreferencesController);
 
   router.get("/pagination/:module", auth, paginationController.get);
   router.put("/pagination/:module", auth, paginationController.save);

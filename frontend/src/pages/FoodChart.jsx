@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCollapsibleMap, useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   BookOpen,
   CalendarDays,
@@ -381,10 +382,8 @@ export default function FoodChart() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
-  const [collapsedMeals, setCollapsedMeals] = useState({});
-  const [controlsCollapsed, setControlsCollapsed] = useState(false);
-  const toggleMealCollapse = (mealKey) =>
-    setCollapsedMeals((prev) => ({ ...prev, [mealKey]: !prev[mealKey] }));
+  const [collapsedMeals, toggleMealCollapse] = useCollapsibleMap("food-chart-meals");
+  const [controlsCollapsed, setControlsCollapsed] = useCollapsibleState("food-chart-controls", false);
   const [pickerLimit, setPickerLimit] = useState(INITIAL_PICKER_LIMIT);
   const [meal, setMeal] = useState("Breakfast");
   const [query, setQuery] = useState("");

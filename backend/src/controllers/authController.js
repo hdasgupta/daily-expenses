@@ -43,3 +43,46 @@ export async function updateLastPageController(req, res) {
   await q(`UPDATE public.users SET last_opened_path = $1 WHERE id = $2`, [rawPath, req.user.id]);
   return res.json({ ok: true, lastOpenedPath: rawPath });
 }
+
+let uiPrefsTableEnsured = false;
+async function ensureUserUiPrefsTable() {
+  if (uiPrefsTableEnsured) return;
+  await q(`
+    CREATE TABLE IF NOT EXISTS public.user_ui_preferences (
+      user_id BIGINT PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+      preferences JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  uiPrefsTableEnsured = true;
+}
+
+export async function getUiPreferencesController(req, res) {
+  await ensureUserUiPrefsTable();
+  const resRows = await q(
+    `SELECT preferences FROM public.user_ui_preferences WHERE user_id = $1`,
+    [req.user.id],
+  );
+  return res.json({ preferences: resRows.rows?.[0]?.preferences || {} });
+}
+
+export async function updateUiPreferencesController(req, res) {
+  await ensureUserUiPrefsTable();
+  const incoming =
+    req.body?.preferences && typeof req.body.preferences === "object" && !Array.isArray(req.body.preferences)
+      ? req.body.preferences
+      : null;
+  if (!incoming) {
+    return res.status(400).json({ error: "Valid preferences object is required" });
+  }
+  const resRows = await q(
+    `INSERT INTO public.user_ui_preferences (user_id, preferences, updated_at)
+     VALUES ($1, $2::jsonb, NOW())
+     ON CONFLICT (user_id) DO UPDATE
+       SET preferences = COALESCE(public.user_ui_preferences.preferences, '{}'::jsonb) || EXCLUDED.preferences,
+           updated_at = NOW()
+     RETURNING preferences`,
+    [req.user.id, JSON.stringify(incoming)],
+  );
+  return res.json({ ok: true, preferences: resRows.rows?.[0]?.preferences || {} });
+}

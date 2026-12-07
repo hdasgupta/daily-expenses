@@ -37,6 +37,7 @@ import Modal from "../components/Modal";
 import ProofViewer from "../components/ProofViewer";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { usePagination } from "../hooks/usePagination";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useSwipePagination } from "../hooks/useSwipePagination";
 
 const TOTAL_ITEM = "__total__";
@@ -820,7 +821,7 @@ export default function Expense() {
   const scanSeqRef = useRef(0);
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
-  const [formCollapsed, setFormCollapsed] = useState(false);
+  const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-expense", false);
   useEffect(() => {
     if (editingId) setFormCollapsed(false);
   }, [editingId]);

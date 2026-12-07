@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   CartesianGrid,
   LabelList,
@@ -86,7 +87,7 @@ export default function PriceTrend({ user }) {
 
   const [trend, setTrend] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("price-trend", false);
   const [error, setError] = useState("");
 
   const prefsHydratedRef = useRef(false);

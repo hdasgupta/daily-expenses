@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useState } from "react";
+import { api } from "../lib/api";
+import { getActiveAccountId } from "../lib/accountStore";
+
+const STORAGE_PREFIX = "ui_collapse_prefs:";
+const serverCacheByAccount = new Map();
+const inFlightByAccount = new Map();
+let saveTimer = null;
+let pendingPatchByAccount = new Map();
+
+function storageKey(accountId) {
+  return `${STORAGE_PREFIX}${accountId || "anon"}`;
+}
+
+function readLocalPrefs(accountId) {
+  try {
+    const raw = localStorage.getItem(storageKey(accountId));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalPrefs(accountId, prefs) {
+  try {
+    localStorage.setItem(storageKey(accountId), JSON.stringify(prefs || {}));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+async function fetchServerPrefs(accountId) {
+  if (!accountId) return {};
+  if (serverCacheByAccount.has(accountId)) {
+    return serverCacheByAccount.get(accountId);
+  }
+  if (inFlightByAccount.has(accountId)) {
+    return inFlightByAccount.get(accountId);
+  }
+  const p = api("/me/ui-preferences", { silent: true })
+    .then((res) => {
+      const prefs =
+        res?.preferences && typeof res.preferences === "object" ? res.preferences : {};
+      const merged = { ...readLocalPrefs(accountId), ...prefs };
+      serverCacheByAccount.set(accountId, merged);
+      writeLocalPrefs(accountId, merged);
+      return merged;
+    })
+    .catch(() => readLocalPrefs(accountId))
+    .finally(() => {
+      inFlightByAccount.delete(accountId);
+    });
+  inFlightByAccount.set(accountId, p);
+  return p;
+}
+
+function persistPatch(accountId, patch) {
+  const current = { ...readLocalPrefs(accountId), ...patch };
+  writeLocalPrefs(accountId, current);
+  if (!accountId) return;
+  serverCacheByAccount.set(accountId, current);
+  const prevPending = pendingPatchByAccount.get(accountId) || {};
+  pendingPatchByAccount.set(accountId, { ...prevPending, ...patch });
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const toSend = pendingPatchByAccount.get(accountId);
+    pendingPatchByAccount.delete(accountId);
+    if (!toSend) return;
+    api("/me/ui-preferences", {
+      method: "PUT",
+      body: JSON.stringify({ preferences: toSend }),
+      silent: true,
+      silentToast: true,
+    }).catch(() => {});
+  }, 350);
+}
+
+export function useCollapsibleState(key, defaultValue = false) {
+  const accountId = getActiveAccountId();
+  const [value, setValue] = useState(() => {
+    const local = readLocalPrefs(accountId);
+    return typeof local[key] === "boolean" ? local[key] : defaultValue;
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetchServerPrefs(accountId).then((prefs) => {
+      if (!active) return;
+      if (typeof prefs[key] === "boolean") {
+        setValue(prefs[key]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [accountId, key]);
+
+  const setPersisted = useCallback(
+    (nextOrUpdater) => {
+      setValue((prev) => {
+        const next =
+          typeof nextOrUpdater === "function" ? Boolean(nextOrUpdater(prev)) : Boolean(nextOrUpdater);
+        persistPatch(accountId, { [key]: next });
+        return next;
+      });
+    },
+    [accountId, key],
+  );
+
+  return [value, setPersisted];
+}
+
+export function useCollapsibleMap(mapKey) {
+  const accountId = getActiveAccountId();
+  const [mapState, setMapState] = useState(() => {
+    const local = readLocalPrefs(accountId);
+    return local[mapKey] && typeof local[mapKey] === "object" ? local[mapKey] : {};
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetchServerPrefs(accountId).then((prefs) => {
+      if (!active) return;
+      if (prefs[mapKey] && typeof prefs[mapKey] === "object") {
+        setMapState(prefs[mapKey]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [accountId, mapKey]);
+
+  const toggleKey = useCallback(
+    (itemKey) => {
+      setMapState((prev) => {
+        const next = { ...prev, [itemKey]: !prev[itemKey] };
+        persistPatch(accountId, { [mapKey]: next });
+        return next;
+      });
+    },
+    [accountId, mapKey],
+  );
+
+  return [mapState, toggleKey];
+}

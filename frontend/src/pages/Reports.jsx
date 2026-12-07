@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   Bar,
   BarChart,
@@ -523,7 +524,7 @@ export default function Reports({ user }) {
   const [selectionSearch, setSelectionSearch] = useState("");
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingFilters, setShowFloatingFilters] = useState(false);
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("reports-filters", false);
   const filterCardRef = useRef(null);
 
   useEffect(() => {

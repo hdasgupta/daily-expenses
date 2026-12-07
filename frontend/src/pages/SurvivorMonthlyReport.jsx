@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { ChevronDown, ChevronRight, Download, LocateFixed, Users, Utensils, Wallet } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
@@ -39,7 +40,7 @@ export default function SurvivorMonthlyReport() {
 
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("survivor-monthly-report", false);
 
   useEffect(() => {
     let cancelled = false;
