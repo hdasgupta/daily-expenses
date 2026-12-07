@@ -549,53 +549,6 @@ export default function Reports({ user }) {
     };
   }, []);
 
-  const stickyFilterSummaryText = useMemo(() => {
-    if (!config.activeFilters.length) {
-      return "Filters: None (All expenses)";
-    }
-    const parts = [];
-    for (const type of config.activeFilters) {
-      if (type === "date") {
-        if (config.dateFilterType === "date" && config.filters.date) {
-          parts.push(`Date: ${formatDateKolkata(config.filters.date)}`);
-        } else if (
-          config.dateFilterType === "range" &&
-          (config.filters.dateFrom || config.filters.dateTo)
-        ) {
-          const from = config.filters.dateFrom ? formatDateKolkata(config.filters.dateFrom) : "…";
-          const to = config.filters.dateTo ? formatDateKolkata(config.filters.dateTo) : "…";
-          parts.push(`Range: ${from} – ${to}`);
-        } else if (config.dateFilterType === "month" && config.filters.month) {
-          parts.push(`Month: ${config.filters.month}`);
-        } else if (config.dateFilterType === "year" && config.filters.year) {
-          parts.push(`Year: ${config.filters.year}`);
-        } else {
-          parts.push("Date: Not set");
-        }
-      } else if (type === "hasProof") {
-        if (config.filters.hasProof === "yes") parts.push("Has proof: Yes");
-        else if (config.filters.hasProof === "no") parts.push("Has proof: No");
-        else parts.push("Has proof: Any");
-      } else if (type === "categories") {
-        const catNames = (config.filters.categories || []).map(
-          (id) => categoryOptions.find((o) => String(o.value) === String(id))?.label || id
-        );
-        const itemNames = (config.filters.categoryItems || []).map(
-          (val) => categoryItemOptions.find((o) => String(o.value) === String(val))?.label || val
-        );
-        if (catNames.length) parts.push(`Category: ${catNames.join(", ")}`);
-        if (itemNames.length) parts.push(`Items: ${itemNames.join(", ")}`);
-        if (!catNames.length && !itemNames.length) parts.push("Category: None");
-      } else if (type === "survivors") {
-        const survNames = (config.filters.survivors || []).map(
-          (id) => survivors.find((s) => String(s.id) === String(id))?.full_name || id
-        );
-        parts.push(survNames.length ? `Survivors: ${survNames.join(", ")}` : "Survivors: None");
-      }
-    }
-    return parts.join(" · ");
-  }, [config, categoryOptions, categoryItemOptions, survivors]);
-
   const filteredSelectionsCount = selections.filter((selection) => String(selection.name || "").toLocaleLowerCase().includes(selectionSearch.trim().toLocaleLowerCase())).length;
   const selectionSwipeProps = useSwipePagination({ page: selectionPage, total: filteredSelectionsCount, pageSize: selectionsPageSize, setPage: setSelectionPage, disabled: !loadModal });
 
@@ -852,6 +805,53 @@ export default function Reports({ user }) {
       ]),
     [categories, items],
   );
+
+  const stickyFilterSummaryText = useMemo(() => {
+    if (!config.activeFilters.length) {
+      return "Filters: None (All expenses)";
+    }
+    const parts = [];
+    for (const type of config.activeFilters) {
+      if (type === "date") {
+        if (config.dateFilterType === "date" && config.filters.date) {
+          parts.push(`Date: ${formatDateKolkata(config.filters.date)}`);
+        } else if (
+          config.dateFilterType === "range" &&
+          (config.filters.dateFrom || config.filters.dateTo)
+        ) {
+          const from = config.filters.dateFrom ? formatDateKolkata(config.filters.dateFrom) : "…";
+          const to = config.filters.dateTo ? formatDateKolkata(config.filters.dateTo) : "…";
+          parts.push(`Range: ${from} – ${to}`);
+        } else if (config.dateFilterType === "month" && config.filters.month) {
+          parts.push(`Month: ${config.filters.month}`);
+        } else if (config.dateFilterType === "year" && config.filters.year) {
+          parts.push(`Year: ${config.filters.year}`);
+        } else {
+          parts.push("Date: Not set");
+        }
+      } else if (type === "hasProof") {
+        if (config.filters.hasProof === "yes") parts.push("Has proof: Yes");
+        else if (config.filters.hasProof === "no") parts.push("Has proof: No");
+        else parts.push("Has proof: Any");
+      } else if (type === "categories") {
+        const catNames = (config.filters.categories || []).map(
+          (id) => categoryOptions.find((o) => String(o.value) === String(id))?.label || id
+        );
+        const itemNames = (config.filters.categoryItems || []).map(
+          (val) => categoryItemOptions.find((o) => String(o.value) === String(val))?.label || val
+        );
+        if (catNames.length) parts.push(`Category: ${catNames.join(", ")}`);
+        if (itemNames.length) parts.push(`Items: ${itemNames.join(", ")}`);
+        if (!catNames.length && !itemNames.length) parts.push("Category: None");
+      } else if (type === "survivors") {
+        const survNames = (config.filters.survivors || []).map(
+          (id) => survivors.find((s) => String(s.id) === String(id))?.full_name || id
+        );
+        parts.push(survNames.length ? `Survivors: ${survNames.join(", ")}` : "Survivors: None");
+      }
+    }
+    return parts.join(" · ");
+  }, [config, categoryOptions, categoryItemOptions, survivors]);
 
   const addFilter = () => {
     if (!filterType || config.activeFilters.includes(filterType)) {
