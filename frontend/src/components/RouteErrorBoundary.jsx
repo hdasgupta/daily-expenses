@@ -43,6 +43,12 @@ ${errorInfo?.componentStack || ""}`,
   }
   handleReload = () => {
     try {
+      try {
+        sessionStorage.removeItem("daily-expenses:chunk-reload-at");
+        sessionStorage.removeItem("daily-expenses:reb-chunk-reload");
+      } catch {
+        // Ignore storage errors
+      }
       if (typeof caches !== "undefined" && caches?.keys) {
         void caches
           .keys()
@@ -51,7 +57,7 @@ ${errorInfo?.componentStack || ""}`,
       }
       const url = new URL(window.location.href);
       url.searchParams.set("_v", String(Date.now()));
-      window.location.href = url.toString();
+      window.location.replace(url.toString());
     } catch {
       window.location.reload();
     }
@@ -66,7 +72,9 @@ ${errorInfo?.componentStack || ""}`,
     const msg = chunkErr
       ? "A new version of the app was deployed. Tap Reload to load the latest page."
       : this.state.error?.message || String(this.state.error);
-    const stack = chunkErr ? "" : this.state.errorInfo?.componentStack || "";
+    const stack = chunkErr
+      ? this.state.error?.message || String(this.state.error || "")
+      : this.state.errorInfo?.componentStack || "";
     return (
       <div className="card">
         <h2>{chunkErr ? "App updated" : "Page error"}</h2>

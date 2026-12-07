@@ -127,7 +127,7 @@ export default function Dashboard({ navigate }) {
   const reportByKey = new Map(reports.map((r) => [r.key, r]));
 
   return (
-    <section>
+    <section className="dashboard-home-section">
       <div className="page-heading">
         <div>
           <h1>Dashboard</h1>
@@ -138,7 +138,7 @@ export default function Dashboard({ navigate }) {
         </button>
       </div>
 
-      <div className="card">
+      <div className="card dashboard-home-card">
         <div className="table-scroll">
           <table className="data-table dashboard-matrix-table">
             <thead>
