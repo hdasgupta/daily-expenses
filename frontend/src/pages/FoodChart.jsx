@@ -1517,21 +1517,33 @@ export default function FoodChart() {
   };
 
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
+  const [showFloatingDate, setShowFloatingDate] = useState(false);
+  const dateBarRef = useRef(null);
+
   useEffect(() => {
     const headerEl = document.querySelector(".site-header");
-    if (!headerEl) return undefined;
     const updateOffset = () => {
-      const h = Math.round(headerEl.getBoundingClientRect().height || 0);
-      if (h > 0) setStickyHeaderOffset(h);
+      const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
+      const offset = h > 0 ? h : 64;
+      setStickyHeaderOffset(offset);
+      if (dateBarRef.current) {
+        const rect = dateBarRef.current.getBoundingClientRect();
+        setShowFloatingDate(rect.bottom <= offset + 2);
+      }
     };
     updateOffset();
-    if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(updateOffset);
+    let ro = null;
+    if (headerEl && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(updateOffset);
       ro.observe(headerEl);
-      return () => ro.disconnect();
     }
+    window.addEventListener("scroll", updateOffset, { passive: true });
     window.addEventListener("resize", updateOffset);
-    return () => window.removeEventListener("resize", updateOffset);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("scroll", updateOffset);
+      window.removeEventListener("resize", updateOffset);
+    };
   }, []);
 
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
@@ -1705,7 +1717,7 @@ export default function FoodChart() {
           </span>
         ) : null}
       </div>
-      <div className="diet-date-bar">
+      <div className="diet-date-bar" ref={dateBarRef}>
         <CalendarDays size={18} />
         <label htmlFor="food-chart-date">Selected date</label>
         <input
@@ -1714,6 +1726,7 @@ export default function FoodChart() {
           value={date}
           onChange={(e) => setDate(e.target.value)}
         />
+        <span className="date-long-preview">{formatLongDateWithWeekday(date)}</span>
         <div className="date-nav-row">
           <button
             type="button"
@@ -1781,13 +1794,15 @@ export default function FoodChart() {
         </button>
         {autoLocationHint && <span className="diet-auto-location-hint">{autoLocationHint}</span>}
       </div>
-      <div
-        className="diet-sticky-date-banner"
-        style={{ top: `${stickyHeaderOffset}px` }}
-      >
-        <CalendarDays size={16} />
-        <span>{formatLongDateWithWeekday(date)}</span>
-      </div>
+      {showFloatingDate ? (
+        <div
+          className="diet-sticky-date-banner"
+          style={{ top: `${stickyHeaderOffset}px` }}
+        >
+          <CalendarDays size={16} />
+          <span>{formatLongDateWithWeekday(date)}</span>
+        </div>
+      ) : null}
       {error && <div className="diet-error">{error}</div>}
       {loading ? (
         <p>Loading food chart…</p>
