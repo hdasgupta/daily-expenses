@@ -5,7 +5,7 @@ import {
   CalendarDays,
   CalendarRange,
   ChartNoAxesColumn,
-  ChevronRight,
+  ExternalLink,
   Layers3,
   RefreshCw,
   Users,
@@ -100,11 +100,32 @@ const reports = [
   },
 ];
 
+const MATRIX_ROWS = [
+  { id: "general", label: "General", suffix: "", icon: Calendar },
+  { id: "category", label: "by Category", suffix: "-category", icon: Layers3 },
+  { id: "survivor", label: "by Survivor", suffix: "-survivor", icon: Users },
+  {
+    id: "survivor-category",
+    label: "Survivor vs Category",
+    suffix: "-survivor-category",
+    icon: BarChart3,
+  },
+];
+
+const MATRIX_COLS = [
+  { id: "daily", label: "Daily", sub: "7 days" },
+  { id: "weekly", label: "Weekly", sub: "4 weeks" },
+  { id: "monthly", label: "Monthly", sub: "3 months" },
+  { id: "yearly", label: "Yearly", sub: "2 years" },
+];
+
 export function getDashboardReports() {
   return reports;
 }
 
 export default function Dashboard({ navigate }) {
+  const reportByKey = new Map(reports.map((r) => [r.key, r]));
+
   return (
     <section>
       <div className="page-heading">
@@ -117,27 +138,55 @@ export default function Dashboard({ navigate }) {
         </button>
       </div>
 
-      <div className="dashboard-report-list">
-        {reports.map((report) => {
-          const Icon = report.icon;
-          return (
-            <button
-              className="card dashboard-report-link"
-              key={report.key}
-              type="button"
-              onClick={() => navigate(`/dashboard/report/${report.key}`)}
-            >
-              <span className="dashboard-report-icon">
-                <Icon size={17} />
-              </span>
-              <span className="dashboard-report-copy">
-                <strong>{report.label}</strong>
-                <small>{report.help}</small>
-              </span>
-              <ChevronRight size={16} />
-            </button>
-          );
-        })}
+      <div className="card">
+        <div className="table-scroll">
+          <table className="data-table dashboard-matrix-table">
+            <thead>
+              <tr>
+                <th>Report Type</th>
+                {MATRIX_COLS.map((col) => (
+                  <th key={col.id} style={{ textAlign: "center" }}>
+                    <div>{col.label}</div>
+                    <small style={{ fontWeight: 500, color: "var(--muted)" }}>{col.sub}</small>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {MATRIX_ROWS.map((row) => {
+                const RowIcon = row.icon;
+                return (
+                  <tr key={row.id}>
+                    <td>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        <RowIcon size={16} style={{ color: "var(--primary)", flexShrink: 0 }} />
+                        <strong>{row.label}</strong>
+                      </span>
+                    </td>
+                    {MATRIX_COLS.map((col) => {
+                      const key = `${col.id}${row.suffix}`;
+                      const report = reportByKey.get(key);
+                      if (!report) return <td key={col.id} />;
+                      return (
+                        <td key={col.id} style={{ textAlign: "center" }}>
+                          <button
+                            type="button"
+                            className="icon-button soft dashboard-matrix-link-btn"
+                            title={report.label}
+                            aria-label={`Open ${report.label}`}
+                            onClick={() => navigate(`/dashboard/report/${report.key}`)}
+                          >
+                            <ExternalLink size={16} />
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );

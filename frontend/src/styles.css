@@ -2826,3 +2826,15 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.dashboard-matrix-table {
+  min-width: 520px;
+}
+.dashboard-matrix-table th,
+.dashboard-matrix-table td {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.dashboard-matrix-link-btn {
+  margin: 0 auto;
+}
