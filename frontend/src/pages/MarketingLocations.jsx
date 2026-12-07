@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Compass, LocateFixed, MapPin, Pencil, Star, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Compass, LocateFixed, MapPin, Pencil, Star, Trash2 } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import {
   fetchLocationsWithGps,
@@ -11,6 +11,7 @@ import {
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
 import { useSwipePagination } from "../hooks/useSwipePagination";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import "./marketing.css";
 
 export default function MarketingLocations() {
@@ -24,6 +25,10 @@ export default function MarketingLocations() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [pinningId, setPinningId] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-location", false);
+  useEffect(() => {
+    if (editing) setFormCollapsed(false);
+  }, [editing]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -220,6 +225,20 @@ export default function MarketingLocations() {
       ) : null}
 
       <form className="card marketing-form-grid" onSubmit={save}>
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!formCollapsed}
+          onClick={() => setFormCollapsed((v) => !v)}
+        >
+          <span className="collapsible-form-toggle-left">
+            <MapPin size={18} />
+            <span>{editing ? "Edit location" : "Add location"}</span>
+          </span>
+          {formCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+        </button>
+        {!formCollapsed ? (
+          <>
         <label>
           Location name
           <input
@@ -293,6 +312,8 @@ export default function MarketingLocations() {
             </button>
           ) : null}
         </div>
+          </>
+        ) : null}
       </form>
 
       <section className="location-section" aria-labelledby="locations-heading">

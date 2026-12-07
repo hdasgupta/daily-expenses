@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Edit3, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Edit3, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
 import PasswordField from "../components/PasswordField";
@@ -7,6 +7,7 @@ import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { usePagination } from "../hooks/usePagination";
 import { useSwipePagination } from "../hooks/useSwipePagination";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 
 const emptyForm = {
   fullName: "",
@@ -26,6 +27,10 @@ export default function Users() {
   const [roles, setRoles] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-user", false);
+  useEffect(() => {
+    if (editingId) setFormCollapsed(false);
+  }, [editingId]);
   const [deleteId, setDeleteId] = useState(null);
 
   const load = async () => {
@@ -84,7 +89,19 @@ export default function Users() {
         </div>
       </div>
       <form className="card form-stack" onSubmit={submit}>
-        <div className="section-label">{editingId ? "Update user" : "Add user"}</div>
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!formCollapsed}
+          onClick={() => setFormCollapsed((v) => !v)}
+        >
+          <span className="section-label" style={{ marginBottom: 0 }}>
+            {editingId ? "Update user" : "Add user"}
+          </span>
+          {formCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+        </button>
+        {!formCollapsed ? (
+          <>
         <label>
           Full name
           <input
@@ -150,6 +167,8 @@ export default function Users() {
             <RotateCcw size={17} /> Reset
           </button>
         </div>
+          </>
+        ) : null}
       </form>
       <Pagination
         page={page}
