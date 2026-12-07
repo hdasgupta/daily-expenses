@@ -2834,7 +2834,8 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   padding: 8px 10px;
 }
 .dashboard-matrix-table {
-  min-width: 480px;
+  width: auto;
+  min-width: 0;
 }
 .dashboard-matrix-table th,
 .dashboard-matrix-table td {
