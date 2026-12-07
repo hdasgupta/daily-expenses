@@ -537,6 +537,29 @@ export default function MarketingList({ navigate }) {
     }
   };
 
+  const addedItemsForDateLocation = useMemo(() => {
+    const ids = new Set();
+    const names = new Set();
+    const targetDate = String(form.purchaseDate || "").slice(0, 10);
+    const targetLoc = String(form.locationId || "").trim();
+    if (!targetDate) return { ids, names };
+    for (const row of rows) {
+      if (!row || row.status === "removed") continue;
+      if (editing && String(row.id) === String(editing.id)) continue;
+      const rowDate = toKolkataIsoDate(row.purchase_date);
+      if (rowDate !== targetDate) continue;
+      if (String(row.location_id || "").trim() !== targetLoc) continue;
+      if (row.item_id != null && row.item_id !== "") {
+        ids.add(String(row.item_id));
+      }
+      const cleanName = String(row.item_name || "").trim().toLowerCase();
+      if (cleanName) {
+        names.add(cleanName);
+      }
+    }
+    return { ids, names };
+  }, [rows, form.purchaseDate, form.locationId, editing]);
+
   const isSameDayPurchased = (row) => {
     if (!row || row.status !== "purchased") return false;
     const today = todayKolkata();
@@ -1374,6 +1397,15 @@ export default function MarketingList({ navigate }) {
       setError("Shopping location is required.");
       return;
     }
+    if (!editing) {
+      const cleanTypedName = String(form.itemName || "").trim().toLowerCase();
+      const dupById = form.itemId && addedItemsForDateLocation.ids.has(String(form.itemId));
+      const dupByName = cleanTypedName && addedItemsForDateLocation.names.has(cleanTypedName);
+      if (dupById || dupByName) {
+        setError("This item is already added to the marketing list for this date and location.");
+        return;
+      }
+    }
     try {
       const coords = isValidCoordinates(currentCoords)
         ? currentCoords
@@ -2027,11 +2059,15 @@ export default function MarketingList({ navigate }) {
               })
               .map((item) => {
                 const meta = itemOrderMeta(item);
+                const isAlreadyAdded =
+                  addedItemsForDateLocation.ids.has(String(item.id)) ||
+                  addedItemsForDateLocation.names.has(String(item.name || "").trim().toLowerCase());
                 return (
-                  <option key={item.id} value={item.id}>
+                  <option key={item.id} value={item.id} disabled={isAlreadyAdded}>
                     {item.name}
                     {meta.count > 0 ? ` (${meta.count})` : ""}
                     {meta.priceLabel ? ` · ${meta.priceLabel}` : ""}
+                    {isAlreadyAdded ? " (Already added)" : ""}
                   </option>
                 );
               })}
