@@ -32,7 +32,7 @@ import {
   isValidCoordinates,
   recordLocationSelection,
 } from "../lib/locationTracker";
-import { formatDateKolkata, todayKolkata } from "../utils/dates.js";
+import { formatDateKolkata, isOneWeekOldOrOlder, todayKolkata } from "../utils/dates.js";
 import "./dietChart.css";
 
 const LOCAL_RECIPE_USAGE_KEY = "recipe-master-usage-counts-v1";
@@ -124,6 +124,8 @@ function RecipeDetails({
   stockStatusByItemId = {},
   stockStatusByItemName = {},
 }) {
+  const isDateLocked = isOneWeekOldOrOlder(form.date);
+
   if (!recipe) return null;
   return (
     <div
@@ -388,6 +390,11 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
             onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
             disabled={saving}
           />
+          {isDateLocked && (
+            <small className="diet-auto-location-hint" style={{ color: "var(--danger, #dc2626)" }}>
+              Food chart entries that are 1 week old or older cannot be edited.
+            </small>
+          )}
         </label>
 
         <label>
@@ -468,6 +475,7 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
             className="diet-primary"
             disabled={
               saving ||
+              isDateLocked ||
               !form.date ||
               !form.locationId ||
               !form.meal ||

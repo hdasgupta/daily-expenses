@@ -45,9 +45,10 @@
   background: var(--primary, #2563eb);
   color: #fff;
 }
-.diet-primary:disabled {
-  opacity: 0.55;
-  cursor: wait;
+.diet-primary:disabled,
+.diet-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .diet-secondary {
   background: var(--diet-surface);

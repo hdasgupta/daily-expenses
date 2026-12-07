@@ -1640,8 +1640,12 @@ export default function FoodChart() {
         </div>
         <div className="diet-heading-actions">
           <button
+            type="button"
             className="diet-primary"
+            disabled={isSelectedDateLocked}
+            title={isSelectedDateLocked ? "Locked: 1 week old or older" : "Add recipe"}
             onClick={() => {
+              if (isSelectedDateLocked) return;
               setMeal("Breakfast");
               setPickerLimit(INITIAL_PICKER_LIMIT);
               setPickerCategory("All");
