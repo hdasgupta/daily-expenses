@@ -121,8 +121,14 @@ export async function listRecipes(req, res) {
   try {
     const userId = req.user?.id || null;
     await ensureRecipeFeedbackTable().catch(() => {});
-    const [usageResult, stockOutResult, feedbackResult, stockOutBatchItemsRes, purchasedApproxRes] =
-      await Promise.all([
+    const [
+      usageResult,
+      stockOutResult,
+      feedbackResult,
+      stockOutBatchItemsRes,
+      purchasedApproxRes,
+      expenseApproxRes,
+    ] = await Promise.all([
         q(
           `SELECT COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
                   LOWER(COALESCE(recipe_snapshot->>'name', '')) AS recipe_name,
@@ -171,7 +177,7 @@ export async function listRecipes(req, res) {
         q(
           `SELECT DISTINCT ON (m.item_id)
                   m.item_id,
-                  m.approximate_cost::float8 AS approx_cost,
+                  COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
                   COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
                   COALESCE(u.name, pu.name, eu.name) AS unit_name
              FROM public.marketing_list_items m
@@ -181,12 +187,25 @@ export async function listRecipes(req, res) {
              LEFT JOIN public.units eu ON eu.id = e.unit_id
             WHERE m.status = 'purchased'
               AND m.item_id IS NOT NULL
-              AND COALESCE(m.approximate_cost, 0) > 0
+              AND COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0), 0) > 0
             ORDER BY m.item_id,
                      (COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
                      m.purchase_date DESC,
                      m.updated_at DESC,
                      m.id DESC`,
+        ).catch(() => ({ rows: [] })),
+        q(
+          `SELECT DISTINCT ON (e.item_id)
+                  e.item_id,
+                  e.total_cost::float8 AS approx_cost,
+                  e.quantity::float8 AS qty,
+                  u.name AS unit_name
+             FROM public.expenses e
+             LEFT JOIN public.units u ON u.id = e.unit_id
+            WHERE e.item_id IS NOT NULL
+              AND COALESCE(e.total_cost, 0) > 0
+              AND COALESCE(e.quantity, 0) > 0
+            ORDER BY e.item_id, e.expense_date DESC, e.id DESC`,
         ).catch(() => ({ rows: [] })),
       ]);
 
@@ -202,6 +221,18 @@ export async function listRecipes(req, res) {
       const approxCost = Number(row.approx_cost || 0);
       const qty = Number(row.qty || 0);
       if (itemId && approxCost > 0 && qty > 0) {
+        approxPriceByItemId.set(itemId, {
+          unitPrice: approxCost / qty,
+          unitName: row.unit_name || "",
+        });
+      }
+    }
+    for (const row of expenseApproxRes?.rows || []) {
+      const itemId = String(row.item_id || "");
+      if (!itemId || approxPriceByItemId.has(itemId)) continue;
+      const approxCost = Number(row.approx_cost || 0);
+      const qty = Number(row.qty || 0);
+      if (approxCost > 0 && qty > 0) {
         approxPriceByItemId.set(itemId, {
           unitPrice: approxCost / qty,
           unitName: row.unit_name || "",

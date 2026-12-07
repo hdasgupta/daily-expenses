@@ -635,6 +635,7 @@ export default function FoodChart() {
       );
       await Promise.all([
         loadFoodChartStockOuts(),
+        loadRecipesCatalogue(true),
         api("/ingredient-mappings/skipped", { silent: true })
           .then((meta) => {
             if (Array.isArray(meta?.inStockItemIds)) {
