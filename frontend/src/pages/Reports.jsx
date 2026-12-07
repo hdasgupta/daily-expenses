@@ -519,6 +519,83 @@ export default function Reports({ user }) {
   const [selectionPage, setSelectionPage] = useState(1);
   const [selectionsPageSize, setSelectionsPageSize] = useState(5);
   const [selectionSearch, setSelectionSearch] = useState("");
+  const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
+  const [showFloatingFilters, setShowFloatingFilters] = useState(false);
+  const filterCardRef = useRef(null);
+
+  useEffect(() => {
+    const headerEl = document.querySelector(".site-header");
+    const updateOffset = () => {
+      const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
+      const offset = h > 0 ? h : 64;
+      setStickyHeaderOffset(offset);
+      if (filterCardRef.current) {
+        const rect = filterCardRef.current.getBoundingClientRect();
+        setShowFloatingFilters(rect.bottom <= offset + 2);
+      }
+    };
+    updateOffset();
+    let ro = null;
+    if (headerEl && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(updateOffset);
+      ro.observe(headerEl);
+    }
+    window.addEventListener("scroll", updateOffset, { passive: true });
+    window.addEventListener("resize", updateOffset);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("scroll", updateOffset);
+      window.removeEventListener("resize", updateOffset);
+    };
+  }, []);
+
+  const stickyFilterSummaryText = useMemo(() => {
+    if (!config.activeFilters.length) {
+      return "Filters: None (All expenses)";
+    }
+    const parts = [];
+    for (const type of config.activeFilters) {
+      if (type === "date") {
+        if (config.dateFilterType === "date" && config.filters.date) {
+          parts.push(`Date: ${formatDateKolkata(config.filters.date)}`);
+        } else if (
+          config.dateFilterType === "range" &&
+          (config.filters.dateFrom || config.filters.dateTo)
+        ) {
+          const from = config.filters.dateFrom ? formatDateKolkata(config.filters.dateFrom) : "…";
+          const to = config.filters.dateTo ? formatDateKolkata(config.filters.dateTo) : "…";
+          parts.push(`Range: ${from} – ${to}`);
+        } else if (config.dateFilterType === "month" && config.filters.month) {
+          parts.push(`Month: ${config.filters.month}`);
+        } else if (config.dateFilterType === "year" && config.filters.year) {
+          parts.push(`Year: ${config.filters.year}`);
+        } else {
+          parts.push("Date: Not set");
+        }
+      } else if (type === "hasProof") {
+        if (config.filters.hasProof === "yes") parts.push("Has proof: Yes");
+        else if (config.filters.hasProof === "no") parts.push("Has proof: No");
+        else parts.push("Has proof: Any");
+      } else if (type === "categories") {
+        const catNames = (config.filters.categories || []).map(
+          (id) => categoryOptions.find((o) => String(o.value) === String(id))?.label || id
+        );
+        const itemNames = (config.filters.categoryItems || []).map(
+          (val) => categoryItemOptions.find((o) => String(o.value) === String(val))?.label || val
+        );
+        if (catNames.length) parts.push(`Category: ${catNames.join(", ")}`);
+        if (itemNames.length) parts.push(`Items: ${itemNames.join(", ")}`);
+        if (!catNames.length && !itemNames.length) parts.push("Category: None");
+      } else if (type === "survivors") {
+        const survNames = (config.filters.survivors || []).map(
+          (id) => survivors.find((s) => String(s.id) === String(id))?.full_name || id
+        );
+        parts.push(survNames.length ? `Survivors: ${survNames.join(", ")}` : "Survivors: None");
+      }
+    }
+    return parts.join(" · ");
+  }, [config, categoryOptions, categoryItemOptions, survivors]);
+
   const filteredSelectionsCount = selections.filter((selection) => String(selection.name || "").toLocaleLowerCase().includes(selectionSearch.trim().toLocaleLowerCase())).length;
   const selectionSwipeProps = useSwipePagination({ page: selectionPage, total: filteredSelectionsCount, pageSize: selectionsPageSize, setPage: setSelectionPage, disabled: !loadModal });
 
@@ -1272,6 +1349,15 @@ export default function Reports({ user }) {
 
   return (
     <section>
+      {showFloatingFilters ? (
+        <div
+          className="report-sticky-filter-banner"
+          style={{ top: `${stickyHeaderOffset}px` }}
+        >
+          <Filter size={15} />
+          <span>{stickyFilterSummaryText}</span>
+        </div>
+      ) : null}
       <div className="page-heading">
         <div>
           <h1>Reports</h1>
@@ -1285,7 +1371,7 @@ export default function Reports({ user }) {
         </button>
       </div>
 
-      <div className="card report-filter-card">
+      <div className="card report-filter-card" ref={filterCardRef}>
         <div className="section-title">
           <Filter size={19} />
           Filters
