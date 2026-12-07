@@ -2774,3 +2774,12 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   flex-shrink: 0;
   color: var(--primary);
 }
+
+.weekly-recipe-cost-table {
+  width: max-content;
+  min-width: 100%;
+}
+.weekly-recipe-cost-table th,
+.weekly-recipe-cost-table td {
+  white-space: nowrap;
+}

@@ -348,8 +348,8 @@ export default function WeeklyRecipeCost() {
           ]}
         />
         {visibleWeeks.length ? (
-          <div className="table-scroll">
-            <table>
+          <div className="table-scroll" style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+            <table className="data-table weekly-recipe-cost-table">
               <thead>
                 <tr>
                   <th>Week (Sun–Sat)</th>
