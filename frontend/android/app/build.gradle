@@ -1,5 +1,4 @@
 apply plugin: 'com.android.application'
-apply plugin: 'org.jetbrains.kotlin.android'
 
 android {
     namespace = "org.wbfmh.dailyexpenses"
@@ -28,10 +27,6 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
-    }
-
-    kotlinOptions {
-        jvmTarget = "21"
     }
 
     signingConfigs {
@@ -73,6 +68,10 @@ android {
             signingConfig signingConfigs.release
         }
     }
+}
+
+kotlin {
+    jvmToolchain(21)
 }
 
 repositories {
