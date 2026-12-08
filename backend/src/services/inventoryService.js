@@ -481,7 +481,7 @@ export async function listInventoryTransactions({
         AND ($5 = '' OR i.category_id = NULLIF($5, '')::bigint)
         AND ($6 = '' OR t.txn_date = $6::date)`;
 
-  const [rowsRes, countRes, typeCountsRes] = await Promise.all([
+  const [rowsRes, countRes, typeCountsRes, stockOutRowsRes, approxRes, expApproxRes] = await Promise.all([
     q(
       `SELECT t.id,
               t.location_id,
@@ -541,6 +541,54 @@ export async function listInventoryTransactions({
         GROUP BY t.txn_type`,
       [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanDate],
     ),
+    q(
+      `SELECT t.item_id,
+              t.quantity::float8 AS quantity,
+              t.unit_id,
+              u.name AS unit_name
+         FROM public.inventory_transactions t
+         JOIN public.items i ON i.id = t.item_id
+         JOIN public.categories c ON c.id = i.category_id
+         LEFT JOIN public.units u ON u.id = t.unit_id
+        ${baseWhere}
+          AND t.txn_type = 'stock_out'`,
+      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanDate],
+    ),
+    q(
+      `SELECT DISTINCT ON (m.item_id)
+              m.item_id,
+              COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
+              COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
+              COALESCE(m.unit_id, m.purchased_unit_id, e.unit_id) AS unit_id,
+              COALESCE(u.name, pu.name, eu.name) AS unit_name
+         FROM public.marketing_list_items m
+         LEFT JOIN public.expenses e ON e.id = m.expense_id
+         LEFT JOIN public.units u ON u.id = m.unit_id
+         LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
+         LEFT JOIN public.units eu ON eu.id = e.unit_id
+        WHERE m.status = 'purchased'
+          AND m.item_id IS NOT NULL
+          AND COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0), 0) > 0
+        ORDER BY m.item_id,
+                 (COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
+                 m.purchase_date DESC,
+                 m.updated_at DESC,
+                 m.id DESC`,
+    ).catch(() => ({ rows: [] })),
+    q(
+      `SELECT DISTINCT ON (e.item_id)
+              e.item_id,
+              e.total_cost::float8 AS approx_cost,
+              e.quantity::float8 AS qty,
+              e.unit_id,
+              u.name AS unit_name
+         FROM public.expenses e
+         LEFT JOIN public.units u ON u.id = e.unit_id
+        WHERE e.item_id IS NOT NULL
+          AND COALESCE(e.total_cost, 0) > 0
+          AND COALESCE(e.quantity, 0) > 0
+        ORDER BY e.item_id, e.expense_date DESC, e.id DESC`,
+    ).catch(() => ({ rows: [] })),
   ]);
 
   const counts = { stock_in: 0, stock_out: 0, adjustment: 0 };
@@ -548,6 +596,45 @@ export async function listInventoryTransactions({
     if (Object.prototype.hasOwnProperty.call(counts, r.txn_type)) {
       counts[r.txn_type] = Number(r.cnt || 0);
     }
+  }
+
+  const approxByItemId = new Map();
+  for (const row of approxRes?.rows || []) {
+    const itemId = String(row.item_id || "");
+    const approxCost = Number(row.approx_cost || 0);
+    const qty = Number(row.qty || 0);
+    if (itemId && approxCost > 0 && qty > 0) {
+      approxByItemId.set(itemId, {
+        unitPrice: approxCost / qty,
+        unitId: row.unit_id || null,
+        unitName: row.unit_name || "",
+      });
+    }
+  }
+  for (const row of expApproxRes?.rows || []) {
+    const itemId = String(row.item_id || "");
+    if (!itemId || approxByItemId.has(itemId)) continue;
+    const approxCost = Number(row.approx_cost || 0);
+    const qty = Number(row.qty || 0);
+    if (approxCost > 0 && qty > 0) {
+      approxByItemId.set(itemId, {
+        unitPrice: approxCost / qty,
+        unitId: row.unit_id || null,
+        unitName: row.unit_name || "",
+      });
+    }
+  }
+
+  let stockOutTotalCost = 0;
+  let stockOutPricedCount = 0;
+  const stockOutRows = stockOutRowsRes?.rows || [];
+  for (const row of stockOutRows) {
+    const pInfo = approxByItemId.get(String(row.item_id || ""));
+    if (!pInfo) continue;
+    const converted = convertQty(row.quantity, row.unit_id, row.unit_name, pInfo.unitId, pInfo.unitName);
+    if (converted === null) continue;
+    stockOutTotalCost += converted * pInfo.unitPrice;
+    stockOutPricedCount += 1;
   }
 
   return {
@@ -561,6 +648,11 @@ export async function listInventoryTransactions({
     }),
     total: Number(countRes.rows?.[0]?.total || 0),
     counts,
+    stockOutSummary: {
+      totalCost: Math.round(stockOutTotalCost * 100) / 100,
+      pricedCount: stockOutPricedCount,
+      totalCount: stockOutRows.length,
+    },
   };
 }
 

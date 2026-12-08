@@ -167,6 +167,7 @@ export default function Inventory({ user }) {
   const [transactions, setTransactions] = useState([]);
   const [txnTotal, setTxnTotal] = useState(0);
   const [txnCounts, setTxnCounts] = useState({ stock_in: 0, stock_out: 0, adjustment: 0 });
+  const [stockOutSummary, setStockOutSummary] = useState({ totalCost: 0, pricedCount: 0, totalCount: 0 });
   const [txnLocationScope, setTxnLocationScope] = useState(() =>
     initialPrefs?.stockLocationTab ? String(initialPrefs.stockLocationTab) : "all",
   );
@@ -358,6 +359,7 @@ export default function Inventory({ user }) {
         setTransactions(Array.isArray(res?.rows) ? res.rows : []);
         setTxnTotal(Number(res?.total || 0));
         if (res?.counts) setTxnCounts(res.counts);
+        setStockOutSummary(res?.stockOutSummary || { totalCost: 0, pricedCount: 0, totalCount: 0 });
       }
     } catch (e) {
       const msg = e?.message || "Unable to load stock movements.";
@@ -1328,7 +1330,23 @@ export default function Inventory({ user }) {
             marginBottom: "10px",
           }}
         >
-          <h2 style={{ margin: 0 }}>Recent Stock Movements</h2>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <h2 style={{ margin: 0 }}>Recent Stock Movements</h2>
+            <span
+              style={{
+                fontSize: "0.85rem",
+                fontWeight: 700,
+                color: "var(--primary, #1769aa)",
+                background: "var(--soft, rgba(23, 105, 170, 0.08))",
+                padding: "2px 8px",
+                borderRadius: "999px",
+                whiteSpace: "nowrap",
+              }}
+              title={`Estimated from ${stockOutSummary.pricedCount} of ${stockOutSummary.totalCount} stock-out item(s) using latest Marketing List prices`}
+            >
+              Stock Out: ₹{Number(stockOutSummary.totalCost || 0).toFixed(2)}
+            </span>
+          </div>
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
             {txnLoading
               ? "Loading…"
