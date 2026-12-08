@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ExternalLink, Filter } from "lucide-react";
+import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import { api } from "../lib/api";
 import ProofViewer from "../components/ProofViewer";
 
@@ -82,6 +83,12 @@ export default function DashboardDrilldown({ navigate }) {
 
   const [proofViewer, setProofViewer] = useState(null);
 
+  const headerAnchorRef = useRef(null);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(headerAnchorRef, [
+    Boolean(data),
+    loading,
+  ]);
+
   useEffect(() => {
     let selection = {};
 
@@ -161,8 +168,19 @@ export default function DashboardDrilldown({ navigate }) {
     });
   };
 
+  const stickyFilterText = useMemo(() => {
+    if (!data?.title) return "";
+    return `${data.title} · ${data.rows?.length || 0} row(s) · ${money(data.total)}`;
+  }, [data]);
+
   return (
     <section>
+      {showFloatingBanner && stickyFilterText ? (
+        <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+          <Filter size={15} />
+          <span>{stickyFilterText}</span>
+        </div>
+      ) : null}
       <div className="page-heading">
         <div>
           <button
@@ -184,7 +202,7 @@ export default function DashboardDrilldown({ navigate }) {
 
       {!loading && data ? (
         <div className="card dashboard-drilldown-card">
-          <div className="card-title">
+          <div className="card-title" ref={headerAnchorRef}>
             <strong>{data.title}</strong>
 
             <span>
