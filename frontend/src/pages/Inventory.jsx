@@ -157,12 +157,11 @@ export default function Inventory({ user }) {
   const [transactions, setTransactions] = useState([]);
   const [txnTotal, setTxnTotal] = useState(0);
   const [txnCounts, setTxnCounts] = useState({ stock_in: 0, stock_out: 0, adjustment: 0 });
-  const [txnLocationScope, setTxnLocationScope] = useState(() => {
-    const raw = String(initialPrefs?.txnLocationScope || "all");
-    return raw === "selected" || /^\d+$/.test(raw) ? raw : "all";
-  });
+  const [txnLocationScope, setTxnLocationScope] = useState(() =>
+    initialPrefs?.stockLocationTab ? String(initialPrefs.stockLocationTab) : "all",
+  );
   const [txnCategoryId, setTxnCategoryId] = useState(
-    initialPrefs?.txnCategoryId ? String(initialPrefs.txnCategoryId) : "",
+    initialPrefs?.stockCategoryId ? String(initialPrefs.stockCategoryId) : "",
   );
   const [txnLoading, setTxnLoading] = useState(false);
   const [txnError, setTxnError] = useState("");
@@ -375,17 +374,15 @@ export default function Inventory({ user }) {
       if (localPrefs.stockPageSize) setStockPageSize(Number(localPrefs.stockPageSize) || 10);
       if (localPrefs.txnTab) setTxnTab(localPrefs.txnTab);
       if (localPrefs.txnPageSize) setTxnPageSize(Number(localPrefs.txnPageSize) || 10);
-      if (localPrefs.stockLocationTab !== undefined) setStockLocationTab(String(localPrefs.stockLocationTab || ""));
-      if (localPrefs.stockCategoryId !== undefined) setCategoryId(String(localPrefs.stockCategoryId || ""));
-      if (
-        localPrefs.txnLocationScope === "selected" ||
-        localPrefs.txnLocationScope === "all" ||
-        /^\d+$/.test(String(localPrefs.txnLocationScope || ""))
-      ) {
-        setTxnLocationScope(String(localPrefs.txnLocationScope));
+      if (localPrefs.stockLocationTab !== undefined) {
+        const locVal = String(localPrefs.stockLocationTab || "");
+        setStockLocationTab(locVal);
+        setTxnLocationScope(locVal || "all");
       }
-      if (localPrefs.txnCategoryId !== undefined) {
-        setTxnCategoryId(String(localPrefs.txnCategoryId || ""));
+      if (localPrefs.stockCategoryId !== undefined) {
+        const catVal = String(localPrefs.stockCategoryId || "");
+        setCategoryId(catVal);
+        setTxnCategoryId(catVal);
       }
     }
     api("/inventory/preferences", { silent: true })
@@ -395,14 +392,15 @@ export default function Inventory({ user }) {
         if (res.stockPageSize) setStockPageSize(Number(res.stockPageSize) || 10);
         if (res.txnTab) setTxnTab(res.txnTab);
         if (res.txnPageSize) setTxnPageSize(Number(res.txnPageSize) || 10);
-        if (res.stockLocationTab !== undefined) setStockLocationTab(String(res.stockLocationTab || ""));
-        if (res.stockCategoryId !== undefined) setCategoryId(String(res.stockCategoryId || ""));
-        if (
-          res.txnLocationScope === "selected" ||
-          res.txnLocationScope === "all" ||
-          /^\d+$/.test(String(res.txnLocationScope || ""))
-        ) {
-          setTxnLocationScope(String(res.txnLocationScope));
+        if (res.stockLocationTab !== undefined) {
+          const locVal = String(res.stockLocationTab || "");
+          setStockLocationTab(locVal);
+          setTxnLocationScope(locVal || "all");
+        }
+        if (res.stockCategoryId !== undefined) {
+          const catVal = String(res.stockCategoryId || "");
+          setCategoryId(catVal);
+          setTxnCategoryId(catVal);
         }
       })
       .catch(() => {})
@@ -923,6 +921,68 @@ export default function Inventory({ user }) {
         </div>
       </div>
 
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="inventory-subtabs" role="tablist" aria-label="Inventory location tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={stockLocationTab === ""}
+            className={`inventory-subtab-btn${stockLocationTab === "" ? " is-active" : ""}`}
+            onClick={() => {
+              setStockLocationTab("");
+              setTxnLocationScope("all");
+              setStockPage(1);
+              setTxnPage(1);
+            }}
+          >
+            <span>All Locations</span>
+          </button>
+          {locations.map((loc) => {
+            const locKey = String(loc.id);
+            return (
+              <button
+                key={loc.id}
+                type="button"
+                role="tab"
+                aria-selected={stockLocationTab === locKey}
+                className={`inventory-subtab-btn${stockLocationTab === locKey ? " is-active" : ""}`}
+                onClick={() => {
+                  setStockLocationTab(locKey);
+                  setTxnLocationScope(locKey);
+                  setStockPage(1);
+                  setTxnPage(1);
+                }}
+              >
+                <span>{loc.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="inventory-stock-cat-bar" style={{ marginBottom: 0 }}>
+          <label className="inventory-stock-cat-label">
+            <span>Category</span>
+            <select
+              value={categoryId}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCategoryId(val);
+                setTxnCategoryId(val);
+                setStockPage(1);
+                setTxnPage(1);
+              }}
+            >
+              <option value="">All categories</option>
+              {inventoryCategories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+
       <section
         className="card"
         style={{ touchAction: "pan-y" }}
@@ -990,59 +1050,7 @@ export default function Inventory({ user }) {
           </button>
         </div>
 
-        <div className="inventory-subtabs" role="tablist" aria-label="Stock location tabs">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={stockLocationTab === ""}
-            className={`inventory-subtab-btn${stockLocationTab === "" ? " is-active" : ""}`}
-            onClick={() => {
-              setStockLocationTab("");
-              setStockPage(1);
-            }}
-          >
-            <span>All Locations</span>
-          </button>
-          {locations.map((loc) => {
-            const locKey = String(loc.id);
-            const cnt = stockLocationCounts.get(locKey) || 0;
-            return (
-              <button
-                key={loc.id}
-                type="button"
-                role="tab"
-                aria-selected={stockLocationTab === locKey}
-                className={`inventory-subtab-btn${stockLocationTab === locKey ? " is-active" : ""}`}
-                onClick={() => {
-                  setStockLocationTab(locKey);
-                  setStockPage(1);
-                }}
-              >
-                <span>{loc.name}</span>
-              </button>
-            );
-          })}
-        </div>
 
-        <div className="inventory-stock-cat-bar">
-          <label className="inventory-stock-cat-label">
-            <span>Category</span>
-            <select
-              value={categoryId}
-              onChange={(e) => {
-                setCategoryId(e.target.value);
-                setStockPage(1);
-              }}
-            >
-              <option value="">All categories</option>
-              {inventoryCategories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
 
         <Pagination
           page={safeStockPage}
@@ -1321,70 +1329,7 @@ export default function Inventory({ user }) {
           </button>
         </div>
 
-        {(() => {
-          const activeTxnLocId = /^\d+$/.test(String(txnLocationScope || ""))
-            ? String(txnLocationScope)
-            : txnLocationScope === "selected" && locationId
-              ? String(locationId)
-              : "";
-          return (
-            <>
-              <div className="inventory-subtabs" role="tablist" aria-label="Movement location tabs">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!activeTxnLocId}
-                  className={`inventory-subtab-btn${!activeTxnLocId ? " is-active" : ""}`}
-                  onClick={() => {
-                    setTxnLocationScope("all");
-                    setTxnPage(1);
-                  }}
-                >
-                  <span>All Locations</span>
-                </button>
-                {locations.map((loc) => {
-                  const locKey = String(loc.id);
-                  const isActive = activeTxnLocId === locKey;
-                  return (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      className={`inventory-subtab-btn${isActive ? " is-active" : ""}`}
-                      onClick={() => {
-                        setTxnLocationScope(locKey);
-                        setTxnPage(1);
-                      }}
-                    >
-                      <span>{loc.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
 
-              <div className="inventory-stock-cat-bar">
-                <label className="inventory-stock-cat-label">
-                  <span>Category</span>
-                  <select
-                    value={txnCategoryId}
-                    onChange={(e) => {
-                      setTxnCategoryId(e.target.value);
-                      setTxnPage(1);
-                    }}
-                  >
-                    <option value="">All categories</option>
-                    {inventoryCategories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            </>
-          );
-        })()}
         {txnError ? (
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
             <span style={{ color: "var(--danger, #dc2626)", fontSize: "0.9rem" }}>{txnError}</span>
