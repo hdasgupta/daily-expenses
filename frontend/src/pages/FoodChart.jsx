@@ -3,6 +3,7 @@ import { useCollapsibleMap, useCollapsibleState } from "../hooks/useCollapsibleP
 import {
   BookOpen,
   CalendarDays,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -2299,18 +2300,43 @@ export default function FoodChart() {
                             )}
                           </span>
                         </div>
-                        <button
-                          className={isDuplicate ? "diet-secondary" : "diet-primary"}
-                          disabled={saving || isDuplicate}
-                          title={
-                            isDuplicate
-                              ? `"${r.name}" is already planned for ${meal} on this date and location`
-                              : `Add ${r.name} to ${meal}`
-                          }
-                          onClick={() => add(r)}
-                        >
-                          {saving ? "Adding…" : isDuplicate ? "Added" : "Add"}
-                        </button>
+                        <div className="diet-picker-actions">
+                          <button
+                            type="button"
+                            className="icon-button"
+                            title={`View details for ${r.name}`}
+                            aria-label={`View details for ${r.name}`}
+                            onClick={() =>
+                              setViewer({
+                                recipeId: r.id,
+                                recipeName: r.name,
+                                meal,
+                                servings: r.servings || 2,
+                                recipeSnapshot: r,
+                              })
+                            }
+                          >
+                            <BookOpen size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            className={
+                              isDuplicate ? "icon-button" : "icon-button diet-picker-add-icon"
+                            }
+                            disabled={saving || isDuplicate}
+                            title={
+                              isDuplicate
+                                ? `"${r.name}" is already planned for ${meal} on this date and location`
+                                : `Add ${r.name} to ${meal}`
+                            }
+                            aria-label={
+                              isDuplicate ? `${r.name} already added` : `Add ${r.name} to ${meal}`
+                            }
+                            onClick={() => add(r)}
+                          >
+                            {isDuplicate ? <Check size={15} /> : <Plus size={15} />}
+                          </button>
+                        </div>
                       </div>
                     );
                   })}

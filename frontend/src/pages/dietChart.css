@@ -1516,3 +1516,16 @@
   flex-shrink: 0;
   color: var(--primary, #1769aa);
 }
+
+.diet-picker-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-button.diet-picker-add-icon {
+  background: var(--primary, #1769aa);
+  color: #ffffff;
+  border-color: var(--primary, #1769aa);
+}
