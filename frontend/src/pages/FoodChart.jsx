@@ -218,7 +218,7 @@ function RecipeViewer({
           {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
           {recipe.cookMinutes || 0} min · Planned servings {entry.servings}
           {recipe.approxRecipePrice != null
-            ? ` · Approx ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
+            ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
             : ""}
         </p>
         <h3>Ingredients</h3>
@@ -1906,7 +1906,7 @@ export default function FoodChart() {
         <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
           <span style={{ fontWeight: 600 }}>Day&apos;s Total Recipe Expense:</span>
           <strong style={{ color: "var(--primary, #1769aa)", fontSize: "1.05rem" }}>
-            {dayRecipeSummary.hasPrice ? `Approx ₹${dayRecipeSummary.total.toFixed(2)}` : "—"}
+            {dayRecipeSummary.hasPrice ? `₹${dayRecipeSummary.total.toFixed(2)}` : "—"}
           </strong>
         </div>
         {dayRecipeSummary.totalCount > 0 ? (
@@ -1986,7 +1986,7 @@ export default function FoodChart() {
                           color: "var(--primary, #1769aa)",
                         }}
                       >
-                        · Approx ₹{mealApproxTotal.toFixed(2)}
+                        · ₹{mealApproxTotal.toFixed(2)}
                       </span>
                     ) : null}
                   </h2>
@@ -2037,7 +2037,7 @@ export default function FoodChart() {
                                     color: "var(--primary, #1769aa)",
                                   }}
                                 >
-                                  · Approx ₹{Number(resolved.approxRecipePrice).toFixed(2)}
+                                  · ₹{Number(resolved.approxRecipePrice).toFixed(2)}
                                 </span>
                               ) : null}
                             </strong>
@@ -2280,7 +2280,7 @@ export default function FoodChart() {
                                     color: "var(--primary, #1769aa)",
                                   }}
                                 >
-                                  · Approx ₹{Number(r.approxRecipePrice).toFixed(2)}
+                                  · ₹{Number(r.approxRecipePrice).toFixed(2)}
                                 </span>
                               ) : null}
                             </strong>
