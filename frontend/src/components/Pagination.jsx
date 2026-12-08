@@ -97,61 +97,60 @@ export default function Pagination({
 
   return (
     <div className="pagination">
-      <div className="pagination-left">
-        <div className="pagination-pages-row">
-          <button
-            type="button"
-            className="page-button page-nav-icon"
-            disabled={current <= 1}
-            onClick={() => setPage(current - 1)}
-            aria-label="Previous page"
-            title="Previous page"
-          >
-            <ChevronLeft size={16} />
-          </button>
-          {pageItems.map((item, index) => {
-            if (typeof item === "object" && item?.type === "ellipsis") {
-              return (
-                <span
-                  key={item.key || `ellipsis-${index}`}
-                  className="page-ellipsis"
-                  aria-hidden="true"
-                >
-                  …
-                </span>
-              );
-            }
+      <div className="pagination-pages-row">
+        <button
+          type="button"
+          className="page-button page-nav-icon"
+          disabled={current <= 1}
+          onClick={() => setPage(current - 1)}
+          aria-label="Previous page"
+          title="Previous page"
+        >
+          <ChevronLeft size={16} />
+        </button>
+        {pageItems.map((item, index) => {
+          if (typeof item === "object" && item?.type === "ellipsis") {
             return (
-              <button
-                type="button"
-                key={item}
-                className={`page-button ${item === current ? "active" : ""}`}
-                onClick={() => setPage(item)}
-                aria-current={item === current ? "page" : undefined}
-                title={`Page ${item}${item === current ? " (current)" : ""}`}
+              <span
+                key={item.key || `ellipsis-${index}`}
+                className="page-ellipsis"
+                aria-hidden="true"
               >
-                {item}
-              </button>
+                …
+              </span>
             );
-          })}
-          <button
-            type="button"
-            className="page-button page-nav-icon"
-            disabled={current >= pages}
-            onClick={() => setPage(current + 1)}
-            aria-label="Next page"
-            title="Next page"
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
+          }
+          return (
+            <button
+              type="button"
+              key={item}
+              className={`page-button ${item === current ? "active" : ""}`}
+              onClick={() => setPage(item)}
+              aria-current={item === current ? "page" : undefined}
+              title={`Page ${item}${item === current ? " (current)" : ""}`}
+            >
+              {item}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className="page-button page-nav-icon"
+          disabled={current >= pages}
+          onClick={() => setPage(current + 1)}
+          aria-label="Next page"
+          title="Next page"
+        >
+          <ChevronRight size={16} />
+        </button>
+      </div>
+
+      <div className="pagination-meta-row">
         <span className="page-current-indicator" aria-live="polite">
           Page <strong>{current}</strong> of {pages}
         </span>
-      </div>
-      <div className="pagination-controls">
-        <label>
-          Items/page
+        <label className="pagination-inline-field">
+          <span>Items/page</span>
           <select
             value={pageSize}
             onChange={(e) => {
@@ -165,9 +164,12 @@ export default function Pagination({
             <option value="50">50</option>
           </select>
         </label>
-        {sortOptions.length ? (
-          <label>
-            Sort
+      </div>
+
+      {sortOptions.length ? (
+        <div className="pagination-sort-row">
+          <label className="pagination-inline-field pagination-sort-select">
+            <span>Sort</span>
             <select
               value={sortColumn || ""}
               onChange={(e) => {
@@ -183,19 +185,24 @@ export default function Pagination({
               ))}
             </select>
           </label>
-        ) : null}
-        {sortColumn ? (
-          <button
-            type="button"
-            className="page-button sort-direction"
-            onClick={() => {
-              setSort(sortColumn);
-              setPage(1);
-            }}
-          >
-            {sortDirection === "asc" ? "↑" : "↓"}
-          </button>
-        ) : null}
+          {sortColumn ? (
+            <button
+              type="button"
+              className="page-button sort-direction"
+              onClick={() => {
+                setSort(sortColumn);
+                setPage(1);
+              }}
+              aria-label={sortDirection === "asc" ? "Sort ascending" : "Sort descending"}
+              title={sortDirection === "asc" ? "Ascending" : "Descending"}
+            >
+              {sortDirection === "asc" ? "↑" : "↓"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="pagination-search-row">
         <label className="search-box">
           <Search size={15} />
           <input
