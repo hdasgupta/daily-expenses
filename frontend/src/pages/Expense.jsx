@@ -825,7 +825,18 @@ export default function Expense() {
   const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-expense", false);
   useEffect(() => {
     if (editingId) setFormCollapsed(false);
-  }, [editingId]);
+  }, [editingId, setFormCollapsed]);
+
+  useEffect(() => {
+    try {
+      const prefill = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
+      if (prefill?.marketingItemId || (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length)) {
+        setFormCollapsed(false);
+      }
+    } catch {
+      // Ignore invalid prefill
+    }
+  }, [setFormCollapsed]);
   const dateFieldRef = useRef(null);
   const formCardRef = useRef(null);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
@@ -1233,6 +1244,7 @@ export default function Expense() {
       prefill = null;
     }
     if (!prefill?.marketingItemId && !Array.isArray(prefill?.marketingItemIds)) return;
+    setFormCollapsed(false);
     setEditingId(null);
     setDate(prefill.expenseDate || today());
     const isMultiBulk =

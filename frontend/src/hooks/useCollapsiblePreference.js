@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { getActiveAccountId } from "../lib/accountStore";
 
@@ -83,11 +83,12 @@ export function useCollapsibleState(key, defaultValue = false) {
     const local = readLocalPrefs(accountId);
     return typeof local[key] === "boolean" ? local[key] : defaultValue;
   });
+  const touchedRef = useRef(false);
 
   useEffect(() => {
     let active = true;
     fetchServerPrefs(accountId).then((prefs) => {
-      if (!active) return;
+      if (!active || touchedRef.current) return;
       if (typeof prefs[key] === "boolean") {
         setValue(prefs[key]);
       }
@@ -99,6 +100,7 @@ export function useCollapsibleState(key, defaultValue = false) {
 
   const setPersisted = useCallback(
     (nextOrUpdater) => {
+      touchedRef.current = true;
       setValue((prev) => {
         const next =
           typeof nextOrUpdater === "function" ? Boolean(nextOrUpdater(prev)) : Boolean(nextOrUpdater);
