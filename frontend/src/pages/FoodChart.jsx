@@ -1550,6 +1550,7 @@ export default function FoodChart() {
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
   const dateBarRef = useRef(null);
+  const controlsCardRef = useRef(null);
 
   useEffect(() => {
     const headerEl = document.querySelector(".site-header");
@@ -1557,8 +1558,9 @@ export default function FoodChart() {
       const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
       const offset = h > 0 ? h : 64;
       setStickyHeaderOffset(offset);
-      if (dateBarRef.current) {
-        const rect = dateBarRef.current.getBoundingClientRect();
+      const targetEl = dateBarRef.current || controlsCardRef.current;
+      if (targetEl) {
+        const rect = targetEl.getBoundingClientRect();
         setShowFloatingDate(rect.bottom <= offset + 2);
       }
     };
@@ -1568,14 +1570,14 @@ export default function FoodChart() {
       ro = new ResizeObserver(updateOffset);
       ro.observe(headerEl);
     }
-    window.addEventListener("scroll", updateOffset, { passive: true });
+    window.addEventListener("scroll", updateOffset, { passive: true, capture: true });
     window.addEventListener("resize", updateOffset);
     return () => {
       if (ro) ro.disconnect();
-      window.removeEventListener("scroll", updateOffset);
+      window.removeEventListener("scroll", updateOffset, { capture: true });
       window.removeEventListener("resize", updateOffset);
     };
-  }, []);
+  }, [controlsCollapsed]);
 
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
   const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
@@ -1721,7 +1723,7 @@ export default function FoodChart() {
           </button>
         </div>
       </div>
-      <section className="card" style={{ marginBottom: 12 }}>
+      <section ref={controlsCardRef} className="card" style={{ marginBottom: 12 }}>
         <button
           type="button"
           className="collapsible-form-toggle"

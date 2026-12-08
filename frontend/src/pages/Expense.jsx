@@ -826,6 +826,7 @@ export default function Expense() {
     if (editingId) setFormCollapsed(false);
   }, [editingId]);
   const dateFieldRef = useRef(null);
+  const formCardRef = useRef(null);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
   const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
   const jumpToToday = () => {
@@ -853,8 +854,9 @@ export default function Expense() {
       const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
       const offset = h > 0 ? h : 64;
       setStickyHeaderOffset(offset);
-      if (dateFieldRef.current) {
-        const rect = dateFieldRef.current.getBoundingClientRect();
+      const targetEl = dateFieldRef.current || formCardRef.current;
+      if (targetEl) {
+        const rect = targetEl.getBoundingClientRect();
         setShowFloatingDate(rect.bottom <= offset + 2);
       }
     };
@@ -864,14 +866,14 @@ export default function Expense() {
       ro = new ResizeObserver(updateOffset);
       ro.observe(headerEl);
     }
-    window.addEventListener("scroll", updateOffset, { passive: true });
+    window.addEventListener("scroll", updateOffset, { passive: true, capture: true });
     window.addEventListener("resize", updateOffset);
     return () => {
       if (ro) ro.disconnect();
-      window.removeEventListener("scroll", updateOffset);
+      window.removeEventListener("scroll", updateOffset, { capture: true });
       window.removeEventListener("resize", updateOffset);
     };
-  }, []);
+  }, [formCollapsed]);
 
   const handleTouchStart = (e) => {
     if (
@@ -1561,7 +1563,7 @@ export default function Expense() {
         </div>
       </div>
 
-      <form className="card form-stack" onSubmit={submit}>
+      <form ref={formCardRef} className="card form-stack" onSubmit={submit}>
         <button
           type="button"
           className="collapsible-form-toggle"

@@ -1798,6 +1798,7 @@ export default function MarketingList({ navigate }) {
   }, [editing]);
   const listSwipeProps = useSwipePagination({ page: safePage, total: filteredRows.length, pageSize: pagination.pageSize, setPage, stopPropagationOnSwipe: true });
   const dateFieldRef = useRef(null);
+  const formCardRef = useRef(null);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
   const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
   const jumpToToday = () => {
@@ -1822,8 +1823,9 @@ export default function MarketingList({ navigate }) {
       const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
       const offset = h > 0 ? h : 64;
       setStickyHeaderOffset(offset);
-      if (dateFieldRef.current) {
-        const rect = dateFieldRef.current.getBoundingClientRect();
+      const targetEl = dateFieldRef.current || formCardRef.current;
+      if (targetEl) {
+        const rect = targetEl.getBoundingClientRect();
         setShowFloatingDate(rect.bottom <= offset + 2);
       }
     };
@@ -1833,14 +1835,14 @@ export default function MarketingList({ navigate }) {
       ro = new ResizeObserver(updateOffset);
       ro.observe(headerEl);
     }
-    window.addEventListener("scroll", updateOffset, { passive: true });
+    window.addEventListener("scroll", updateOffset, { passive: true, capture: true });
     window.addEventListener("resize", updateOffset);
     return () => {
       if (ro) ro.disconnect();
-      window.removeEventListener("scroll", updateOffset);
+      window.removeEventListener("scroll", updateOffset, { capture: true });
       window.removeEventListener("resize", updateOffset);
     };
-  }, []);
+  }, [formCollapsed]);
 
   const handleTouchStart = (e) => {
     if (
@@ -1945,7 +1947,7 @@ export default function MarketingList({ navigate }) {
         </div>
       )}
 
-      <form className="card marketing-form-grid marketing-list-form" onSubmit={save}>
+      <form ref={formCardRef} className="card marketing-form-grid marketing-list-form" onSubmit={save}>
         <button
           type="button"
           className="collapsible-form-toggle marketing-form-title"
