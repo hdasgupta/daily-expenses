@@ -158,10 +158,10 @@ export default function IngredientMappings() {
               type="button"
               className="secondary"
               onClick={() => setCatModalOpen(true)}
-              title="Choose which categories are accepted for ingredient mapping"
+              title="Choose which categories are used for recipes and ingredient mapping"
             >
               <SlidersHorizontal size={15} />
-              Accepted Categories
+              Categories for Recipes
               {categories.length
                 ? ` (${categories.filter((c) => c.accepted).length}/${categories.length})`
                 : ""}
@@ -378,7 +378,7 @@ export default function IngredientMappings() {
 
       <Modal
         open={catModalOpen}
-        title="Accepted Categories for Ingredients"
+        title="Categories for Recipes"
         onClose={() => setCatModalOpen(false)}
         footer={
           <button type="button" className="primary" onClick={() => setCatModalOpen(false)}>
@@ -438,7 +438,7 @@ export default function IngredientMappings() {
                           await api("/ingredient-mappings/category-visibility", {
                             method: "PUT",
                             body: JSON.stringify({ categoryId: cat.id, accepted: nextVal }),
-                            loadingMessage: "Updating accepted categories…",
+                            loadingMessage: "Updating categories for recipes…",
                           });
                           setCategories((prev) =>
                             prev.map((c) =>
