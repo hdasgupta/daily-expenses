@@ -244,7 +244,7 @@ export async function getWeeklyRecipeCost({
   }
 
   const weeks = Array.from(weekMap.values())
-    .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
+    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
     .map((wk) => {
       const totalWeekCost = Math.round(wk.totalWeekCost * 100) / 100;
       const avgDailyCost =
@@ -264,7 +264,7 @@ export async function getWeeklyRecipeCost({
   const totalPricedDays = weeks.reduce((sum, w) => sum + w.pricedDays, 0);
   const overallAvgDailyCost =
     totalPricedDays > 0 ? Math.round((totalCost / totalPricedDays) * 100) / 100 : 0;
-  const latestWeek = weeks.length ? weeks[weeks.length - 1] : null;
+  const latestWeek = weeks.length ? weeks[0] : null;
 
   return {
     weeks,

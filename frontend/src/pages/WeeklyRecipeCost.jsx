@@ -171,7 +171,9 @@ export default function WeeklyRecipeCost() {
 
   const chartData = useMemo(
     () =>
-      (data.weeks || []).map((w) => ({
+      [...(data.weeks || [])]
+        .sort((a, b) => String(b.weekStart || "").localeCompare(String(a.weekStart || "")))
+        .map((w) => ({
         weekStart: w.weekStart,
         label: formatDateKolkata(w.weekStart),
         weekLabel: `${formatDateKolkata(w.weekStart)} – ${formatDateKolkata(w.weekEnd)}`,
