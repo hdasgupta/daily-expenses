@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
+import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import {
   Bar,
   BarChart,
@@ -10,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { BarChart3, ChevronDown, ChevronRight, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronRight, Filter, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
 import { api } from "../lib/api";
 import {
   describeAutoMatchReason,
@@ -93,6 +94,8 @@ export default function OrderFrequency({ user }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("order-frequency", false);
+  const filterCardRef = useRef(null);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
   const [error, setError] = useState("");
 
   const prefsHydratedRef = useRef(false);
@@ -336,8 +339,26 @@ export default function OrderFrequency({ user }) {
 
   const summary = data?.summary || null;
 
+  const stickyFilterSummaryText = useMemo(() => {
+    const locName = locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
+    const catName = categories.find((c) => String(c.id) === String(categoryId))?.name;
+    const itemName = items.find((i) => String(i.id) === String(itemId))?.name;
+    const unitName = units.find((u) => String(u.id) === String(unitId))?.name;
+    const parts = [`Location: ${locName}`];
+    if (catName) parts.push(`Category: ${catName}`);
+    if (itemName) parts.push(`Item: ${itemName}`);
+    if (unitName) parts.push(`Unit: ${unitName}`);
+    return parts.join(" · ");
+  }, [locations, locationId, categories, categoryId, items, itemId, units, unitId]);
+
   return (
     <div className="page-shell">
+      {showFloatingBanner ? (
+        <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+          <Filter size={15} />
+          <span>{stickyFilterSummaryText}</span>
+        </div>
+      ) : null}
       <div className="page-header">
         <div>
           <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -363,7 +384,7 @@ export default function OrderFrequency({ user }) {
         </div>
       </div>
 
-      <section className="card">
+      <section className="card" ref={filterCardRef}>
         <button
           type="button"
           className="collapsible-form-toggle"

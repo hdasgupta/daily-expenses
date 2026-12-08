@@ -8,13 +8,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { CalendarDays, ChevronDown, ChevronRight, IndianRupee, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Filter, IndianRupee, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import Pagination from "../components/Pagination";
 import Modal from "../components/Modal";
 import { usePagination } from "../hooks/usePagination";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
+import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import { useSwipePagination } from "../hooks/useSwipePagination";
 import {
   describeAutoMatchReason,
@@ -42,6 +43,8 @@ export default function WeeklyRecipeCost() {
   const [data, setData] = useState({ weeks: [], summary: {} });
   const [loading, setLoading] = useState(true);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("weekly-recipe-cost", false);
+  const filterCardRef = useRef(null);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
   const [error, setError] = useState("");
   const [selectedWeek, setSelectedWeek] = useState(null);
 
@@ -182,8 +185,25 @@ export default function WeeklyRecipeCost() {
 
   const summary = data.summary || {};
 
+  const stickyFilterSummaryText = useMemo(() => {
+    const locName = locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
+    const fromLabel = fromDate ? formatDateKolkata(fromDate) : "Any";
+    const toLabel = toDate ? formatDateKolkata(toDate) : "Any";
+    const parts = [`Location: ${locName}`, `Range: ${fromLabel} – ${toLabel}`];
+    if (String(pagination.search || "").trim()) {
+      parts.push(`Search: "${String(pagination.search).trim()}"`);
+    }
+    return parts.join(" · ");
+  }, [locations, locationId, fromDate, toDate, pagination.search]);
+
   return (
     <section {...swipeProps}>
+      {showFloatingBanner ? (
+        <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+          <Filter size={15} />
+          <span>{stickyFilterSummaryText}</span>
+        </div>
+      ) : null}
       <div className="page-heading">
         <div>
           <h1>Weekly Recipe Cost</h1>
@@ -207,7 +227,7 @@ export default function WeeklyRecipeCost() {
         </div>
       </div>
 
-      <div className="card form-stack" style={{ marginBottom: 14 }}>
+      <div className="card form-stack" ref={filterCardRef} style={{ marginBottom: 14 }}>
         <button
           type="button"
           className="collapsible-form-toggle"

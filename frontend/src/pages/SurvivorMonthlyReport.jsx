@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
-import { ChevronDown, ChevronRight, Download, LocateFixed, Users, Utensils, Wallet } from "lucide-react";
+import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
+import { ChevronDown, ChevronRight, Download, Filter, LocateFixed, Users, Utensils, Wallet } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
 import {
@@ -41,6 +42,8 @@ export default function SurvivorMonthlyReport() {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("survivor-monthly-report", false);
+  const filterCardRef = useRef(null);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,11 +160,23 @@ export default function SurvivorMonthlyReport() {
     void shareOnWhatsApp(lines.join("\n"));
   };
 
+  const stickyFilterSummaryText = useMemo(() => {
+    const locName = locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
+    const monthLabel = report?.monthLabel || month;
+    return `Location: ${locName} · Month: ${monthLabel}`;
+  }, [locations, locationId, report?.monthLabel, month]);
+
   const matrixCategories = report?.matrix?.categories || [];
   const matrixColumnTotals = report?.matrix?.columnTotals || {};
 
   return (
     <section className="inventory-page">
+      {showFloatingBanner ? (
+        <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+          <Filter size={15} />
+          <span>{stickyFilterSummaryText}</span>
+        </div>
+      ) : null}
       <div className="page-heading">
         <div>
           <h1>Per-Survivor Monthly Cost &amp; Meal Report</h1>
@@ -197,7 +212,7 @@ export default function SurvivorMonthlyReport() {
         </div>
       </div>
 
-      <div className="card smr-toolbar">
+      <div className="card smr-toolbar" ref={filterCardRef}>
         <button
           type="button"
           className="collapsible-form-toggle"
