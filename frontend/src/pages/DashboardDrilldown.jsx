@@ -212,7 +212,7 @@ export default function DashboardDrilldown({ navigate }) {
 
           {data.rows?.length ? (
             <div className="table-scroll">
-              <table className="data-table">
+              <table className="data-table dashboard-drilldown-table">
                 <thead>
                   <tr>
                     <th>Date</th>

@@ -2981,3 +2981,25 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   padding: 12px;
   width: 100%;
 }
+
+.dashboard-drilldown-table th:nth-child(1),
+.dashboard-drilldown-table td:nth-child(1),
+.dashboard-drilldown-table th:nth-child(5),
+.dashboard-drilldown-table td:nth-child(5),
+.dashboard-drilldown-table th:nth-child(6),
+.dashboard-drilldown-table td:nth-child(6),
+.dashboard-drilldown-table th:nth-child(9),
+.dashboard-drilldown-table td:nth-child(9) {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.dashboard-drilldown-table th:nth-child(7),
+.dashboard-drilldown-table td:nth-child(7) {
+  min-width: 210px;
+}
+
+.dashboard-drilldown-table th:nth-child(8),
+.dashboard-drilldown-table td:nth-child(8) {
+  min-width: 240px;
+}
