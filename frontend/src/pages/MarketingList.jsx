@@ -1902,9 +1902,9 @@ export default function MarketingList({ navigate }) {
     }
     const baseDate = form.purchaseDate || todayKolkata();
     if (dx > 0) {
-      goToMarketingDate(previousMarketingDate || shiftIsoDate(baseDate, -1));
+      goToMarketingDate(shiftIsoDate(baseDate, -1));
     } else {
-      goToMarketingDate(nextMarketingDate || shiftIsoDate(baseDate, 1));
+      goToMarketingDate(shiftIsoDate(baseDate, 1));
     }
   };
 

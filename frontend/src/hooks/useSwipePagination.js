@@ -62,15 +62,17 @@ export function useSwipePagination({
       return;
     }
 
+    const canStepPrev = dx > 0 && currentPage > 1;
+    const canStepNext = dx < 0 && currentPage < pageCount;
+    if (!canStepPrev && !canStepNext) {
+      return;
+    }
+
     if (stopPropagationOnSwipe && typeof e.stopPropagation === "function") {
       e.stopPropagation();
     }
 
-    if (dx > 0) {
-      if (currentPage > 1) setPage(currentPage - 1);
-    } else if (currentPage < pageCount) {
-      setPage(currentPage + 1);
-    }
+    setPage(canStepPrev ? currentPage - 1 : currentPage + 1);
   };
 
   return {
