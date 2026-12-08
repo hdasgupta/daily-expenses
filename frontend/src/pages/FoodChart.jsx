@@ -182,6 +182,9 @@ function RecipeViewer({
   inStockItemNameSet = new Set(),
   stockStatusByItemId = {},
   stockStatusByItemName = {},
+  onAddFromPicker = null,
+  isAlreadyInMeal = false,
+  addingSaving = false,
 }) {
   if (!entry || !recipe) return null;
   const ratio = Number(entry.servings || recipe.servings || 2) / Number(recipe.servings || 2);
@@ -192,7 +195,29 @@ function RecipeViewer({
     >
       <section className="diet-modal">
         <header>
-          <h2>{recipe.name}</h2>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
+            <h2 style={{ margin: 0 }}>{recipe.name}</h2>
+            {entry._fromPicker && onAddFromPicker ? (
+              <button
+                type="button"
+                className={isAlreadyInMeal ? "icon-button" : "icon-button diet-picker-add-icon"}
+                disabled={addingSaving || isAlreadyInMeal}
+                title={
+                  isAlreadyInMeal
+                    ? `"${recipe.name}" is already planned for ${entry.meal} on this date and location`
+                    : `Add ${recipe.name} to ${entry.meal}`
+                }
+                aria-label={
+                  isAlreadyInMeal
+                    ? `${recipe.name} already added`
+                    : `Add ${recipe.name} to ${entry.meal}`
+                }
+                onClick={() => onAddFromPicker(recipe)}
+              >
+                {isAlreadyInMeal ? <Check size={15} /> : <Plus size={15} />}
+              </button>
+            ) : null}
+          </div>
           <button className="icon-button" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
@@ -2313,6 +2338,7 @@ export default function FoodChart() {
                                 meal,
                                 servings: r.servings || 2,
                                 recipeSnapshot: r,
+                                _fromPicker: true,
                               })
                             }
                           >
@@ -2385,6 +2411,20 @@ export default function FoodChart() {
         entry={viewer}
         recipe={viewer ? resolveEntryRecipe(viewer, recipesMap) : null}
         onClose={() => setViewer(null)}
+        onAddFromPicker={
+          viewer?._fromPicker
+            ? async (r) => {
+                await add(r);
+                setViewer(null);
+              }
+            : null
+        }
+        isAlreadyInMeal={
+          viewer?._fromPicker
+            ? isRecipeAlreadyInMeal(resolveEntryRecipe(viewer, recipesMap), viewer.meal || meal)
+            : false
+        }
+        addingSaving={saving}
         onAddIngredient={openAddIngredient}
         onRegisterStockOut={openIngredientStockOut}
         onOpenBatchUpdateInventory={openBatchUpdateInventory}
