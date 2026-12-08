@@ -450,139 +450,6 @@ export default function FoodChart() {
   const [batchLiveStockByItemId, setBatchLiveStockByItemId] = useState({});
   const [stockWarningModal, setStockWarningModal] = useState(null);
 
-  const findOverStockWarnings = useCallback(
-    (entriesToCheck = []) => {
-      const unitFamily = {
-        kg: { family: "mass", toBase: 1000 },
-        kilogram: { family: "mass", toBase: 1000 },
-        kilograms: { family: "mass", toBase: 1000 },
-        kilo: { family: "mass", toBase: 1000 },
-        kilos: { family: "mass", toBase: 1000 },
-        g: { family: "mass", toBase: 1 },
-        gm: { family: "mass", toBase: 1 },
-        gms: { family: "mass", toBase: 1 },
-        gram: { family: "mass", toBase: 1 },
-        grams: { family: "mass", toBase: 1 },
-        l: { family: "volume", toBase: 1000 },
-        ltr: { family: "volume", toBase: 1000 },
-        ltrs: { family: "volume", toBase: 1000 },
-        liter: { family: "volume", toBase: 1000 },
-        liters: { family: "volume", toBase: 1000 },
-        litre: { family: "volume", toBase: 1000 },
-        litres: { family: "volume", toBase: 1000 },
-        ml: { family: "volume", toBase: 1 },
-        milliliter: { family: "volume", toBase: 1 },
-        millilitre: { family: "volume", toBase: 1 },
-        milliliters: { family: "volume", toBase: 1 },
-        millilitres: { family: "volume", toBase: 1 },
-        doz: { family: "count", toBase: 12 },
-        dozen: { family: "count", toBase: 12 },
-        dozens: { family: "count", toBase: 12 },
-        pc: { family: "count", toBase: 1 },
-        pcs: { family: "count", toBase: 1 },
-        piece: { family: "count", toBase: 1 },
-        pieces: { family: "count", toBase: 1 },
-        no: { family: "count", toBase: 1 },
-        nos: { family: "count", toBase: 1 },
-        unit: { family: "count", toBase: 1 },
-        units: { family: "count", toBase: 1 },
-      };
-      const normUnit = (name) =>
-        String(name || "")
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z]/g, "");
-      const convertQty = (qty, srcUnitId, srcUnitName, tgtUnitId, tgtUnitName) => {
-        const num = Number(qty);
-        if (!Number.isFinite(num) || num < 0) return 0;
-        if (
-          (srcUnitId && tgtUnitId && String(srcUnitId) === String(tgtUnitId)) ||
-          (normUnit(srcUnitName) && normUnit(srcUnitName) === normUnit(tgtUnitName))
-        ) {
-          return num;
-        }
-        const srcMeta = unitFamily[normUnit(srcUnitName)];
-        const tgtMeta = unitFamily[normUnit(tgtUnitName)];
-        if (srcMeta && tgtMeta && srcMeta.family === tgtMeta.family) {
-          return (num * srcMeta.toBase) / tgtMeta.toBase;
-        }
-        return num;
-      };
-      const unitNameById = new Map(
-        (marketingUnits || []).map((u) => [String(u.id), u.name || ""]),
-      );
-      const itemNameById = new Map();
-      for (const list of Object.values(batchItemsByCat || {})) {
-        for (const it of list || []) {
-          if (it?.id != null && it?.name) itemNameById.set(String(it.id), it.name);
-        }
-      }
-      for (const it of ingStockOutItems || []) {
-        if (it?.id != null && it?.name) itemNameById.set(String(it.id), it.name);
-      }
-
-      const grouped = new Map();
-      for (const entry of entriesToCheck) {
-        const idKey = String(entry?.itemId || "").trim();
-        const qty = Number(entry?.quantity);
-        if (!idKey || !Number.isFinite(qty) || qty <= 0) continue;
-        const bal = batchLiveStockByItemId[idKey] || stockStatusByItemId?.[idKey] || null;
-        const inStockQty = Math.max(0, Number(bal?.totalQty ?? 0));
-        const inStockUnitId = bal?.unitId ? String(bal.unitId) : "";
-        const inStockUnitName =
-          bal?.unitName || (inStockUnitId ? unitNameById.get(inStockUnitId) || "" : "");
-        const reqUnitId = entry?.unitId ? String(entry.unitId) : "";
-        const reqUnitName = reqUnitId ? unitNameById.get(reqUnitId) || "" : inStockUnitName;
-        const convertedReq = convertQty(qty, reqUnitId, reqUnitName, inStockUnitId, inStockUnitName);
-        const existing = grouped.get(idKey);
-        if (existing) {
-          existing.totalConvertedReq += convertedReq;
-          if (existing.singleUnitName === reqUnitName) {
-            existing.totalRawReq += qty;
-          } else {
-            existing.mixedUnits = true;
-          }
-        } else {
-          grouped.set(idKey, {
-            itemId: idKey,
-            itemName:
-              itemNameById.get(idKey) ||
-              String(entry?.itemName || "").trim() ||
-              `Item #${idKey}`,
-            inStockQty,
-            inStockUnitName,
-            totalConvertedReq: convertedReq,
-            totalRawReq: qty,
-            singleUnitName: reqUnitName,
-            mixedUnits: false,
-          });
-        }
-      }
-
-      const warnings = [];
-      for (const item of grouped.values()) {
-        if (item.totalConvertedReq > item.inStockQty + 1e-6) {
-          const requestedLabel = item.mixedUnits
-            ? formatInventoryAmount(item.totalConvertedReq, item.inStockUnitName)
-            : formatInventoryAmount(item.totalRawReq, item.singleUnitName || item.inStockUnitName);
-          const availableLabel =
-            item.inStockQty > 0
-              ? formatInventoryAmount(item.inStockQty, item.inStockUnitName)
-              : item.inStockUnitName
-                ? `0 ${item.inStockUnitName}`
-                : "0";
-          warnings.push({
-            itemId: item.itemId,
-            itemName: item.itemName,
-            requestedLabel,
-            availableLabel,
-          });
-        }
-      }
-      return warnings;
-    },
-    [batchItemsByCat, batchLiveStockByItemId, ingStockOutItems, marketingUnits, stockStatusByItemId],
-  );
 
   const resolveUnitIdForFoodChartItem = (targetItemId) => {
     const idKey = String(targetItemId || "").trim();
@@ -879,6 +746,140 @@ export default function FoodChart() {
   }, [marketingCategories]);
   const [marketingLocations, setMarketingLocations] = useState([]);
   const [marketingUnits, setMarketingUnits] = useState([]);
+
+  const findOverStockWarnings = useCallback(
+    (entriesToCheck = []) => {
+      const unitFamily = {
+        kg: { family: "mass", toBase: 1000 },
+        kilogram: { family: "mass", toBase: 1000 },
+        kilograms: { family: "mass", toBase: 1000 },
+        kilo: { family: "mass", toBase: 1000 },
+        kilos: { family: "mass", toBase: 1000 },
+        g: { family: "mass", toBase: 1 },
+        gm: { family: "mass", toBase: 1 },
+        gms: { family: "mass", toBase: 1 },
+        gram: { family: "mass", toBase: 1 },
+        grams: { family: "mass", toBase: 1 },
+        l: { family: "volume", toBase: 1000 },
+        ltr: { family: "volume", toBase: 1000 },
+        ltrs: { family: "volume", toBase: 1000 },
+        liter: { family: "volume", toBase: 1000 },
+        liters: { family: "volume", toBase: 1000 },
+        litre: { family: "volume", toBase: 1000 },
+        litres: { family: "volume", toBase: 1000 },
+        ml: { family: "volume", toBase: 1 },
+        milliliter: { family: "volume", toBase: 1 },
+        millilitre: { family: "volume", toBase: 1 },
+        milliliters: { family: "volume", toBase: 1 },
+        millilitres: { family: "volume", toBase: 1 },
+        doz: { family: "count", toBase: 12 },
+        dozen: { family: "count", toBase: 12 },
+        dozens: { family: "count", toBase: 12 },
+        pc: { family: "count", toBase: 1 },
+        pcs: { family: "count", toBase: 1 },
+        piece: { family: "count", toBase: 1 },
+        pieces: { family: "count", toBase: 1 },
+        no: { family: "count", toBase: 1 },
+        nos: { family: "count", toBase: 1 },
+        unit: { family: "count", toBase: 1 },
+        units: { family: "count", toBase: 1 },
+      };
+      const normUnit = (name) =>
+        String(name || "")
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z]/g, "");
+      const convertQty = (qty, srcUnitId, srcUnitName, tgtUnitId, tgtUnitName) => {
+        const num = Number(qty);
+        if (!Number.isFinite(num) || num < 0) return 0;
+        if (
+          (srcUnitId && tgtUnitId && String(srcUnitId) === String(tgtUnitId)) ||
+          (normUnit(srcUnitName) && normUnit(srcUnitName) === normUnit(tgtUnitName))
+        ) {
+          return num;
+        }
+        const srcMeta = unitFamily[normUnit(srcUnitName)];
+        const tgtMeta = unitFamily[normUnit(tgtUnitName)];
+        if (srcMeta && tgtMeta && srcMeta.family === tgtMeta.family) {
+          return (num * srcMeta.toBase) / tgtMeta.toBase;
+        }
+        return num;
+      };
+      const unitNameById = new Map(
+        (marketingUnits || []).map((u) => [String(u.id), u.name || ""]),
+      );
+      const itemNameById = new Map();
+      for (const list of Object.values(batchItemsByCat || {})) {
+        for (const it of list || []) {
+          if (it?.id != null && it?.name) itemNameById.set(String(it.id), it.name);
+        }
+      }
+      for (const it of ingStockOutItems || []) {
+        if (it?.id != null && it?.name) itemNameById.set(String(it.id), it.name);
+      }
+
+      const grouped = new Map();
+      for (const entry of entriesToCheck) {
+        const idKey = String(entry?.itemId || "").trim();
+        const qty = Number(entry?.quantity);
+        if (!idKey || !Number.isFinite(qty) || qty <= 0) continue;
+        const bal = batchLiveStockByItemId[idKey] || stockStatusByItemId?.[idKey] || null;
+        const inStockQty = Math.max(0, Number(bal?.totalQty ?? 0));
+        const inStockUnitId = bal?.unitId ? String(bal.unitId) : "";
+        const inStockUnitName =
+          bal?.unitName || (inStockUnitId ? unitNameById.get(inStockUnitId) || "" : "");
+        const reqUnitId = entry?.unitId ? String(entry.unitId) : "";
+        const reqUnitName = reqUnitId ? unitNameById.get(reqUnitId) || "" : inStockUnitName;
+        const convertedReq = convertQty(qty, reqUnitId, reqUnitName, inStockUnitId, inStockUnitName);
+        const existing = grouped.get(idKey);
+        if (existing) {
+          existing.totalConvertedReq += convertedReq;
+          if (existing.singleUnitName === reqUnitName) {
+            existing.totalRawReq += qty;
+          } else {
+            existing.mixedUnits = true;
+          }
+        } else {
+          grouped.set(idKey, {
+            itemId: idKey,
+            itemName:
+              itemNameById.get(idKey) ||
+              String(entry?.itemName || "").trim() ||
+              `Item #${idKey}`,
+            inStockQty,
+            inStockUnitName,
+            totalConvertedReq: convertedReq,
+            totalRawReq: qty,
+            singleUnitName: reqUnitName,
+            mixedUnits: false,
+          });
+        }
+      }
+
+      const warnings = [];
+      for (const item of grouped.values()) {
+        if (item.totalConvertedReq > item.inStockQty + 1e-6) {
+          const requestedLabel = item.mixedUnits
+            ? formatInventoryAmount(item.totalConvertedReq, item.inStockUnitName)
+            : formatInventoryAmount(item.totalRawReq, item.singleUnitName || item.inStockUnitName);
+          const availableLabel =
+            item.inStockQty > 0
+              ? formatInventoryAmount(item.inStockQty, item.inStockUnitName)
+              : item.inStockUnitName
+                ? `0 ${item.inStockUnitName}`
+                : "0";
+          warnings.push({
+            itemId: item.itemId,
+            itemName: item.itemName,
+            requestedLabel,
+            availableLabel,
+          });
+        }
+      }
+      return warnings;
+    },
+    [batchItemsByCat, batchLiveStockByItemId, ingStockOutItems, marketingUnits, stockStatusByItemId],
+  );
   const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);
   const [addIngredient, setAddIngredient] = useState(null);
   const [addingToMarketing, setAddingToMarketing] = useState(false);
