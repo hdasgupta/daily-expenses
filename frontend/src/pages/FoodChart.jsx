@@ -720,10 +720,11 @@ export default function FoodChart() {
   };
   const [saving, setSaving] = useState(false);
   const [marketingCategories, setMarketingCategories] = useState([]);
-  const visibleBatchCategories = useMemo(
-    () => (marketingCategories || []).filter((c) => c.show_in_inventory !== false),
-    [marketingCategories],
-  );
+  const visibleBatchCategories = useMemo(() => {
+    const invCats = (marketingCategories || []).filter((c) => c.show_in_inventory !== false);
+    const recipeMarked = invCats.filter((c) => c.is_recipe_category === true);
+    return recipeMarked.length > 0 ? recipeMarked : invCats;
+  }, [marketingCategories]);
   const [marketingLocations, setMarketingLocations] = useState([]);
   const [marketingUnits, setMarketingUnits] = useState([]);
   const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);

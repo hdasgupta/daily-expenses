@@ -3,11 +3,12 @@ export const masterDataSql = {
     SELECT c.id,
            c.name,
            COALESCE(c.show_in_inventory, true) AS show_in_inventory,
+           COALESCE(c.is_recipe_category, false) AS is_recipe_category,
            COUNT(i.id)::int AS total_item_count,
            COUNT(i.id) FILTER (WHERE COALESCE(i.show_in_inventory, true) = true)::int AS visible_item_count
       FROM public.categories c
       LEFT JOIN public.items i ON i.category_id = c.id
-     GROUP BY c.id, c.name, c.show_in_inventory
+     GROUP BY c.id, c.name, c.show_in_inventory, c.is_recipe_category
      ORDER BY c.name
   `,
   addCategory:

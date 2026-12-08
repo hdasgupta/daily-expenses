@@ -9,6 +9,11 @@ async function ensureCategoryVisibilitySchema() {
     )
       .then(() =>
         q(
+          "ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS is_recipe_category BOOLEAN NOT NULL DEFAULT false",
+        ),
+      )
+      .then(() =>
+        q(
           "ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true",
         ),
       )
