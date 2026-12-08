@@ -886,9 +886,19 @@ export default function RecipeMaster({ user }) {
 
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
   const categoryList = useMemo(() => extractCategories(recipes), [recipes]);
+  const getRecipeUsageCount = useCallback(
+    (recipe) => {
+      const serverUsage = Number(recipe?.usageCount ?? recipe?.usage_count ?? 0);
+      const clientUsage = Number(localUsage[String(recipe?.id)] || 0);
+      return serverUsage + clientUsage;
+    },
+    [localUsage],
+  );
+
   const { uniqueMappedItemOptions, mappedItemAliases } = useMemo(() => {
     const byLowerItem = new Map();
     const aliases = new Map();
+    const ingKeyToLower = new Map();
     for (const [ingKey, mapped] of Object.entries(mappedItemsByIngredient || {})) {
       const itemName = String(mapped?.itemName || "").trim();
       if (!itemName) continue;
@@ -900,10 +910,40 @@ export default function RecipeMaster({ user }) {
         aliases.set(lower, new Set());
       }
       aliases.get(lower).add(ingKey);
+      ingKeyToLower.set(String(ingKey).trim().toLowerCase(), lower);
     }
-    const sorted = Array.from(byLowerItem.values()).sort((a, b) => a.localeCompare(b));
+
+    const foodChartCountByItem = new Map();
+    const allRecipesCountByItem = new Map();
+    for (const recipe of recipes || []) {
+      const fcUsage = getRecipeUsageCount(recipe);
+      const seenItems = new Set();
+      for (const ing of recipe?.ingredients || []) {
+        const ingKey = String(ing?.name || "").trim().toLowerCase();
+        if (!ingKey) continue;
+        const itemLower = ingKeyToLower.get(ingKey);
+        if (!itemLower || seenItems.has(itemLower)) continue;
+        seenItems.add(itemLower);
+        allRecipesCountByItem.set(itemLower, (allRecipesCountByItem.get(itemLower) || 0) + 1);
+        if (fcUsage > 0) {
+          foodChartCountByItem.set(itemLower, (foodChartCountByItem.get(itemLower) || 0) + fcUsage);
+        }
+      }
+    }
+
+    const sorted = Array.from(byLowerItem.values()).sort((a, b) => {
+      const aLower = a.toLowerCase();
+      const bLower = b.toLowerCase();
+      const aFoodChart = foodChartCountByItem.get(aLower) || 0;
+      const bFoodChart = foodChartCountByItem.get(bLower) || 0;
+      if (bFoodChart !== aFoodChart) return bFoodChart - aFoodChart;
+      const aAll = allRecipesCountByItem.get(aLower) || 0;
+      const bAll = allRecipesCountByItem.get(bLower) || 0;
+      if (bAll !== aAll) return bAll - aAll;
+      return a.localeCompare(b);
+    });
     return { uniqueMappedItemOptions: sorted, mappedItemAliases: aliases };
-  }, [mappedItemsByIngredient]);
+  }, [mappedItemsByIngredient, recipes, getRecipeUsageCount]);
 
   const filteredIngredientOptions = useMemo(() => {
     const selectedSet = new Set(selectedIngredients.map((item) => item.toLowerCase()));
@@ -922,15 +962,6 @@ export default function RecipeMaster({ user }) {
     }
     return matches;
   }, [uniqueMappedItemOptions, selectedIngredients, ingredientSearch, ingredientMetaLoaded]);
-
-  const getRecipeUsageCount = useCallback(
-    (recipe) => {
-      const serverUsage = Number(recipe?.usageCount ?? recipe?.usage_count ?? 0);
-      const clientUsage = Number(localUsage[String(recipe?.id)] || 0);
-      return serverUsage + clientUsage;
-    },
-    [localUsage],
-  );
 
   const skippedIngredientSet = useMemo(
     () =>
