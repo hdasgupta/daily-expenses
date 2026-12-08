@@ -3088,3 +3088,21 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
 .dashboard-drilldown-table td:nth-child(8) {
   min-width: 240px;
 }
+
+.page-jump-field {
+  gap: 6px;
+}
+.pagination-inline-field select.page-jump-select {
+  min-width: 56px;
+  padding: 5px 8px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.page-jump-input {
+  width: 62px;
+  min-width: 0;
+  padding: 5px 8px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--primary);
+}

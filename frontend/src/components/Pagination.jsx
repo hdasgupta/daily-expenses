@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
 export default function Pagination({
@@ -19,6 +19,24 @@ export default function Pagination({
 }) {
   const pages = Math.max(1, Math.ceil((Number(total) || 0) / Math.max(1, Number(pageSize) || 10)));
   const current = Math.min(Math.max(1, Number(page) || 1), pages);
+  const [pageDraft, setPageDraft] = useState(String(current));
+
+  useEffect(() => {
+    setPageDraft(String(current));
+  }, [current]);
+
+  const commitPageDraft = () => {
+    const parsed = parseInt(String(pageDraft || "").trim(), 10);
+    if (!Number.isFinite(parsed)) {
+      setPageDraft(String(current));
+      return;
+    }
+    const clamped = Math.min(Math.max(1, parsed), pages);
+    setPageDraft(String(clamped));
+    if (clamped !== current) {
+      setPage(clamped);
+    }
+  };
 
   // Generates starting pages, middle pages (covering current or center), and ending pages
   const getPageItems = () => {
@@ -146,9 +164,43 @@ export default function Pagination({
       </div>
 
       <div className="pagination-meta-row">
-        <span className="page-current-indicator" aria-live="polite">
-          Page <strong>{current}</strong> of {pages}
-        </span>
+        <label className="pagination-inline-field page-jump-field" aria-live="polite">
+          <span>Page</span>
+          {pages <= 250 ? (
+            <select
+              className="page-jump-select"
+              aria-label="Select page"
+              value={current}
+              disabled={pages <= 1}
+              onChange={(e) => setPage(Number(e.target.value))}
+            >
+              {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={pages}
+              className="page-jump-input"
+              aria-label="Enter page number"
+              value={pageDraft}
+              onChange={(e) => setPageDraft(e.target.value)}
+              onBlur={commitPageDraft}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitPageDraft();
+                }
+              }}
+            />
+          )}
+          <span>of {pages}</span>
+        </label>
         <label className="pagination-inline-field">
           <span>Items/page</span>
           <select
