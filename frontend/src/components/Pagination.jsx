@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
 export default function Pagination({
@@ -20,10 +20,22 @@ export default function Pagination({
   const pages = Math.max(1, Math.ceil((Number(total) || 0) / Math.max(1, Number(pageSize) || 10)));
   const current = Math.min(Math.max(1, Number(page) || 1), pages);
   const [pageDraft, setPageDraft] = useState(String(current));
+  const [searchDraft, setSearchDraft] = useState(search || "");
+  const searchTimerRef = useRef(null);
 
   useEffect(() => {
     setPageDraft(String(current));
   }, [current]);
+
+  useEffect(() => {
+    setSearchDraft(search || "");
+  }, [search]);
+
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    };
+  }, []);
 
   const commitPageDraft = () => {
     const parsed = parseInt(String(pageDraft || "").trim(), 10);
@@ -259,13 +271,18 @@ export default function Pagination({
           <Search size={15} />
           <input
             placeholder="Search"
-            value={search || ""}
+            value={searchDraft}
             onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
+              const nextVal = e.target.value;
+              setSearchDraft(nextVal);
+              if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+              searchTimerRef.current = setTimeout(() => {
+                setSearch(nextVal);
+                setPage(1);
+              }, 220);
             }}
           />
-          {search ? (
+          {searchDraft ? (
             <button
               type="button"
               className="search-clear-btn"
@@ -273,6 +290,8 @@ export default function Pagination({
               title="Clear search"
               onClick={(e) => {
                 e.preventDefault();
+                if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+                setSearchDraft("");
                 setSearch("");
                 setPage(1);
               }}

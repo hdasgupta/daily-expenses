@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Ban,
   CheckCircle2,
@@ -47,8 +47,11 @@ export default function IngredientMappings() {
   const [pickerRow, setPickerRow] = useState(null);
   const [pickerSearch, setPickerSearch] = useState("");
 
+  const loadSeqRef = useRef(0);
+
   const loadMappings = async ({ silent = false } = {}) => {
     if (!pagination.ready) return;
+    const reqId = ++loadSeqRef.current;
     const params = new URLSearchParams({
       page: String(page),
       pageSize: String(pagination.pageSize),
@@ -61,6 +64,7 @@ export default function IngredientMappings() {
       loadingMessage: silent ? undefined : "Loading ingredient mappings…",
       silent,
     });
+    if (reqId !== loadSeqRef.current) return;
     setRows(Array.isArray(res?.rows) ? res.rows : []);
     setTotal(Number(res?.total || 0));
     if (res?.summary) setSummary(res.summary);
