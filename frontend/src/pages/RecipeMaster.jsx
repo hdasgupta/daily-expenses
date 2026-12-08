@@ -1231,24 +1231,29 @@ export default function RecipeMaster({ user }) {
 
   return (
     <main className="diet-page">
-      <div className="diet-page-heading">
-        <div>
-          <h1>Recipe Master</h1>
-        </div>
-        <div className="diet-heading-actions">
-          <button
-            type="button"
-            className="diet-secondary"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            disabled={loading || refreshing}
-            onClick={() => void loadRecipesData({ bypassCache: true, showSuccessToast: true })}
-            title="Refresh recipes"
-            aria-label="Refresh recipes"
-          >
-            <RefreshCw size={15} className={refreshing ? "spin" : ""} />
-            {refreshing ? "Refreshing…" : "Refresh"}
-          </button>
-        </div>
+      <div
+        className="diet-page-heading"
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "flex-start",
+          flexWrap: "wrap",
+          gap: "12px",
+        }}
+      >
+        <h1 style={{ margin: 0 }}>Recipe Master</h1>
+        <button
+          type="button"
+          className="diet-secondary"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
+          disabled={loading || refreshing}
+          onClick={() => void loadRecipesData({ bypassCache: true, showSuccessToast: true })}
+          title="Refresh recipes"
+          aria-label="Refresh recipes"
+        >
+          <RefreshCw size={15} className={refreshing ? "spin" : ""} />
+          {refreshing ? "Refreshing…" : "Refresh"}
+        </button>
       </div>
       {showFloatingFilters && stickyFilterSummaryText ? (
         <div
