@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   ArrowDownCircle,
   ArrowUpCircle,
+  ChevronLeft,
+  ChevronRight,
   LocateFixed,
   Package,
   PackageX,
@@ -27,7 +29,7 @@ import {
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
-import { formatDateKolkata, formatLongDateWithWeekday, todayKolkata } from "../utils/dates";
+import { formatDateKolkata, formatLongDateWithWeekday, shiftIsoDate, todayKolkata } from "../utils/dates";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import "./inventory.css";
@@ -1292,18 +1294,48 @@ export default function Inventory({ user }) {
           className="inventory-stock-cat-bar"
           style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginBottom: "10px" }}
         >
-          <label className="inventory-stock-cat-label" style={{ flex: "0 1 auto" }}>
-            <span>Date</span>
-            <input
-              type="date"
-              value={txnDateFilter}
-              max={todayKolkata()}
-              onChange={(e) => {
-                setTxnDateFilter(e.target.value);
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "nowrap" }}>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Previous date"
+              title="Previous date"
+              onClick={() => {
+                const base = txnDateFilter || todayKolkata();
+                setTxnDateFilter(shiftIsoDate(base, -1));
                 setTxnPage(1);
               }}
-            />
-          </label>
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <label className="inventory-stock-cat-label" style={{ flex: "0 1 auto" }}>
+              <span>Date</span>
+              <input
+                type="date"
+                value={txnDateFilter}
+                max={todayKolkata()}
+                onChange={(e) => {
+                  setTxnDateFilter(e.target.value);
+                  setTxnPage(1);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Next date"
+              title="Next date"
+              disabled={!txnDateFilter || txnDateFilter >= todayKolkata()}
+              onClick={() => {
+                const next = shiftIsoDate(txnDateFilter, 1);
+                const today = todayKolkata();
+                setTxnDateFilter(next > today ? today : next);
+                setTxnPage(1);
+              }}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
           {txnDateFilter ? (
             <button
               type="button"
