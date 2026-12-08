@@ -605,16 +605,41 @@ textarea:focus {
   color: var(--text);
   background: var(--soft);
 }
-.page-button {
-  min-height: 33px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--text);
-  padding: 6px 9px;
-  border-radius: 8px;
+.pagination-pages-row {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pagination-pages-row::-webkit-scrollbar {
+  display: none;
+}
+.page-button {
+  min-height: 30px;
+  min-width: 28px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  padding: 4px 7px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.page-button.page-nav-icon {
+  padding: 4px 6px;
+}
+.page-ellipsis {
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+  flex-shrink: 0;
 }
 .pagination .page-button.active,
 .pagination .page-button[aria-current="page"] {

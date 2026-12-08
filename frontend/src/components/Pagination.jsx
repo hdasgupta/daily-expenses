@@ -13,8 +13,8 @@ export default function Pagination({
   sortDirection,
   setSort,
   sortOptions = [],
-  startCount = 2,
-  endCount = 2,
+  startCount = 1,
+  endCount = 1,
   midCount = 3,
 }) {
   const pages = Math.max(1, Math.ceil((Number(total) || 0) / Math.max(1, Number(pageSize) || 10)));
@@ -98,49 +98,53 @@ export default function Pagination({
   return (
     <div className="pagination">
       <div className="pagination-left">
-        <button
-          type="button"
-          className="page-button"
-          disabled={current <= 1}
-          onClick={() => setPage(current - 1)}
-          title="Previous"
-        >
-          <ChevronLeft size={16} /> Prev
-        </button>
-        {pageItems.map((item, index) => {
-          if (typeof item === "object" && item?.type === "ellipsis") {
+        <div className="pagination-pages-row">
+          <button
+            type="button"
+            className="page-button page-nav-icon"
+            disabled={current <= 1}
+            onClick={() => setPage(current - 1)}
+            aria-label="Previous page"
+            title="Previous page"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          {pageItems.map((item, index) => {
+            if (typeof item === "object" && item?.type === "ellipsis") {
+              return (
+                <span
+                  key={item.key || `ellipsis-${index}`}
+                  className="page-ellipsis"
+                  aria-hidden="true"
+                >
+                  …
+                </span>
+              );
+            }
             return (
-              <span
-                key={item.key || `ellipsis-${index}`}
-                className="page-ellipsis"
-                aria-hidden="true"
+              <button
+                type="button"
+                key={item}
+                className={`page-button ${item === current ? "active" : ""}`}
+                onClick={() => setPage(item)}
+                aria-current={item === current ? "page" : undefined}
+                title={`Page ${item}${item === current ? " (current)" : ""}`}
               >
-                …
-              </span>
+                {item}
+              </button>
             );
-          }
-          return (
-            <button
-              type="button"
-              key={item}
-              className={`page-button ${item === current ? "active" : ""}`}
-              onClick={() => setPage(item)}
-              aria-current={item === current ? "page" : undefined}
-              title={`Page ${item}${item === current ? " (current)" : ""}`}
-            >
-              {item}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className="page-button"
-          disabled={current >= pages}
-          onClick={() => setPage(current + 1)}
-          title="Next"
-        >
-          Next <ChevronRight size={16} />
-        </button>
+          })}
+          <button
+            type="button"
+            className="page-button page-nav-icon"
+            disabled={current >= pages}
+            onClick={() => setPage(current + 1)}
+            aria-label="Next page"
+            title="Next page"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
         <span className="page-current-indicator" aria-live="polite">
           Page <strong>{current}</strong> of {pages}
         </span>
