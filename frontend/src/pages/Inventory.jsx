@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   ArrowDownCircle,
   ArrowUpCircle,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Filter,
   LocateFixed,
   Package,
   PackageX,
@@ -26,6 +28,8 @@ import {
   pickBestLocation,
   recordLocationSelection,
 } from "../lib/locationTracker";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
+import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
@@ -128,6 +132,9 @@ export default function Inventory({ user }) {
   const [categoryId, setCategoryId] = useState(initialPrefs?.stockCategoryId || "");
   const [stockLocationTab, setStockLocationTab] = useState(initialPrefs?.stockLocationTab || "");
   const [activeTab, setActiveTab] = useState(initialPrefs?.stockTab || "low_stock");
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("inventory-filters", false);
+  const filterCardRef = useRef(null);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
 
   // Pagination & sorting for Stock On Hand
   const [stockPage, setStockPage] = useState(1);
@@ -873,8 +880,24 @@ export default function Inventory({ user }) {
     void shareOnWhatsApp(lines.join("\n"));
   };
 
+  const stickyFilterSummaryText = useMemo(() => {
+    const locName = stockLocationTab
+      ? locations.find((l) => String(l.id) === String(stockLocationTab))?.name || "Selected location"
+      : "All Locations";
+    const catName = categoryId
+      ? categories.find((c) => String(c.id) === String(categoryId))?.name || "Selected category"
+      : "All categories";
+    return `Location: ${locName} · Category: ${catName}`;
+  }, [stockLocationTab, locations, categoryId, categories]);
+
   return (
     <div className="inventory-page">
+      {showFloatingBanner ? (
+        <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+          <Filter size={15} />
+          <span>{stickyFilterSummaryText}</span>
+        </div>
+      ) : null}
       <div className="page-heading">
         <div>
           <h1>Inventory Management</h1>
@@ -927,7 +950,21 @@ export default function Inventory({ user }) {
         </div>
       </div>
 
-      <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card" ref={filterCardRef} style={{ marginBottom: 14 }}>
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((v) => !v)}
+          style={!filtersCollapsed ? { marginBottom: 10 } : undefined}
+        >
+          <span className="collapsible-form-toggle-left">
+            <span>Filters</span>
+          </span>
+          {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+        </button>
+        {!filtersCollapsed ? (
+          <>
         <div className="inventory-subtabs" role="tablist" aria-label="Inventory location tabs">
           <button
             type="button"
@@ -987,6 +1024,8 @@ export default function Inventory({ user }) {
             </select>
           </label>
         </div>
+          </>
+        ) : null}
       </div>
 
       <section
