@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
 export default function Pagination({
   page,
@@ -202,6 +202,21 @@ export default function Pagination({
               setPage(1);
             }}
           />
+          {search ? (
+            <button
+              type="button"
+              className="search-clear-btn"
+              aria-label="Clear search"
+              title="Clear search"
+              onClick={(e) => {
+                e.preventDefault();
+                setSearch("");
+                setPage(1);
+              }}
+            >
+              <X size={14} />
+            </button>
+          ) : null}
         </label>
       </div>
     </div>

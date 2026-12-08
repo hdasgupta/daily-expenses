@@ -583,6 +583,27 @@ textarea:focus {
   border: 0;
   box-shadow: none !important;
   padding-left: 0;
+  padding-right: 0;
+  flex: 1;
+  min-width: 0;
+}
+.search-clear-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 3px;
+  margin: 0;
+  min-height: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.search-clear-btn:hover {
+  color: var(--text);
+  background: var(--soft);
 }
 .page-button {
   min-height: 33px;
