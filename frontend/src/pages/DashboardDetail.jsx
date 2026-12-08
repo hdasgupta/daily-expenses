@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
+import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import {
   ArrowLeft,
   BarChart3,
@@ -708,6 +709,8 @@ export default function DashboardDetail({ navigate, user }) {
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("dashboard-detail", false);
+  const filterCardRef = useRef(null);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
   const [savingPreset, setSavingPreset] = useState(false);
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -1133,6 +1136,22 @@ export default function DashboardDetail({ navigate, user }) {
     }
   };
 
+  const stickyFilterSummaryText = useMemo(() => {
+    const catMap = new Map(categories.map((c) => [String(c.id), c.name]));
+    const survMap = new Map(survivors.map((s) => [String(s.id), s.full_name]));
+    const catNames = categoryFilters.map((id) => catMap.get(String(id))).filter(Boolean);
+    const survNames = survivorFilters.map((id) => survMap.get(String(id))).filter(Boolean);
+    const parts = [
+      `Categories: ${catNames.length ? catNames.join(", ") : "All"}`,
+      `Survivors: ${survNames.length ? survNames.join(", ") : "All"}`,
+    ];
+    if (selectedPresetId) {
+      const preset = filterPresets.find((pr) => String(pr.id) === String(selectedPresetId));
+      if (preset?.name) parts.push(`Preset: ${preset.name}`);
+    }
+    return parts.join(" · ");
+  }, [categories, survivors, categoryFilters, survivorFilters, selectedPresetId, filterPresets]);
+
   if (!report) {
     return (
       <section>
@@ -1148,6 +1167,12 @@ export default function DashboardDetail({ navigate, user }) {
 
   return (
     <section>
+      {showFloatingBanner ? (
+        <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+          <Filter size={15} />
+          <span>{stickyFilterSummaryText}</span>
+        </div>
+      ) : null}
       <div className="page-heading">
         <div>
           <button
@@ -1210,7 +1235,7 @@ export default function DashboardDetail({ navigate, user }) {
         </div>
       </div>
 
-      <div className="card dashboard-detail-filter-bar">
+      <div className="card dashboard-detail-filter-bar" ref={filterCardRef}>
         <div className="dashboard-detail-filter-head">
           <div
             className="dashboard-detail-filter-title"
