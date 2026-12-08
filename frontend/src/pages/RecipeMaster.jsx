@@ -8,10 +8,13 @@ import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
 import RecipeLastStockOutModal from "../components/RecipeLastStockOutModal";
 import RecipeYouTubeVideo from "../components/RecipeYouTubeVideo";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   BookOpen,
   CalendarClock,
   CalendarDays,
+  ChevronDown,
+  ChevronRight,
   Clock3,
   MapPin,
   PackageMinus,
@@ -603,6 +606,48 @@ export default function RecipeMaster({ user }) {
   const [stockStatusByItemId, setStockStatusByItemId] = useState({});
   const [stockStatusByItemName, setStockStatusByItemName] = useState({});
   const [recipeByInventory, setRecipeByInventory] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("recipe-master-filters", false);
+  const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
+  const [showFloatingFilters, setShowFloatingFilters] = useState(false);
+  const filterContainerRef = useRef(null);
+
+  useEffect(() => {
+    const headerEl = document.querySelector(".site-header");
+    const updateOffset = () => {
+      const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
+      const offset = h > 0 ? h : 64;
+      setStickyHeaderOffset(offset);
+      if (filterContainerRef.current) {
+        const rect = filterContainerRef.current.getBoundingClientRect();
+        setShowFloatingFilters(rect.bottom <= offset + 2);
+      }
+    };
+    updateOffset();
+    let ro = null;
+    if (headerEl && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(updateOffset);
+      ro.observe(headerEl);
+    }
+    window.addEventListener("scroll", updateOffset, { passive: true, capture: true });
+    window.addEventListener("resize", updateOffset);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("scroll", updateOffset, { capture: true });
+      window.removeEventListener("resize", updateOffset);
+    };
+  }, [filtersCollapsed]);
+
+  const stickyFilterSummaryText = useMemo(() => {
+    const parts = [];
+    const cleanQuery = String(query || "").trim();
+    if (cleanQuery) parts.push(`Search: "${cleanQuery}"`);
+    if (selectedIngredients.length > 0) {
+      parts.push(`Ingredients: ${selectedIngredients.join(", ")}`);
+    }
+    if (category && category !== "All") parts.push(`Tag: ${category}`);
+    if (recipeByInventory) parts.push("Recipe by Inventory");
+    return parts.join(" · ");
+  }, [query, selectedIngredients, category, recipeByInventory]);
   const [ingredientSearch, setIngredientSearch] = useState("");
   const [ingredientDropdownOpen, setIngredientDropdownOpen] = useState(false);
   const ingredientPickerRef = useRef(null);
@@ -1205,8 +1250,41 @@ export default function RecipeMaster({ user }) {
           </button>
         </div>
       </div>
+      {showFloatingFilters && stickyFilterSummaryText ? (
+        <div
+          className="recipe-sticky-filter-banner"
+          style={{ top: `${stickyHeaderOffset}px` }}
+        >
+          <Search size={15} />
+          <span>{stickyFilterSummaryText}</span>
+        </div>
+      ) : null}
       {error && <div className="diet-error">{error}</div>}
-      <div className="diet-search-container">
+      <div
+        ref={filterContainerRef}
+        className="diet-search-container card"
+        style={{ padding: "12px 14px", marginBottom: 14 }}
+      >
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((v) => !v)}
+          style={!filtersCollapsed ? { marginBottom: 10 } : undefined}
+        >
+          <span className="collapsible-form-toggle-left">
+            <Search size={16} />
+            <span>Search &amp; Filters</span>
+          </span>
+          <span className="collapsible-form-toggle-left">
+            {filtersCollapsed && stickyFilterSummaryText ? (
+              <span className="collapsible-form-toggle-hint">{stickyFilterSummaryText}</span>
+            ) : null}
+            {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+          </span>
+        </button>
+        {!filtersCollapsed ? (
+          <>
         <label className="diet-search">
           <Search size={17} />
           <input
@@ -1381,6 +1459,8 @@ export default function RecipeMaster({ user }) {
             </button>
           </div>
         </div>
+          </>
+        ) : null}
       </div>
       {loading ? (
         <p>Loading recipes…</p>
