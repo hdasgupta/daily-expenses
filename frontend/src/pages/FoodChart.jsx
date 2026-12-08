@@ -205,7 +205,7 @@ function RecipeViewer({
               isLocked
                 ? "Locked: 1 week old or older"
                 : !canRegisterStockOut
-                  ? "Update Inventory is only available for today or yesterday"
+                  ? "Update Inventory is only available for the last 7 days"
                   : "Update inventory from last stock out of this recipe"
             }
             onClick={() => onOpenBatchUpdateInventory(entry, recipe)}
@@ -303,7 +303,7 @@ function RecipeViewer({
                       isLocked
                         ? "Locked: 1 week old or older"
                         : !canRegisterStockOut
-                          ? "Stock Out can only be registered for today or yesterday"
+                          ? "Stock Out can only be registered for the last 7 days"
                           : `Register Stock Out for ${x.name}`
                     }
                     aria-label={`Register Stock Out for ${x.name}`}
@@ -364,7 +364,7 @@ export default function FoodChart() {
     }
   }, [isSelectedDateLocked]);
   const canRegisterIngredientStockOut =
-    date === todayKolkata() || date === shiftIsoDate(todayKolkata(), -1);
+    Boolean(date) && !isSelectedDateLocked && date <= todayKolkata();
   const [locationId, setLocationId] = useState("");
   const [locations, setLocations] = useState([]);
   const [currentCoords, setCurrentCoords] = useState(null);
@@ -2113,7 +2113,7 @@ export default function FoodChart() {
                                 isSelectedDateLocked
                                   ? "Locked: 1 week old or older"
                                   : !canRegisterIngredientStockOut
-                                    ? "Update Inventory is only available for today or yesterday"
+                                    ? "Update Inventory is only available for the last 7 days"
                                     : "Add / update inventory from last stock out of this recipe"
                               }
                               aria-label="Add or update inventory"

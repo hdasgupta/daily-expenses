@@ -82,11 +82,11 @@ export async function addTransaction(req, res) {
   if (b.txnType === "stock_out" && String(b.recipeName || "").trim()) {
     const cleanDate = String(b.txnDate || todayIso()).slice(0, 10);
     const today = todayIso();
-    const yesterday = dateMinusDays(1);
-    if (cleanDate !== today && cleanDate !== yesterday) {
+    const minDate = dateMinusDays(6);
+    if (cleanDate < minDate || cleanDate > today) {
       return res
         .status(400)
-        .json({ error: "Recipe ingredient stock out can only be registered for today or yesterday." });
+        .json({ error: "Recipe ingredient stock out can only be registered for the last 7 days." });
     }
   }
   const result = await recordInventoryTransaction({
@@ -245,11 +245,11 @@ export async function batchRecipeStockOut(req, res) {
   const b = req.body || {};
   const cleanDate = String(b.txnDate || todayIso()).slice(0, 10);
   const today = todayIso();
-  const yesterday = dateMinusDays(1);
-  if (cleanDate !== today && cleanDate !== yesterday) {
+  const minDate = dateMinusDays(6);
+  if (cleanDate < minDate || cleanDate > today) {
     return res
       .status(400)
-      .json({ error: "Recipe stock out can only be registered for today or yesterday." });
+      .json({ error: "Recipe stock out can only be registered for the last 7 days." });
   }
   const items = Array.isArray(b.items) ? b.items : [];
   const validItems = items.filter(
