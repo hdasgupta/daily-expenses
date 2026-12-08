@@ -66,6 +66,7 @@ export async function listTransactions(req, res) {
       categoryId: req.query.categoryId,
       itemId: req.query.itemId,
       txnType: req.query.txnType,
+      txnDate: req.query.txnDate,
       limit: req.query.limit,
       includeGlobal: req.query.includeGlobal !== "false",
       page: req.query.page,

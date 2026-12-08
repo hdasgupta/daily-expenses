@@ -136,6 +136,7 @@ export default function Inventory({ user }) {
 
   // Pagination & sorting for Recent Stock Movements
   const [txnTab, setTxnTab] = useState(initialPrefs?.txnTab || "stock_in");
+  const [txnDateFilter, setTxnDateFilter] = useState(() => todayKolkata());
   const [txnPage, setTxnPage] = useState(1);
   const [txnPageSize, setTxnPageSize] = useState(Number(initialPrefs?.txnPageSize) || 10);
   const [prefsReady, setPrefsReady] = useState(false);
@@ -330,6 +331,9 @@ export default function Inventory({ user }) {
       if (txnCategoryId) {
         qs.set("categoryId", txnCategoryId);
       }
+      if (txnDateFilter) {
+        qs.set("txnDate", txnDateFilter);
+      }
       const res = await api(`/inventory?${qs.toString()}`, { silent: true });
       if (Array.isArray(res)) {
         setTransactions(res);
@@ -346,7 +350,7 @@ export default function Inventory({ user }) {
     } finally {
       setTxnLoading(false);
     }
-  }, [locationId, txnLocationScope, txnCategoryId, txnTab, txnPage, txnPageSize, txnSearch, txnSortCol, txnSortDir]);
+  }, [locationId, txnLocationScope, txnCategoryId, txnDateFilter, txnTab, txnPage, txnPageSize, txnSearch, txnSortCol, txnSortDir]);
 
   const loadInventory = useCallback(async () => {
     await Promise.all([loadBalances(), loadTransactions()]);
@@ -1282,6 +1286,50 @@ export default function Inventory({ user }) {
               ? "Loading…"
               : `${txnTotal} movement${txnTotal === 1 ? "" : "s"}`}
           </span>
+        </div>
+
+        <div
+          className="inventory-stock-cat-bar"
+          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginBottom: "10px" }}
+        >
+          <label className="inventory-stock-cat-label" style={{ flex: "0 1 auto" }}>
+            <span>Date</span>
+            <input
+              type="date"
+              value={txnDateFilter}
+              max={todayKolkata()}
+              onChange={(e) => {
+                setTxnDateFilter(e.target.value);
+                setTxnPage(1);
+              }}
+            />
+          </label>
+          {txnDateFilter ? (
+            <button
+              type="button"
+              className="secondary"
+              style={{ padding: "6px 10px", fontSize: "12px" }}
+              onClick={() => {
+                setTxnDateFilter("");
+                setTxnPage(1);
+              }}
+            >
+              All dates
+            </button>
+          ) : null}
+          {txnDateFilter !== todayKolkata() ? (
+            <button
+              type="button"
+              className="secondary"
+              style={{ padding: "6px 10px", fontSize: "12px" }}
+              onClick={() => {
+                setTxnDateFilter(todayKolkata());
+                setTxnPage(1);
+              }}
+            >
+              Today
+            </button>
+          ) : null}
         </div>
 
         <div className="inventory-tabs" role="tablist" aria-label="Stock movement type tabs">

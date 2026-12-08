@@ -383,6 +383,7 @@ export async function listInventoryTransactions({
   categoryId = "",
   itemId = "",
   txnType = "",
+  txnDate = "",
   limit = 500,
   includeGlobal = true,
   page = null,
@@ -397,6 +398,9 @@ export async function listInventoryTransactions({
   const cleanItem = /^\d+$/.test(String(itemId || "").trim()) ? String(itemId).trim() : "";
   const cleanType = ["stock_in", "stock_out", "adjustment"].includes(String(txnType || "").trim())
     ? String(txnType).trim()
+    : "";
+  const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(String(txnDate || "").trim())
+    ? String(txnDate).trim()
     : "";
   const cleanSearch = String(search || "").trim();
   const dir = String(sortDir || "").toLowerCase() === "asc" ? "ASC" : "DESC";
@@ -443,9 +447,10 @@ export async function listInventoryTransactions({
           AND ($1 = '' OR t.location_id = NULLIF($1, '')::bigint OR ($5::boolean AND t.location_id IS NULL))
           AND ($2 = '' OR t.item_id = NULLIF($2, '')::bigint)
           AND ($3 = '' OR t.txn_type = $3)
+          AND ($6 = '' OR t.txn_date = $6::date)
         ORDER BY ${orderSql}
         LIMIT $4`,
-      [cleanLoc, cleanItem, cleanType, safeLimit, Boolean(includeGlobal)],
+      [cleanLoc, cleanItem, cleanType, safeLimit, Boolean(includeGlobal), cleanDate],
     );
     return (res.rows || []).map((row) => {
       const fmt = formatSmallMovementUnit(row.quantity, row.unit_name);
@@ -473,7 +478,8 @@ export async function listInventoryTransactions({
           OR COALESCE(t.source_type, '') ILIKE $4
           OR COALESCE(t.recipe_name, '') ILIKE $4
         )
-        AND ($5 = '' OR i.category_id = NULLIF($5, '')::bigint)`;
+        AND ($5 = '' OR i.category_id = NULLIF($5, '')::bigint)
+        AND ($6 = '' OR t.txn_date = $6::date)`;
 
   const [rowsRes, countRes, typeCountsRes] = await Promise.all([
     q(
@@ -502,15 +508,16 @@ export async function listInventoryTransactions({
          LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
          LEFT JOIN public.users usr ON usr.id = t.created_by
         ${baseWhere}
-          AND ($6 = '' OR t.txn_type = $6)
+          AND ($7 = '' OR t.txn_type = $7)
         ORDER BY ${orderSql}
-        LIMIT $7 OFFSET $8`,
+        LIMIT $8 OFFSET $9`,
       [
         cleanLoc,
         cleanItem,
         Boolean(includeGlobal),
         searchPattern,
         cleanCat,
+        cleanDate,
         cleanType,
         safePageSize,
         offset,
@@ -522,8 +529,8 @@ export async function listInventoryTransactions({
          JOIN public.items i ON i.id = t.item_id
          JOIN public.categories c ON c.id = i.category_id
         ${baseWhere}
-          AND ($6 = '' OR t.txn_type = $6)`,
-      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanType],
+          AND ($7 = '' OR t.txn_type = $7)`,
+      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanDate, cleanType],
     ),
     q(
       `SELECT t.txn_type, COUNT(*)::int AS cnt
@@ -532,7 +539,7 @@ export async function listInventoryTransactions({
          JOIN public.categories c ON c.id = i.category_id
         ${baseWhere}
         GROUP BY t.txn_type`,
-      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat],
+      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanDate],
     ),
   ]);
 
