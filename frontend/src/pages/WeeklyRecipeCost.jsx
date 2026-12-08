@@ -48,7 +48,7 @@ export default function WeeklyRecipeCost() {
   const [error, setError] = useState("");
   const [selectedWeek, setSelectedWeek] = useState(null);
 
-  const pagination = usePagination("weekly-recipe-cost", "weekStart", "desc");
+  const pagination = usePagination("weekly-recipe-cost-v2", "weekStart", "desc");
   const [page, setPage] = useState(1);
 
   useEffect(() => {

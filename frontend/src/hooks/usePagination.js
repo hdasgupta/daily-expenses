@@ -24,7 +24,7 @@ export function usePagination(module, defaultSort = null, defaultDirection = "as
             : 20,
           search: saved.search_text || "",
           sortColumn: saved.sort_column || defaultSort,
-          sortDirection: saved.sort_direction ? saved.sort_direction : defaultDirection,
+          sortDirection: saved.sort_column ? (saved.sort_direction || defaultDirection) : defaultDirection,
         });
       })
       .catch(() => {})
