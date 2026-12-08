@@ -71,6 +71,7 @@ function PdfPageCanvas({ pdfDoc, pageNumber, scale, rotation, registerRef }) {
     let renderTask = null;
 
     const renderPage = async () => {
+      if (!pdfDoc || typeof pdfDoc.getPage !== "function") return;
       const page = await pdfDoc.getPage(pageNumber);
       if (cancelled || !canvasRef.current) return;
 
@@ -176,6 +177,7 @@ export default function ProofViewer({
     }
 
     let cancelled = false;
+    let loadingTask = null;
     let loadedDoc = null;
     let createdObjUrl = "";
 
@@ -237,16 +239,21 @@ export default function ProofViewer({
         setBlobCache(blob);
 
         if (looksLikePdf) {
-          const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+          loadingTask = pdfjsLib.getDocument({ data: bytes });
+          const doc = await loadingTask.promise;
           if (cancelled) {
-            await doc.destroy();
+            if (typeof doc?.destroy === "function") {
+              await Promise.resolve(doc.destroy()).catch(() => {});
+            }
             return;
           }
           loadedDoc = doc;
           const firstPage = await doc.getPage(1);
           const vp = firstPage.getViewport({ scale: 1 });
           if (cancelled) {
-            await doc.destroy();
+            if (typeof doc?.destroy === "function") {
+              await Promise.resolve(doc.destroy()).catch(() => {});
+            }
             return;
           }
           setBasePageWidth(vp.width || 595);
@@ -276,8 +283,10 @@ export default function ProofViewer({
 
     return () => {
       cancelled = true;
-      if (loadedDoc) {
-        loadedDoc.destroy().catch(() => {});
+      if (loadedDoc && typeof loadedDoc.destroy === "function") {
+        Promise.resolve(loadedDoc.destroy()).catch(() => {});
+      } else if (loadingTask && typeof loadingTask.destroy === "function") {
+        Promise.resolve(loadingTask.destroy()).catch(() => {});
       }
       if (createdObjUrl) {
         URL.revokeObjectURL(createdObjUrl);
