@@ -11,21 +11,21 @@
     "format": "prettier --write . --ignore-path ../.prettierignore"
   },
   "dependencies": {
-    "@capacitor/core": "^8.6.0",
-    "@capacitor/filesystem": "^8.1.5",
-    "@capacitor/share": "^8.0.3",
-    "@vitejs/plugin-react": "^6.3.0",
-    "lucide-react": "^1.72.0",
-    "pdfjs-dist": "^4.10.38",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "lucide-react": "^1.89.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "recharts": "^3.10.1",
-    "vite": "^8.3.8"
+    "recharts": "^3.11.3",
+    "vite": "^8.4.2"
   },
   "devDependencies": {
-    "@capacitor/android": "^8.6.0",
-    "@capacitor/cli": "^8.6.0",
-    "prettier": "^3.9.10",
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2"
   }
 }
