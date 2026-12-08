@@ -646,7 +646,7 @@ export default function FoodChart() {
       );
       await Promise.all([
         loadFoodChartStockOuts(),
-        loadRecipesCatalogue(true),
+        loadRecipesCatalogue(true, true),
         api("/ingredient-mappings/skipped", { silent: true })
           .then((meta) => {
             if (Array.isArray(meta?.inStockItemIds)) {
@@ -909,6 +909,7 @@ export default function FoodChart() {
       showToast("Stock Out registered for recipe.", "success");
       await Promise.all([
         loadFoodChartStockOuts(),
+        loadRecipesCatalogue(true, true),
         api("/ingredient-mappings/skipped", { silent: true })
           .then((res) => {
             if (Array.isArray(res?.inStockItemIds)) {
@@ -935,10 +936,10 @@ export default function FoodChart() {
   const userChoseLocationRef = useRef(false);
   const hasEntriesForDateRef = useRef(false);
 
-  const loadRecipesCatalogue = useCallback(async (silent = false) => {
+  const loadRecipesCatalogue = useCallback(async (silent = false, forceFresh = false) => {
     setRecipesLoading(true);
     try {
-      const master = await api("/recipes", { silent });
+      const master = await api("/recipes", { silent, noCache: forceFresh });
       if (Array.isArray(master) && master.length) {
         setRecipes(master);
         writeCachedRecipes(master);
