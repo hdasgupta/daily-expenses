@@ -169,7 +169,13 @@ function findBestAutoMatch(ingredientName, dbItems) {
 
 async function loadAllCategoriesForMapping() {
   const res = await q(
-    `SELECT id, name, COALESCE(show_in_ingredient_mapping, true) AS accepted
+    `SELECT id,
+            name,
+            CASE
+              WHEN EXISTS (SELECT 1 FROM public.categories WHERE COALESCE(is_recipe_category, false) = true)
+                THEN COALESCE(is_recipe_category, false)
+              ELSE COALESCE(show_in_ingredient_mapping, true)
+            END AS accepted
        FROM public.categories
       ORDER BY LOWER(name) ASC, id ASC`,
   );
@@ -185,7 +191,13 @@ async function loadPreparedDbItems() {
     `SELECT i.id, i.name, i.category_id, c.name AS category_name
        FROM public.items i
        JOIN public.categories c ON c.id = i.category_id
-      WHERE COALESCE(c.show_in_ingredient_mapping, true) = true
+      WHERE (
+        CASE
+          WHEN EXISTS (SELECT 1 FROM public.categories WHERE COALESCE(is_recipe_category, false) = true)
+            THEN COALESCE(c.is_recipe_category, false)
+          ELSE COALESCE(c.show_in_ingredient_mapping, true)
+        END
+      ) = true
       ORDER BY LOWER(i.name) ASC, i.id ASC`,
   );
   return (res.rows || []).map((row) => ({
@@ -412,7 +424,8 @@ export async function setIngredientMappingCategoryAccepted({
   const nextAccepted = Boolean(accepted);
   const catRes = await q(
     `UPDATE public.categories
-        SET show_in_ingredient_mapping = $2
+        SET show_in_ingredient_mapping = $2,
+            is_recipe_category = $2
       WHERE id = $1
       RETURNING id, name, show_in_ingredient_mapping AS accepted`,
     [cleanCatId, nextAccepted],

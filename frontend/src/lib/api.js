@@ -128,7 +128,8 @@ function invalidateCacheForMutation(path) {
     cleanPath.startsWith("/units") ||
     cleanPath.startsWith("/marketing-locations") ||
     cleanPath.startsWith("/bulk-upload") ||
-    cleanPath.startsWith("/inventory/recipe-categories")
+    cleanPath.startsWith("/inventory/recipe-categories") ||
+    cleanPath.startsWith("/ingredient-mappings")
   ) {
     for (const key of responseCache.keys()) {
       if (

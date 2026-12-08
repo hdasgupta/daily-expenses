@@ -1383,7 +1383,13 @@ export async function setInventoryBalancePin({ balanceId, pinned, userId = null 
 export async function listRecipeCategories() {
   await ensureInventorySchema();
   const res = await q(
-    `SELECT id, name, COALESCE(is_recipe_category, false) AS is_recipe_category
+    `SELECT id,
+            name,
+            CASE
+              WHEN EXISTS (SELECT 1 FROM public.categories WHERE COALESCE(is_recipe_category, false) = true)
+                THEN COALESCE(is_recipe_category, false)
+              ELSE COALESCE(show_in_ingredient_mapping, true)
+            END AS is_recipe_category
        FROM public.categories
       ORDER BY LOWER(name) ASC, id ASC`,
   );
@@ -1401,7 +1407,8 @@ export async function setCategoryRecipeFlag({ categoryId, isRecipeCategory }) {
   const nextVal = Boolean(isRecipeCategory);
   const res = await q(
     `UPDATE public.categories
-        SET is_recipe_category = $2
+        SET is_recipe_category = $2,
+            show_in_ingredient_mapping = $2
       WHERE id = $1
       RETURNING id, name, COALESCE(is_recipe_category, false) AS is_recipe_category`,
     [cleanCat, nextVal],

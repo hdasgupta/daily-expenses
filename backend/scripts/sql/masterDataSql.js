@@ -3,7 +3,11 @@ export const masterDataSql = {
     SELECT c.id,
            c.name,
            COALESCE(c.show_in_inventory, true) AS show_in_inventory,
-           COALESCE(c.is_recipe_category, false) AS is_recipe_category,
+           CASE
+             WHEN EXISTS (SELECT 1 FROM public.categories WHERE COALESCE(is_recipe_category, false) = true)
+               THEN COALESCE(c.is_recipe_category, false)
+             ELSE COALESCE(c.show_in_inventory, true) AND COALESCE(c.show_in_ingredient_mapping, true)
+           END AS is_recipe_category,
            COUNT(i.id)::int AS total_item_count,
            COUNT(i.id) FILTER (WHERE COALESCE(i.show_in_inventory, true) = true)::int AS visible_item_count
       FROM public.categories c
