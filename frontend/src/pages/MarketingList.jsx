@@ -617,6 +617,7 @@ export default function MarketingList({ navigate }) {
   const [detailExpense, setDetailExpense] = useState(null);
   const [loadingDetailExpense, setLoadingDetailExpense] = useState(false);
   const [proofViewerUrl, setProofViewerUrl] = useState("");
+  const [proofViewerExpenseId, setProofViewerExpenseId] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -816,18 +817,10 @@ export default function MarketingList({ navigate }) {
     setLoadingDetailExpense(false);
   };
 
-  const openExpenseProof = async (expenseId) => {
+  const openExpenseProof = (expenseId) => {
     if (!expenseId) return;
-    try {
-      const result = await api(`/expenses/${expenseId}/proof-url`, {
-        loadingMessage: "Opening proof…",
-      });
-      if (result?.url) {
-        setProofViewerUrl(result.url);
-      }
-    } catch (e) {
-      showToast("error", e.message || "Unable to open expense proof.");
-    }
+    setProofViewerExpenseId(expenseId);
+    setProofViewerUrl("");
   };
 
   const marketingDates = useMemo(() => {
@@ -1853,7 +1846,7 @@ export default function MarketingList({ navigate }) {
       pendingBulkRemoval ||
       changeDateModalOpen ||
       weeklyAuditOpen ||
-      Boolean(proofViewerUrl)
+      Boolean(proofViewerUrl || proofViewerExpenseId)
     ) {
       touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
       return;
@@ -3129,9 +3122,14 @@ export default function MarketingList({ navigate }) {
         ) : null}
       </Modal>
       <ProofViewer
+        expenseId={proofViewerExpenseId}
         url={proofViewerUrl}
-        title="Expense proof"
-        onClose={() => setProofViewerUrl("")}
+        title={proofViewerExpenseId ? `Expense #${proofViewerExpenseId} Proof` : "Expense proof"}
+        fileName={proofViewerExpenseId ? `expense-proof-${proofViewerExpenseId}.pdf` : "expense-proof.pdf"}
+        onClose={() => {
+          setProofViewerExpenseId(null);
+          setProofViewerUrl("");
+        }}
       />
     </div>
   );

@@ -1,12 +1,12 @@
 import React from "react";
 import { X } from "lucide-react";
 
-export default function Modal({ open, title, onClose, children, footer }) {
+export default function Modal({ open, title, onClose, children, footer, cardClassName = "" }) {
   if (!open) return null;
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <div
-        className="modal-card"
+        className={`modal-card${cardClassName ? ` ${cardClassName}` : ""}`}
         role="dialog"
         aria-modal="true"
         onMouseDown={(event) => event.stopPropagation()}

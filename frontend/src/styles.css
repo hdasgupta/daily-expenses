@@ -2872,3 +2872,112 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   border-color: var(--line, #294556);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
+
+.modal-card.modal-card--wide {
+  width: min(920px, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-card.modal-card--wide .modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 10px 12px;
+}
+
+.pdf-viewer-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.pdf-viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.pdf-viewer-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pdf-viewer-btn {
+  padding: 5px 9px;
+  min-height: 30px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdf-viewer-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+.pdf-viewer-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  min-width: 48px;
+  text-align: center;
+}
+
+.pdf-viewer-viewport {
+  flex: 1 1 auto;
+  min-height: 320px;
+  max-height: 66vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+}
+
+.pdf-viewer-page-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.pdf-viewer-canvas {
+  display: block;
+  background: #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
+}
+
+.pdf-viewer-page-badge {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pdf-viewer-image-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  width: 100%;
+}

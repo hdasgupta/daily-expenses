@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { api } from "../lib/api";
-import { openRemoteFile } from "../lib/download";
+import ProofViewer from "../components/ProofViewer";
 
 function money(value) {
   return `₹${Number(value || 0).toFixed(2)}`;
@@ -80,6 +80,8 @@ export default function DashboardDrilldown({ navigate }) {
 
   const [loading, setLoading] = useState(true);
 
+  const [proofViewer, setProofViewer] = useState(null);
+
   useEffect(() => {
     let selection = {};
 
@@ -145,16 +147,18 @@ export default function DashboardDrilldown({ navigate }) {
       .finally(() => setLoading(false));
   }, [reportKey, encoded]);
 
-  const openProof = async (row) => {
-    if (!row.proof_url) {
+  const openProof = (row) => {
+    const expId = row.expense_id || row.id || null;
+    if (!row.proof_url && !expId) {
       return;
     }
 
-    try {
-      await openRemoteFile(row.proof_url, proofFileName(row));
-    } catch {
-      // openRemoteFile handles the user-facing error toast.
-    }
+    setProofViewer({
+      expenseId: expId,
+      url: row.proof_url || "",
+      title: row.item ? `${row.item} — Proof` : "Expense proof",
+      fileName: proofFileName(row),
+    });
   };
 
   return (
@@ -274,6 +278,14 @@ export default function DashboardDrilldown({ navigate }) {
           )}
         </div>
       ) : null}
+
+      <ProofViewer
+        expenseId={proofViewer?.expenseId || null}
+        url={proofViewer?.url || ""}
+        title={proofViewer?.title || "Expense proof"}
+        fileName={proofViewer?.fileName || "expense-proof.pdf"}
+        onClose={() => setProofViewer(null)}
+      />
     </section>
   );
 }

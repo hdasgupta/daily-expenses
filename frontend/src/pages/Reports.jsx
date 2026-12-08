@@ -563,7 +563,7 @@ export default function Reports({ user }) {
 
   const [showChart, setShowChart] = useState(true);
 
-  const [proofViewerUrl, setProofViewerUrl] = useState("");
+  const [proofViewer, setProofViewer] = useState(null);
   const [scheduleEmailModal, setScheduleEmailModal] = useState(false);
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
@@ -1303,22 +1303,14 @@ export default function Reports({ user }) {
         <button
           className="text-link"
           type="button"
-          onClick={async () => {
-            try {
-              await openRemoteFile(
-                row.proof_url,
-                `expense-proof-${row.expense_id || row.id || "proof"}.pdf`,
-              );
-            } catch (error) {
-              window.dispatchEvent(
-                new CustomEvent("app:toast", {
-                  detail: {
-                    type: "error",
-                    message: error?.message || "Unable to open proof.",
-                  },
-                }),
-              );
-            }
+          onClick={() => {
+            const expId = row.expense_id || row.id || null;
+            setProofViewer({
+              expenseId: expId,
+              url: row.proof_url,
+              title: expId ? `Expense #${expId} Proof` : "Report proof",
+              fileName: `expense-proof-${expId || "proof"}.pdf`,
+            });
           }}
         >
           Open proof
@@ -2029,9 +2021,11 @@ export default function Reports({ user }) {
       </Modal>
 
       <ProofViewer
-        url={proofViewerUrl}
-        title="Report proof"
-        onClose={() => setProofViewerUrl("")}
+        expenseId={proofViewer?.expenseId || null}
+        url={proofViewer?.url || ""}
+        title={proofViewer?.title || "Report proof"}
+        fileName={proofViewer?.fileName || "expense-proof.pdf"}
+        onClose={() => setProofViewer(null)}
       />
 
       <Modal

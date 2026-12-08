@@ -5,7 +5,7 @@ import {
   deleteExpense,
 } from "../services/expenseService.js";
 import { uploadExpenseProof } from "../services/proofService.js";
-import { signedObjectUrl } from "../services/storageService.js";
+import { getObjectBuffer, headObjectMeta, signedObjectUrl } from "../services/storageService.js";
 import { deduplicatePdfProofs, findDuplicatePdfProofs } from "../services/proofDedupeService.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 
@@ -72,6 +72,20 @@ export async function proofUrl(req, res) {
   const url = await signedObjectUrl(expense.proof_key);
   if (!url) return res.status(503).json({ error: "Storage is not configured" });
   res.json({ url });
+}
+
+export async function proofFile(req, res) {
+  const expense = await findExpense(req.params.id);
+  if (!expense?.proof_key) return res.status(404).json({ error: "Proof not found" });
+  const [buffer, meta] = await Promise.all([
+    getObjectBuffer(expense.proof_key),
+    headObjectMeta(expense.proof_key),
+  ]);
+  const contentType = meta?.contentType || "application/pdf";
+  res.setHeader("Content-Type", contentType);
+  res.setHeader("Content-Disposition", `inline; filename="expense-proof-${expense.id}.pdf"`);
+  res.setHeader("Cache-Control", "private, max-age=300");
+  res.send(buffer);
 }
 
 export async function listDuplicatePdfProofs(req, res) {

@@ -806,6 +806,7 @@ export default function Expense() {
   const isSelectedDateLocked = isOneWeekOldOrOlder(form.expenseDate || date);
   const [proofFile, setProofFile] = useState(null);
   const [proofViewerUrl, setProofViewerUrl] = useState("");
+  const [proofViewerExpenseId, setProofViewerExpenseId] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
   const [dedupeModalOpen, setDedupeModalOpen] = useState(false);
   const [dedupeLoading, setDedupeLoading] = useState(false);
@@ -879,7 +880,7 @@ export default function Expense() {
     if (
       e.touches.length !== 1 ||
       Boolean(proofExpense) ||
-      Boolean(proofViewerUrl) ||
+      Boolean(proofViewerUrl || proofViewerExpenseId) ||
       Boolean(deleteId) ||
       dedupeModalOpen
     ) {
@@ -1477,12 +1478,10 @@ export default function Expense() {
     await loadExpenses();
   };
 
-  const openProof = async (row) => {
-    const result = await api(`/expenses/${row.id}/proof-url`, {
-      loadingMessage: "Opening proof…",
-    });
-
-    setProofViewerUrl(result.url || "");
+  const openProof = (row) => {
+    if (!row?.id) return;
+    setProofViewerExpenseId(row.id);
+    setProofViewerUrl("");
   };
 
   const openDedupePdfModal = async () => {
@@ -2333,9 +2332,14 @@ export default function Expense() {
       />
 
       <ProofViewer
+        expenseId={proofViewerExpenseId}
         url={proofViewerUrl}
-        title="Expense proof"
-        onClose={() => setProofViewerUrl("")}
+        title={proofViewerExpenseId ? `Expense #${proofViewerExpenseId} Proof` : "Expense proof"}
+        fileName={proofViewerExpenseId ? `expense-proof-${proofViewerExpenseId}.pdf` : "expense-proof.pdf"}
+        onClose={() => {
+          setProofViewerExpenseId(null);
+          setProofViewerUrl("");
+        }}
       />
     </section>
   );

@@ -21,7 +21,7 @@ import * as jobStatusController from "../controllers/jobStatusController.js";
 import * as scheduledReportController from "../controllers/scheduledReportController.js";
 import * as marketingController from "../controllers/marketingController.js";
 import * as dietChartController from "../controllers/dietChartController.js";
-import { auth, permit, indiaTimezoneOnly } from "../middleware/auth.js";
+import { auth, permit, permitAny, indiaTimezoneOnly } from "../middleware/auth.js";
 import { checkDbConnection } from "../db/index.js";
 
 export function createRouter(maxUploadBytes) {
@@ -311,6 +311,12 @@ export function createRouter(maxUploadBytes) {
     expenseController.removeDuplicatePdfProofs,
   );
   router.get("/expenses/:id/proof-url", auth, permit("add-expense"), expenseController.proofUrl);
+  router.get(
+    "/expenses/:id/proof-file",
+    auth,
+    permitAny(["add-expense", "report", "dashboard", "marketing-list"]),
+    expenseController.proofFile,
+  );
 
   router.post(
     "/bulk-upload/expenses",

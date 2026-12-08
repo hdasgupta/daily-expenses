@@ -52,3 +52,16 @@ export function permit(permission) {
     });
   };
 }
+
+export function permitAny(permissions) {
+  const allowed = Array.isArray(permissions) ? permissions : [permissions];
+  return (req, res, next) => {
+    if (allowed.some((permission) => req.user?.permissions?.includes(permission))) {
+      return next();
+    }
+
+    res.status(403).json({
+      error: "Permission denied",
+    });
+  };
+}
