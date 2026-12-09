@@ -83,6 +83,21 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
     activeTab,
   ]);
 
+  const period = ["daily", "weekly", "monthly", "yearly"].includes(payload?.period)
+    ? payload.period
+    : "weekly";
+  const periodTitleMap = {
+    daily: "Daily Recipe Cost",
+    weekly: "Weekly Recipe Cost",
+    monthly: "Monthly Recipe Cost",
+    yearly: "Yearly Recipe Cost",
+  };
+  const periodLabelMap = {
+    daily: "Date",
+    weekly: "Week",
+    monthly: "Month",
+    yearly: "Year",
+  };
   const week = payload?.week || null;
   const filters = payload?.filters || {};
   const mealFilter = String(payload?.mealFilter || filters?.meal || "").trim();
@@ -237,10 +252,28 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
 
   const filterChips = useMemo(() => {
     if (!week) return [];
+    const formatDrilldownPeriod = () => {
+      if (period === "daily") return formatDateKolkata(week.weekStart || week.periodStart);
+      if (period === "monthly") {
+        const [y, m] = String(week.weekStart || week.periodStart || "").split("-").map(Number);
+        if (y && m) {
+          return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-IN", {
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          });
+        }
+        return String(week.periodKey || week.weekLabel || "");
+      }
+      if (period === "yearly") {
+        return String(week.periodKey || String(week.weekStart || "").slice(0, 4));
+      }
+      return `${formatDateKolkata(week.weekStart)} – ${formatDateKolkata(week.weekEnd)}`;
+    };
     const chips = [
       {
-        label: "Week",
-        value: `${formatDateKolkata(week.weekStart)} – ${formatDateKolkata(week.weekEnd)}`,
+        label: periodLabelMap[period] || "Week",
+        value: formatDrilldownPeriod(),
       },
       {
         label: "Location",
@@ -259,7 +292,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
       chips.push({ label: "Search", value: String(filters.search).trim() });
     }
     return chips;
-  }, [week, filters, mealFilter]);
+  }, [week, filters, mealFilter, period]);
 
   const stickyFilterText = useMemo(() => {
     if (!week) return "";
@@ -301,13 +334,13 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
           <button
             className="secondary dashboard-back-button"
             type="button"
-            onClick={() => navigate("/weekly-recipe-cost")}
+            onClick={() => navigate(`/recipe-cost/${period}`)}
           >
             <ArrowLeft size={17} />
-            Back to Weekly Recipe Cost
+            Back to {periodTitleMap[period] || "Weekly Recipe Cost"}
           </button>
 
-          <h1>Weekly Recipe Cost Drilldown</h1>
+          <h1>{periodTitleMap[period] || "Weekly Recipe Cost"} Drilldown</h1>
           <p>
             {week
               ? `Cost per recipe${mealFilter ? ` (${mealFilter})` : " and diet timing"} for ${formatDateKolkata(week.weekStart)} – ${formatDateKolkata(week.weekEnd)}.`

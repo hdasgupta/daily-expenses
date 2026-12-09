@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { CalendarDays, ChevronDown, ChevronRight, Filter, IndianRupee, LocateFixed, RefreshCw, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, Filter, IndianRupee, LocateFixed, RefreshCw, RotateCcw, SlidersHorizontal } from "lucide-react";
 import Modal from "../components/Modal";
 import { api } from "../lib/api";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
@@ -46,13 +46,111 @@ function consumeWeeklyRecipeCostReturnState() {
   }
 }
 
-function prefStorageKey(userId) {
-  return `weekly_recipe_cost_prefs:${userId || "anon"}`;
+const PERIOD_CONFIG = {
+  daily: {
+    title: "Daily Recipe Cost",
+    subtitle:
+      "Last 7 days analysis · Per-day recipe cost calculated from Food Chart meal plans, recipe preparation prices, and special meal expenses.",
+    chartTitle: "Daily Recipe Cost per Day",
+    tableTitle: "Daily Breakdown",
+    periodColLabel: "Date",
+    periodFilterLabel: "Date",
+    latestCardLabel: "Latest Day Avg / Day",
+    countCardLabel: "Days Analyzed",
+    totalColLabel: "Total Day Cost",
+    avgColLabel: "Day Recipe Cost",
+    emptyText: "No Food Chart data for the selected range.",
+  },
+  weekly: {
+    title: "Weekly Recipe Cost",
+    subtitle:
+      "Last 4 weeks analysis · Per-week average daily recipe cost calculated from Food Chart meal plans, recipe preparation prices, and special meal expenses.",
+    chartTitle: "{cfg.chartTitle}",
+    tableTitle: "Weekly Breakdown",
+    periodColLabel: "Week (Sun–Sat)",
+    periodFilterLabel: "Week",
+    latestCardLabel: "Latest Week Avg / Day",
+    countCardLabel: "Weeks Analyzed",
+    totalColLabel: "Total Week Cost",
+    avgColLabel: "Avg Daily Recipe Cost",
+    emptyText: "No Food Chart data for the selected range.",
+  },
+  monthly: {
+    title: "Monthly Recipe Cost",
+    subtitle:
+      "Last 3 months analysis · Per-month average daily recipe cost calculated from Food Chart meal plans, recipe preparation prices, and special meal expenses.",
+    chartTitle: "Average Daily Recipe Cost per Month",
+    tableTitle: "Monthly Breakdown",
+    periodColLabel: "Month",
+    periodFilterLabel: "Month",
+    latestCardLabel: "Latest Month Avg / Day",
+    countCardLabel: "Months Analyzed",
+    totalColLabel: "Total Month Cost",
+    avgColLabel: "Avg Daily Recipe Cost",
+    emptyText: "No Food Chart data for the selected range.",
+  },
+  yearly: {
+    title: "Yearly Recipe Cost",
+    subtitle:
+      "Last 2 years analysis · Per-year average daily recipe cost calculated from Food Chart meal plans, recipe preparation prices, and special meal expenses.",
+    chartTitle: "Average Daily Recipe Cost per Year",
+    tableTitle: "Yearly Breakdown",
+    periodColLabel: "Year",
+    periodFilterLabel: "Year",
+    latestCardLabel: "Latest Year Avg / Day",
+    countCardLabel: "Years Analyzed",
+    totalColLabel: "Total Year Cost",
+    avgColLabel: "Avg Daily Recipe Cost",
+    emptyText: "No Food Chart data for the selected range.",
+  },
+};
+
+function getDefaultFromForPeriod(defaultTo, period) {
+  if (period === "daily") return shiftIsoDate(defaultTo, -6);
+  if (period === "monthly") {
+    const [y, m] = String(defaultTo).split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1 - 2, 1));
+    return dt.toISOString().slice(0, 10);
+  }
+  if (period === "yearly") {
+    const y = Number(String(defaultTo).slice(0, 4)) || new Date().getUTCFullYear();
+    return `${y - 1}-01-01`;
+  }
+  return shiftIsoDate(defaultTo, -27);
 }
 
-function readCachedPrefs(userId) {
+function formatPeriodDisplay(row, period) {
+  if (!row) return "";
+  if (period === "daily") return formatDateKolkata(row.weekStart || row.periodStart);
+  if (period === "monthly") {
+    const iso = String(row.weekStart || row.periodStart || "");
+    const [y, m] = iso.split("-").map(Number);
+    if (!y || !m) return String(row.periodKey || iso);
+    return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-IN", {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  }
+  if (period === "yearly") {
+    return String(row.periodKey || String(row.weekStart || "").slice(0, 4));
+  }
+  return `${formatDateKolkata(row.weekStart)} – ${formatDateKolkata(row.weekEnd)}`;
+}
+
+function formatChartAxisLabel(row, period) {
+  if (!row) return "";
+  if (period === "monthly" || period === "yearly") return formatPeriodDisplay(row, period);
+  return formatDateKolkata(row.weekStart);
+}
+
+function prefStorageKey(userId, period) {
+  return `recipe_cost_prefs:${period}:${userId || "anon"}`;
+}
+
+function readCachedPrefs(userId, period) {
   try {
-    const raw = localStorage.getItem(prefStorageKey(userId));
+    const raw = localStorage.getItem(prefStorageKey(userId, period));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return null;
@@ -68,19 +166,29 @@ function readCachedPrefs(userId) {
   }
 }
 
-function writeCachedPrefs(userId, prefs) {
+function writeCachedPrefs(userId, period, prefs) {
   try {
-    localStorage.setItem(prefStorageKey(userId), JSON.stringify(prefs));
+    localStorage.setItem(prefStorageKey(userId, period), JSON.stringify(prefs));
   } catch {
     // Ignore storage quota errors
   }
 }
 
-export default function WeeklyRecipeCost({ navigate, user }) {
-  const [returnedState] = useState(() => consumeWeeklyRecipeCostReturnState());
-  const initialCached = useMemo(() => readCachedPrefs(user?.id), [user?.id]);
+export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = "weekly" }) {
+  const activePeriod = ["daily", "weekly", "monthly", "yearly"].includes(propPeriod)
+    ? propPeriod
+    : "weekly";
+  const cfg = PERIOD_CONFIG[activePeriod];
+  const [returnedState] = useState(() => {
+    const rs = consumeWeeklyRecipeCostReturnState();
+    return rs && (!rs.period || rs.period === activePeriod) ? rs : null;
+  });
+  const initialCached = useMemo(
+    () => readCachedPrefs(user?.id, activePeriod),
+    [user?.id, activePeriod],
+  );
   const defaultTo = todayKolkata();
-  const defaultFrom = shiftIsoDate(defaultTo, -83); // 12 weeks (Sun-Sat)
+  const defaultFrom = getDefaultFromForPeriod(defaultTo, activePeriod);
 
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState(() =>
@@ -121,20 +229,20 @@ export default function WeeklyRecipeCost({ navigate, user }) {
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
   const [error, setError] = useState("");
 
-  const pagination = usePagination("weekly-recipe-cost-v2", "weekStart", "desc");
+  const pagination = usePagination(`recipe-cost-${activePeriod}-v1`, "weekStart", "desc");
   const [page, setPage] = useState(
     () => Number(returnedState?.page || initialCached?.page) || 1,
   );
 
   useEffect(() => {
-    writeCachedPrefs(user?.id, {
+    writeCachedPrefs(user?.id, activePeriod, {
       locationId,
       userChoseLocation: userChoseLocationRef.current,
       fromDate,
       toDate,
       page,
     });
-  }, [user?.id, locationId, fromDate, toDate, page]);
+  }, [user?.id, activePeriod, locationId, fromDate, toDate, page]);
 
   useEffect(() => {
     let active = true;
@@ -162,6 +270,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
     setError("");
     try {
       const qs = new URLSearchParams();
+      qs.set("period", activePeriod);
       if (locationId) qs.set("locationId", locationId);
       if (fromDate) qs.set("from", fromDate);
       if (toDate) qs.set("to", toDate);
@@ -178,7 +287,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
     } finally {
       setLoading(false);
     }
-  }, [locationId, fromDate, toDate]);
+  }, [activePeriod, locationId, fromDate, toDate]);
 
   useEffect(() => {
     void loadReport();
@@ -302,6 +411,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
     const list = (data.weeks || []).filter((w) => {
       if (!search) return true;
       return (
+        formatPeriodDisplay(w, activePeriod).toLowerCase().includes(search) ||
         String(w.weekLabel || "").toLowerCase().includes(search) ||
         formatDateKolkata(w.weekStart).toLowerCase().includes(search) ||
         formatDateKolkata(w.weekEnd).toLowerCase().includes(search)
@@ -344,6 +454,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
     const locName =
       locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
     const drilldownPayload = JSON.stringify({
+      period: activePeriod,
       week: wk,
       mealFilter: mealFilter || "",
       filters: {
@@ -370,6 +481,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
       sessionStorage.setItem(
         WEEKLY_RECIPE_COST_RETURN_KEY,
         JSON.stringify({
+          period: activePeriod,
           locationId,
           userChoseLocation: userChoseLocationRef.current,
           fromDate,
@@ -382,7 +494,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
     } catch {
       // ignore storage errors
     }
-    navigate("/weekly-recipe-cost/drilldown");
+    navigate("/recipe-cost/drilldown");
   };
 
   const swipeProps = useSwipePagination({
@@ -398,8 +510,8 @@ export default function WeeklyRecipeCost({ navigate, user }) {
         .sort((a, b) => String(b.weekStart || "").localeCompare(String(a.weekStart || "")))
         .map((w) => ({
         weekStart: w.weekStart,
-        label: formatDateKolkata(w.weekStart),
-        weekLabel: `${formatDateKolkata(w.weekStart)} – ${formatDateKolkata(w.weekEnd)}`,
+        label: formatChartAxisLabel(w, activePeriod),
+        weekLabel: formatPeriodDisplay(w, activePeriod),
         avgDailyCost: w.avgDailyCost,
         avgBreakfastCost: Number(w.avgBreakfastCost || 0),
         avgLunchCost: Number(w.avgLunchCost || 0),
@@ -410,7 +522,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
         pricedDays: w.pricedDays,
         activeDays: w.activeDays,
       })),
-    [data.weeks],
+    [data.weeks, activePeriod],
   );
 
   const summary = data.summary || {};
@@ -436,11 +548,16 @@ export default function WeeklyRecipeCost({ navigate, user }) {
       ) : null}
       <div className="page-heading">
         <div>
-          <h1>Weekly Recipe Cost</h1>
-          <p>
-            Per-week average daily recipe cost calculated from Food Chart meal plans and recipe
-            preparation prices.
-          </p>
+          <button
+            className="secondary dashboard-back-button"
+            type="button"
+            onClick={() => navigate("/recipe-cost")}
+          >
+            <ArrowLeft size={17} />
+            Back to Recipe Cost
+          </button>
+          <h1>{cfg.title}</h1>
+          <p>{cfg.subtitle}</p>
         </div>
         <div className="form-actions">
           <button
@@ -566,7 +683,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
           <strong>₹{Number(summary.overallAvgDailyCost || 0).toFixed(2)}</strong>
         </div>
         <div>
-          <span>Latest Week Avg / Day</span>
+          <span>{cfg.latestCardLabel}</span>
           <strong>₹{Number(summary.latestWeekAvgDailyCost || 0).toFixed(2)}</strong>
         </div>
         <div>
@@ -574,7 +691,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
           <strong>₹{Number(summary.totalCost || 0).toFixed(2)}</strong>
         </div>
         <div>
-          <span>Weeks Analyzed</span>
+          <span>{cfg.countCardLabel}</span>
           <strong>{Number(summary.totalWeeks || 0)}</strong>
         </div>
       </div>
@@ -616,7 +733,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
                             borderBottom: "1px solid var(--line)",
                           }}
                         >
-                          Week: {wk.weekLabel || wk.label}
+                          {cfg.periodFilterLabel}: {wk.weekLabel || wk.label}
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                           {payload.map((entry) => (
@@ -683,7 +800,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
       <div className="card">
         <div className="section-title">
           <CalendarDays size={17} />
-          Weekly Breakdown
+          {cfg.tableTitle}
         </div>
         <Pagination
           page={safePage}
@@ -706,15 +823,15 @@ export default function WeeklyRecipeCost({ navigate, user }) {
             <table className="data-table weekly-recipe-cost-table">
               <thead>
                 <tr>
-                  <th>Week (Sun–Sat)</th>
+                  <th>{cfg.periodColLabel}</th>
                   <th>Priced / Planned Days</th>
                   <th>Priced / Planned Recipes</th>
                   <th>Avg Breakfast</th>
                   <th>Avg Lunch</th>
                   <th>Avg Evening Snacks</th>
                   <th>Avg Dinner</th>
-                  <th>Total Week Cost</th>
-                  <th>Avg Daily Recipe Cost</th>
+                  <th>{cfg.totalColLabel}</th>
+                  <th>{cfg.avgColLabel}</th>
                 </tr>
               </thead>
               <tbody>
@@ -722,7 +839,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
                   <tr key={wk.weekStart}>
                     <td>
                       <strong>
-                        {formatDateKolkata(wk.weekStart)} – {formatDateKolkata(wk.weekEnd)}
+                        {formatPeriodDisplay(wk, activePeriod)}
                       </strong>
                     </td>
                     <td>

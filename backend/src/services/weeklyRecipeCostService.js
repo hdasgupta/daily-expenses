@@ -62,6 +62,49 @@ function getSundayWeekBounds(isoDate) {
   };
 }
 
+function getPeriodBounds(isoDate, period = "weekly") {
+  const cleanPeriod = ["daily", "weekly", "monthly", "yearly"].includes(period)
+    ? period
+    : "weekly";
+  if (cleanPeriod === "daily") {
+    return {
+      periodKey: isoDate,
+      periodStart: isoDate,
+      periodEnd: isoDate,
+      periodLabel: isoDate,
+    };
+  }
+  if (cleanPeriod === "monthly") {
+    const [y, m] = String(isoDate).split("-").map(Number);
+    const monthStr = String(m).padStart(2, "0");
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const startIso = `${y}-${monthStr}-01`;
+    const endIso = `${y}-${monthStr}-${String(lastDay).padStart(2, "0")}`;
+    return {
+      periodKey: `${y}-${monthStr}`,
+      periodStart: startIso,
+      periodEnd: endIso,
+      periodLabel: `${y}-${monthStr}`,
+    };
+  }
+  if (cleanPeriod === "yearly") {
+    const y = String(isoDate).slice(0, 4);
+    return {
+      periodKey: y,
+      periodStart: `${y}-01-01`,
+      periodEnd: `${y}-12-31`,
+      periodLabel: y,
+    };
+  }
+  const { weekStart, weekEnd } = getSundayWeekBounds(isoDate);
+  return {
+    periodKey: weekStart,
+    periodStart: weekStart,
+    periodEnd: weekEnd,
+    periodLabel: `${weekStart} to ${weekEnd}`,
+  };
+}
+
 function countDaysInclusive(startIso, endIso) {
   const [sy, sm, sd] = String(startIso).split("-").map(Number);
   const [ey, em, ed] = String(endIso).split("-").map(Number);
@@ -155,7 +198,13 @@ export async function getWeeklyRecipeCost({
   locationId = "",
   from = "",
   to = "",
+  period = "weekly",
 } = {}) {
+  const cleanPeriod = ["daily", "weekly", "monthly", "yearly"].includes(
+    String(period || "").trim().toLowerCase(),
+  )
+    ? String(period).trim().toLowerCase()
+    : "weekly";
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
     ? String(locationId).trim()
     : "";
@@ -460,15 +509,22 @@ export async function getWeeklyRecipeCost({
     });
   }
 
-  // Group days into Sunday–Saturday weeks
+  // Group days into daily / weekly / monthly / yearly buckets
   const weekMap = new Map();
   for (const dayObj of dayMap.values()) {
-    const { weekStart, weekEnd } = getSundayWeekBounds(dayObj.date);
-    if (!weekMap.has(weekStart)) {
-      weekMap.set(weekStart, {
-        weekStart,
-        weekEnd,
-        weekLabel: `${weekStart} to ${weekEnd}`,
+    const { periodKey, periodStart, periodEnd, periodLabel } = getPeriodBounds(
+      dayObj.date,
+      cleanPeriod,
+    );
+    if (!weekMap.has(periodKey)) {
+      weekMap.set(periodKey, {
+        periodKey,
+        periodStart,
+        periodEnd,
+        periodLabel,
+        weekStart: periodStart,
+        weekEnd: periodEnd,
+        weekLabel: periodLabel,
         totalWeekCost: 0,
         breakfastWeekCost: 0,
         lunchWeekCost: 0,
@@ -481,7 +537,7 @@ export async function getWeeklyRecipeCost({
         days: [],
       });
     }
-    const wk = weekMap.get(weekStart);
+    const wk = weekMap.get(periodKey);
     const roundedDayCost = Math.round(dayObj.totalCost * 100) / 100;
     wk.totalWeekCost += roundedDayCost;
     wk.breakfastWeekCost += Math.round(dayObj.breakfastCost * 100) / 100;
@@ -517,9 +573,11 @@ export async function getWeeklyRecipeCost({
         effectiveEnd = cleanTo;
       }
       const weekDayDivisor =
-        effectiveEnd >= effectiveStart
-          ? countDaysInclusive(effectiveStart, effectiveEnd)
-          : Math.max(1, wk.activeDays || 1);
+        cleanPeriod === "daily"
+          ? 1
+          : effectiveEnd >= effectiveStart
+            ? countDaysInclusive(effectiveStart, effectiveEnd)
+            : Math.max(1, wk.activeDays || 1);
 
       const avgBreakfastCost = Math.round((wk.breakfastWeekCost / weekDayDivisor) * 100) / 100;
       const avgLunchCost = Math.round((wk.lunchWeekCost / weekDayDivisor) * 100) / 100;
@@ -595,6 +653,8 @@ export async function getWeeklyRecipeCost({
   const latestWeek = weeks.length ? weeks[0] : null;
 
   return {
+    period: cleanPeriod,
+    periods: weeks,
     weeks,
     specialMapping,
     summary: {

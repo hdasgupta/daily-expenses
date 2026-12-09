@@ -62,6 +62,7 @@ import Dashboard from "./pages/Dashboard";
 import PriceTrend from "./pages/PriceTrend";
 import OrderFrequency from "./pages/OrderFrequency";
 import RecipeFrequency from "./pages/RecipeFrequency";
+import RecipeCostHub from "./pages/RecipeCostHub";
 import WeeklyRecipeCost from "./pages/WeeklyRecipeCost";
 import WeeklyRecipeCostDrilldown from "./pages/WeeklyRecipeCostDrilldown";
 import DashboardDetail from "./pages/DashboardDetail";
@@ -150,13 +151,43 @@ const routes = {
     component: RecipeFrequency,
     permission: "dashboard",
   },
+  "/recipe-cost": {
+    component: RecipeCostHub,
+    permission: "dashboard",
+  },
+  "/recipe-cost/daily": {
+    component: WeeklyRecipeCost,
+    permission: "dashboard",
+    period: "daily",
+  },
+  "/recipe-cost/weekly": {
+    component: WeeklyRecipeCost,
+    permission: "dashboard",
+    period: "weekly",
+  },
+  "/recipe-cost/monthly": {
+    component: WeeklyRecipeCost,
+    permission: "dashboard",
+    period: "monthly",
+  },
+  "/recipe-cost/yearly": {
+    component: WeeklyRecipeCost,
+    permission: "dashboard",
+    period: "yearly",
+  },
+  "/recipe-cost/drilldown": {
+    component: WeeklyRecipeCostDrilldown,
+    permission: "dashboard",
+  },
   "/weekly-recipe-cost": {
     component: WeeklyRecipeCost,
     permission: "dashboard",
+    period: "weekly",
   },
   "/weekly-recipe-cost/drilldown": {
     component: WeeklyRecipeCostDrilldown,
     permission: "dashboard",
+    period: "weekly",
   },
   "/add-user": {
     component: Users,
@@ -984,7 +1015,7 @@ export default function App() {
         // ignore storage errors
       }
     }
-    if (target !== "/weekly-recipe-cost" && target !== "/weekly-recipe-cost/drilldown") {
+    if (!target.startsWith("/recipe-cost") && target !== "/weekly-recipe-cost" && target !== "/weekly-recipe-cost/drilldown") {
       try {
         sessionStorage.removeItem("weekly_recipe_cost_drilldown_active_v1");
         sessionStorage.removeItem("weekly_recipe_cost_return_state_v1");
@@ -1231,7 +1262,7 @@ export default function App() {
               </div>
             }
           >
-            <Component type={route?.type} navigate={navigate} user={user} />
+            <Component key={path} type={route?.type} period={route?.period} navigate={navigate} user={user} />
           </Suspense>
         </RouteErrorBoundary>
       </Layout>

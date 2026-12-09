@@ -9,6 +9,7 @@ export async function getWeeklyRecipeCostReport(req, res) {
     locationId: req.query.locationId || "",
     from: req.query.from || "",
     to: req.query.to || "",
+    period: req.query.period || "weekly",
   });
   res.json(data);
 }
