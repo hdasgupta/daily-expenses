@@ -1506,122 +1506,139 @@ export default function Reports({ user, navigate }) {
         </button>
       </div>
 
-      <div className="card report-filter-card" ref={filterCardRef}>
-        <button
-          type="button"
-          className="collapsible-form-toggle section-title"
-          aria-expanded={!filtersCollapsed}
-          onClick={() => setFiltersCollapsed((v) => !v)}
-          style={filtersCollapsed ? { marginBottom: 0 } : undefined}
-        >
-          <span className="collapsible-form-toggle-left">
-            <Filter size={19} />
-            <span>Filters</span>
-          </span>
-          <span className="collapsible-form-toggle-left">
-            {filtersCollapsed ? (
-              <span className="collapsible-form-toggle-hint">
-                {config.activeFilters.length
-                  ? `${config.activeFilters.length} active`
-                  : "All expenses"}
-              </span>
-            ) : null}
-            {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
-          </span>
-        </button>
+      <div ref={filterCardRef}>
+        <div className="card report-filter-card">
+          <button
+            type="button"
+            className="collapsible-form-toggle section-title"
+            aria-expanded={!filtersCollapsed}
+            onClick={() => setFiltersCollapsed((v) => !v)}
+            style={filtersCollapsed ? { marginBottom: 0 } : undefined}
+          >
+            <span className="collapsible-form-toggle-left">
+              <Filter size={19} />
+              <span>Filters, Sort &amp; Group</span>
+            </span>
+            <span className="collapsible-form-toggle-left">
+              {filtersCollapsed ? (
+                <span className="collapsible-form-toggle-hint">
+                  {[
+                    config.activeFilters.length
+                      ? `${config.activeFilters.length} filter${config.activeFilters.length === 1 ? "" : "s"}`
+                      : "All expenses",
+                    config.sortColumns.length
+                      ? `${config.sortColumns.length} sort`
+                      : null,
+                    config.groupBy.length
+                      ? `${config.groupBy.length} group`
+                      : null,
+                    config.summarise ? "Summarise" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              ) : null}
+              {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+            </span>
+          </button>
+
+          {!filtersCollapsed ? (
+            <>
+              {config.activeFilters.map((type) => (
+                <FilterCard
+                  key={type}
+                  type={type}
+                  config={config}
+                  setConfig={setConfig}
+                  setFilter={setFilter}
+                  categoryItemOptions={categoryItemOptions}
+                  categoryOptions={categoryOptions}
+                  survivors={survivors}
+                  onRemove={() => removeFilter(type)}
+                />
+              ))}
+
+              <button
+                className="secondary"
+                type="button"
+                onClick={() => setFilterModal(true)}
+                disabled={!availableFilters.length}
+              >
+                <Plus size={17} />
+                Add filter
+              </button>
+
+              {!config.activeFilters.length ? (
+                <div className="muted-inline">No filters selected. The report uses all expenses.</div>
+              ) : null}
+            </>
+          ) : null}
+        </div>
 
         {!filtersCollapsed ? (
           <>
-        {config.activeFilters.map((type) => (
-          <FilterCard
-            key={type}
-            type={type}
-            config={config}
-            setConfig={setConfig}
-            setFilter={setFilter}
-            categoryItemOptions={categoryItemOptions}
-            categoryOptions={categoryOptions}
-            survivors={survivors}
-            onRemove={() => removeFilter(type)}
-          />
-        ))}
+            <div className="report-builder">
+              {config.groupBy.length === 0 ? (
+                <SortArea
+                  sortColumns={config.sortColumns}
+                  options={SORT_OPTIONS}
+                  onAdd={() => setSortModal(true)}
+                  onRemove={removeSort}
+                  onToggleDirection={toggleSortDirection}
+                />
+              ) : null}
 
-        <button
-          className="secondary"
-          type="button"
-          onClick={() => setFilterModal(true)}
-          disabled={!availableFilters.length}
-        >
-          <Plus size={17} />
-          Add filter
-        </button>
+              <GroupArea
+                groupBy={config.groupBy}
+                onAdd={() => setGroupModal(true)}
+                onRemove={removeGroup}
+              />
 
-        {!config.activeFilters.length ? (
-          <div className="muted-inline">No filters selected. The report uses all expenses.</div>
-        ) : null}
+              {config.groupBy.length ? (
+                <SortArea
+                  sortColumns={config.sortColumns}
+                  options={groupSortOptions}
+                  onAdd={() => setSortModal(true)}
+                  onRemove={removeSort}
+                  onToggleDirection={toggleSortDirection}
+                />
+              ) : null}
+            </div>
+
+            <div className="card report-summarise-card">
+              <div className="report-summarise-head">
+                <div className="section-title" style={{ marginBottom: 0 }}>
+                  <BarChart3 size={19} />
+                  Summarise
+                </div>
+                <label className="switch-row">
+                  <input
+                    type="checkbox"
+                    checked={config.summarise}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setConfig((current) => ({
+                        ...current,
+                        summarise: checked,
+                      }));
+
+                      setShowChart(checked);
+                    }}
+                  />
+
+                  <span className="switch" />
+
+                  <strong>{config.summarise ? "Enabled" : "Disabled"}</strong>
+                </label>
+              </div>
+              <div className="muted-inline">
+                {config.groupBy.length
+                  ? "Aggregate expense totals by your selected Group By columns. Grouping does not automatically enable summarise."
+                  : "Add at least one Group By column above to aggregate totals and view summary charts."}
+              </div>
+            </div>
           </>
         ) : null}
-      </div>
-
-      <div className="report-builder">
-        {config.groupBy.length === 0 ? (
-          <SortArea
-            sortColumns={config.sortColumns}
-            options={SORT_OPTIONS}
-            onAdd={() => setSortModal(true)}
-            onRemove={removeSort}
-            onToggleDirection={toggleSortDirection}
-          />
-        ) : null}
-
-        <GroupArea
-          groupBy={config.groupBy}
-          onAdd={() => setGroupModal(true)}
-          onRemove={removeGroup}
-        />
-
-        {config.groupBy.length ? (
-          <SortArea
-            sortColumns={config.sortColumns}
-            options={groupSortOptions}
-            onAdd={() => setSortModal(true)}
-            onRemove={removeSort}
-            onToggleDirection={toggleSortDirection}
-          />
-        ) : null}
-      </div>
-
-      <div className="card report-summarise-card">
-        <div className="report-summarise-head">
-          <div className="section-title" style={{ marginBottom: 0 }}>
-            <BarChart3 size={19} />
-            Summarise
-          </div>
-          <label className="switch-row">
-            <input
-              type="checkbox"
-              checked={config.summarise}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                setConfig((current) => ({
-                  ...current,
-                  summarise: checked,
-                }));
-
-                setShowChart(checked);
-              }}
-            />
-
-            <span className="switch" />
-
-            <strong>{config.summarise ? "Enabled" : "Disabled"}</strong>
-          </label>
-        </div>
-        <div className="muted-inline">
-          {config.groupBy.length
-            ? "Aggregate expense totals by your selected Group By columns. Grouping does not automatically enable summarise."
-            : "Add at least one Group By column above to aggregate totals and view summary charts."}
-        </div>
       </div>
 
       <div className="card report-actions-card">
