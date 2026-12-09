@@ -3,6 +3,7 @@ import { APP_VERSION } from "../lib/appVersion";
 
 import {
   ChevronDown,
+  ChevronRight,
   ClipboardList,
   BarChart3,
   BookOpen,
@@ -315,6 +316,74 @@ export default function Layout({
   const toggleTheme = () => setDark((value) => !value);
 
   const navigationItems = getNavigationItems(user?.permissions);
+
+  const isNavItemActive = (item) =>
+    path === item.path ||
+    (item.path === "/dashboard" && path.startsWith("/dashboard")) ||
+    (item.path === "/recipe-cost" &&
+      (path.startsWith("/recipe-cost") || path.startsWith("/weekly-recipe-cost"))) ||
+    (item.path === "/report" && path.startsWith("/report")) ||
+    (item.path === "/ingredient-frequency" && path === "/recipe-frequency");
+
+  const groupedNavigation = [];
+  const groupLookup = new Map();
+  for (const item of navigationItems) {
+    const groupName = item.group || "Other";
+    if (!groupLookup.has(groupName)) {
+      const entry = { group: groupName, items: [] };
+      groupLookup.set(groupName, entry);
+      groupedNavigation.push(entry);
+    }
+    groupLookup.get(groupName).items.push(item);
+  }
+
+  const navGroupStorageKey = `nav_collapsed_groups:${user?.id || "anon"}`;
+  const [collapsedGroups, setCollapsedGroups] = useState(() => {
+    try {
+      const raw = localStorage.getItem(navGroupStorageKey);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(navGroupStorageKey);
+      const parsed = raw ? JSON.parse(raw) : {};
+      setCollapsedGroups(parsed && typeof parsed === "object" ? parsed : {});
+    } catch {
+      setCollapsedGroups({});
+    }
+  }, [navGroupStorageKey]);
+
+  useEffect(() => {
+    const activeGroup = groupedNavigation.find((g) => g.items.some((it) => isNavItemActive(it)));
+    if (activeGroup && collapsedGroups[activeGroup.group]) {
+      setCollapsedGroups((prev) => {
+        const next = { ...prev, [activeGroup.group]: false };
+        try {
+          localStorage.setItem(navGroupStorageKey, JSON.stringify(next));
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      });
+    }
+  }, [path]);
+
+  const toggleGroup = (groupName) => {
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [groupName]: !prev[groupName] };
+      try {
+        localStorage.setItem(navGroupStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const fullName = String(
     user?.fullName ||
       user?.full_name ||
@@ -496,26 +565,36 @@ export default function Layout({
       <aside className={`navigation-drawer ${open ? "open" : ""}`}>
         <div className="drawer-title">Navigation</div>
 
-        {navigationItems.map((item, index) => {
-          const Icon = item.icon;
-          const startsGroup = index === 0 || navigationItems[index - 1].group !== item.group;
-
+        {groupedNavigation.map((groupEntry) => {
+          const isCollapsed = Boolean(collapsedGroups[groupEntry.group]);
           return (
-            <React.Fragment key={item.path}>
-              {startsGroup ? <div className="drawer-section-title">{item.group}</div> : null}
+            <div key={groupEntry.group} className="drawer-group">
               <button
-                className={
-                  path === item.path ||
-                  (item.path === "/dashboard" && path.startsWith("/dashboard"))
-                    ? "active"
-                    : ""
-                }
-                onClick={() => navigate(item.path)}
+                type="button"
+                className="drawer-section-toggle"
+                aria-expanded={!isCollapsed}
+                onClick={() => toggleGroup(groupEntry.group)}
               >
-                <Icon size={18} />
-                {item.label}
+                <span>{groupEntry.group}</span>
+                {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
               </button>
-            </React.Fragment>
+              {!isCollapsed
+                ? groupEntry.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.path}
+                        type="button"
+                        className={isNavItemActive(item) ? "active" : ""}
+                        onClick={() => navigate(item.path)}
+                      >
+                        <Icon size={18} />
+                        {item.label}
+                      </button>
+                    );
+                  })
+                : null}
+            </div>
           );
         })}
 
