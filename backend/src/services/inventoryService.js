@@ -342,9 +342,6 @@ export async function listInventoryBalances({
   const sorted = [...locFiltered].sort((a, b) => {
     const pinDiff = (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
     if (pinDiff !== 0) return pinDiff;
-    if (a.is_pinned && b.is_pinned) {
-      return String(a.item_name || "").localeCompare(String(b.item_name || ""));
-    }
     if (sortCol === "status") {
       const statusRank = { in_stock: 0, low_stock: 1, out_of_stock: 2 };
       const ra = statusRank[a.status] ?? 99;
