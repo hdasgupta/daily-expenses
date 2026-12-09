@@ -248,21 +248,27 @@ export default function WeeklyRecipeCost({ navigate, user }) {
     if (!wk || typeof navigate !== "function") return;
     const locName =
       locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
+    const drilldownPayload = JSON.stringify({
+      week: wk,
+      mealFilter: mealFilter || "",
+      filters: {
+        locationName: locName,
+        fromDate,
+        toDate,
+        search: pagination.search || "",
+        ...(mealFilter ? { meal: mealFilter } : {}),
+      },
+    });
+    const uiReset = JSON.stringify({
+      activeTab: "recipes",
+      recipesPage: 1,
+      dailyPage: 1,
+    });
     try {
-      sessionStorage.setItem(
-        WEEKLY_RECIPE_COST_DRILLDOWN_KEY,
-        JSON.stringify({
-          week: wk,
-          mealFilter: mealFilter || "",
-          filters: {
-            locationName: locName,
-            fromDate,
-            toDate,
-            search: pagination.search || "",
-            ...(mealFilter ? { meal: mealFilter } : {}),
-          },
-        }),
-      );
+      localStorage.setItem(`${WEEKLY_RECIPE_COST_DRILLDOWN_KEY}:${user?.id || "anon"}`, drilldownPayload);
+      localStorage.setItem(WEEKLY_RECIPE_COST_DRILLDOWN_KEY, drilldownPayload);
+      localStorage.setItem(`weekly_recipe_cost_drilldown_ui_v1:${user?.id || "anon"}`, uiReset);
+      sessionStorage.setItem(WEEKLY_RECIPE_COST_DRILLDOWN_KEY, drilldownPayload);
       sessionStorage.setItem("weekly_recipe_cost_drilldown_tab_v1", "recipes");
       sessionStorage.setItem("weekly_recipe_cost_drilldown_recipes_page_v1", "1");
       sessionStorage.setItem("weekly_recipe_cost_drilldown_daily_page_v1", "1");

@@ -15,9 +15,12 @@ const MEAL_ORDER = new Map([
   ["Dinner", 3],
 ]);
 
-function readDrilldownPayload() {
+function readDrilldownPayload(userId) {
   try {
-    const raw = sessionStorage.getItem(WEEKLY_RECIPE_COST_DRILLDOWN_KEY);
+    const raw =
+      localStorage.getItem(`${WEEKLY_RECIPE_COST_DRILLDOWN_KEY}:${userId || "anon"}`) ||
+      localStorage.getItem(WEEKLY_RECIPE_COST_DRILLDOWN_KEY) ||
+      sessionStorage.getItem(WEEKLY_RECIPE_COST_DRILLDOWN_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" && parsed.week ? parsed : null;
@@ -26,43 +29,53 @@ function readDrilldownPayload() {
   }
 }
 
-export default function WeeklyRecipeCostDrilldown({ navigate }) {
-  const [payload] = useState(() => readDrilldownPayload());
-  const [activeTab, setActiveTab] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem("weekly_recipe_cost_drilldown_tab_v1");
-      return saved === "daily" ? "daily" : "recipes";
-    } catch {
-      return "recipes";
+function readDrilldownUiState(userId) {
+  try {
+    const raw = localStorage.getItem(`weekly_recipe_cost_drilldown_ui_v1:${userId || "anon"}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        return {
+          activeTab: parsed.activeTab === "daily" ? "daily" : "recipes",
+          recipesPage: Number(parsed.recipesPage) || 1,
+          dailyPage: Number(parsed.dailyPage) || 1,
+        };
+      }
     }
-  });
+    const savedTab = sessionStorage.getItem("weekly_recipe_cost_drilldown_tab_v1");
+    return {
+      activeTab: savedTab === "daily" ? "daily" : "recipes",
+      recipesPage: Number(sessionStorage.getItem("weekly_recipe_cost_drilldown_recipes_page_v1")) || 1,
+      dailyPage: Number(sessionStorage.getItem("weekly_recipe_cost_drilldown_daily_page_v1")) || 1,
+    };
+  } catch {
+    return { activeTab: "recipes", recipesPage: 1, dailyPage: 1 };
+  }
+}
+
+export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
+  const [payload] = useState(() => readDrilldownPayload(user?.id));
+  const [initialUi] = useState(() => readDrilldownUiState(user?.id));
+  const [activeTab, setActiveTab] = useState(initialUi.activeTab);
 
   const recipesPagination = usePagination("weekly-recipe-cost-drilldown-recipes-v2", "occurrences", "desc");
   const dailyPagination = usePagination("weekly-recipe-cost-drilldown-daily", "date", "asc");
-  const [recipesPage, setRecipesPage] = useState(() => {
-    try {
-      return Number(sessionStorage.getItem("weekly_recipe_cost_drilldown_recipes_page_v1")) || 1;
-    } catch {
-      return 1;
-    }
-  });
-  const [dailyPage, setDailyPage] = useState(() => {
-    try {
-      return Number(sessionStorage.getItem("weekly_recipe_cost_drilldown_daily_page_v1")) || 1;
-    } catch {
-      return 1;
-    }
-  });
+  const [recipesPage, setRecipesPage] = useState(initialUi.recipesPage);
+  const [dailyPage, setDailyPage] = useState(initialUi.dailyPage);
 
   React.useEffect(() => {
     try {
+      localStorage.setItem(
+        `weekly_recipe_cost_drilldown_ui_v1:${user?.id || "anon"}`,
+        JSON.stringify({ activeTab, recipesPage, dailyPage }),
+      );
       sessionStorage.setItem("weekly_recipe_cost_drilldown_tab_v1", activeTab);
       sessionStorage.setItem("weekly_recipe_cost_drilldown_recipes_page_v1", String(recipesPage));
       sessionStorage.setItem("weekly_recipe_cost_drilldown_daily_page_v1", String(dailyPage));
     } catch {
       // ignore storage errors
     }
-  }, [activeTab, recipesPage, dailyPage]);
+  }, [user?.id, activeTab, recipesPage, dailyPage]);
 
   const headerAnchorRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(headerAnchorRef, [
