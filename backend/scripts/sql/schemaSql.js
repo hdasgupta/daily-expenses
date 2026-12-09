@@ -427,4 +427,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_txn_source_unique
   WHERE source_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_inventory_txn_date_desc
   ON public.inventory_transactions(txn_date DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS public.weekly_recipe_cost_special_mapping (
+  id INTEGER PRIMARY KEY DEFAULT 1,
+  category_id BIGINT REFERENCES public.categories(id) ON DELETE SET NULL,
+  breakfast_item_id BIGINT REFERENCES public.items(id) ON DELETE SET NULL,
+  lunch_item_id BIGINT REFERENCES public.items(id) ON DELETE SET NULL,
+  evening_snacks_item_id BIGINT REFERENCES public.items(id) ON DELETE SET NULL,
+  dinner_item_id BIGINT REFERENCES public.items(id) ON DELETE SET NULL,
+  updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;

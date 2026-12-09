@@ -1,4 +1,8 @@
-import { getWeeklyRecipeCost } from "../services/weeklyRecipeCostService.js";
+import {
+  getSpecialMealMapping,
+  getWeeklyRecipeCost,
+  saveSpecialMealMapping,
+} from "../services/weeklyRecipeCostService.js";
 
 export async function getWeeklyRecipeCostReport(req, res) {
   const data = await getWeeklyRecipeCost({
@@ -7,4 +11,22 @@ export async function getWeeklyRecipeCostReport(req, res) {
     to: req.query.to || "",
   });
   res.json(data);
+}
+
+export async function getSpecialMapping(_req, res) {
+  const mapping = await getSpecialMealMapping();
+  res.json(mapping);
+}
+
+export async function saveSpecialMapping(req, res) {
+  const body = req.body || {};
+  const mapping = await saveSpecialMealMapping({
+    categoryId: body.categoryId || "",
+    breakfastItemId: body.breakfastItemId || "",
+    lunchItemId: body.lunchItemId || "",
+    eveningSnacksItemId: body.eveningSnacksItemId || "",
+    dinnerItemId: body.dinnerItemId || "",
+    userId: req.user?.id || null,
+  });
+  res.json(mapping);
 }

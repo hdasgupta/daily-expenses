@@ -455,6 +455,18 @@ export function createRouter(maxUploadBytes) {
     permit("dashboard"),
     weeklyRecipeCostController.getWeeklyRecipeCostReport,
   );
+  router.get(
+    "/weekly-recipe-cost/special-mapping",
+    auth,
+    permit("dashboard"),
+    weeklyRecipeCostController.getSpecialMapping,
+  );
+  router.put(
+    "/weekly-recipe-cost/special-mapping",
+    auth,
+    permit("dashboard"),
+    weeklyRecipeCostController.saveSpecialMapping,
+  );
   router.post("/dashboard/query", auth, permit("dashboard"), dashboardController.queryReport);
   router.get(
     "/dashboard/filters/:reportKey",

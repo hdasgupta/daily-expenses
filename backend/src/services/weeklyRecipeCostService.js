@@ -70,6 +70,87 @@ function countDaysInclusive(startIso, endIso) {
   return Math.max(1, Math.floor((endMs - startMs) / 86400000) + 1);
 }
 
+let specialMappingSchemaPromise = null;
+
+async function ensureSpecialMappingSchema() {
+  if (!specialMappingSchemaPromise) {
+    specialMappingSchemaPromise = q(
+      `CREATE TABLE IF NOT EXISTS public.weekly_recipe_cost_special_mapping (
+         id INTEGER PRIMARY KEY DEFAULT 1,
+         category_id BIGINT REFERENCES public.categories(id) ON DELETE SET NULL,
+         breakfast_item_id BIGINT REFERENCES public.items(id) ON DELETE SET NULL,
+         lunch_item_id BIGINT REFERENCES public.items(id) ON DELETE SET NULL,
+         evening_snacks_item_id BIGINT REFERENCES public.items(id) ON DELETE SET NULL,
+         dinner_item_id BIGINT REFERENCES public.items(id) ON DELETE SET NULL,
+         updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+       )`,
+    ).catch((err) => {
+      specialMappingSchemaPromise = null;
+      throw err;
+    });
+  }
+  await specialMappingSchemaPromise;
+}
+
+function cleanPositiveId(val) {
+  const s = String(val ?? "").trim();
+  return /^\d+$/.test(s) && Number(s) > 0 ? Number(s) : null;
+}
+
+export async function getSpecialMealMapping() {
+  await ensureSpecialMappingSchema();
+  const res = await q(
+    `SELECT category_id,
+            breakfast_item_id,
+            lunch_item_id,
+            evening_snacks_item_id,
+            dinner_item_id
+       FROM public.weekly_recipe_cost_special_mapping
+      WHERE id = 1`,
+  ).catch(() => ({ rows: [] }));
+  const row = res?.rows?.[0] || {};
+  return {
+    categoryId: row.category_id ? String(row.category_id) : "",
+    breakfastItemId: row.breakfast_item_id ? String(row.breakfast_item_id) : "",
+    lunchItemId: row.lunch_item_id ? String(row.lunch_item_id) : "",
+    eveningSnacksItemId: row.evening_snacks_item_id ? String(row.evening_snacks_item_id) : "",
+    dinnerItemId: row.dinner_item_id ? String(row.dinner_item_id) : "",
+  };
+}
+
+export async function saveSpecialMealMapping({
+  categoryId = "",
+  breakfastItemId = "",
+  lunchItemId = "",
+  eveningSnacksItemId = "",
+  dinnerItemId = "",
+  userId = null,
+} = {}) {
+  await ensureSpecialMappingSchema();
+  const catId = cleanPositiveId(categoryId);
+  const bId = cleanPositiveId(breakfastItemId);
+  const lId = cleanPositiveId(lunchItemId);
+  const eId = cleanPositiveId(eveningSnacksItemId);
+  const dId = cleanPositiveId(dinnerItemId);
+  const uId = cleanPositiveId(userId);
+  await q(
+    `INSERT INTO public.weekly_recipe_cost_special_mapping
+       (id, category_id, breakfast_item_id, lunch_item_id, evening_snacks_item_id, dinner_item_id, updated_by, updated_at)
+     VALUES (1, $1, $2, $3, $4, $5, $6, now())
+     ON CONFLICT (id) DO UPDATE SET
+       category_id = EXCLUDED.category_id,
+       breakfast_item_id = EXCLUDED.breakfast_item_id,
+       lunch_item_id = EXCLUDED.lunch_item_id,
+       evening_snacks_item_id = EXCLUDED.evening_snacks_item_id,
+       dinner_item_id = EXCLUDED.dinner_item_id,
+       updated_by = EXCLUDED.updated_by,
+       updated_at = now()`,
+    [catId, bId, lId, eId, dId, uId],
+  );
+  return getSpecialMealMapping();
+}
+
 export async function getWeeklyRecipeCost({
   locationId = "",
   from = "",
@@ -84,6 +165,15 @@ export async function getWeeklyRecipeCost({
   const cleanTo = /^\d{4}-\d{2}-\d{2}$/.test(String(to || "").trim())
     ? String(to).trim()
     : "";
+
+  const specialMapping = await getSpecialMealMapping();
+  const mappedItemToMeal = new Map();
+  if (specialMapping.breakfastItemId) mappedItemToMeal.set(String(specialMapping.breakfastItemId), "Breakfast");
+  if (specialMapping.lunchItemId) mappedItemToMeal.set(String(specialMapping.lunchItemId), "Lunch");
+  if (specialMapping.eveningSnacksItemId) mappedItemToMeal.set(String(specialMapping.eveningSnacksItemId), "Evening Snacks");
+  if (specialMapping.dinnerItemId) mappedItemToMeal.set(String(specialMapping.dinnerItemId), "Dinner");
+  const mappedItemIds = Array.from(mappedItemToMeal.keys()).map((id) => Number(id));
+  const mappedCategoryId = cleanPositiveId(specialMapping.categoryId);
 
   const [
     stockOutBatchItemsRes,
@@ -162,27 +252,50 @@ export async function getWeeklyRecipeCost({
           ORDER BY chart_date ASC, id ASC`,
         [cleanLoc, cleanFrom, cleanTo],
       ).catch(() => ({ rows: [] })),
-      q(
-        `SELECT e.id,
-                e.expense_date::text AS expense_date,
-                e.total_cost::float8 AS total_cost,
-                COALESCE(NULLIF(TRIM(i.name), ''), NULLIF(TRIM(e.other_item), ''), '') AS item_name,
-                COALESCE(c.name, '') AS category_name,
-                COALESCE(e.comment, '') AS comment
-           FROM public.expenses e
-           JOIN public.categories c ON c.id = e.category_id
-           LEFT JOIN public.items i ON i.id = e.item_id
-          WHERE ($1 = '' OR e.location_id = NULLIF($1, '')::bigint OR e.location_id IS NULL)
-            AND ($2 = '' OR e.expense_date >= $2::date)
-            AND ($3 = '' OR e.expense_date <= $3::date)
-            AND COALESCE(e.total_cost, 0) > 0
-            AND (
-              LOWER(COALESCE(NULLIF(TRIM(i.name), ''), e.other_item, '')) ~ '\m(breakfast|lunch|evening\s*snacks?|dinner)\M'
-              OR LOWER(TRIM(COALESCE(c.name, ''))) ~ '^(breakfast|lunch|evening\s*snacks?|dinner)$'
-            )
-          ORDER BY e.expense_date ASC, e.id ASC`,
-        [cleanLoc, cleanFrom, cleanTo],
-      ).catch(() => ({ rows: [] })),
+      mappedItemIds.length > 0
+        ? q(
+            `SELECT e.id,
+                    e.item_id::text AS item_id,
+                    e.expense_date::text AS expense_date,
+                    e.total_cost::float8 AS total_cost,
+                    COALESCE(NULLIF(TRIM(i.name), ''), NULLIF(TRIM(e.other_item), ''), '') AS item_name,
+                    COALESCE(c.name, '') AS category_name,
+                    COALESCE(e.comment, '') AS comment
+               FROM public.expenses e
+               JOIN public.categories c ON c.id = e.category_id
+               LEFT JOIN public.items i ON i.id = e.item_id
+              WHERE ($1 = '' OR e.location_id = NULLIF($1, '')::bigint OR e.location_id IS NULL)
+                AND ($2 = '' OR e.expense_date >= $2::date)
+                AND ($3 = '' OR e.expense_date <= $3::date)
+                AND COALESCE(e.total_cost, 0) > 0
+                AND ($4::bigint IS NULL OR e.category_id = $4::bigint)
+                AND e.item_id = ANY($5::bigint[])
+              ORDER BY e.expense_date ASC, e.id ASC`,
+            [cleanLoc, cleanFrom, cleanTo, mappedCategoryId, mappedItemIds],
+          ).catch(() => ({ rows: [] }))
+        : q(
+            `SELECT e.id,
+                    e.item_id::text AS item_id,
+                    e.expense_date::text AS expense_date,
+                    e.total_cost::float8 AS total_cost,
+                    COALESCE(NULLIF(TRIM(i.name), ''), NULLIF(TRIM(e.other_item), ''), '') AS item_name,
+                    COALESCE(c.name, '') AS category_name,
+                    COALESCE(e.comment, '') AS comment
+               FROM public.expenses e
+               JOIN public.categories c ON c.id = e.category_id
+               LEFT JOIN public.items i ON i.id = e.item_id
+              WHERE ($1 = '' OR e.location_id = NULLIF($1, '')::bigint OR e.location_id IS NULL)
+                AND ($2 = '' OR e.expense_date >= $2::date)
+                AND ($3 = '' OR e.expense_date <= $3::date)
+                AND COALESCE(e.total_cost, 0) > 0
+                AND ($4::bigint IS NULL OR e.category_id = $4::bigint)
+                AND (
+                  LOWER(COALESCE(NULLIF(TRIM(i.name), ''), e.other_item, '')) ~ '\m(breakfast|lunch|evening\s*snacks?|dinner)\M'
+                  OR LOWER(TRIM(COALESCE(c.name, ''))) ~ '^(breakfast|lunch|evening\s*snacks?|dinner)$'
+                )
+              ORDER BY e.expense_date ASC, e.id ASC`,
+            [cleanLoc, cleanFrom, cleanTo, mappedCategoryId],
+          ).catch(() => ({ rows: [] })),
     ]);
 
   const approxPriceByItemId = new Map();
@@ -299,7 +412,9 @@ export async function getWeeklyRecipeCost({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
     const cost = Math.round(Number(row.total_cost || 0) * 100) / 100;
     if (!(cost > 0)) continue;
-    const mealLabel = detectMealFromExpense(row.item_name, row.category_name);
+    const mealLabel =
+      (row.item_id && mappedItemToMeal.get(String(row.item_id))) ||
+      detectMealFromExpense(row.item_name, row.category_name);
     if (!mealLabel) continue;
 
     if (!dayMap.has(d)) {
@@ -481,6 +596,7 @@ export async function getWeeklyRecipeCost({
 
   return {
     weeks,
+    specialMapping,
     summary: {
       totalWeeks: weeks.length,
       totalPricedDays,
