@@ -197,6 +197,10 @@ export async function getWeeklyRecipeCost({
       dayMap.set(d, {
         date: d,
         totalCost: 0,
+        breakfastCost: 0,
+        lunchCost: 0,
+        eveningSnacksCost: 0,
+        dinnerCost: 0,
         totalRecipes: 0,
         pricedRecipes: 0,
       });
@@ -208,6 +212,16 @@ export async function getWeeklyRecipeCost({
       const price = Math.round((approxRecipePriceByKey.get(rKey) || 0) * 100) / 100;
       dayObj.totalCost += price;
       dayObj.pricedRecipes += 1;
+      const mealNorm = String(row.meal || "").trim().toLowerCase();
+      if (mealNorm === "breakfast") {
+        dayObj.breakfastCost += price;
+      } else if (mealNorm === "lunch") {
+        dayObj.lunchCost += price;
+      } else if (mealNorm === "evening snacks" || mealNorm === "evening_snacks") {
+        dayObj.eveningSnacksCost += price;
+      } else if (mealNorm === "dinner") {
+        dayObj.dinnerCost += price;
+      }
     }
   }
 
@@ -221,6 +235,10 @@ export async function getWeeklyRecipeCost({
         weekEnd,
         weekLabel: `${weekStart} to ${weekEnd}`,
         totalWeekCost: 0,
+        breakfastWeekCost: 0,
+        lunchWeekCost: 0,
+        eveningSnacksWeekCost: 0,
+        dinnerWeekCost: 0,
         activeDays: 0,
         pricedDays: 0,
         totalRecipes: 0,
@@ -231,6 +249,10 @@ export async function getWeeklyRecipeCost({
     const wk = weekMap.get(weekStart);
     const roundedDayCost = Math.round(dayObj.totalCost * 100) / 100;
     wk.totalWeekCost += roundedDayCost;
+    wk.breakfastWeekCost += Math.round(dayObj.breakfastCost * 100) / 100;
+    wk.lunchWeekCost += Math.round(dayObj.lunchCost * 100) / 100;
+    wk.eveningSnacksWeekCost += Math.round(dayObj.eveningSnacksCost * 100) / 100;
+    wk.dinnerWeekCost += Math.round(dayObj.dinnerCost * 100) / 100;
     wk.activeDays += 1;
     if (dayObj.pricedRecipes > 0) {
       wk.pricedDays += 1;
@@ -251,11 +273,23 @@ export async function getWeeklyRecipeCost({
         wk.pricedDays > 0 ? Math.round((totalWeekCost / wk.pricedDays) * 100) / 100 : 0;
       const avgActiveDayCost =
         wk.activeDays > 0 ? Math.round((totalWeekCost / wk.activeDays) * 100) / 100 : 0;
+      const avgBreakfastCost =
+        wk.pricedDays > 0 ? Math.round((wk.breakfastWeekCost / wk.pricedDays) * 100) / 100 : 0;
+      const avgLunchCost =
+        wk.pricedDays > 0 ? Math.round((wk.lunchWeekCost / wk.pricedDays) * 100) / 100 : 0;
+      const avgEveningSnacksCost =
+        wk.pricedDays > 0 ? Math.round((wk.eveningSnacksWeekCost / wk.pricedDays) * 100) / 100 : 0;
+      const avgDinnerCost =
+        wk.pricedDays > 0 ? Math.round((wk.dinnerWeekCost / wk.pricedDays) * 100) / 100 : 0;
       return {
         ...wk,
         totalWeekCost,
         avgDailyCost,
         avgActiveDayCost,
+        avgBreakfastCost,
+        avgLunchCost,
+        avgEveningSnacksCost,
+        avgDinnerCost,
       };
     });
 

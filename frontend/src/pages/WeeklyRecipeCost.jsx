@@ -3,6 +3,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -145,6 +146,10 @@ export default function WeeklyRecipeCost() {
     const dir = pagination.sortDirection === "asc" ? 1 : -1;
     return [...list].sort((a, b) => {
       if (col === "avgDailyCost") return (a.avgDailyCost - b.avgDailyCost) * dir;
+      if (col === "avgBreakfastCost") return ((a.avgBreakfastCost || 0) - (b.avgBreakfastCost || 0)) * dir;
+      if (col === "avgLunchCost") return ((a.avgLunchCost || 0) - (b.avgLunchCost || 0)) * dir;
+      if (col === "avgEveningSnacksCost") return ((a.avgEveningSnacksCost || 0) - (b.avgEveningSnacksCost || 0)) * dir;
+      if (col === "avgDinnerCost") return ((a.avgDinnerCost || 0) - (b.avgDinnerCost || 0)) * dir;
       if (col === "totalWeekCost") return (a.totalWeekCost - b.totalWeekCost) * dir;
       if (col === "pricedDays") return (a.pricedDays - b.pricedDays) * dir;
       return String(a.weekStart || "").localeCompare(String(b.weekStart || "")) * dir;
@@ -178,6 +183,10 @@ export default function WeeklyRecipeCost() {
         label: formatDateKolkata(w.weekStart),
         weekLabel: `${formatDateKolkata(w.weekStart)} – ${formatDateKolkata(w.weekEnd)}`,
         avgDailyCost: w.avgDailyCost,
+        avgBreakfastCost: Number(w.avgBreakfastCost || 0),
+        avgLunchCost: Number(w.avgLunchCost || 0),
+        avgEveningSnacksCost: Number(w.avgEveningSnacksCost || 0),
+        avgDinnerCost: Number(w.avgDinnerCost || 0),
         totalWeekCost: w.totalWeekCost,
         pricedDays: w.pricedDays,
         activeDays: w.activeDays,
@@ -357,14 +366,81 @@ export default function WeeklyRecipeCost() {
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${v}`} />
                 <Tooltip
-                  formatter={(value) => [`₹${Number(value || 0).toFixed(2)}`, "Avg Daily Cost"]}
-                  labelFormatter={(_, payload) =>
-                    payload?.[0]?.payload?.weekLabel
-                      ? `Week: ${payload[0].payload.weekLabel}`
-                      : ""
-                  }
+                  content={({ active, payload }) => {
+                    if (!active || !Array.isArray(payload) || !payload.length) return null;
+                    const wk = payload[0]?.payload || {};
+                    return (
+                      <div
+                        style={{
+                          background: "var(--card)",
+                          color: "var(--text)",
+                          border: "1px solid var(--line)",
+                          borderRadius: "10px",
+                          padding: "10px 12px",
+                          boxShadow: "var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.2))",
+                          fontSize: "12px",
+                          minWidth: "190px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontWeight: 700,
+                            marginBottom: "6px",
+                            paddingBottom: "4px",
+                            borderBottom: "1px solid var(--line)",
+                          }}
+                        >
+                          Week: {wk.weekLabel || wk.label}
+                        </div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                          {payload.map((entry) => (
+                            <div
+                              key={entry.dataKey}
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "12px",
+                              }}
+                            >
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                                <span
+                                  style={{
+                                    width: "8px",
+                                    height: "8px",
+                                    borderRadius: "50%",
+                                    background: entry.color || "var(--primary)",
+                                  }}
+                                />
+                                <span>{entry.name}</span>
+                              </span>
+                              <strong>₹{Number(entry.value || 0).toFixed(2)}</strong>
+                            </div>
+                          ))}
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: "12px",
+                              marginTop: "4px",
+                              paddingTop: "4px",
+                              borderTop: "1px solid var(--line)",
+                            }}
+                          >
+                            <span>Avg Daily Total</span>
+                            <strong>₹{Number(wk.avgDailyCost || 0).toFixed(2)}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }}
                 />
-                <Bar dataKey="avgDailyCost" fill="var(--primary, #1769aa)" radius={[6, 6, 0, 0]} />
+                <Legend />
+                <Bar dataKey="avgBreakfastCost" name="Breakfast" stackId="dietTiming" fill="var(--dashboard-series-1, #2563eb)" />
+                <Bar dataKey="avgLunchCost" name="Lunch" stackId="dietTiming" fill="var(--dashboard-series-2, #16a34a)" />
+                <Bar dataKey="avgEveningSnacksCost" name="Evening Snacks" stackId="dietTiming" fill="var(--dashboard-series-3, #d97706)" />
+                <Bar dataKey="avgDinnerCost" name="Dinner" stackId="dietTiming" fill="var(--dashboard-series-4, #9333ea)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -384,6 +460,10 @@ export default function WeeklyRecipeCost() {
           sortOptions={[
             { value: "weekStart", label: "Week" },
             { value: "avgDailyCost", label: "Avg Daily Cost" },
+            { value: "avgBreakfastCost", label: "Avg Breakfast" },
+            { value: "avgLunchCost", label: "Avg Lunch" },
+            { value: "avgEveningSnacksCost", label: "Avg Evening Snacks" },
+            { value: "avgDinnerCost", label: "Avg Dinner" },
             { value: "totalWeekCost", label: "Total Week Cost" },
             { value: "pricedDays", label: "Priced Days" },
           ]}
@@ -396,6 +476,10 @@ export default function WeeklyRecipeCost() {
                   <th>Week (Sun–Sat)</th>
                   <th>Priced / Planned Days</th>
                   <th>Priced / Planned Recipes</th>
+                  <th>Avg Breakfast</th>
+                  <th>Avg Lunch</th>
+                  <th>Avg Evening Snacks</th>
+                  <th>Avg Dinner</th>
                   <th>Total Week Cost</th>
                   <th>Avg Daily Recipe Cost</th>
                 </tr>
@@ -419,6 +503,10 @@ export default function WeeklyRecipeCost() {
                     <td>
                       {wk.pricedRecipes} / {wk.totalRecipes}
                     </td>
+                    <td>₹{Number(wk.avgBreakfastCost || 0).toFixed(2)}</td>
+                    <td>₹{Number(wk.avgLunchCost || 0).toFixed(2)}</td>
+                    <td>₹{Number(wk.avgEveningSnacksCost || 0).toFixed(2)}</td>
+                    <td>₹{Number(wk.avgDinnerCost || 0).toFixed(2)}</td>
                     <td>₹{Number(wk.totalWeekCost || 0).toFixed(2)}</td>
                     <td>
                       <strong style={{ color: "var(--primary, #1769aa)" }}>
@@ -443,6 +531,10 @@ export default function WeeklyRecipeCost() {
           sortOptions={[
             { value: "weekStart", label: "Week" },
             { value: "avgDailyCost", label: "Avg Daily Cost" },
+            { value: "avgBreakfastCost", label: "Avg Breakfast" },
+            { value: "avgLunchCost", label: "Avg Lunch" },
+            { value: "avgEveningSnacksCost", label: "Avg Evening Snacks" },
+            { value: "avgDinnerCost", label: "Avg Dinner" },
             { value: "totalWeekCost", label: "Total Week Cost" },
             { value: "pricedDays", label: "Priced Days" },
           ]}
