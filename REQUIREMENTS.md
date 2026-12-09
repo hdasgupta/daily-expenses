@@ -1,0 +1,142 @@
+# Daily Expenses — Functional & Non-Functional Requirements
+
+**Project**: Rehabilitation Center Expense Tracker (`daily-expenses-master`)
+**Last Updated**: 2026-12-09
+
+> **Maintenance Rule**: Update this file whenever any functional, non-functional, frontend, or backend requirement is added, modified, or removed.
+
+---
+
+## 1. System Overview & Technology Stack
+
+- **Frontend**: React `19.3.1`, Vite `8.4.2`, Recharts `3.11.3`, `lucide-react`, `pdfjs-dist`, Capacitor `9.1.1` (Android).
+- **Backend**: Node.js (ESM), Express `5.3.0`, PostgreSQL (`pg` `8.23.1` / Neon), AWS S3-compatible object storage (`@aws-sdk/client-s3`), `pdfkit` (`0.21.0`), `node-cron` (`4.6.0`), `multer` (`2.5.0`), `csv-parse` (`7.0.3`), `bcryptjs` (`3.0.3`), `jsonwebtoken` (`9.0.3`).
+- **Deployment**: Vercel serverless / Render (`render.yaml`) + Capacitor Android APK.
+
+---
+
+## 2. Functional Requirements
+
+### 2.1 Authentication, Session & Multi-Account Management
+- **FR-AUTH-01**: Users authenticate via email and password (`POST /auth/login`) and receive a JWT token.
+- **FR-AUTH-02**: Password reset via OTP email (`POST /auth/request-reset`, `POST /auth/reset-password`).
+- **FR-AUTH-03**: Multi-account switching in the client (`accountStore.js`, `credentialVault.js`): users can sign into multiple accounts, switch active accounts, or log out of one or all accounts.
+- **FR-AUTH-04**: Role-Based Access Control (RBAC) with roles (`admin`, `manager`, `editor`) and granular permissions (`add-expense`, `add-survivor`, `add-item`, `add-unit`, `bulk-upload-expenses`, `bulk-upload-categories-items`, `report`, `dashboard`, `add-user`, `job-status`, `marketing-list`).
+- **FR-AUTH-05**: Restore last authenticated route (`PUT /me/last-page`, `localStorage`) on session resume and Android WebView recreation.
+
+### 2.2 Navigation & Global UI Shell
+- **FR-NAV-01**: Sidebar drawer organizes links into collapsible groups (`Add Data`, `Diet Chart`, `Manipulation`, `Job`, `Metadata`, `Bulk upload`, `Administration`).
+- **FR-NAV-02**: Group collapse/expand states persist per user in `localStorage` (`nav_collapsed_groups:<userId>`), and the group containing the active route automatically expands.
+- **FR-NAV-03**: Global light/dark theme toggle and UI preferences synced via `/me/ui-preferences`.
+- **FR-NAV-04**: Built-in Voice Assistant (`VoiceAssistant.jsx`, `voiceEngine.js`) for hands-free navigation/actions.
+
+### 2.3 Add Data
+#### Marketing List (`/marketing-list`)
+- **FR-MKT-01**: Create, edit, delete, and list shopping/marketing items with category, item, unit, quantity, approximate cost, target date, and location.
+- **FR-MKT-02**: Bulk actions: mark selected items purchased, remove selected items, change target date in bulk, and share list via WhatsApp (`whatsappShare.js`).
+- **FR-MKT-03**: Selecting items to purchase (`buySelected`) prefills **Add Expense** (`marketing-purchase-prefill`), including summing `getEffectiveRowApproximateCost` into `totalCost`.
+- **FR-MKT-04**: Weekly alert acceptances (`GET/POST /marketing-list/weekly-acceptances`) and scheduled marketing list email (`POST /marketing-list/send-email`).
+
+#### Add Expense (`/add-expense`)
+- **FR-EXP-01**: Create, edit, delete, and list expenses with date, category, item, unit, quantity, total cost, payment/location metadata, and survivor cost-sharing (`expense_shares`).
+- **FR-EXP-02**: Upload, view, and stream expense proofs (images/PDFs) stored in S3/R2 (`POST /expenses/:id/proof`, `GET /expenses/:id/proof-url`, `GET /expenses/:id/proof-file`).
+- **FR-EXP-03**: Deduplicate PDF proofs (`GET /expenses/proofs/duplicate-pdfs`, `POST /expenses/proofs/deduplicate-pdfs`):
+  - Detect duplicate PDF proofs by content hash/signature and allow cleanup.
+  - Display **Proof PDFs Holding Multiple Expenses** (PDFs linked to >= 2 expenses) in a dedicated table with a **View** action.
+
+#### Inventory Management (`/inventory`)
+- **FR-INV-01**: Track Stock On Hand (`inventory_balances`) and Stock In/Out history (`inventory_transactions`).
+- **FR-INV-02**: Stock On Hand status tabs: **All Stock** (first tab), **In Stock**, **Low Stock**, and **Out of Stock**.
+- **FR-INV-03**: On the **All Stock** tab, render a stock status icon badge next to each item colored **green** (`#16a34a`) for In Stock, **amber** (`#d97706`) for Low Stock, and **red** (`#dc2626`) for Out of Stock.
+- **FR-INV-04**: Support **Stock Status** (`status`) as a sort criterion on the **All Stock** tab: ascending order sorts `In Stock` -> `Low Stock` -> `Out of Stock` (descending reverses it).
+- **FR-INV-05**: Pinned items always appear at the top of Stock On Hand, sorted among themselves using the active sort column and direction.
+- **FR-INV-06**: Support reorder levels (`PUT /inventory/reorder-level`), pinning (`PUT /inventory/pin`), category/item visibility toggles, purchase sync (`POST /inventory/sync-purchases`), and food-chart recipe stock-out deductions (`POST /inventory/deduct-food-chart`, `POST /inventory/recipe-stock-out-batch`).
+- **FR-INV-07**: Persist Stock On Hand and Transaction History sort column and direction (`stock_sort_col`, `stock_sort_dir`, `txn_sort_col`, `txn_sort_dir`) in both `localStorage` and `public.inventory_user_preferences`.
+
+### 2.4 Diet Chart
+#### Food Chart (`/food-chart`)
+- **FR-FC-01**: Manage daily meal entries (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`) linked to recipes (`GET/POST/PUT/DELETE /food-chart`).
+- **FR-FC-02**: Auto-add recipes for a day or full week (`POST /food-chart/auto-add`, `POST /food-chart/auto-add-week`), check week status (`GET /food-chart/week-status`), and export weekly food chart PDF (`POST /food-chart/weekly-pdf`).
+
+#### Recipe Master (`/recipe-master`)
+- **FR-RM-01**: Create, edit, and delete recipes (`GET/POST/PUT/DELETE /recipes`) with ingredients, quantities, units, and meal timings.
+- **FR-RM-02**: Search/link/unmatch YouTube recipe videos (`GET /recipes/youtube-search`, `POST /recipes/youtube-unmatch`) and record recipe feedback (`PUT /recipes/feedback`).
+- **FR-RM-03**: Persist Recipe Master user preferences (`GET/PUT /recipe-master/preferences`).
+
+### 2.5 Manipulation & Analytics
+#### Reports (`/report`, `/report/drilldown`)
+- **FR-RPT-01**: Query filterable expense reports (`POST /reports/query`) and drill down into underlying rows (`POST /reports/drilldown`).
+- **FR-RPT-02**: Save, share, and unshare report filter selections (`report-selections`), export PDF (`POST /reports/export-pdf`), email PDF (`POST /reports/email-pdf`), and schedule one-time report emails (`POST /reports/schedule-email`).
+
+#### Survivor Monthly Report (`/survivor-monthly-report`)
+- **FR-SMR-01**: View monthly expense allocations per survivor (`GET /survivor-monthly-report`) and export PDF (`POST /survivor-monthly-report/pdf`).
+
+#### Dashboard (`/dashboard`, `/dashboard/report/:reportKey`, `/dashboard/drilldown/:reportKey`)
+- **FR-DSH-01**: Overview KPIs (`GET /dashboard/overview`), customizable dashboard queries (`POST /dashboard/query`), per-report saved filters (`GET/PUT /dashboard/filters/:reportKey`), and reusable filter presets (`GET/POST/DELETE /dashboard/filter-presets`).
+
+#### Price Trend (`/price-trend`)
+- **FR-PT-01**: Analyze item unit price trends over time (`GET /price-trend`, `/price-trend/items`, `/price-trend/smart-unit`) with persisted user preferences.
+
+#### Order Frequency (`/order-frequency`)
+- **FR-OF-01**: Track purchase frequency by item (`GET /order-frequency`, `/order-frequency/items`) with persisted user preferences.
+
+#### Ingredient Frequency (`/ingredient-frequency`, alias `/recipe-frequency`)
+- **FR-IF-01**: Track ingredient usage frequency across planned recipes (`GET /recipe-frequency`, `/recipe-frequency/items`) with persisted user preferences.
+
+#### Recipe Cost & Drilldown (`/recipe-cost`, `/recipe-cost/daily|weekly|monthly|yearly`, `/recipe-cost/drilldown`)
+- **FR-RC-01**: Hub page (`/recipe-cost`) with 4 period cards: **Daily** (7d), **Weekly** (4w), **Monthly** (3m), and **Yearly** (2y).
+- **FR-RC-02**: **Special Meal Mapping** modal on `/recipe-cost` (`GET/PUT /weekly-recipe-cost/special-mapping`) to select a Food Category and map Breakfast, Lunch, Evening Snacks, and Dinner expense items; matched expenses are added directly to daily/period/weekly costs.
+- **FR-RC-03**: In the Recipe Cost report table, **Avg Breakfast**, **Avg Lunch**, **Avg Evening Snacks**, **Avg Dinner**, and **Avg Daily Recipe Cost** are clickable links navigating to `/recipe-cost/drilldown` filtered to that meal or all meals.
+- **FR-RC-04**: Drilldown (**Cost per Recipe & Diet Timing**) computes **Avg / Day** as `Week Total ÷ Planned` (`occurrences`). When viewing all timings, duplicate recipes across meals are merged, summing `occurrences` and `totalCost` and displaying multiple diet-timing badges.
+- **FR-RC-05**: Drilldown omits the `Range` filter chip, defaults sort to `occurrences` descending (`weekly-recipe-cost-drilldown-recipes-v2`), and persists payload & UI state in `localStorage` with `sessionStorage` fallback.
+
+### 2.6 Job & Scheduled Reports (`/job-status`)
+- **FR-JOB-01**: View status of recurring email jobs (daily, weekly, monthly, yearly, planned recipe, marketing list) and one-time report email jobs (`GET /job-status`).
+- **FR-JOB-02**: Create, update, and delete custom scheduled dashboard reports (`GET/POST/PUT/DELETE /scheduled-reports`) with recipient selection.
+- **FR-JOB-03**: Global background heartbeat (`POST /scheduler/tick`) and Vercel Cron (`GET /scheduler/tick`) execute due scheduled jobs reliably.
+
+### 2.7 Metadata, Bulk Upload & Administration
+- **FR-META-01**: CRUD for **Categories & Items** (`/add-item`), **Units** (`/add-unit`), **Survivors** (`/add-survivor` with Indian pincode lookup via `GET /pincode/:pincode`), and **Marketing Locations** (`/marketing-locations` with GPS tracking).
+- **FR-META-02**: **Ingredient Mapping** (`/ingredient-mappings`) to map recipe ingredients to inventory/expense items, including auto-mapping (`POST /ingredient-mappings/auto-map`) and skipped-ingredient tracking.
+- **FR-META-03**: **Similar Items** (`/similar-items`) to group equivalent items (`GET/POST/PUT/DELETE /similar-items`).
+- **FR-BULK-01**: CSV bulk upload for expenses (`POST /bulk-upload/expenses`) and categories/items (`POST /bulk-upload/categories-items`).
+- **FR-ADMIN-01**: User management (`/add-user`, `GET/POST/PUT/DELETE /users`, `GET /roles`) for creating users, assigning roles/permissions, and managing accounts.
+
+---
+
+## 3. Frontend Requirements
+
+- **FE-01 (Pagination & Sort Persistence)**: Shared `Pagination.jsx` and `usePagination.js` support column sorting and direction toggling (`setSort(column, nextDir)`), reversing the sort arrow icon accurately. All pagination sort criteria and page sizes persist immediately in `localStorage` (`pagination_prefs:<module>`) and sync with `GET/PUT /pagination/:module` (and `inventory_user_preferences` for Inventory).
+- **FE-02 (Routing & Resilience)**: Client-side routing via `window.history`, `RouteErrorBoundary`, `lazyWithRetry` with automatic chunk-load recovery (`_v` cache-bust reload), and Android hardware back navigation stack (`__dailyExpensesGoBack`).
+- **FE-03 (Native Android / Capacitor)**: Support Capacitor localhost/ionic origins, native file saving/sharing (`@capacitor/filesystem`, `@capacitor/share`), and WebView background/resume path restoration.
+- **FE-04 (Error Reporting)**: Automatic client error reporting (`clientErrorReporter.js`) with user context.
+- **FE-05 (Rich Visualizations & Proofs)**: Recharts-based trend/frequency charts, `pdfjs-dist` inline proof previewer (`ProofViewer.jsx`), and sticky filter banners / swipe pagination hooks.
+
+---
+
+## 4. Backend Requirements
+
+- **BE-01 (REST API Architecture)**: Express 5 modular `routes -> controllers -> services -> models/sql` architecture under `/api`.
+- **BE-02 (Database Persistence)**: PostgreSQL (`pg` pool) with automated idempotent schema bootstrap (`schemaSql.js`) covering `users`, `roles`, `permissions`, `role_permissions`, `survivors`, `categories`, `items`, `units`, `expenses`, `expense_shares`, `report_selections`, `pagination_settings`, `scheduler_job_runs`, `scheduler_job_executions`, `scheduled_report_jobs`, `dashboard_filter_presets`, `dashboard_user_filters`, `report_user_preferences`, `recipe_master_user_preferences`, `order_frequency_user_preferences`, `price_trend_user_preferences`, `inventory_user_preferences`, `marketing_locations`, `marketing_location_gps_logs`, `marketing_weekly_alert_acceptances`, `marketing_list_items`, `password_otps`, `recipe_master`, `food_chart_entries`, `inventory_balances`, `inventory_transactions`, and `weekly_recipe_cost_special_mapping`.
+- **BE-03 (Object Storage)**: S3/Cloudflare R2 storage (`storageService.js`) with presigned URLs and authenticated proxy streaming for expense proofs.
+- **BE-04 (PDF Generation & Worker Pool)**: Server-side PDF generation via `pdfkit` and `pdfWorkerPool.js` / `pdfWorker.js` for expense reports, dashboard exports, survivor monthly reports, weekly food charts, and scheduled email attachments.
+- **BE-05 (Email & Admin Alerts)**: Transactional and scheduled email delivery (`mailService.js`, `adminAlertService.js`) for OTPs, daily/weekly/monthly/yearly reports, planned recipes, and marketing lists.
+
+---
+
+## 5. Non-Functional Requirements
+
+- **NFR-SEC-01 (Authentication & Password Security)**: Passwords hashed with `bcryptjs`; stateless JWT (`jsonwebtoken`) bearer authentication; CORS allowlist supporting configured web origins, `*.vercel.app`, and Capacitor native origins; `x-powered-by` disabled.
+- **NFR-SEC-02 (Authorization)**: Every protected API route enforces `auth` and permission checks (`permit` / `permitAny`).
+- **NFR-LOC-01 (Timezone Enforcement)**: `indiaTimezoneOnly` middleware and date utilities enforce `Asia/Kolkata` (IST) consistency across API requests, reports, and scheduled jobs.
+- **NFR-PERF-01 (Response Compression & Payloads)**: HTTP compression middleware (`compression.js`) on non-Vercel Node servers; JSON body limit `10mb`; `multer` memory storage bounded by `maxUploadBytes`.
+- **NFR-REL-01 (Health & Readiness)**: `/api/health` (liveness) and `/api/health/ready` (DB connectivity + startup readiness) endpoints; Vercel serverless cold-start/transient DB recovery and stale scheduler execution reconciliation (`reconcileStale*`).
+- **NFR-MAINT-01 (Code Quality & Testing)**: ESM modules, Prettier formatting (`.prettierrc.json`), syntax checks (`npm run check`), and unit tests (`reportSql`, `timezone`, `reportPdf`, `proofService`, `bulkUploadExpenseParser`, `bulkUploadRow`).
+
+---
+
+## 6. Requirement Change Log
+
+| Date | Summary of Change |
+| --- | --- |
+| 2026-12-09 | Initial baseline `REQUIREMENTS.md` created covering all functional, non-functional, frontend, and backend requirements (including collapsible nav groups, multi-expense proof PDF detection, Recipe Cost 4-period hub & Special Meal Mapping, drilldown range removal & merged timings, Inventory All Stock status icon badges, Stock Status sort with pinned-item ordering, sort direction toggle fix, and persistent pagination sort criteria). |
