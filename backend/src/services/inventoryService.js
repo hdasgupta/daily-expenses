@@ -1,5 +1,5 @@
 import { q } from "../db/index.js";
-import { todayIso } from "../utils/dates.js";
+import { dateMinusDays, todayIso } from "../utils/dates.js";
 import { getIngredientMappingLookup } from "./ingredientMappingService.js";
 
 const UNIT_FAMILY = {
@@ -1252,8 +1252,10 @@ export async function deleteTodayStockOutTransaction({ transactionId, userId = n
     err.status = 400;
     throw err;
   }
-  if (txn.txn_date_iso !== todayIso()) {
-    const err = new Error("Only today's Stock Out movements can be deleted.");
+  const minAllowedDate = dateMinusDays(6);
+  const maxAllowedDate = todayIso();
+  if (!txn.txn_date_iso || txn.txn_date_iso < minAllowedDate || txn.txn_date_iso > maxAllowedDate) {
+    const err = new Error("Only Stock Out movements from the last 7 days can be deleted.");
     err.status = 400;
     throw err;
   }

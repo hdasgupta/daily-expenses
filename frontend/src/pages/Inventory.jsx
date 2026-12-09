@@ -1529,8 +1529,13 @@ export default function Inventory({ user }) {
               <tbody>
                 {visibleTxns.map((txn) => {
                   const txnDateIso = String(txn.txn_date || "").slice(0, 10);
-                  const canDeleteToday =
-                    txn.txn_type === "stock_out" && txnDateIso === todayKolkata();
+                  const todayIso = todayKolkata();
+                  const minDeletableDate = shiftIsoDate(todayIso, -6);
+                  const canDeleteRecentStockOut =
+                    txn.txn_type === "stock_out" &&
+                    Boolean(txnDateIso) &&
+                    txnDateIso >= minDeletableDate &&
+                    txnDateIso <= todayIso;
                   return (
                     <tr key={txn.id}>
                       <td>{formatDateKolkata(txn.txn_date)}</td>
@@ -1559,12 +1564,12 @@ export default function Inventory({ user }) {
                       <td style={{ color: "var(--muted)" }}>{txn.notes || "—"}</td>
                       {txnTab === "stock_out" ? (
                         <td>
-                          {canDeleteToday ? (
+                          {canDeleteRecentStockOut ? (
                             <button
                               type="button"
                               className="icon-button danger-soft"
                               disabled={deletingStockOutId === String(txn.id)}
-                              title="Delete today's stock out & restore inventory"
+                              title="Delete stock out & restore inventory"
                               onClick={() => setDeleteStockOutTarget(txn)}
                             >
                               <Trash2 size={15} />
