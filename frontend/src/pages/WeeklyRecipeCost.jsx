@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { CalendarDays, ChevronDown, ChevronRight, ExternalLink, Filter, IndianRupee, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Filter, IndianRupee, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import Pagination from "../components/Pagination";
@@ -244,7 +244,7 @@ export default function WeeklyRecipeCost({ navigate, user }) {
     }
   }, [returnedState]);
 
-  const openWeekDrilldown = (wk) => {
+  const openWeekDrilldown = (wk, mealFilter = "") => {
     if (!wk || typeof navigate !== "function") return;
     const locName =
       locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
@@ -253,14 +253,19 @@ export default function WeeklyRecipeCost({ navigate, user }) {
         WEEKLY_RECIPE_COST_DRILLDOWN_KEY,
         JSON.stringify({
           week: wk,
+          mealFilter: mealFilter || "",
           filters: {
             locationName: locName,
             fromDate,
             toDate,
             search: pagination.search || "",
+            ...(mealFilter ? { meal: mealFilter } : {}),
           },
         }),
       );
+      sessionStorage.setItem("weekly_recipe_cost_drilldown_tab_v1", "recipes");
+      sessionStorage.setItem("weekly_recipe_cost_drilldown_recipes_page_v1", "1");
+      sessionStorage.setItem("weekly_recipe_cost_drilldown_daily_page_v1", "1");
       sessionStorage.setItem(
         WEEKLY_RECIPE_COST_RETURN_KEY,
         JSON.stringify({
@@ -602,17 +607,11 @@ export default function WeeklyRecipeCost({ navigate, user }) {
                   <th>Avg Dinner</th>
                   <th>Total Week Cost</th>
                   <th>Avg Daily Recipe Cost</th>
-                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleWeeks.map((wk) => (
-                  <tr
-                    key={wk.weekStart}
-                    onClick={() => openWeekDrilldown(wk)}
-                    style={{ cursor: "pointer" }}
-                    title="Click to drill down into recipe costs per diet timing"
-                  >
+                  <tr key={wk.weekStart}>
                     <td>
                       <strong>
                         {formatDateKolkata(wk.weekStart)} – {formatDateKolkata(wk.weekEnd)}
@@ -625,24 +624,48 @@ export default function WeeklyRecipeCost({ navigate, user }) {
                       {wk.pricedRecipes} / {wk.totalRecipes}
                     </td>
                     <td>
-                      <strong style={{ color: "var(--dashboard-series-1, #2563eb)" }}>
+                      <button
+                        type="button"
+                        className="table-link-button"
+                        style={{ color: "var(--dashboard-series-1, #2563eb)", cursor: "pointer" }}
+                        title="Drill down into Breakfast recipe costs"
+                        onClick={() => openWeekDrilldown(wk, "Breakfast")}
+                      >
                         ₹{Number(wk.avgBreakfastCost || 0).toFixed(2)}
-                      </strong>
+                      </button>
                     </td>
                     <td>
-                      <strong style={{ color: "var(--dashboard-series-2, #16a34a)" }}>
+                      <button
+                        type="button"
+                        className="table-link-button"
+                        style={{ color: "var(--dashboard-series-2, #16a34a)", cursor: "pointer" }}
+                        title="Drill down into Lunch recipe costs"
+                        onClick={() => openWeekDrilldown(wk, "Lunch")}
+                      >
                         ₹{Number(wk.avgLunchCost || 0).toFixed(2)}
-                      </strong>
+                      </button>
                     </td>
                     <td>
-                      <strong style={{ color: "var(--dashboard-series-3, #d97706)" }}>
+                      <button
+                        type="button"
+                        className="table-link-button"
+                        style={{ color: "var(--dashboard-series-3, #d97706)", cursor: "pointer" }}
+                        title="Drill down into Evening Snacks recipe costs"
+                        onClick={() => openWeekDrilldown(wk, "Evening Snacks")}
+                      >
                         ₹{Number(wk.avgEveningSnacksCost || 0).toFixed(2)}
-                      </strong>
+                      </button>
                     </td>
                     <td>
-                      <strong style={{ color: "var(--dashboard-series-4, #9333ea)" }}>
+                      <button
+                        type="button"
+                        className="table-link-button"
+                        style={{ color: "var(--dashboard-series-4, #9333ea)", cursor: "pointer" }}
+                        title="Drill down into Dinner recipe costs"
+                        onClick={() => openWeekDrilldown(wk, "Dinner")}
+                      >
                         ₹{Number(wk.avgDinnerCost || 0).toFixed(2)}
-                      </strong>
+                      </button>
                     </td>
                     <td>
                       <strong style={{ color: "var(--dashboard-series-5, #0891b2)" }}>
@@ -650,22 +673,14 @@ export default function WeeklyRecipeCost({ navigate, user }) {
                       </strong>
                     </td>
                     <td>
-                      <strong style={{ color: "var(--primary, #1769aa)" }}>
-                        ₹{Number(wk.avgDailyCost || 0).toFixed(2)}
-                      </strong>
-                    </td>
-                    <td>
                       <button
                         type="button"
-                        className="icon-button soft"
-                        title="Drill down: cost per recipe per diet timing"
-                        aria-label="Drill down into week"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openWeekDrilldown(wk);
-                        }}
+                        className="table-link-button"
+                        style={{ color: "var(--primary, #1769aa)", cursor: "pointer" }}
+                        title="Drill down into all diet timing recipe costs"
+                        onClick={() => openWeekDrilldown(wk, "")}
                       >
-                        <ExternalLink size={15} />
+                        ₹{Number(wk.avgDailyCost || 0).toFixed(2)}
                       </button>
                     </td>
                   </tr>

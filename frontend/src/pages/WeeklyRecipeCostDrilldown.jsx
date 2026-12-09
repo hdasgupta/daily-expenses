@@ -72,9 +72,11 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
 
   const week = payload?.week || null;
   const filters = payload?.filters || {};
+  const mealFilter = String(payload?.mealFilter || filters?.meal || "").trim();
 
   const filteredAndSortedRecipes = useMemo(() => {
-    const list = Array.isArray(week?.recipeTimings) ? week.recipeTimings : [];
+    const rawList = Array.isArray(week?.recipeTimings) ? week.recipeTimings : [];
+    const list = mealFilter ? rawList.filter((item) => item.meal === mealFilter) : rawList;
     const search = String(recipesPagination.search || "").trim().toLowerCase();
     const filtered = search
       ? list.filter(
@@ -100,6 +102,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
     });
   }, [
     week?.recipeTimings,
+    mealFilter,
     recipesPagination.search,
     recipesPagination.sortColumn,
     recipesPagination.sortDirection,
@@ -180,11 +183,15 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
         value: `${filters.fromDate ? formatDateKolkata(filters.fromDate) : "Any"} – ${filters.toDate ? formatDateKolkata(filters.toDate) : "Any"}`,
       },
     ];
+    chips.push({
+      label: "Diet Timing",
+      value: mealFilter || "All",
+    });
     if (String(filters.search || "").trim()) {
       chips.push({ label: "Search", value: String(filters.search).trim() });
     }
     return chips;
-  }, [week, filters]);
+  }, [week, filters, mealFilter]);
 
   const stickyFilterText = useMemo(() => {
     if (!week) return "";
@@ -235,7 +242,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
           <h1>Weekly Recipe Cost Drilldown</h1>
           <p>
             {week
-              ? `Cost per recipe and diet timing for ${formatDateKolkata(week.weekStart)} – ${formatDateKolkata(week.weekEnd)}.`
+              ? `Cost per recipe${mealFilter ? ` (${mealFilter})` : " and diet timing"} for ${formatDateKolkata(week.weekStart)} – ${formatDateKolkata(week.weekEnd)}.`
               : "Cost per recipe and diet timing breakdown."}
           </p>
         </div>
@@ -444,7 +451,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
         </>
       ) : (
         <div className="empty-card">
-          No week selected. Go back to Weekly Recipe Cost and click any week row or drilldown button.
+          No week selected. Go back to Weekly Recipe Cost and click any average cost value.
         </div>
       )}
     </section>
