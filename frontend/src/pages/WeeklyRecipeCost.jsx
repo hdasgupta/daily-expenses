@@ -13,7 +13,6 @@ import { CalendarDays, ChevronDown, ChevronRight, ExternalLink, Filter, IndianRu
 import { api } from "../lib/api";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import Pagination from "../components/Pagination";
-import Modal from "../components/Modal";
 import { usePagination } from "../hooks/usePagination";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
@@ -28,18 +27,37 @@ import {
   recordLocationSelection,
 } from "../lib/locationTracker";
 
-export default function WeeklyRecipeCost() {
+const WEEKLY_RECIPE_COST_DRILLDOWN_KEY = "weekly_recipe_cost_drilldown_v1";
+const WEEKLY_RECIPE_COST_RETURN_KEY = "weekly_recipe_cost_return_state_v1";
+const WEEKLY_RECIPE_COST_ACTIVE_KEY = "weekly_recipe_cost_drilldown_active_v1";
+
+function consumeWeeklyRecipeCostReturnState() {
+  try {
+    if (sessionStorage.getItem(WEEKLY_RECIPE_COST_ACTIVE_KEY) !== "1") return null;
+    sessionStorage.removeItem(WEEKLY_RECIPE_COST_ACTIVE_KEY);
+    const raw = sessionStorage.getItem(WEEKLY_RECIPE_COST_RETURN_KEY);
+    sessionStorage.removeItem(WEEKLY_RECIPE_COST_RETURN_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function WeeklyRecipeCost({ navigate }) {
+  const [returnedState] = useState(() => consumeWeeklyRecipeCostReturnState());
   const defaultTo = todayKolkata();
   const defaultFrom = shiftIsoDate(defaultTo, -83); // 12 weeks (Sun-Sat)
 
   const [locations, setLocations] = useState([]);
-  const [locationId, setLocationId] = useState("");
-  const [fromDate, setFromDate] = useState(defaultFrom);
-  const [toDate, setToDate] = useState(defaultTo);
+  const [locationId, setLocationId] = useState(() => (returnedState?.locationId != null ? String(returnedState.locationId) : ""));
+  const [fromDate, setFromDate] = useState(() => returnedState?.fromDate || defaultFrom);
+  const [toDate, setToDate] = useState(() => returnedState?.toDate || defaultTo);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
   const [autoLocationHint, setAutoLocationHint] = useState("");
-  const userChoseLocationRef = useRef(false);
+  const userChoseLocationRef = useRef(Boolean(returnedState?.userChoseLocation));
 
   const [data, setData] = useState({ weeks: [], summary: {} });
   const [loading, setLoading] = useState(true);
@@ -47,11 +65,10 @@ export default function WeeklyRecipeCost() {
   const filterCardRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
   const [error, setError] = useState("");
-  const [selectedWeek, setSelectedWeek] = useState(null);
-  const [drilldownTab, setDrilldownTab] = useState("recipes");
+
 
   const pagination = usePagination("weekly-recipe-cost-v2", "weekStart", "desc");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => Number(returnedState?.page) || 1);
 
   useEffect(() => {
     let active = true;
@@ -167,12 +184,54 @@ export default function WeeklyRecipeCost() {
     return filteredAndSortedWeeks.slice(start, start + (pagination.pageSize || 10));
   }, [filteredAndSortedWeeks, safePage, pagination.pageSize]);
 
+  useEffect(() => {
+    if (returnedState?.scrollY > 0 && typeof window !== "undefined") {
+      window.requestAnimationFrame(() => {
+        window.scrollTo(0, returnedState.scrollY);
+      });
+    }
+  }, [returnedState]);
+
+  const openWeekDrilldown = (wk) => {
+    if (!wk || typeof navigate !== "function") return;
+    const locName =
+      locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
+    try {
+      sessionStorage.setItem(
+        WEEKLY_RECIPE_COST_DRILLDOWN_KEY,
+        JSON.stringify({
+          week: wk,
+          filters: {
+            locationName: locName,
+            fromDate,
+            toDate,
+            search: pagination.search || "",
+          },
+        }),
+      );
+      sessionStorage.setItem(
+        WEEKLY_RECIPE_COST_RETURN_KEY,
+        JSON.stringify({
+          locationId,
+          userChoseLocation: userChoseLocationRef.current,
+          fromDate,
+          toDate,
+          page: safePage,
+          scrollY: typeof window !== "undefined" ? window.scrollY || 0 : 0,
+        }),
+      );
+      sessionStorage.setItem(WEEKLY_RECIPE_COST_ACTIVE_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+    navigate("/weekly-recipe-cost/drilldown");
+  };
+
   const swipeProps = useSwipePagination({
     page: safePage,
     total: filteredAndSortedWeeks.length,
     pageSize: pagination.pageSize,
     setPage,
-    disabled: Boolean(selectedWeek),
   });
 
   const chartData = useMemo(
@@ -498,10 +557,7 @@ export default function WeeklyRecipeCost() {
                 {visibleWeeks.map((wk) => (
                   <tr
                     key={wk.weekStart}
-                    onClick={() => {
-                      setDrilldownTab("recipes");
-                      setSelectedWeek(wk);
-                    }}
+                    onClick={() => openWeekDrilldown(wk)}
                     style={{ cursor: "pointer" }}
                     title="Click to drill down into recipe costs per diet timing"
                   >
@@ -554,8 +610,7 @@ export default function WeeklyRecipeCost() {
                         aria-label="Drill down into week"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setDrilldownTab("recipes");
-                          setSelectedWeek(wk);
+                          openWeekDrilldown(wk);
                         }}
                       >
                         <ExternalLink size={15} />
@@ -589,126 +644,6 @@ export default function WeeklyRecipeCost() {
         />
       </div>
 
-      <Modal
-        open={Boolean(selectedWeek)}
-        cardClassName="modal-card--wide"
-        title={
-          selectedWeek
-            ? `Week Drilldown (${formatDateKolkata(selectedWeek.weekStart)} – ${formatDateKolkata(selectedWeek.weekEnd)})`
-            : "Week Drilldown"
-        }
-        onClose={() => setSelectedWeek(null)}
-      >
-        {selectedWeek ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px", overflowY: "auto" }}>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", justifyContent: "space-between" }}>
-              <div className="inventory-tab-bar" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={drilldownTab === "recipes"}
-                  className={`inventory-tab-btn${drilldownTab === "recipes" ? " is-active" : ""}`}
-                  onClick={() => setDrilldownTab("recipes")}
-                >
-                  Cost per Recipe &amp; Diet Timing
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={drilldownTab === "daily"}
-                  className={`inventory-tab-btn${drilldownTab === "daily" ? " is-active" : ""}`}
-                  onClick={() => setDrilldownTab("daily")}
-                >
-                  Daily Breakdown
-                </button>
-              </div>
-              <span style={{ fontSize: "12px", color: "var(--muted)" }}>
-                Week Total: <strong>₹{Number(selectedWeek.totalWeekCost || 0).toFixed(2)}</strong> ·{" "}
-                {selectedWeek.weekDayDivisor || 7}{" "}
-                {(selectedWeek.weekDayDivisor || 7) === 1 ? "day" : "days"}
-              </span>
-            </div>
-
-            {drilldownTab === "recipes" ? (
-              (selectedWeek.recipeTimings || []).length ? (
-                <div className="table-scroll">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Diet Timing</th>
-                        <th>Recipe</th>
-                        <th className="number-cell">Planned</th>
-                        <th className="number-cell">Cost / Meal</th>
-                        <th className="number-cell">Week Total</th>
-                        <th className="number-cell">Avg / Day</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(selectedWeek.recipeTimings || []).map((item, idx) => (
-                        <tr key={`${item.meal}-${item.recipeName}-${idx}`}>
-                          <td>
-                            <span className="chip">{item.meal}</span>
-                          </td>
-                          <td>
-                            <strong>{item.recipeName}</strong>
-                          </td>
-                          <td className="number-cell">{item.occurrences}×</td>
-                          <td className="number-cell">
-                            {item.priced && item.unitCost != null
-                              ? `₹${Number(item.unitCost).toFixed(2)}`
-                              : "Unpriced"}
-                          </td>
-                          <td className="number-cell">
-                            <strong>₹{Number(item.totalCost || 0).toFixed(2)}</strong>
-                          </td>
-                          <td className="number-cell">
-                            ₹{Number(item.avgCost || 0).toFixed(2)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="empty-card">No recipes planned for this week.</div>
-              )
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th className="number-cell">Breakfast</th>
-                      <th className="number-cell">Lunch</th>
-                      <th className="number-cell">Evening Snacks</th>
-                      <th className="number-cell">Dinner</th>
-                      <th className="number-cell">Priced / Planned</th>
-                      <th className="number-cell">Day Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(selectedWeek.days || []).map((d) => (
-                      <tr key={d.date}>
-                        <td>{formatDateKolkata(d.date)}</td>
-                        <td className="number-cell">₹{Number(d.breakfastCost || 0).toFixed(2)}</td>
-                        <td className="number-cell">₹{Number(d.lunchCost || 0).toFixed(2)}</td>
-                        <td className="number-cell">₹{Number(d.eveningSnacksCost || 0).toFixed(2)}</td>
-                        <td className="number-cell">₹{Number(d.dinnerCost || 0).toFixed(2)}</td>
-                        <td className="number-cell">
-                          {d.pricedRecipes} / {d.totalRecipes}
-                        </td>
-                        <td className="number-cell">
-                          <strong>₹{Number(d.totalCost || 0).toFixed(2)}</strong>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        ) : null}
-      </Modal>
     </section>
   );
 }

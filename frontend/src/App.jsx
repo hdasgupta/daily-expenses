@@ -63,6 +63,7 @@ import PriceTrend from "./pages/PriceTrend";
 import OrderFrequency from "./pages/OrderFrequency";
 import RecipeFrequency from "./pages/RecipeFrequency";
 import WeeklyRecipeCost from "./pages/WeeklyRecipeCost";
+import WeeklyRecipeCostDrilldown from "./pages/WeeklyRecipeCostDrilldown";
 import DashboardDetail from "./pages/DashboardDetail";
 import DashboardDrilldown from "./pages/DashboardDrilldown";
 import Users from "./pages/Users";
@@ -151,6 +152,10 @@ const routes = {
   },
   "/weekly-recipe-cost": {
     component: WeeklyRecipeCost,
+    permission: "dashboard",
+  },
+  "/weekly-recipe-cost/drilldown": {
+    component: WeeklyRecipeCostDrilldown,
     permission: "dashboard",
   },
   "/add-user": {
@@ -975,6 +980,14 @@ export default function App() {
       try {
         sessionStorage.removeItem("reports_drilldown_active_v1");
         sessionStorage.removeItem("reports_return_state_v1");
+      } catch {
+        // ignore storage errors
+      }
+    }
+    if (target !== "/weekly-recipe-cost" && target !== "/weekly-recipe-cost/drilldown") {
+      try {
+        sessionStorage.removeItem("weekly_recipe_cost_drilldown_active_v1");
+        sessionStorage.removeItem("weekly_recipe_cost_return_state_v1");
       } catch {
         // ignore storage errors
       }
