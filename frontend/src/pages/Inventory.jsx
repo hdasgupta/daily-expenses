@@ -1083,6 +1083,7 @@ export default function Inventory({ user }) {
             className={`inventory-tab-btn${activeTab === "in_stock" ? " is-active" : ""}`}
             onClick={() => {
               setActiveTab("in_stock");
+              if (stockSortCol === "status") setStockSortCol("item_name");
               setStockPage(1);
             }}
           >
@@ -1097,6 +1098,7 @@ export default function Inventory({ user }) {
             className={`inventory-tab-btn${activeTab === "low_stock" ? " is-active" : ""}`}
             onClick={() => {
               setActiveTab("low_stock");
+              if (stockSortCol === "status") setStockSortCol("item_name");
               setStockPage(1);
             }}
           >
@@ -1111,6 +1113,7 @@ export default function Inventory({ user }) {
             className={`inventory-tab-btn${activeTab === "out_of_stock" ? " is-active" : ""}`}
             onClick={() => {
               setActiveTab("out_of_stock");
+              if (stockSortCol === "status") setStockSortCol("item_name");
               setStockPage(1);
             }}
           >
@@ -1149,6 +1152,7 @@ export default function Inventory({ user }) {
             { value: "location_name", label: "Location" },
             { value: "quantity_on_hand", label: "On Hand" },
             { value: "reorder_level", label: "Reorder Level" },
+            ...(activeTab === "all" ? [{ value: "status", label: "Stock Status" }] : []),
           ]}
         />
 
@@ -1357,6 +1361,7 @@ export default function Inventory({ user }) {
             { value: "location_name", label: "Location" },
             { value: "quantity_on_hand", label: "On Hand" },
             { value: "reorder_level", label: "Reorder Level" },
+            ...(activeTab === "all" ? [{ value: "status", label: "Stock Status" }] : []),
           ]}
         />
       </section>
