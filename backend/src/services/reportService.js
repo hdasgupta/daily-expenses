@@ -454,6 +454,57 @@ export async function runReport(input) {
   };
 }
 
+
+export async function runReportDrilldown(input = {}) {
+  const config = cleanConfig(input.config || input);
+  const rawGroupBy = Array.isArray(input.groupBy) ? input.groupBy : config.groupBy;
+  const groupBy = [...new Set(rawGroupBy.filter((col) => groupable.has(col)))];
+  const groupValues =
+    input.groupValues && typeof input.groupValues === "object" ? input.groupValues : {};
+
+  const cte = reportSql.sourcePerSurvivor;
+  const params = [];
+  const clauses = [];
+  const baseWhere = addFilter([], params, config.filters, "expense_source");
+  if (baseWhere) {
+    clauses.push(baseWhere.replace(/^WHERE\s+/i, ""));
+  }
+
+  for (const col of groupBy) {
+    const expr = reportSql.groupExpr[col];
+    if (!expr) continue;
+    const val = groupValues[col];
+    if (val === null || val === undefined || val === "") {
+      clauses.push(`${expr} IS NULL`);
+    } else if (col === "date" || col === "week" || col === "month") {
+      params.push(String(val).slice(0, 10));
+      clauses.push(`${expr} = $${params.length}::date`);
+    } else if (col === "year") {
+      params.push(Number(val));
+      clauses.push(`${expr} = $${params.length}::int`);
+    } else {
+      params.push(String(val));
+      clauses.push(`${expr} = $${params.length}::text`);
+    }
+  }
+
+  const finalWhere = reportSql.where(clauses);
+  const result = await q(
+    reportSql.raw(cte, reportSql.rawSelectPerSurvivor, finalWhere, groupedDetailOrderSql(config)),
+    params,
+  );
+  const rows = await hydrateRows(result.rows);
+  const total = rows.reduce((sum, row) => sum + (numericValue(row.expense_amount) || 0), 0);
+
+  return {
+    mode: "drilldown",
+    groupBy,
+    groupValues,
+    rows,
+    total,
+  };
+}
+
 async function resolveCategoryItemFilterLabelsForPdf(config) {
   const filters = config?.filters || {};
   const keys = Array.isArray(filters.categoryItems)

@@ -56,6 +56,7 @@ import SimilarItems from "./pages/SimilarItems";
 import Units from "./pages/Units";
 import BulkUpload from "./pages/BulkUpload";
 import Reports from "./pages/Reports";
+import ReportDrilldown from "./pages/ReportDrilldown";
 import SurvivorMonthlyReport from "./pages/SurvivorMonthlyReport";
 import Dashboard from "./pages/Dashboard";
 import PriceTrend from "./pages/PriceTrend";
@@ -122,6 +123,10 @@ const routes = {
   },
   "/report": {
     component: Reports,
+    permission: "report",
+  },
+  "/report/drilldown": {
+    component: ReportDrilldown,
     permission: "report",
   },
   "/survivor-monthly-report": {
@@ -965,6 +970,15 @@ export default function App() {
     }
 
     const url = search ? `${target}?${search}` : target;
+
+    if (target !== "/report" && target !== "/report/drilldown") {
+      try {
+        sessionStorage.removeItem("reports_drilldown_active_v1");
+        sessionStorage.removeItem("reports_return_state_v1");
+      } catch {
+        // ignore storage errors
+      }
+    }
 
     window.history.pushState({}, "", url);
 

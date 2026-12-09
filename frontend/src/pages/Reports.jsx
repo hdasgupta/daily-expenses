@@ -16,6 +16,7 @@ import {
   ArrowUp,
   BarChart3,
   Download,
+  ExternalLink,
   Mail,
   CalendarClock,
   ChevronDown,
@@ -462,6 +463,33 @@ function writeCachedReportConfig(userId, config) {
 }
 
 const JOB_STATUS_REPORT_STORAGE_KEY = "job_status_open_report_config";
+const REPORT_DRILLDOWN_PAYLOAD_KEY = "reports_drilldown_payload_v1";
+const REPORT_RETURN_STATE_KEY = "reports_return_state_v1";
+const REPORT_DRILLDOWN_ACTIVE_KEY = "reports_drilldown_active_v1";
+
+function consumeReportReturnState() {
+  try {
+    const active = sessionStorage.getItem(REPORT_DRILLDOWN_ACTIVE_KEY);
+    if (active !== "1") return null;
+    sessionStorage.removeItem(REPORT_DRILLDOWN_ACTIVE_KEY);
+    const raw = sessionStorage.getItem(REPORT_RETURN_STATE_KEY);
+    sessionStorage.removeItem(REPORT_RETURN_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !parsed.result) return null;
+    return {
+      config: normalizeLoaded(parsed.config || {}),
+      result: parsed.result,
+      showChart: parsed.showChart !== false,
+      reportPage: Number(parsed.reportPage) || 1,
+      reportPageSize: Number(parsed.reportPageSize) || 20,
+      reportSearch: String(parsed.reportSearch || ""),
+      scrollY: Number(parsed.scrollY) || 0,
+    };
+  } catch {
+    return null;
+  }
+}
 
 function consumeJobStatusReportPayload() {
   try {
@@ -479,7 +507,7 @@ function consumeJobStatusReportPayload() {
   }
 }
 
-export default function Reports({ user }) {
+export default function Reports({ user, navigate }) {
   const [config, setConfig] = useState(() => readCachedReportConfig(user?.id) || initialConfig);
   const preferencesHydratedRef = useRef(false);
   const savePreferenceTimerRef = useRef(null);
@@ -634,6 +662,92 @@ export default function Reports({ user }) {
     }
   };
 
+  const handleDrilldown = (row) => {
+    if (!result || result.mode !== "summary" || typeof navigate !== "function") return;
+    const activeConfig = lastRunConfigRef.current || config;
+    const groupBy = Array.isArray(result.groupBy) ? result.groupBy : activeConfig.groupBy || [];
+    const groupValues = Object.fromEntries(groupBy.map((col) => [col, row?.[col]]));
+    const groupChips = groupBy.map((col) => ({
+      label: optionLabel(GROUP_OPTIONS, col),
+      value: formatCell(row?.[col], col),
+    }));
+
+    const filterChips = [];
+    const f = activeConfig.filters || {};
+    if (activeConfig.dateFilterType === "date" && f.date) {
+      filterChips.push({ label: "Date", value: formatDateKolkata(f.date) });
+    } else if (activeConfig.dateFilterType === "range" && (f.dateFrom || f.dateTo)) {
+      filterChips.push({
+        label: "Date range",
+        value: `${f.dateFrom ? formatDateKolkata(f.dateFrom) : "Any"} → ${f.dateTo ? formatDateKolkata(f.dateTo) : "Any"}`,
+      });
+    } else if (activeConfig.dateFilterType === "month" && f.month) {
+      filterChips.push({ label: "Month", value: f.month });
+    } else if (activeConfig.dateFilterType === "year" && f.year) {
+      filterChips.push({ label: "Year", value: f.year });
+    }
+    if (f.hasProof === "true" || f.hasProof === "false") {
+      filterChips.push({ label: "Has proof", value: f.hasProof === "true" ? "Yes" : "No" });
+    }
+    if (Array.isArray(f.categories) && f.categories.length) {
+      const names = f.categories.map(
+        (id) => categories.find((c) => String(c.id) === String(id))?.name || `Category ${id}`,
+      );
+      filterChips.push({ label: "Categories", value: names.join(", ") });
+    }
+    if (Array.isArray(f.categoryItems) && f.categoryItems.length) {
+      const labels = f.categoryItems.map((key) => {
+        const [catId, kind, itemId] = String(key).split(":");
+        const catName =
+          categories.find((c) => String(c.id) === String(catId))?.name || `Category ${catId}`;
+        if (kind === "item") {
+          const itemName =
+            items.find((it) => String(it.id) === String(itemId))?.name || `Item ${itemId}`;
+          return `${catName} - ${itemName}`;
+        }
+        return `${catName} - ${kind === "other" ? "Other" : "Total"}`;
+      });
+      filterChips.push({ label: "Items", value: labels.join(", ") });
+    }
+    if (Array.isArray(f.survivors) && f.survivors.length) {
+      const names = f.survivors.map(
+        (id) => survivors.find((s) => String(s.id) === String(id))?.full_name || `Survivor ${id}`,
+      );
+      filterChips.push({ label: "Survivors", value: names.join(", ") });
+    }
+
+    try {
+      sessionStorage.setItem(
+        REPORT_DRILLDOWN_PAYLOAD_KEY,
+        JSON.stringify({
+          config: activeConfig,
+          groupBy,
+          groupValues,
+          groupChips,
+          filterChips,
+          groupTotal: row?.total ?? 0,
+        }),
+      );
+      sessionStorage.setItem(
+        REPORT_RETURN_STATE_KEY,
+        JSON.stringify({
+          config: activeConfig,
+          result,
+          showChart,
+          reportPage,
+          reportPageSize,
+          reportSearch,
+          scrollY: typeof window !== "undefined" ? window.scrollY || 0 : 0,
+        }),
+      );
+      sessionStorage.setItem(REPORT_DRILLDOWN_ACTIVE_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+
+    navigate("/report/drilldown");
+  };
+
   const handleReportPageChange = (nextPage) => {
     if (suppressNextReportPageRef.current) {
       suppressNextReportPageRef.current = false;
@@ -685,6 +799,27 @@ export default function Reports({ user }) {
       preferencesHydratedRef.current = true;
       if (jobPayload.autoRun) {
         void runReportWithConfig(jobPayload.config).catch(() => {});
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const returnedState = consumeReportReturnState();
+    if (returnedState) {
+      setConfig(returnedState.config);
+      lastRunConfigRef.current = returnedState.config;
+      writeCachedReportConfig(user?.id, returnedState.config);
+      setResult(returnedState.result);
+      setShowChart(returnedState.showChart);
+      setReportPage(returnedState.reportPage);
+      setReportPageSize(returnedState.reportPageSize);
+      setReportSearch(returnedState.reportSearch);
+      preferencesHydratedRef.current = true;
+      if (returnedState.scrollY > 0 && typeof window !== "undefined") {
+        window.requestAnimationFrame(() => {
+          window.scrollTo(0, returnedState.scrollY);
+        });
       }
       return () => {
         cancelled = true;
@@ -1693,6 +1828,7 @@ export default function Reports({ user }) {
         onReportPageChange={handleReportPageChange}
         onReportPageSizeChange={handleReportPageSizeChange}
         onReportSearchChange={handleReportSearchChange}
+        onDrilldown={handleDrilldown}
       />
 
       <Modal
@@ -2443,6 +2579,7 @@ function ReportContent({
   onReportPageChange,
   onReportPageSizeChange,
   onReportSearchChange,
+  onDrilldown,
 }) {
   const reportSwipeProps = useSwipePagination({
     page: Number(result?.page || reportPage || 1),
@@ -2514,6 +2651,21 @@ function ReportContent({
                 <strong>{renderCell(row, column)}</strong>
               </div>
             ))}
+            {result.mode === "summary" && onDrilldown ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+                <small>Raw data</small>
+                <button
+                  type="button"
+                  className="icon-button soft"
+                  style={{ marginTop: "4px" }}
+                  title="View raw data for this group"
+                  aria-label="View raw data for this group"
+                  onClick={() => onDrilldown(row)}
+                >
+                  <ExternalLink size={15} />
+                </button>
+              </div>
+            ) : null}
           </article>
         ))}
 

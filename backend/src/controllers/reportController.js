@@ -4,6 +4,7 @@ import {
   getShareableUsers,
   listSelections,
   runReport,
+  runReportDrilldown,
   saveSelection,
   shareSelection,
   unshareSelection,
@@ -21,6 +22,9 @@ import {
 
 export async function query(req, res) {
   res.json(await runReport(req.body || {}));
+}
+export async function drilldown(req, res) {
+  res.json(await runReportDrilldown(req.body || {}));
 }
 export async function selections(req, res) {
   res.json(await listSelections(req.user.id));
