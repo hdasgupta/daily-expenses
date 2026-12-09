@@ -346,7 +346,7 @@ export async function listInventoryBalances({
       return String(a.item_name || "").localeCompare(String(b.item_name || ""));
     }
     if (sortCol === "status") {
-      const statusRank = { out_of_stock: 0, low_stock: 1, in_stock: 2 };
+      const statusRank = { in_stock: 0, low_stock: 1, out_of_stock: 2 };
       const ra = statusRank[a.status] ?? 99;
       const rb = statusRank[b.status] ?? 99;
       if (ra !== rb) return (ra - rb) * dir;
