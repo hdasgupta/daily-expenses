@@ -317,11 +317,13 @@ export async function listInventoryBalances({
   }
 
   const statusBase =
-    statusTab === "in_stock"
-      ? inStockList
-      : statusTab === "out_of_stock"
-        ? outOfStockList
-        : lowStockList;
+    statusTab === "all"
+      ? allRows
+      : statusTab === "in_stock"
+        ? inStockList
+        : statusTab === "out_of_stock"
+          ? outOfStockList
+          : lowStockList;
 
   const locationCounts = {};
   for (const r of statusBase) {
@@ -1334,7 +1336,7 @@ export async function deleteTodayStockOutTransaction({ transactionId, userId = n
   };
 }
 
-const VALID_STOCK_TABS = new Set(["in_stock", "low_stock", "out_of_stock"]);
+const VALID_STOCK_TABS = new Set(["all", "in_stock", "low_stock", "out_of_stock"]);
 const VALID_TXN_TABS = new Set(["stock_in", "stock_out", "adjustment"]);
 const VALID_PAGE_SIZES = new Set([5, 10, 20, 50, 100]);
 

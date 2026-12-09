@@ -872,11 +872,13 @@ export default function Inventory({ user }) {
       ? locations.find((l) => String(l.id) === String(locationId))?.name || "Selected location"
       : "All locations";
     const title =
-      activeTab === "out_of_stock"
-        ? "Inventory Out of Stock"
-        : activeTab === "low_stock"
-          ? "Inventory Low Stock"
-          : "Inventory In Stock";
+      activeTab === "all"
+        ? "Inventory All Stock"
+        : activeTab === "out_of_stock"
+          ? "Inventory Out of Stock"
+          : activeTab === "low_stock"
+            ? "Inventory Low Stock"
+            : "Inventory In Stock";
     const lines = [`*${title} — ${formatDateKolkata(todayKolkata())}*`, `Location: ${locName}`, ""];
     targetList.forEach((row, idx) => {
       const onHand = formatInventoryAmount(row.quantity_on_hand, row.unit_name);
@@ -1063,6 +1065,20 @@ export default function Inventory({ user }) {
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === "all"}
+            className={`inventory-tab-btn${activeTab === "all" ? " is-active" : ""}`}
+            onClick={() => {
+              setActiveTab("all");
+              setStockPage(1);
+            }}
+          >
+            <Package size={15} />
+            <span>All Stock</span>
+            <span className="inventory-tab-count">{summary.totalTracked ?? 0}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === "in_stock"}
             className={`inventory-tab-btn${activeTab === "in_stock" ? " is-active" : ""}`}
             onClick={() => {
@@ -1196,6 +1212,33 @@ export default function Inventory({ user }) {
                           </button>
                         <div className="inventory-item-name-wrap">
                           <strong>{row.item_name}</strong>
+                          {activeTab === "all" ? (
+                            <span
+                              className={`inventory-status-icon-badge is-${row.status || "in_stock"}`}
+                              title={
+                                row.status === "out_of_stock"
+                                  ? "Out of Stock"
+                                  : row.status === "low_stock"
+                                    ? "Low Stock"
+                                    : "In Stock"
+                              }
+                              aria-label={
+                                row.status === "out_of_stock"
+                                  ? "Out of Stock"
+                                  : row.status === "low_stock"
+                                    ? "Low Stock"
+                                    : "In Stock"
+                              }
+                            >
+                              {row.status === "out_of_stock" ? (
+                                <PackageX size={13} />
+                              ) : row.status === "low_stock" ? (
+                                <AlertTriangle size={13} />
+                              ) : (
+                                <Package size={13} />
+                              )}
+                            </span>
+                          ) : null}
                           {row.category_name ? (
                             <span className="inventory-cat-badge">{row.category_name}</span>
                           ) : null}
@@ -1279,9 +1322,11 @@ export default function Inventory({ user }) {
           <p style={{ color: "var(--muted)", margin: "8px 0" }}>
             {rows.length === 0
               ? 'No inventory items yet. Click "Record Stock Movement" to add stock.'
-              : activeTab === "in_stock"
-                ? "No in-stock items match your filters."
-                : "No low-stock or out-of-stock items."}
+              : activeTab === "all"
+                ? "No stock items match your filters."
+                : activeTab === "in_stock"
+                  ? "No in-stock items match your filters."
+                  : "No low-stock or out-of-stock items."}
           </p>
         )}
 
