@@ -197,6 +197,15 @@ export async function getWeeklyRecipeCost({
     recipeMatchedCount.set(rKey, (recipeMatchedCount.get(rKey) || 0) + 1);
   }
 
+  const normalizeMealLabel = (rawMeal) => {
+    const m = String(rawMeal || "").trim().toLowerCase();
+    if (m === "breakfast") return "Breakfast";
+    if (m === "lunch") return "Lunch";
+    if (m === "evening snacks" || m === "evening_snacks") return "Evening Snacks";
+    if (m === "dinner") return "Dinner";
+    return String(rawMeal || "Other").trim() || "Other";
+  };
+
   // Group food_chart_entries by date first (matching FoodChart dayRecipeSummary)
   const dayMap = new Map();
   for (const row of foodChartRes?.rows || []) {
@@ -212,23 +221,35 @@ export async function getWeeklyRecipeCost({
         dinnerCost: 0,
         totalRecipes: 0,
         pricedRecipes: 0,
+        recipes: [],
       });
     }
     const dayObj = dayMap.get(d);
     dayObj.totalRecipes += 1;
     const rKey = String(row.recipe_key || "").trim().toLowerCase();
-    if (rKey && recipeMatchedCount.get(rKey)) {
-      const price = Math.round((approxRecipePriceByKey.get(rKey) || 0) * 100) / 100;
+    const rName = String(row.recipe_name || "").trim() || "Recipe";
+    const mealLabel = normalizeMealLabel(row.meal);
+    const isPriced = Boolean(rKey && recipeMatchedCount.get(rKey));
+    const price = isPriced ? Math.round((approxRecipePriceByKey.get(rKey) || 0) * 100) / 100 : 0;
+
+    dayObj.recipes.push({
+      meal: mealLabel,
+      recipeName: rName,
+      recipeKey: rKey,
+      cost: price,
+      priced: isPriced,
+    });
+
+    if (isPriced) {
       dayObj.totalCost += price;
       dayObj.pricedRecipes += 1;
-      const mealNorm = String(row.meal || "").trim().toLowerCase();
-      if (mealNorm === "breakfast") {
+      if (mealLabel === "Breakfast") {
         dayObj.breakfastCost += price;
-      } else if (mealNorm === "lunch") {
+      } else if (mealLabel === "Lunch") {
         dayObj.lunchCost += price;
-      } else if (mealNorm === "evening snacks" || mealNorm === "evening_snacks") {
+      } else if (mealLabel === "Evening Snacks") {
         dayObj.eveningSnacksCost += price;
-      } else if (mealNorm === "dinner") {
+      } else if (mealLabel === "Dinner") {
         dayObj.dinnerCost += price;
       }
     }
@@ -299,6 +320,54 @@ export async function getWeeklyRecipeCost({
       const avgLunchCost = Math.round((wk.lunchWeekCost / weekDayDivisor) * 100) / 100;
       const avgEveningSnacksCost = Math.round((wk.eveningSnacksWeekCost / weekDayDivisor) * 100) / 100;
       const avgDinnerCost = Math.round((wk.dinnerWeekCost / weekDayDivisor) * 100) / 100;
+      const mealOrder = new Map([
+        ["Breakfast", 0],
+        ["Lunch", 1],
+        ["Evening Snacks", 2],
+        ["Dinner", 3],
+      ]);
+      const recipeTimingMap = new Map();
+      for (const dayObj of wk.days || []) {
+        for (const rec of dayObj.recipes || []) {
+          const mapKey = `${rec.meal}::${rec.recipeKey || rec.recipeName.toLowerCase()}`;
+          if (!recipeTimingMap.has(mapKey)) {
+            recipeTimingMap.set(mapKey, {
+              meal: rec.meal,
+              recipeName: rec.recipeName,
+              occurrences: 0,
+              pricedOccurrences: 0,
+              unitCost: rec.priced ? rec.cost : null,
+              totalCost: 0,
+              priced: rec.priced,
+            });
+          }
+          const entry = recipeTimingMap.get(mapKey);
+          entry.occurrences += 1;
+          if (rec.priced) {
+            entry.priced = true;
+            entry.pricedOccurrences += 1;
+            entry.unitCost = rec.cost;
+            entry.totalCost += rec.cost;
+          }
+        }
+      }
+      const recipeTimings = Array.from(recipeTimingMap.values())
+        .map((entry) => {
+          const totalCostRounded = Math.round(entry.totalCost * 100) / 100;
+          return {
+            ...entry,
+            totalCost: totalCostRounded,
+            avgCost: Math.round((totalCostRounded / weekDayDivisor) * 100) / 100,
+          };
+        })
+        .sort((a, b) => {
+          const ma = mealOrder.has(a.meal) ? mealOrder.get(a.meal) : 99;
+          const mb = mealOrder.has(b.meal) ? mealOrder.get(b.meal) : 99;
+          if (ma !== mb) return ma - mb;
+          if (b.totalCost !== a.totalCost) return b.totalCost - a.totalCost;
+          return a.recipeName.localeCompare(b.recipeName);
+        });
+
       return {
         ...wk,
         totalWeekCost,
@@ -309,6 +378,7 @@ export async function getWeeklyRecipeCost({
         avgLunchCost,
         avgEveningSnacksCost,
         avgDinnerCost,
+        recipeTimings,
       };
     });
 
