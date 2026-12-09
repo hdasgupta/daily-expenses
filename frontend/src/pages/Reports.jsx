@@ -553,6 +553,7 @@ export default function Reports({ user, navigate }) {
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingFilters, setShowFloatingFilters] = useState(false);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("reports-filters", false);
+  const [actionsCollapsed, setActionsCollapsed] = useCollapsibleState("reports-actions", false);
   const filterCardRef = useRef(null);
 
   useEffect(() => {
@@ -1642,6 +1643,28 @@ export default function Reports({ user, navigate }) {
       </div>
 
       <div className="card report-actions-card">
+        <button
+          type="button"
+          className="collapsible-form-toggle section-title"
+          aria-expanded={!actionsCollapsed}
+          onClick={() => setActionsCollapsed((v) => !v)}
+          style={actionsCollapsed ? { marginBottom: 0 } : undefined}
+        >
+          <span className="collapsible-form-toggle-left">
+            <Play size={18} />
+            <span>Actions</span>
+          </span>
+          <span className="collapsible-form-toggle-left">
+            {actionsCollapsed ? (
+              <span className="collapsible-form-toggle-hint">
+                Report · Selections · Export &amp; Email
+              </span>
+            ) : null}
+            {actionsCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+          </span>
+        </button>
+
+        {!actionsCollapsed ? (
         <div className="report-action-groups">
           <div className="report-action-group">
             <span className="report-action-group-label">Report</span>
@@ -1731,6 +1754,7 @@ export default function Reports({ user, navigate }) {
             </div>
           </div>
         </div>
+        ) : null}
       </div>
 
       {showChart &&
