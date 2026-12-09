@@ -37,7 +37,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
     }
   });
 
-  const recipesPagination = usePagination("weekly-recipe-cost-drilldown-recipes", "meal", "asc");
+  const recipesPagination = usePagination("weekly-recipe-cost-drilldown-recipes-v2", "occurrences", "desc");
   const dailyPagination = usePagination("weekly-recipe-cost-drilldown-daily", "date", "asc");
   const [recipesPage, setRecipesPage] = useState(() => {
     try {
@@ -132,13 +132,17 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
             String(item.recipeName || "").toLowerCase().includes(search),
         )
       : list;
-    const col = recipesPagination.sortColumn || "meal";
+    const col = recipesPagination.sortColumn || "occurrences";
     const dir = recipesPagination.sortDirection === "desc" ? -1 : 1;
     return [...filtered].sort((a, b) => {
       if (col === "recipeName") {
         return String(a.recipeName || "").localeCompare(String(b.recipeName || "")) * dir;
       }
-      if (col === "occurrences") return ((a.occurrences || 0) - (b.occurrences || 0)) * dir;
+      if (col === "occurrences") {
+        const diff = (a.occurrences || 0) - (b.occurrences || 0);
+        if (diff !== 0) return diff * dir;
+        return String(a.recipeName || "").localeCompare(String(b.recipeName || ""));
+      }
       if (col === "unitCost") return ((a.unitCost || 0) - (b.unitCost || 0)) * dir;
       if (col === "totalCost") return ((a.totalCost || 0) - (b.totalCost || 0)) * dir;
       if (col === "avgCost") {
