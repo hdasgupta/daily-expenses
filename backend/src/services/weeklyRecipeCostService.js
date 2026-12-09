@@ -1,4 +1,5 @@
 import { q } from "../db/index.js";
+import { todayIso } from "../utils/dates.js";
 
 function normalizeRecipeUnitName(name) {
   return String(name || "")
@@ -59,6 +60,14 @@ function getSundayWeekBounds(isoDate) {
     weekStart: start.toISOString().slice(0, 10),
     weekEnd: end.toISOString().slice(0, 10),
   };
+}
+
+function countDaysInclusive(startIso, endIso) {
+  const [sy, sm, sd] = String(startIso).split("-").map(Number);
+  const [ey, em, ed] = String(endIso).split("-").map(Number);
+  const startMs = Date.UTC(sy, sm - 1, sd);
+  const endMs = Date.UTC(ey, em - 1, ed);
+  return Math.max(1, Math.floor((endMs - startMs) / 86400000) + 1);
 }
 
 export async function getWeeklyRecipeCost({
@@ -273,15 +282,29 @@ export async function getWeeklyRecipeCost({
         wk.pricedDays > 0 ? Math.round((totalWeekCost / wk.pricedDays) * 100) / 100 : 0;
       const avgActiveDayCost =
         wk.activeDays > 0 ? Math.round((totalWeekCost / wk.activeDays) * 100) / 100 : 0;
-      const avgBreakfastCost = Math.round((wk.breakfastWeekCost / 7) * 100) / 100;
-      const avgLunchCost = Math.round((wk.lunchWeekCost / 7) * 100) / 100;
-      const avgEveningSnacksCost = Math.round((wk.eveningSnacksWeekCost / 7) * 100) / 100;
-      const avgDinnerCost = Math.round((wk.dinnerWeekCost / 7) * 100) / 100;
+      const today = todayIso();
+      const maxEntryDate = wk.days.reduce((max, d) => (d.date > max ? d.date : max), wk.weekStart);
+      const effectiveStart = cleanFrom && cleanFrom > wk.weekStart ? cleanFrom : wk.weekStart;
+      const upperBound = maxEntryDate > today ? maxEntryDate : today;
+      let effectiveEnd = wk.weekEnd < upperBound ? wk.weekEnd : upperBound;
+      if (cleanTo && cleanTo < effectiveEnd) {
+        effectiveEnd = cleanTo;
+      }
+      const weekDayDivisor =
+        effectiveEnd >= effectiveStart
+          ? countDaysInclusive(effectiveStart, effectiveEnd)
+          : Math.max(1, wk.activeDays || 1);
+
+      const avgBreakfastCost = Math.round((wk.breakfastWeekCost / weekDayDivisor) * 100) / 100;
+      const avgLunchCost = Math.round((wk.lunchWeekCost / weekDayDivisor) * 100) / 100;
+      const avgEveningSnacksCost = Math.round((wk.eveningSnacksWeekCost / weekDayDivisor) * 100) / 100;
+      const avgDinnerCost = Math.round((wk.dinnerWeekCost / weekDayDivisor) * 100) / 100;
       return {
         ...wk,
         totalWeekCost,
         avgDailyCost,
         avgActiveDayCost,
+        weekDayDivisor,
         avgBreakfastCost,
         avgLunchCost,
         avgEveningSnacksCost,

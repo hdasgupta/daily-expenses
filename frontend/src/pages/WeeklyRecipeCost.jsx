@@ -187,6 +187,7 @@ export default function WeeklyRecipeCost() {
         avgLunchCost: Number(w.avgLunchCost || 0),
         avgEveningSnacksCost: Number(w.avgEveningSnacksCost || 0),
         avgDinnerCost: Number(w.avgDinnerCost || 0),
+        weekDayDivisor: Number(w.weekDayDivisor || 7),
         totalWeekCost: w.totalWeekCost,
         pricedDays: w.pricedDays,
         activeDays: w.activeDays,
@@ -428,7 +429,7 @@ export default function WeeklyRecipeCost() {
                               borderTop: "1px solid var(--line)",
                             }}
                           >
-                            <span>Stacked Total (÷ 7 days)</span>
+                            <span>Stacked Total (÷ {wk.weekDayDivisor || 7} {(wk.weekDayDivisor || 7) === 1 ? "day" : "days"})</span>
                             <strong>
                               ₹{(
                                 Number(wk.avgBreakfastCost || 0) +
