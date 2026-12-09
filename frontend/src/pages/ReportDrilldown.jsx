@@ -104,19 +104,81 @@ export default function ReportDrilldown({ navigate }) {
     });
   };
 
-  const groupChips = Array.isArray(payload?.groupChips) ? payload.groupChips : [];
-  const filterChips = Array.isArray(payload?.filterChips) ? payload.filterChips : [];
+  const displayChips = useMemo(() => {
+    const groupChips = Array.isArray(payload?.groupChips) ? payload.groupChips : [];
+    const filterChips = Array.isArray(payload?.filterChips) ? payload.filterChips : [];
+
+    const classifyChip = (chip, isGroup) => {
+      const labelLower = String(chip?.label || "").trim().toLowerCase();
+      const valStr = String(chip?.value || "").trim();
+      const itemCount = valStr ? valStr.split(",").map((s) => s.trim()).filter(Boolean).length : 1;
+
+      if (labelLower === "date") {
+        return { dimension: "time", rank: 4, count: 1, isGroup };
+      }
+      if (labelLower === "week") {
+        return { dimension: "time", rank: 3, count: 1, isGroup };
+      }
+      if (labelLower === "date range") {
+        const parts = valStr.split("→").map((s) => s.trim());
+        const sameDay = parts.length === 2 && parts[0] && parts[0] === parts[1];
+        return { dimension: "time", rank: sameDay ? 4 : 2, count: sameDay ? 1 : 2, isGroup };
+      }
+      if (labelLower === "month") {
+        return { dimension: "time", rank: 2, count: 1, isGroup };
+      }
+      if (labelLower === "year") {
+        return { dimension: "time", rank: 1, count: 1, isGroup };
+      }
+      if (labelLower === "category" || labelLower === "categories") {
+        return { dimension: "category", rank: 1, count: isGroup ? 1 : itemCount, isGroup };
+      }
+      if (labelLower === "item" || labelLower === "items") {
+        return { dimension: "item", rank: 1, count: isGroup ? 1 : itemCount, isGroup };
+      }
+      if (labelLower === "survivor" || labelLower === "survivors") {
+        return { dimension: "survivor", rank: 1, count: isGroup ? 1 : itemCount, isGroup };
+      }
+      return { dimension: `other:${labelLower}`, rank: 1, count: itemCount, isGroup };
+    };
+
+    const bestByDim = new Map();
+    const order = [];
+
+    const consider = (chip, isGroup) => {
+      if (!chip || !chip.label) return;
+      const meta = classifyChip(chip, isGroup);
+      const existing = bestByDim.get(meta.dimension);
+      if (!existing) {
+        bestByDim.set(meta.dimension, { chip, meta });
+        order.push(meta.dimension);
+        return;
+      }
+      const prev = existing.meta;
+      // Keep the chip with fewer values (smaller count), or higher specificity rank (for time),
+      // preferring the group chip on exact ties.
+      const shouldReplace =
+        meta.dimension === "time"
+          ? meta.rank > prev.rank || (meta.rank === prev.rank && meta.isGroup && !prev.isGroup)
+          : meta.count < prev.count || (meta.count === prev.count && meta.isGroup && !prev.isGroup);
+      if (shouldReplace) {
+        bestByDim.set(meta.dimension, { chip, meta });
+      }
+    };
+
+    for (const c of groupChips) consider(c, true);
+    for (const c of filterChips) consider(c, false);
+
+    return order.map((dim) => bestByDim.get(dim).chip);
+  }, [payload]);
 
   const stickyFilterText = useMemo(() => {
-    const parts = [
-      ...groupChips.map((c) => `${c.label}: ${c.value}`),
-      ...filterChips.map((c) => `${c.label}: ${c.value}`),
-    ];
+    const parts = displayChips.map((c) => `${c.label}: ${c.value}`);
     if (data) {
       parts.push(`${data.rows?.length || 0} row(s) · ${money(data.total)}`);
     }
     return parts.join(" · ");
-  }, [groupChips, filterChips, data]);
+  }, [displayChips, data]);
 
   return (
     <section>
@@ -158,20 +220,15 @@ export default function ReportDrilldown({ navigate }) {
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {groupChips.map((chip, idx) => (
-              <span className="chip" key={`group-${idx}`}>
-                <strong>{chip.label}:</strong>&nbsp;{chip.value}
-              </span>
-            ))}
-            {filterChips.length ? (
-              filterChips.map((chip, idx) => (
-                <span className="chip" key={`filter-${idx}`}>
+            {displayChips.length ? (
+              displayChips.map((chip, idx) => (
+                <span className="chip" key={`chip-${idx}`}>
                   <strong>{chip.label}:</strong>&nbsp;{chip.value}
                 </span>
               ))
             ) : (
               <span className="chip" style={{ opacity: 0.8 }}>
-                No extra filters applied
+                No filters applied
               </span>
             )}
           </div>
