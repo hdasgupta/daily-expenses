@@ -237,7 +237,9 @@ export default function Pagination({
             <select
               value={sortColumn || ""}
               onChange={(e) => {
-                setSort(e.target.value || null);
+                const nextCol = e.target.value || null;
+                const nextDir = nextCol === sortColumn ? sortDirection || "asc" : "asc";
+                setSort(nextCol, nextDir);
                 setPage(1);
               }}
             >
@@ -254,7 +256,8 @@ export default function Pagination({
               type="button"
               className="page-button sort-direction"
               onClick={() => {
-                setSort(sortColumn);
+                const nextDir = sortDirection === "asc" ? "desc" : "asc";
+                setSort(sortColumn, nextDir);
                 setPage(1);
               }}
               aria-label={sortDirection === "asc" ? "Sort ascending" : "Sort descending"}
