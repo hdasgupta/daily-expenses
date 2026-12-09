@@ -1916,13 +1916,27 @@ export default function MarketingList({ navigate }) {
       onTouchEnd={handleTouchEnd}
       onDoubleClick={handleDoubleClick}
     >
-      {showFloatingDate && form.purchaseDate ? (
+      {showFloatingDate && (form.purchaseDate || form.locationId || form.categoryId) ? (
         <div
           className="marketing-sticky-date-banner"
           style={{ top: `${stickyHeaderOffset}px` }}
         >
           <Calendar size={16} />
-          <span>{formatLongDateWithWeekday(form.purchaseDate)}</span>
+          <span>
+            {[
+              form.purchaseDate ? formatLongDateWithWeekday(form.purchaseDate) : null,
+              (() => {
+                const loc = locations.find((l) => String(l.id) === String(form.locationId));
+                return loc?.name ? `Location: ${loc.name}` : null;
+              })(),
+              (() => {
+                const cat = categories.find((c) => String(c.id) === String(form.categoryId));
+                return cat?.name ? `Category: ${cat.name}` : "Category: All";
+              })(),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
         </div>
       ) : null}
       <div className="page-heading">
