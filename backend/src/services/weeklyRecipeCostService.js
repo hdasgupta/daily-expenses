@@ -357,7 +357,7 @@ export async function getWeeklyRecipeCost({
           return {
             ...entry,
             totalCost: totalCostRounded,
-            avgCost: Math.round((totalCostRounded / weekDayDivisor) * 100) / 100,
+            avgCost: entry.occurrences > 0 ? Math.round((totalCostRounded / entry.occurrences) * 100) / 100 : 0,
           };
         })
         .sort((a, b) => {

@@ -94,7 +94,11 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
       if (col === "occurrences") return ((a.occurrences || 0) - (b.occurrences || 0)) * dir;
       if (col === "unitCost") return ((a.unitCost || 0) - (b.unitCost || 0)) * dir;
       if (col === "totalCost") return ((a.totalCost || 0) - (b.totalCost || 0)) * dir;
-      if (col === "avgCost") return ((a.avgCost || 0) - (b.avgCost || 0)) * dir;
+      if (col === "avgCost") {
+        const avgA = Number(a.occurrences || 0) > 0 ? Number(a.totalCost || 0) / Number(a.occurrences) : 0;
+        const avgB = Number(b.occurrences || 0) > 0 ? Number(b.totalCost || 0) / Number(b.occurrences) : 0;
+        return (avgA - avgB) * dir;
+      }
       const ma = MEAL_ORDER.has(a.meal) ? MEAL_ORDER.get(a.meal) : 99;
       const mb = MEAL_ORDER.has(b.meal) ? MEAL_ORDER.get(b.meal) : 99;
       if (ma !== mb) return (ma - mb) * dir;
@@ -356,7 +360,11 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
                             </td>
                             <td className="number-cell">
                               <strong style={{ color: "var(--primary, #1769aa)" }}>
-                                ₹{Number(item.avgCost || 0).toFixed(2)}
+                                ₹{(
+                                  Number(item.occurrences || 0) > 0
+                                    ? Number(item.totalCost || 0) / Number(item.occurrences)
+                                    : 0
+                                ).toFixed(2)}
                               </strong>
                             </td>
                           </tr>
