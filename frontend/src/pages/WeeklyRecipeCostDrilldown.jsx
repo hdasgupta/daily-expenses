@@ -285,7 +285,6 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
                     <table className="data-table">
                       <thead>
                         <tr>
-                          <th>Diet Timing</th>
                           <th>Recipe</th>
                           <th className="number-cell">Planned</th>
                           <th className="number-cell">Cost / Meal</th>
@@ -297,10 +296,18 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
                         {visibleRecipes.map((item, idx) => (
                           <tr key={`${item.meal}-${item.recipeName}-${idx}`}>
                             <td>
-                              <span className="chip">{item.meal}</span>
-                            </td>
-                            <td>
                               <strong>{item.recipeName}</strong>
+                              <span
+                                className="chip"
+                                style={{
+                                  marginLeft: "8px",
+                                  fontSize: "0.75rem",
+                                  padding: "2px 8px",
+                                  verticalAlign: "middle",
+                                }}
+                              >
+                                {item.meal}
+                              </span>
                             </td>
                             <td className="number-cell">{item.occurrences}×</td>
                             <td className="number-cell">
