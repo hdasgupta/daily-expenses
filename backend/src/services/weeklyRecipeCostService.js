@@ -85,8 +85,13 @@ export async function getWeeklyRecipeCost({
     ? String(to).trim()
     : "";
 
-  const [stockOutBatchItemsRes, purchasedApproxRes, expenseApproxRes, foodChartRes] =
-    await Promise.all([
+  const [
+    stockOutBatchItemsRes,
+    purchasedApproxRes,
+    expenseApproxRes,
+    foodChartRes,
+    specialMealExpensesRes,
+  ] = await Promise.all([
       q(
         `WITH latest_batch AS (
            SELECT DISTINCT ON (LOWER(TRIM(recipe_name)))
@@ -155,6 +160,27 @@ export async function getWeeklyRecipeCost({
             AND ($2 = '' OR chart_date >= $2::date)
             AND ($3 = '' OR chart_date <= $3::date)
           ORDER BY chart_date ASC, id ASC`,
+        [cleanLoc, cleanFrom, cleanTo],
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT e.id,
+                e.expense_date::text AS expense_date,
+                e.total_cost::float8 AS total_cost,
+                COALESCE(NULLIF(TRIM(i.name), ''), NULLIF(TRIM(e.other_item), ''), '') AS item_name,
+                COALESCE(c.name, '') AS category_name,
+                COALESCE(e.comment, '') AS comment
+           FROM public.expenses e
+           JOIN public.categories c ON c.id = e.category_id
+           LEFT JOIN public.items i ON i.id = e.item_id
+          WHERE ($1 = '' OR e.location_id = NULLIF($1, '')::bigint OR e.location_id IS NULL)
+            AND ($2 = '' OR e.expense_date >= $2::date)
+            AND ($3 = '' OR e.expense_date <= $3::date)
+            AND COALESCE(e.total_cost, 0) > 0
+            AND (
+              LOWER(COALESCE(NULLIF(TRIM(i.name), ''), e.other_item, '')) ~ '\m(breakfast|lunch|evening\s*snacks?|dinner)\M'
+              OR LOWER(TRIM(COALESCE(c.name, ''))) ~ '^(breakfast|lunch|evening\s*snacks?|dinner)$'
+            )
+          ORDER BY e.expense_date ASC, e.id ASC`,
         [cleanLoc, cleanFrom, cleanTo],
       ).catch(() => ({ rows: [] })),
     ]);
@@ -253,6 +279,70 @@ export async function getWeeklyRecipeCost({
         dayObj.dinnerCost += price;
       }
     }
+  }
+
+  const detectMealFromExpense = (itemName, categoryName) => {
+    const candidates = [String(itemName || "").trim(), String(categoryName || "").trim()];
+    for (const text of candidates) {
+      const lower = text.toLowerCase();
+      if (!lower) continue;
+      if (/\bbreakfast\b/.test(lower)) return "Breakfast";
+      if (/\blunch\b/.test(lower)) return "Lunch";
+      if (/\bevening\s*snacks?\b/.test(lower)) return "Evening Snacks";
+      if (/\bdinner\b/.test(lower)) return "Dinner";
+    }
+    return null;
+  };
+
+  for (const row of specialMealExpensesRes?.rows || []) {
+    const d = String(row.expense_date || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+    const cost = Math.round(Number(row.total_cost || 0) * 100) / 100;
+    if (!(cost > 0)) continue;
+    const mealLabel = detectMealFromExpense(row.item_name, row.category_name);
+    if (!mealLabel) continue;
+
+    if (!dayMap.has(d)) {
+      dayMap.set(d, {
+        date: d,
+        totalCost: 0,
+        breakfastCost: 0,
+        lunchCost: 0,
+        eveningSnacksCost: 0,
+        dinnerCost: 0,
+        totalRecipes: 0,
+        pricedRecipes: 0,
+        recipes: [],
+      });
+    }
+    const dayObj = dayMap.get(d);
+    const rawItemName = String(row.item_name || "").trim();
+    const rawComment = String(row.comment || "").trim();
+    const displayName = rawComment
+      ? `${rawItemName || mealLabel} (${rawComment})`
+      : rawItemName || `${mealLabel} (Special Expense)`;
+
+    dayObj.totalRecipes += 1;
+    dayObj.pricedRecipes += 1;
+    dayObj.totalCost += cost;
+    if (mealLabel === "Breakfast") {
+      dayObj.breakfastCost += cost;
+    } else if (mealLabel === "Lunch") {
+      dayObj.lunchCost += cost;
+    } else if (mealLabel === "Evening Snacks") {
+      dayObj.eveningSnacksCost += cost;
+    } else if (mealLabel === "Dinner") {
+      dayObj.dinnerCost += cost;
+    }
+
+    dayObj.recipes.push({
+      meal: mealLabel,
+      recipeName: displayName,
+      recipeKey: `special-expense::${displayName.toLowerCase()}`,
+      cost,
+      priced: true,
+      isSpecialExpense: true,
+    });
   }
 
   // Group days into Sunday–Saturday weeks
