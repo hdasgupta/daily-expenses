@@ -226,10 +226,35 @@ export async function findDuplicatePdfProofs() {
     });
   }
 
+  const sharedProofs = [];
+  for (const h of hashed) {
+    const linkedRows = rowsByKey.get(h.key) || [];
+    if (linkedRows.length < 2) continue;
+    const sorted = [...linkedRows].sort((a, b) => {
+      const d = String(a.expense_date || "").localeCompare(String(b.expense_date || ""));
+      return d !== 0 ? d : Number(a.id) - Number(b.id);
+    });
+    sharedProofs.push({
+      proofKey: h.key,
+      sha256: h.sha256,
+      sizeBytes: h.sizeBytes,
+      expenseCount: sorted.length,
+      expenses: sorted.map((e) => ({
+        id: Number(e.id),
+        expenseDate: String(e.expense_date || "").slice(0, 10),
+        amount: Number(e.amount || 0),
+        categoryName: e.category_name || "",
+        itemName: e.item_name || "",
+      })),
+    });
+  }
+  sharedProofs.sort((a, b) => b.expenseCount - a.expenseCount);
+
   return {
     scannedKeys: distinctKeys.length,
     scannedPdfs: hashed.length,
     groups,
+    sharedProofs,
     totalDuplicateFiles,
     totalAffectedExpenses,
     totalBytesSaved,

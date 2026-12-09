@@ -2296,57 +2296,120 @@ export default function Expense() {
           <div className="error-banner" style={{ margin: 0 }}>
             {dedupeError}
           </div>
-        ) : !dedupeData?.groups?.length ? (
+        ) : !dedupeData?.groups?.length && !dedupeData?.sharedProofs?.length ? (
           <p className="muted" style={{ margin: 0 }}>
-            No duplicate PDF proofs found across {dedupeData?.scannedPdfs || 0} scanned PDF(s).
+            No duplicate or multi-expense PDF proofs found across {dedupeData?.scannedPdfs || 0}{" "}
+            scanned PDF(s).
           </p>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
-              Found <strong>{dedupeData.totalDuplicateFiles}</strong> duplicate PDF file(s) across{" "}
-              <strong>{dedupeData.groups.length}</strong> group(s) (
-              {Math.round((dedupeData.totalBytesSaved || 0) / 1024)} KB recoverable). Accepting
-              keeps one PDF per group, remaps all listed expenses to it, and deletes the extra S3
-              files.
-            </p>
-            <div className="table-scroll">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Group</th>
-                    <th>Date</th>
-                    <th>Amount</th>
-                    <th>Item</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {dedupeData.groups.flatMap((g, gIdx) =>
-                    g.expenses.map((ex) => (
-                      <tr key={`${g.sha256}-${ex.id}`}>
-                        <td>#{gIdx + 1}</td>
-                        <td>{formatDateKolkata(ex.expenseDate)}</td>
-                        <td>
-                          <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
-                        </td>
-                        <td>{ex.itemName || ex.categoryName || "Expense"}</td>
-                        <td>
-                          {ex.willKeep ? (
-                            <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
-                              Keep PDF
-                            </span>
-                          ) : (
-                            <span style={{ color: "var(--danger, #dc2626)", fontWeight: 600 }}>
-                              Remap &amp; Remove
-                            </span>
-                          )}
-                        </td>
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            {dedupeData?.groups?.length ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                  Found <strong>{dedupeData.totalDuplicateFiles}</strong> duplicate PDF file(s)
+                  across <strong>{dedupeData.groups.length}</strong> group(s) (
+                  {Math.round((dedupeData.totalBytesSaved || 0) / 1024)} KB recoverable). Accepting
+                  keeps one PDF per group, remaps all listed expenses to it, and deletes the extra
+                  S3 files.
+                </p>
+                <div className="table-scroll">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Group</th>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Item</th>
+                        <th>Action</th>
                       </tr>
-                    )),
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    </thead>
+                    <tbody>
+                      {dedupeData.groups.flatMap((g, gIdx) =>
+                        g.expenses.map((ex) => (
+                          <tr key={`${g.sha256}-${ex.id}`}>
+                            <td>#{gIdx + 1}</td>
+                            <td>{formatDateKolkata(ex.expenseDate)}</td>
+                            <td>
+                              <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
+                            </td>
+                            <td>{ex.itemName || ex.categoryName || "Expense"}</td>
+                            <td>
+                              {ex.willKeep ? (
+                                <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
+                                  Keep PDF
+                                </span>
+                              ) : (
+                                <span style={{ color: "var(--danger, #dc2626)", fontWeight: 600 }}>
+                                  Remap &amp; Remove
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        )),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+              <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                No duplicate S3 PDF files found across {dedupeData?.scannedPdfs || 0} scanned
+                PDF(s).
+              </p>
+            )}
+
+            {dedupeData?.sharedProofs?.length ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
+                  Proof PDFs Holding Multiple Expenses ({dedupeData.sharedProofs.length})
+                </div>
+                <div className="table-scroll">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>PDF</th>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Item</th>
+                        <th>Expense</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dedupeData.sharedProofs.flatMap((sp, spIdx) =>
+                        sp.expenses.map((ex, exIdx) => (
+                          <tr key={`${sp.proofKey}-${ex.id}`}>
+                            <td>
+                              {exIdx === 0 ? (
+                                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                  <span className="chip">
+                                    PDF #{spIdx + 1} · {sp.expenseCount} expenses
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="table-link-button"
+                                    onClick={() => setProofViewerExpenseId(ex.id)}
+                                  >
+                                    View
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="muted">↳ PDF #{spIdx + 1}</span>
+                              )}
+                            </td>
+                            <td>{formatDateKolkata(ex.expenseDate)}</td>
+                            <td>
+                              <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
+                            </td>
+                            <td>{ex.itemName || ex.categoryName || "Expense"}</td>
+                            <td>#{ex.id}</td>
+                          </tr>
+                        )),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
       </Modal>
