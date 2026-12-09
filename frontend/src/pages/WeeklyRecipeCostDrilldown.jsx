@@ -76,12 +76,59 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
 
   const filteredAndSortedRecipes = useMemo(() => {
     const rawList = Array.isArray(week?.recipeTimings) ? week.recipeTimings : [];
-    const list = mealFilter ? rawList.filter((item) => item.meal === mealFilter) : rawList;
+    let list;
+    if (mealFilter) {
+      list = rawList
+        .filter((item) => item.meal === mealFilter)
+        .map((item) => ({
+          ...item,
+          meals: item.meal ? [item.meal] : [],
+        }));
+    } else {
+      const grouped = new Map();
+      for (const item of rawList) {
+        const key = String(item.recipeName || "").trim().toLowerCase();
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            recipeName: item.recipeName,
+            meals: [],
+            occurrences: 0,
+            pricedOccurrences: 0,
+            unitCost: item.priced ? item.unitCost : null,
+            totalCost: 0,
+            priced: Boolean(item.priced),
+          });
+        }
+        const entry = grouped.get(key);
+        if (item.meal && !entry.meals.includes(item.meal)) {
+          entry.meals.push(item.meal);
+        }
+        entry.occurrences += Number(item.occurrences || 0);
+        entry.pricedOccurrences += Number(item.pricedOccurrences || 0);
+        entry.totalCost += Number(item.totalCost || 0);
+        if (item.priced) {
+          entry.priced = true;
+          if (item.unitCost != null) entry.unitCost = item.unitCost;
+        }
+      }
+      list = Array.from(grouped.values()).map((entry) => {
+        entry.meals.sort((a, b) => {
+          const ma = MEAL_ORDER.has(a) ? MEAL_ORDER.get(a) : 99;
+          const mb = MEAL_ORDER.has(b) ? MEAL_ORDER.get(b) : 99;
+          return ma - mb;
+        });
+        return {
+          ...entry,
+          meal: entry.meals[0] || "",
+          totalCost: Math.round(entry.totalCost * 100) / 100,
+        };
+      });
+    }
     const search = String(recipesPagination.search || "").trim().toLowerCase();
     const filtered = search
       ? list.filter(
           (item) =>
-            String(item.meal || "").toLowerCase().includes(search) ||
+            (item.meals || []).some((m) => String(m).toLowerCase().includes(search)) ||
             String(item.recipeName || "").toLowerCase().includes(search),
         )
       : list;
@@ -337,17 +384,22 @@ export default function WeeklyRecipeCostDrilldown({ navigate }) {
                           <tr key={`${item.meal}-${item.recipeName}-${idx}`}>
                             <td>
                               <strong>{item.recipeName}</strong>
-                              <span
-                                className="chip"
-                                style={{
-                                  marginLeft: "8px",
-                                  fontSize: "0.75rem",
-                                  padding: "2px 8px",
-                                  verticalAlign: "middle",
-                                }}
-                              >
-                                {item.meal}
-                              </span>
+                              {(item.meals && item.meals.length ? item.meals : item.meal ? [item.meal] : []).map(
+                                (mealLabel) => (
+                                  <span
+                                    key={mealLabel}
+                                    className="chip"
+                                    style={{
+                                      marginLeft: "6px",
+                                      fontSize: "0.75rem",
+                                      padding: "2px 8px",
+                                      verticalAlign: "middle",
+                                    }}
+                                  >
+                                    {mealLabel}
+                                  </span>
+                                ),
+                              )}
                             </td>
                             <td className="number-cell">{item.occurrences}×</td>
                             <td className="number-cell">
