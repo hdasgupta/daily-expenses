@@ -428,8 +428,15 @@ export default function WeeklyRecipeCost() {
                               borderTop: "1px solid var(--line)",
                             }}
                           >
-                            <span>Avg Daily Total</span>
-                            <strong>₹{Number(wk.avgDailyCost || 0).toFixed(2)}</strong>
+                            <span>Stacked Total (÷ 7 days)</span>
+                            <strong>
+                              ₹{(
+                                Number(wk.avgBreakfastCost || 0) +
+                                Number(wk.avgLunchCost || 0) +
+                                Number(wk.avgEveningSnacksCost || 0) +
+                                Number(wk.avgDinnerCost || 0)
+                              ).toFixed(2)}
+                            </strong>
                           </div>
                         </div>
                       </div>
