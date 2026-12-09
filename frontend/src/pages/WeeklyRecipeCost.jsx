@@ -516,11 +516,31 @@ export default function WeeklyRecipeCost() {
                     <td>
                       {wk.pricedRecipes} / {wk.totalRecipes}
                     </td>
-                    <td>₹{Number(wk.avgBreakfastCost || 0).toFixed(2)}</td>
-                    <td>₹{Number(wk.avgLunchCost || 0).toFixed(2)}</td>
-                    <td>₹{Number(wk.avgEveningSnacksCost || 0).toFixed(2)}</td>
-                    <td>₹{Number(wk.avgDinnerCost || 0).toFixed(2)}</td>
-                    <td>₹{Number(wk.totalWeekCost || 0).toFixed(2)}</td>
+                    <td>
+                      <strong style={{ color: "var(--dashboard-series-1, #2563eb)" }}>
+                        ₹{Number(wk.avgBreakfastCost || 0).toFixed(2)}
+                      </strong>
+                    </td>
+                    <td>
+                      <strong style={{ color: "var(--dashboard-series-2, #16a34a)" }}>
+                        ₹{Number(wk.avgLunchCost || 0).toFixed(2)}
+                      </strong>
+                    </td>
+                    <td>
+                      <strong style={{ color: "var(--dashboard-series-3, #d97706)" }}>
+                        ₹{Number(wk.avgEveningSnacksCost || 0).toFixed(2)}
+                      </strong>
+                    </td>
+                    <td>
+                      <strong style={{ color: "var(--dashboard-series-4, #9333ea)" }}>
+                        ₹{Number(wk.avgDinnerCost || 0).toFixed(2)}
+                      </strong>
+                    </td>
+                    <td>
+                      <strong style={{ color: "var(--dashboard-series-5, #0891b2)" }}>
+                        ₹{Number(wk.totalWeekCost || 0).toFixed(2)}
+                      </strong>
+                    </td>
                     <td>
                       <strong style={{ color: "var(--primary, #1769aa)" }}>
                         ₹{Number(wk.avgDailyCost || 0).toFixed(2)}
