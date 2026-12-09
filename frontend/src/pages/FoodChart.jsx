@@ -2118,7 +2118,14 @@ export default function FoodChart() {
           style={{ top: `${stickyHeaderOffset}px` }}
         >
           <CalendarDays size={16} />
-          <span>{formatLongDateWithWeekday(date)}</span>
+          <span>
+            {[
+              date ? formatLongDateWithWeekday(date) : null,
+              selectedLocationName ? `Location: ${selectedLocationName}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
         </div>
       ) : null}
       {error && <div className="diet-error">{error}</div>}
