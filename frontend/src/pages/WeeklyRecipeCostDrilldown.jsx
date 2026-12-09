@@ -279,10 +279,6 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
         label: "Location",
         value: filters.locationName || "All locations",
       },
-      {
-        label: "Range",
-        value: `${filters.fromDate ? formatDateKolkata(filters.fromDate) : "Any"} – ${filters.toDate ? formatDateKolkata(filters.toDate) : "Any"}`,
-      },
     ];
     chips.push({
       label: "Diet Timing",
