@@ -1516,6 +1516,7 @@ export default function MarketingList({ navigate }) {
       return;
     }
     const first = selectedPendingRows[0];
+    let totalApproxCost = 0;
     const comment = selectedPendingRows
       .map((row) => {
         const quantity =
@@ -1523,10 +1524,14 @@ export default function MarketingList({ navigate }) {
             ? ""
             : ` — ${row.quantity}${row.unit_name ? ` ${row.unit_name}` : ""}`;
         const approx = getEffectiveRowApproximateCost(row, rows, units);
+        if (approx !== null && Number.isFinite(approx) && approx > 0) {
+          totalApproxCost += approx;
+        }
         const approxText = approx !== null && approx > 0 ? ` (Approx. ₹${approx.toFixed(2)})` : "";
         return `• ${row.item_name}${quantity}${approxText}`;
       })
       .join("\n");
+    const totalCostPrefill = totalApproxCost > 0 ? totalApproxCost.toFixed(2) : "";
     const isSingle = selectedPendingRows.length === 1;
     localStorage.setItem(
       "marketing-purchase-prefill",
@@ -1540,6 +1545,7 @@ export default function MarketingList({ navigate }) {
               itemName: String(first.item_name || ""),
               quantity: formatQuantityInputValue(first.quantity),
               unitId: String(first.unit_id || ""),
+              totalCost: totalCostPrefill,
               expenseDate: String(first.purchase_date || form.purchaseDate || todayKolkata()).slice(
                 0,
                 10,
@@ -1550,6 +1556,7 @@ export default function MarketingList({ navigate }) {
               marketingItemIds: selectedPendingRows.map((row) => String(row.id)),
               locationId: String(first.location_id || form.locationId || ""),
               categoryId: String(first.category_id || ""),
+              totalCost: totalCostPrefill,
               expenseDate: String(form.purchaseDate || todayKolkata()).slice(0, 10),
               comment: `Marketing list items:\n${comment}`,
             },

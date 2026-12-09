@@ -1261,6 +1261,10 @@ export default function Expense() {
       otherItem: isMultiBulk ? "" : prefill.itemId ? "" : String(prefill.itemName || ""),
       quantity: isMultiBulk ? "" : (prefill.quantity ?? ""),
       unitId: isMultiBulk ? "" : String(prefill.unitId || ""),
+      totalCost:
+        prefill.totalCost !== undefined && prefill.totalCost !== null && prefill.totalCost !== ""
+          ? String(prefill.totalCost)
+          : "",
       comment: String(prefill.comment || ""),
     });
     resetProofInput();
