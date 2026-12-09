@@ -1548,13 +1548,23 @@ export default function Expense() {
       onTouchEnd={handleTouchEnd}
       onDoubleClick={handleDoubleClick}
     >
-      {showFloatingDate && form.expenseDate ? (
+      {showFloatingDate && (form.expenseDate || form.locationId) ? (
         <div
           className="expense-sticky-date-banner"
           style={{ top: `${stickyHeaderOffset}px` }}
         >
           <Calendar size={16} />
-          <span>{formatLongDateWithWeekday(form.expenseDate)}</span>
+          <span>
+            {[
+              form.expenseDate ? formatLongDateWithWeekday(form.expenseDate) : null,
+              (() => {
+                const loc = locations.find((l) => String(l.id) === String(form.locationId));
+                return loc?.name ? `Location: ${loc.name}` : null;
+              })(),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
         </div>
       ) : null}
       <div className="page-heading">
