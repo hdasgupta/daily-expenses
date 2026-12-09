@@ -379,7 +379,7 @@ export default function RecipeFrequency({ user }) {
       <div className="page-heading">
         <div>
           <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Utensils size={22} /> Recipe Frequency
+            <Utensils size={22} /> Ingredient Frequency
           </h1>
           <p className="muted">
             Select an ingredient item to see recipes using it and weekly quantity over the last 4
@@ -392,7 +392,7 @@ export default function RecipeFrequency({ user }) {
             className="secondary"
             disabled={loading || !categoryId || !itemId || !unitId}
             onClick={() => void fetchRecipeFrequency()}
-            title="Refresh recipe frequency"
+            title="Refresh ingredient frequency"
           >
             <RefreshCw size={15} className={loading ? "spin" : ""} /> Refresh
           </button>

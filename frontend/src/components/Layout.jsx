@@ -104,8 +104,8 @@ const navItems = [
   },
   {
     group: "Manipulation",
-    path: "/recipe-frequency",
-    label: "Recipe Frequency",
+    path: "/ingredient-frequency",
+    label: "Ingredient Frequency",
     icon: Utensils,
     permission: "dashboard",
   },

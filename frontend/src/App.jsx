@@ -147,6 +147,10 @@ const routes = {
     component: OrderFrequency,
     permission: "dashboard",
   },
+  "/ingredient-frequency": {
+    component: RecipeFrequency,
+    permission: "dashboard",
+  },
   "/recipe-frequency": {
     component: RecipeFrequency,
     permission: "dashboard",
