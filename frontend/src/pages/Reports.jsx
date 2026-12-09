@@ -1817,13 +1817,117 @@ export default function Reports({ user, navigate }) {
                         />
                         <YAxis tick={{ fontSize: 11 }} />
                         <Tooltip
-                          formatter={(value, name, item) => {
-                            const s = chartModel.series.find((x) => x.dataKey === item?.dataKey);
-                            const label =
-                              chartModel.stackedCategory && s?.survivor
-                                ? `${s.label} · ${s.survivor}`
-                                : name;
-                            return [`₹${Number(value || 0).toFixed(2)}`, label];
+                          wrapperStyle={{ pointerEvents: "auto", zIndex: 30 }}
+                          content={({ active, payload, label }) => {
+                            if (!active || !Array.isArray(payload) || !payload.length) return null;
+                            const nonZero = payload.filter((item) => Number(item?.value || 0) > 0);
+                            const visibleItems = nonZero.length ? nonZero : payload;
+                            return (
+                              <div
+                                onMouseDown={(e) => e.stopPropagation()}
+                                style={{
+                                  background: "var(--card)",
+                                  color: "var(--text)",
+                                  border: "1px solid var(--line)",
+                                  borderRadius: "10px",
+                                  padding: "10px 12px",
+                                  boxShadow: "var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.2))",
+                                  minWidth: "200px",
+                                  maxWidth: "320px",
+                                  maxHeight: "260px",
+                                  overflowY: "auto",
+                                  fontSize: "12px",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    fontWeight: 700,
+                                    marginBottom: "6px",
+                                    color: "var(--text)",
+                                    borderBottom: "1px solid var(--line)",
+                                    paddingBottom: "4px",
+                                  }}
+                                >
+                                  {label}
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                                  {visibleItems.map((item, idx) => {
+                                    const s = chartModel.series.find(
+                                      (x) => x.dataKey === item?.dataKey,
+                                    );
+                                    const seriesLabel =
+                                      chartModel.stackedCategory && s?.survivor
+                                        ? `${s.label} · ${s.survivor}`
+                                        : item?.name || s?.label || "Total";
+                                    const targetRow = chartModel.multiSeries
+                                      ? item?.payload?._groupRows?.[item?.dataKey]
+                                      : item?.payload;
+                                    const dotColor = s?.fill || item?.color || "var(--primary)";
+                                    return (
+                                      <div
+                                        key={`${item?.dataKey || idx}-${idx}`}
+                                        style={{
+                                          display: "flex",
+                                          alignItems: "center",
+                                          justifyContent: "space-between",
+                                          gap: "10px",
+                                          color: "var(--text)",
+                                        }}
+                                      >
+                                        <span
+                                          style={{
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: "6px",
+                                            minWidth: 0,
+                                            flex: 1,
+                                            overflowWrap: "anywhere",
+                                          }}
+                                        >
+                                          <span
+                                            style={{
+                                              width: "8px",
+                                              height: "8px",
+                                              borderRadius: "50%",
+                                              background: dotColor,
+                                              flexShrink: 0,
+                                            }}
+                                          />
+                                          <span>{seriesLabel}</span>
+                                        </span>
+                                        <span
+                                          style={{
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: "6px",
+                                            flexShrink: 0,
+                                          }}
+                                        >
+                                          <strong style={{ color: "var(--text)" }}>
+                                            ₹{Number(item?.value || 0).toFixed(2)}
+                                          </strong>
+                                          {targetRow ? (
+                                            <button
+                                              type="button"
+                                              className="icon-button soft"
+                                              style={{ padding: "3px 5px", minHeight: "auto" }}
+                                              title="View raw data for this group"
+                                              aria-label="View raw data for this group"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleDrilldown(targetRow);
+                                              }}
+                                            >
+                                              <ExternalLink size={13} />
+                                            </button>
+                                          ) : null}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
                           }}
                         />
                         {!chartModel.stackedCategory && chartModel.series.length > 1 ? (
