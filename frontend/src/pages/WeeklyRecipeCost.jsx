@@ -45,19 +45,60 @@ function consumeWeeklyRecipeCostReturnState() {
   }
 }
 
-export default function WeeklyRecipeCost({ navigate }) {
+function prefStorageKey(userId) {
+  return `weekly_recipe_cost_prefs:${userId || "anon"}`;
+}
+
+function readCachedPrefs(userId) {
+  try {
+    const raw = localStorage.getItem(prefStorageKey(userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      locationId: String(parsed.locationId || ""),
+      userChoseLocation: Boolean(parsed.userChoseLocation),
+      fromDate: String(parsed.fromDate || ""),
+      toDate: String(parsed.toDate || ""),
+      page: Number(parsed.page) || 1,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedPrefs(userId, prefs) {
+  try {
+    localStorage.setItem(prefStorageKey(userId), JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export default function WeeklyRecipeCost({ navigate, user }) {
   const [returnedState] = useState(() => consumeWeeklyRecipeCostReturnState());
+  const initialCached = useMemo(() => readCachedPrefs(user?.id), [user?.id]);
   const defaultTo = todayKolkata();
   const defaultFrom = shiftIsoDate(defaultTo, -83); // 12 weeks (Sun-Sat)
 
   const [locations, setLocations] = useState([]);
-  const [locationId, setLocationId] = useState(() => (returnedState?.locationId != null ? String(returnedState.locationId) : ""));
-  const [fromDate, setFromDate] = useState(() => returnedState?.fromDate || defaultFrom);
-  const [toDate, setToDate] = useState(() => returnedState?.toDate || defaultTo);
+  const [locationId, setLocationId] = useState(() =>
+    returnedState?.locationId != null
+      ? String(returnedState.locationId)
+      : initialCached?.locationId || "",
+  );
+  const [fromDate, setFromDate] = useState(
+    () => returnedState?.fromDate || initialCached?.fromDate || defaultFrom,
+  );
+  const [toDate, setToDate] = useState(
+    () => returnedState?.toDate || initialCached?.toDate || defaultTo,
+  );
   const [currentCoords, setCurrentCoords] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
   const [autoLocationHint, setAutoLocationHint] = useState("");
-  const userChoseLocationRef = useRef(Boolean(returnedState?.userChoseLocation));
+  const userChoseLocationRef = useRef(
+    Boolean(returnedState?.userChoseLocation ?? initialCached?.userChoseLocation),
+  );
 
   const [data, setData] = useState({ weeks: [], summary: {} });
   const [loading, setLoading] = useState(true);
@@ -66,9 +107,20 @@ export default function WeeklyRecipeCost({ navigate }) {
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
   const [error, setError] = useState("");
 
-
   const pagination = usePagination("weekly-recipe-cost-v2", "weekStart", "desc");
-  const [page, setPage] = useState(() => Number(returnedState?.page) || 1);
+  const [page, setPage] = useState(
+    () => Number(returnedState?.page || initialCached?.page) || 1,
+  );
+
+  useEffect(() => {
+    writeCachedPrefs(user?.id, {
+      locationId,
+      userChoseLocation: userChoseLocationRef.current,
+      fromDate,
+      toDate,
+      page,
+    });
+  }, [user?.id, locationId, fromDate, toDate, page]);
 
   useEffect(() => {
     let active = true;
@@ -80,7 +132,7 @@ export default function WeeklyRecipeCost({ navigate }) {
         if (isValidCoordinates(bundle?.coords)) {
           setCurrentCoords(bundle.coords);
         }
-        if (!userChoseLocationRef.current && bundle?.bestLocation?.id) {
+        if (!userChoseLocationRef.current && !locationId && bundle?.bestLocation?.id) {
           setLocationId(String(bundle.bestLocation.id));
           setAutoLocationHint(describeAutoMatchReason(bundle.bestLocation));
         }

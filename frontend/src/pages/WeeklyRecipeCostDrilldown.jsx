@@ -28,12 +28,41 @@ function readDrilldownPayload() {
 
 export default function WeeklyRecipeCostDrilldown({ navigate }) {
   const [payload] = useState(() => readDrilldownPayload());
-  const [activeTab, setActiveTab] = useState("recipes");
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("weekly_recipe_cost_drilldown_tab_v1");
+      return saved === "daily" ? "daily" : "recipes";
+    } catch {
+      return "recipes";
+    }
+  });
 
   const recipesPagination = usePagination("weekly-recipe-cost-drilldown-recipes", "meal", "asc");
   const dailyPagination = usePagination("weekly-recipe-cost-drilldown-daily", "date", "asc");
-  const [recipesPage, setRecipesPage] = useState(1);
-  const [dailyPage, setDailyPage] = useState(1);
+  const [recipesPage, setRecipesPage] = useState(() => {
+    try {
+      return Number(sessionStorage.getItem("weekly_recipe_cost_drilldown_recipes_page_v1")) || 1;
+    } catch {
+      return 1;
+    }
+  });
+  const [dailyPage, setDailyPage] = useState(() => {
+    try {
+      return Number(sessionStorage.getItem("weekly_recipe_cost_drilldown_daily_page_v1")) || 1;
+    } catch {
+      return 1;
+    }
+  });
+
+  React.useEffect(() => {
+    try {
+      sessionStorage.setItem("weekly_recipe_cost_drilldown_tab_v1", activeTab);
+      sessionStorage.setItem("weekly_recipe_cost_drilldown_recipes_page_v1", String(recipesPage));
+      sessionStorage.setItem("weekly_recipe_cost_drilldown_daily_page_v1", String(dailyPage));
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeTab, recipesPage, dailyPage]);
 
   const headerAnchorRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(headerAnchorRef, [
