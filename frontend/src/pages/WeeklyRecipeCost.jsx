@@ -9,8 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, Filter, IndianRupee, LocateFixed, RefreshCw, RotateCcw, SlidersHorizontal } from "lucide-react";
-import Modal from "../components/Modal";
+import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, Filter, IndianRupee, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import Pagination from "../components/Pagination";
@@ -209,21 +208,8 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
     Boolean(returnedState?.userChoseLocation ?? initialCached?.userChoseLocation),
   );
 
-  const [data, setData] = useState({ weeks: [], summary: {}, specialMapping: null });
+  const [data, setData] = useState({ weeks: [], summary: {} });
   const [loading, setLoading] = useState(true);
-  const [mappingModalOpen, setMappingModalOpen] = useState(false);
-  const [mappingLoading, setMappingLoading] = useState(false);
-  const [mappingSaving, setMappingSaving] = useState(false);
-  const [mappingError, setMappingError] = useState("");
-  const [categories, setCategories] = useState([]);
-  const [categoryItems, setCategoryItems] = useState([]);
-  const [mappingForm, setMappingForm] = useState({
-    categoryId: "",
-    breakfastItemId: "",
-    lunchItemId: "",
-    eveningSnacksItemId: "",
-    dinnerItemId: "",
-  });
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("weekly-recipe-cost", false);
   const filterCardRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
@@ -280,7 +266,6 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
       setData({
         weeks: Array.isArray(res?.weeks) ? res.weeks : [],
         summary: res?.summary || {},
-        specialMapping: res?.specialMapping || null,
       });
     } catch (err) {
       setError(err.message || "Unable to load weekly recipe cost.");
@@ -292,86 +277,6 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
   useEffect(() => {
     void loadReport();
   }, [loadReport]);
-
-  const loadItemsForCategory = useCallback(async (catId, autoMatchIfEmpty = false) => {
-    if (!catId) {
-      setCategoryItems([]);
-      return;
-    }
-    try {
-      const items = await api(`/meta/items/${encodeURIComponent(catId)}`, {
-        silent: true,
-      });
-      const list = Array.isArray(items) ? items : [];
-      setCategoryItems(list);
-      if (autoMatchIfEmpty && list.length) {
-        const findByNames = (names) =>
-          list.find((it) => names.includes(String(it.name || "").trim().toLowerCase()))?.id || "";
-        setMappingForm((prev) => ({
-          ...prev,
-          breakfastItemId: prev.breakfastItemId || String(findByNames(["breakfast"]) || ""),
-          lunchItemId: prev.lunchItemId || String(findByNames(["lunch"]) || ""),
-          eveningSnacksItemId:
-            prev.eveningSnacksItemId ||
-            String(findByNames(["evening snacks", "evening snack", "evening_snacks"]) || ""),
-          dinnerItemId: prev.dinnerItemId || String(findByNames(["dinner"]) || ""),
-        }));
-      }
-    } catch {
-      setCategoryItems([]);
-    }
-  }, []);
-
-  const openMappingModal = async () => {
-    setMappingError("");
-    setMappingModalOpen(true);
-    setMappingLoading(true);
-    try {
-      const [catsRes, mapRes] = await Promise.all([
-        categories.length ? Promise.resolve(categories) : api("/meta/categories", { silent: true }),
-        api("/weekly-recipe-cost/special-mapping", { silent: true }),
-      ]);
-      const catList = Array.isArray(catsRes) ? catsRes : [];
-      if (!categories.length && catList.length) setCategories(catList);
-      const current = mapRes || data.specialMapping || {};
-      const nextForm = {
-        categoryId: String(current.categoryId || ""),
-        breakfastItemId: String(current.breakfastItemId || ""),
-        lunchItemId: String(current.lunchItemId || ""),
-        eveningSnacksItemId: String(current.eveningSnacksItemId || ""),
-        dinnerItemId: String(current.dinnerItemId || ""),
-      };
-      setMappingForm(nextForm);
-      if (nextForm.categoryId) {
-        await loadItemsForCategory(nextForm.categoryId, false);
-      } else {
-        setCategoryItems([]);
-      }
-    } catch (err) {
-      setMappingError(err?.message || "Unable to load special meal mapping.");
-    } finally {
-      setMappingLoading(false);
-    }
-  };
-
-  const handleSaveMapping = async (e) => {
-    e?.preventDefault();
-    setMappingSaving(true);
-    setMappingError("");
-    try {
-      await api("/weekly-recipe-cost/special-mapping", {
-        method: "PUT",
-        body: JSON.stringify(mappingForm),
-        loadingMessage: "Saving special meal mapping…",
-      });
-      setMappingModalOpen(false);
-      await loadReport();
-    } catch (err) {
-      setMappingError(err?.message || "Unable to save special meal mapping.");
-    } finally {
-      setMappingSaving(false);
-    }
-  };
 
   const handleAutoDetectLocation = async () => {
     setDetectingGps(true);
@@ -560,13 +465,6 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
           <p>{cfg.subtitle}</p>
         </div>
         <div className="form-actions">
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => void openMappingModal()}
-          >
-            <SlidersHorizontal size={15} /> Special Meal Mapping
-          </button>
           <button
             type="button"
             className="secondary"
@@ -936,158 +834,6 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
         />
       </div>
 
-      <Modal
-        open={mappingModalOpen}
-        title="Special Meal Mapping"
-        onClose={() => !mappingSaving && setMappingModalOpen(false)}
-        footer={
-          <>
-            <button
-              type="button"
-              className="secondary"
-              disabled={mappingSaving || mappingLoading}
-              onClick={() => {
-                setMappingForm({
-                  categoryId: "",
-                  breakfastItemId: "",
-                  lunchItemId: "",
-                  eveningSnacksItemId: "",
-                  dinnerItemId: "",
-                });
-                setCategoryItems([]);
-              }}
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={mappingSaving}
-              onClick={() => setMappingModalOpen(false)}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={mappingSaving || mappingLoading}
-              onClick={handleSaveMapping}
-            >
-              {mappingSaving ? "Saving…" : "Save Mapping"}
-            </button>
-          </>
-        }
-      >
-        <p style={{ marginTop: 0, color: "var(--muted)", fontSize: "0.9rem" }}>
-          Select a Food Category and map which Expense items represent Breakfast, Lunch, Evening
-          Snacks, and Dinner. Any expense matching these items will be added directly to Weekly
-          Recipe Cost.
-        </p>
-        {mappingError ? (
-          <div className="error-notice" style={{ marginBottom: 12 }}>
-            {mappingError}
-          </div>
-        ) : null}
-        {mappingLoading ? (
-          <div style={{ padding: "12px 0", color: "var(--muted)" }}>Loading categories…</div>
-        ) : (
-          <form className="form-stack" onSubmit={handleSaveMapping}>
-            <label>
-              Food Category
-              <select
-                value={mappingForm.categoryId}
-                onChange={(e) => {
-                  const nextCat = e.target.value;
-                  setMappingForm({
-                    categoryId: nextCat,
-                    breakfastItemId: "",
-                    lunchItemId: "",
-                    eveningSnacksItemId: "",
-                    dinnerItemId: "",
-                  });
-                  void loadItemsForCategory(nextCat, true);
-                }}
-              >
-                <option value="">Select Food Category</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="two-col">
-              <label>
-                Breakfast Item
-                <select
-                  value={mappingForm.breakfastItemId}
-                  disabled={!mappingForm.categoryId}
-                  onChange={(e) =>
-                    setMappingForm((prev) => ({ ...prev, breakfastItemId: e.target.value }))
-                  }
-                >
-                  <option value="">{mappingForm.categoryId ? "None" : "Select a food category first"}</option>
-                  {categoryItems.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Lunch Item
-                <select
-                  value={mappingForm.lunchItemId}
-                  disabled={!mappingForm.categoryId}
-                  onChange={(e) =>
-                    setMappingForm((prev) => ({ ...prev, lunchItemId: e.target.value }))
-                  }
-                >
-                  <option value="">{mappingForm.categoryId ? "None" : "Select a food category first"}</option>
-                  {categoryItems.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Evening Snacks Item
-                <select
-                  value={mappingForm.eveningSnacksItemId}
-                  disabled={!mappingForm.categoryId}
-                  onChange={(e) =>
-                    setMappingForm((prev) => ({ ...prev, eveningSnacksItemId: e.target.value }))
-                  }
-                >
-                  <option value="">{mappingForm.categoryId ? "None" : "Select a food category first"}</option>
-                  {categoryItems.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Dinner Item
-                <select
-                  value={mappingForm.dinnerItemId}
-                  disabled={!mappingForm.categoryId}
-                  onChange={(e) =>
-                    setMappingForm((prev) => ({ ...prev, dinnerItemId: e.target.value }))
-                  }
-                >
-                  <option value="">{mappingForm.categoryId ? "None" : "Select a food category first"}</option>
-                  {categoryItems.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </form>
-        )}
-      </Modal>
     </section>
   );
 }
