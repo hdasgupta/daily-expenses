@@ -142,6 +142,18 @@ export async function ensureInventorySchema() {
       await q(
         `ALTER TABLE public.inventory_user_preferences ADD COLUMN IF NOT EXISTS txn_location_scope VARCHAR(32) NOT NULL DEFAULT 'all'`,
       );
+      await q(
+        `ALTER TABLE public.inventory_user_preferences ADD COLUMN IF NOT EXISTS stock_sort_col VARCHAR(60) NOT NULL DEFAULT 'item_name'`,
+      );
+      await q(
+        `ALTER TABLE public.inventory_user_preferences ADD COLUMN IF NOT EXISTS stock_sort_dir VARCHAR(10) NOT NULL DEFAULT 'asc'`,
+      );
+      await q(
+        `ALTER TABLE public.inventory_user_preferences ADD COLUMN IF NOT EXISTS txn_sort_col VARCHAR(60) NOT NULL DEFAULT 'txn_date'`,
+      );
+      await q(
+        `ALTER TABLE public.inventory_user_preferences ADD COLUMN IF NOT EXISTS txn_sort_dir VARCHAR(10) NOT NULL DEFAULT 'desc'`,
+      );
       await q(`
         CREATE TABLE IF NOT EXISTS public.inventory_balances (
           id BIGSERIAL PRIMARY KEY,
@@ -1350,15 +1362,19 @@ export async function getInventoryUserPreferences(userId) {
     return {
       stockTab: "low_stock",
       stockPageSize: 10,
+      stockSortCol: "item_name",
+      stockSortDir: "asc",
       txnTab: "stock_in",
       txnPageSize: 10,
+      txnSortCol: "txn_date",
+      txnSortDir: "desc",
       stockLocationTab: "",
       stockCategoryId: "",
       txnLocationScope: "all",
     };
   }
   const res = await q(
-    `SELECT stock_tab, stock_page_size, txn_tab, txn_page_size, stock_location_tab, stock_category_id, txn_location_scope
+    `SELECT stock_tab, stock_page_size, stock_sort_col, stock_sort_dir, txn_tab, txn_page_size, txn_sort_col, txn_sort_dir, stock_location_tab, stock_category_id, txn_location_scope
        FROM public.inventory_user_preferences
       WHERE user_id = $1`,
     [userId],
@@ -1368,8 +1384,12 @@ export async function getInventoryUserPreferences(userId) {
     return {
       stockTab: "low_stock",
       stockPageSize: 10,
+      stockSortCol: "item_name",
+      stockSortDir: "asc",
       txnTab: "stock_in",
       txnPageSize: 10,
+      txnSortCol: "txn_date",
+      txnSortDir: "desc",
       stockLocationTab: "",
       stockCategoryId: "",
       txnLocationScope: "all",
@@ -1380,8 +1400,12 @@ export async function getInventoryUserPreferences(userId) {
     stockPageSize: VALID_PAGE_SIZES.has(Number(row.stock_page_size))
       ? Number(row.stock_page_size)
       : 10,
+    stockSortCol: String(row.stock_sort_col || "").trim() || "item_name",
+    stockSortDir: row.stock_sort_dir === "desc" ? "desc" : "asc",
     txnTab: VALID_TXN_TABS.has(row.txn_tab) ? row.txn_tab : "stock_in",
     txnPageSize: VALID_PAGE_SIZES.has(Number(row.txn_page_size)) ? Number(row.txn_page_size) : 10,
+    txnSortCol: String(row.txn_sort_col || "").trim() || "txn_date",
+    txnSortDir: row.txn_sort_dir === "asc" ? "asc" : "desc",
     stockLocationTab: /^\d+$/.test(String(row.stock_location_tab || "").trim())
       ? String(row.stock_location_tab).trim()
       : "",
@@ -1397,8 +1421,12 @@ export async function saveInventoryUserPreferences(
   {
     stockTab = "low_stock",
     stockPageSize = 10,
+    stockSortCol = "item_name",
+    stockSortDir = "asc",
     txnTab = "stock_in",
     txnPageSize = 10,
+    txnSortCol = "txn_date",
+    txnSortDir = "desc",
     stockLocationTab = "",
     stockCategoryId = "",
     txnLocationScope = "all",
@@ -1408,8 +1436,12 @@ export async function saveInventoryUserPreferences(
   if (!userId) return null;
   const cleanStockTab = VALID_STOCK_TABS.has(stockTab) ? stockTab : "low_stock";
   const cleanStockSize = VALID_PAGE_SIZES.has(Number(stockPageSize)) ? Number(stockPageSize) : 10;
+  const cleanStockSortCol = String(stockSortCol || "").trim() || "item_name";
+  const cleanStockSortDir = stockSortDir === "desc" ? "desc" : "asc";
   const cleanTxnTab = VALID_TXN_TABS.has(txnTab) ? txnTab : "stock_in";
   const cleanTxnSize = VALID_PAGE_SIZES.has(Number(txnPageSize)) ? Number(txnPageSize) : 10;
+  const cleanTxnSortCol = String(txnSortCol || "").trim() || "txn_date";
+  const cleanTxnSortDir = txnSortDir === "asc" ? "asc" : "desc";
   const cleanStockLoc = /^\d+$/.test(String(stockLocationTab || "").trim())
     ? String(stockLocationTab).trim()
     : "";
@@ -1420,13 +1452,17 @@ export async function saveInventoryUserPreferences(
 
   await q(
     `INSERT INTO public.inventory_user_preferences
-       (user_id, stock_tab, stock_page_size, txn_tab, txn_page_size, stock_location_tab, stock_category_id, txn_location_scope, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+       (user_id, stock_tab, stock_page_size, stock_sort_col, stock_sort_dir, txn_tab, txn_page_size, txn_sort_col, txn_sort_dir, stock_location_tab, stock_category_id, txn_location_scope, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
      ON CONFLICT (user_id) DO UPDATE SET
        stock_tab = EXCLUDED.stock_tab,
        stock_page_size = EXCLUDED.stock_page_size,
+       stock_sort_col = EXCLUDED.stock_sort_col,
+       stock_sort_dir = EXCLUDED.stock_sort_dir,
        txn_tab = EXCLUDED.txn_tab,
        txn_page_size = EXCLUDED.txn_page_size,
+       txn_sort_col = EXCLUDED.txn_sort_col,
+       txn_sort_dir = EXCLUDED.txn_sort_dir,
        stock_location_tab = EXCLUDED.stock_location_tab,
        stock_category_id = EXCLUDED.stock_category_id,
        txn_location_scope = EXCLUDED.txn_location_scope,
@@ -1435,8 +1471,12 @@ export async function saveInventoryUserPreferences(
       userId,
       cleanStockTab,
       cleanStockSize,
+      cleanStockSortCol,
+      cleanStockSortDir,
       cleanTxnTab,
       cleanTxnSize,
+      cleanTxnSortCol,
+      cleanTxnSortDir,
       cleanStockLoc,
       cleanStockCat,
       cleanTxnScope,
@@ -1445,8 +1485,12 @@ export async function saveInventoryUserPreferences(
   return {
     stockTab: cleanStockTab,
     stockPageSize: cleanStockSize,
+    stockSortCol: cleanStockSortCol,
+    stockSortDir: cleanStockSortDir,
     txnTab: cleanTxnTab,
     txnPageSize: cleanTxnSize,
+    txnSortCol: cleanTxnSortCol,
+    txnSortDir: cleanTxnSortDir,
     stockLocationTab: cleanStockLoc,
     stockCategoryId: cleanStockCat,
     txnLocationScope: cleanTxnScope,

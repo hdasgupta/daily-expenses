@@ -140,8 +140,10 @@ export default function Inventory({ user }) {
   const [stockPage, setStockPage] = useState(1);
   const [stockPageSize, setStockPageSize] = useState(Number(initialPrefs?.stockPageSize) || 10);
   const [stockSearch, setStockSearch] = useState("");
-  const [stockSortCol, setStockSortCol] = useState("item_name");
-  const [stockSortDir, setStockSortDir] = useState("asc");
+  const [stockSortCol, setStockSortCol] = useState(initialPrefs?.stockSortCol || "item_name");
+  const [stockSortDir, setStockSortDir] = useState(
+    initialPrefs?.stockSortDir === "desc" ? "desc" : "asc",
+  );
 
   // Pagination & sorting for Recent Stock Movements
   const [txnTab, setTxnTab] = useState(initialPrefs?.txnTab || "stock_in");
@@ -150,8 +152,10 @@ export default function Inventory({ user }) {
   const [txnPageSize, setTxnPageSize] = useState(Number(initialPrefs?.txnPageSize) || 10);
   const [prefsReady, setPrefsReady] = useState(false);
   const [txnSearch, setTxnSearch] = useState("");
-  const [txnSortCol, setTxnSortCol] = useState("txn_date");
-  const [txnSortDir, setTxnSortDir] = useState("desc");
+  const [txnSortCol, setTxnSortCol] = useState(initialPrefs?.txnSortCol || "txn_date");
+  const [txnSortDir, setTxnSortDir] = useState(
+    initialPrefs?.txnSortDir === "asc" ? "asc" : "desc",
+  );
 
   const [rows, setRows] = useState([]);
   const [stockTotal, setStockTotal] = useState(0);
@@ -394,8 +398,16 @@ export default function Inventory({ user }) {
     if (localPrefs) {
       if (localPrefs.stockTab) setActiveTab(localPrefs.stockTab);
       if (localPrefs.stockPageSize) setStockPageSize(Number(localPrefs.stockPageSize) || 10);
+      if (localPrefs.stockSortCol) setStockSortCol(localPrefs.stockSortCol);
+      if (localPrefs.stockSortDir === "asc" || localPrefs.stockSortDir === "desc") {
+        setStockSortDir(localPrefs.stockSortDir);
+      }
       if (localPrefs.txnTab) setTxnTab(localPrefs.txnTab);
       if (localPrefs.txnPageSize) setTxnPageSize(Number(localPrefs.txnPageSize) || 10);
+      if (localPrefs.txnSortCol) setTxnSortCol(localPrefs.txnSortCol);
+      if (localPrefs.txnSortDir === "asc" || localPrefs.txnSortDir === "desc") {
+        setTxnSortDir(localPrefs.txnSortDir);
+      }
       if (localPrefs.stockLocationTab !== undefined) {
         const locVal = String(localPrefs.stockLocationTab || "");
         setStockLocationTab(locVal);
@@ -412,8 +424,16 @@ export default function Inventory({ user }) {
         if (!active || !res) return;
         if (res.stockTab) setActiveTab(res.stockTab);
         if (res.stockPageSize) setStockPageSize(Number(res.stockPageSize) || 10);
+        if (res.stockSortCol) setStockSortCol(res.stockSortCol);
+        if (res.stockSortDir === "asc" || res.stockSortDir === "desc") {
+          setStockSortDir(res.stockSortDir);
+        }
         if (res.txnTab) setTxnTab(res.txnTab);
         if (res.txnPageSize) setTxnPageSize(Number(res.txnPageSize) || 10);
+        if (res.txnSortCol) setTxnSortCol(res.txnSortCol);
+        if (res.txnSortDir === "asc" || res.txnSortDir === "desc") {
+          setTxnSortDir(res.txnSortDir);
+        }
         if (res.stockLocationTab !== undefined) {
           const locVal = String(res.stockLocationTab || "");
           setStockLocationTab(locVal);
@@ -439,8 +459,12 @@ export default function Inventory({ user }) {
     const payload = {
       stockTab: activeTab,
       stockPageSize: Number(stockPageSize) || 10,
+      stockSortCol: stockSortCol || "item_name",
+      stockSortDir: stockSortDir === "desc" ? "desc" : "asc",
       txnTab,
       txnPageSize: Number(txnPageSize) || 10,
+      txnSortCol: txnSortCol || "txn_date",
+      txnSortDir: txnSortDir === "asc" ? "asc" : "desc",
       stockLocationTab: stockLocationTab || "",
       stockCategoryId: categoryId || "",
       txnLocationScope:
@@ -466,7 +490,7 @@ export default function Inventory({ user }) {
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(timer);
-  }, [prefsReady, activeTab, stockPageSize, txnTab, txnPageSize, stockLocationTab, categoryId, txnLocationScope, txnCategoryId, user?.id]);
+  }, [prefsReady, activeTab, stockPageSize, stockSortCol, stockSortDir, txnTab, txnPageSize, txnSortCol, txnSortDir, stockLocationTab, categoryId, txnLocationScope, txnCategoryId, user?.id]);
 
   useEffect(() => {
     if (!txnForm.categoryId) {
