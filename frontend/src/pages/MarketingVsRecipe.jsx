@@ -87,8 +87,10 @@ export default function MarketingVsRecipe() {
   );
   const filterCardRef = useRef(null);
   const dietTableWrapRef = useRef(null);
+  const mktTableWrapRef = useRef(null);
   const mvrContentRef = useRef(null);
   const dietSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
+  const mktWeekSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
   const triggerWeekSwipe = useSwipeTransition(anchorDate, mvrContentRef);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(
     filterCardRef,
@@ -451,6 +453,70 @@ export default function MarketingVsRecipe() {
     setPage: setMktPage,
   });
 
+  const handleMktTouchStart = (e) => {
+    mktSwipe.onTouchStart(e);
+    if (!e.touches || e.touches.length !== 1) {
+      mktWeekSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("input, select, textarea, .modal-backdrop")
+    ) {
+      mktWeekSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const touch = e.touches[0];
+    mktWeekSwipeRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      t: Date.now(),
+      scrollLeft: mktTableWrapRef.current ? mktTableWrapRef.current.scrollLeft : 0,
+      ignore: false,
+    };
+  };
+
+  const handleMktTouchEnd = (e) => {
+    const start = mktWeekSwipeRef.current;
+    mktWeekSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+
+    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) {
+      mktSwipe.onTouchEnd(e);
+      return;
+    }
+
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    const longSwipeThreshold = Math.min(
+      180,
+      Math.max(135, Math.round((typeof window !== "undefined" ? window.innerWidth : 390) * 0.35)),
+    );
+
+    if (Math.abs(dx) >= longSwipeThreshold) {
+      mktSwipe.onTouchEnd(e);
+      return;
+    }
+
+    if (dt > 650 || Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy) * 1.5) {
+      return;
+    }
+
+    const wrapEl = mktTableWrapRef.current;
+    if (wrapEl && Math.abs(wrapEl.scrollLeft - start.scrollLeft) > 8) {
+      return;
+    }
+
+    if (dx > 0) {
+      triggerWeekSwipe("prev", () => setAnchorDate((prev) => shiftIsoDate(prev, -7)));
+    } else {
+      triggerWeekSwipe("next", () => setAnchorDate((prev) => shiftIsoDate(prev, 7)));
+    }
+  };
+
   const pagedMarketingItems = useMemo(() => {
     const size = Math.max(1, Number(mktPagination.pageSize) || 10);
     const start = (safeMktPage - 1) * size;
@@ -798,7 +864,13 @@ export default function MarketingVsRecipe() {
         </section>
 
         {/* 2. Selected Week's Marketing List (Read-Only) */}
-        <section className="card mvr-panel" aria-label="Selected week marketing list" {...mktSwipe}>
+        <section
+          className="card mvr-panel"
+          aria-label="Selected week marketing list"
+          style={{ touchAction: "pan-y" }}
+          onTouchStart={handleMktTouchStart}
+          onTouchEnd={handleMktTouchEnd}
+        >
           <div className="mvr-panel-header">
             <div className="mvr-panel-title">
               <ClipboardList size={18} />
@@ -829,7 +901,7 @@ export default function MarketingVsRecipe() {
             </p>
           ) : (
             <>
-              <div className="mvr-table-wrap">
+              <div className="mvr-table-wrap" ref={mktTableWrapRef}>
                 <table className="mvr-table">
                   <thead>
                     <tr>
