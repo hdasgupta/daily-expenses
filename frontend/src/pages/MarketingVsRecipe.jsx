@@ -478,6 +478,7 @@ export default function MarketingVsRecipe() {
             <span className="mvr-legend-item is-stock-green">All items in stock</span>
             <span className="mvr-legend-item is-stock-amber">Some items low/short</span>
             <span className="mvr-legend-item is-stock-red">All items insufficient</span>
+            <span className="mvr-legend-item is-stock-blue">No stock-out data</span>
           </div>
 
           {loading ? (
@@ -515,7 +516,23 @@ export default function MarketingVsRecipe() {
                                 <div className="mvr-compact-recipes">
                                   {entries.map((entry) => {
                                     const proj = stockProjectionByEntryId[String(entry.id)];
-                                    const st = proj?.status;
+                                    const hasStockOutData =
+                                      proj &&
+                                      proj.status !== "unknown" &&
+                                      Array.isArray(proj.items) &&
+                                      proj.items.length > 0;
+                                    if (!hasStockOutData) {
+                                      return (
+                                        <span
+                                          key={entry.id}
+                                          className="mvr-compact-recipe-chip is-stock-blue"
+                                          title="No probable stock-out data available"
+                                        >
+                                          {entry?.recipe?.name || "Untitled Recipe"}
+                                        </span>
+                                      );
+                                    }
+                                    const st = proj.status;
                                     const stClass =
                                       st === "green"
                                         ? "is-stock-green"
@@ -523,14 +540,14 @@ export default function MarketingVsRecipe() {
                                           ? "is-stock-amber"
                                           : st === "red"
                                             ? "is-stock-red"
-                                            : "";
+                                            : "is-stock-blue";
                                     let tip = "";
-                                    if (proj?.alreadyDeducted) {
+                                    if (proj.alreadyDeducted) {
                                       tip = "Stock out already deducted";
                                     } else if (st === "green") {
                                       tip = `All ${proj.totalCount} probable stock-out items available`;
                                     } else if (st === "amber" || st === "red") {
-                                      const missing = Array.isArray(proj?.insufficientItems) && proj.insufficientItems.length
+                                      const missing = Array.isArray(proj.insufficientItems) && proj.insufficientItems.length
                                         ? ` (Low/Out: ${proj.insufficientItems.join(", ")})`
                                         : "";
                                       tip = `${proj.enoughCount} of ${proj.totalCount} probable stock-out items available${missing}`;
@@ -546,7 +563,7 @@ export default function MarketingVsRecipe() {
                                             recipeName: entry?.recipe?.name || "Untitled Recipe",
                                             date: day,
                                             meal,
-                                            projection: proj || null,
+                                            projection: proj,
                                           })
                                         }
                                       >
