@@ -171,9 +171,75 @@ export default function SurvivorMonthlyReport() {
 
   const matrixCategories = report?.matrix?.categories || [];
   const matrixColumnTotals = report?.matrix?.columnTotals || {};
+  const currentMonthYm = todayKolkata().slice(0, 7);
+  const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, tableEl: null, startScrollLeft: 0, ignore: true });
+
+  const handleTouchStart = (e) => {
+    if (e.touches.length !== 1) {
+      touchSwipeRef.current = { x: 0, y: 0, t: 0, tableEl: null, startScrollLeft: 0, ignore: true };
+      return;
+    }
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("input, select, textarea, button, a, .modal-backdrop")
+    ) {
+      touchSwipeRef.current = { x: 0, y: 0, t: 0, tableEl: null, startScrollLeft: 0, ignore: true };
+      return;
+    }
+    const tableEl = target && typeof target.closest === "function" ? target.closest(".inventory-table-wrap") : null;
+    const touch = e.touches[0];
+    touchSwipeRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      t: Date.now(),
+      tableEl,
+      startScrollLeft: tableEl ? tableEl.scrollLeft : 0,
+      ignore: false,
+    };
+  };
+
+  const handleTouchEnd = (e) => {
+    const start = touchSwipeRef.current;
+    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) return;
+    touchSwipeRef.current.ignore = true;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    if (dt > 750 || Math.abs(dx) < 64 || Math.abs(dx) <= Math.abs(dy) * 1.5) {
+      return;
+    }
+    const tableEl = start.tableEl;
+    if (tableEl && tableEl.scrollWidth > tableEl.clientWidth + 4) {
+      const atLeftEdge = start.startScrollLeft <= 2 && tableEl.scrollLeft <= 2;
+      const maxScroll = tableEl.scrollWidth - tableEl.clientWidth;
+      const atRightEdge =
+        start.startScrollLeft >= maxScroll - 2 && tableEl.scrollLeft >= maxScroll - 2;
+      if (dx > 0 && !atLeftEdge) return;
+      if (dx < 0 && !atRightEdge) return;
+      if (Math.abs(dx) < 88) return;
+    }
+    if (dx > 0) {
+      triggerMonthSwipe("prev", () => setMonth((m) => shiftMonth(m, -1)));
+    } else if (month < currentMonthYm) {
+      triggerMonthSwipe("next", () =>
+        setMonth((m) => {
+          const next = shiftMonth(m, 1);
+          return next > currentMonthYm ? currentMonthYm : next;
+        }),
+      );
+    }
+  };
 
   return (
-    <section className="inventory-page">
+    <section
+      className="inventory-page"
+      style={{ touchAction: "pan-y" }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       {showFloatingBanner ? (
         <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Filter size={15} />
@@ -291,8 +357,14 @@ export default function SurvivorMonthlyReport() {
           <button
             type="button"
             className="secondary date-nav-btn"
-            disabled={month === todayKolkata().slice(0, 7)}
-            onClick={() => setMonth(todayKolkata().slice(0, 7))}
+            disabled={month === currentMonthYm}
+            onClick={() => {
+              if (month !== currentMonthYm) {
+                triggerMonthSwipe(currentMonthYm > month ? "next" : "prev", () =>
+                  setMonth(currentMonthYm),
+                );
+              }
+            }}
           >
             This month
           </button>
