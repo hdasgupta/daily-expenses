@@ -1710,9 +1710,9 @@ export default function FoodChart() {
         if (detail.date) setDate(detail.date);
         void load();
       } else if (detail.type === "date-step") {
-        if (detail.direction === "today") setDate(todayKolkata());
-        else if (detail.direction === "prev") setDate((c) => shiftIsoDate(c || todayKolkata(), -1));
-        else if (detail.direction === "next") setDate((c) => shiftIsoDate(c || todayKolkata(), 1));
+        if (detail.direction === "today") jumpToToday();
+        else if (detail.direction === "prev") triggerDateSwipe("prev", () => setDate((c) => shiftIsoDate(c || todayKolkata(), -1)));
+        else if (detail.direction === "next") triggerDateSwipe("next", () => setDate((c) => shiftIsoDate(c || todayKolkata(), 1)));
       }
     };
     window.addEventListener("app:voice-action", onVoice);
@@ -1782,7 +1782,9 @@ export default function FoodChart() {
   const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
   const jumpToToday = () => {
     const target = todayKolkata();
-    if (date !== target) setDate(target);
+    if (date !== target) {
+      triggerDateSwipe(target > date ? "next" : "prev", () => setDate(target));
+    }
   };
   const handleDoubleClick = (e) => {
     const target = e.target;
@@ -1861,10 +1863,10 @@ export default function FoodChart() {
     }
     if (dx > 0) {
       // Swipe left-to-right -> previous day
-      setDate((c) => shiftIsoDate(c || todayKolkata(), -1));
+      triggerDateSwipe("prev", () => setDate((c) => shiftIsoDate(c || todayKolkata(), -1)));
     } else {
       // Swipe right-to-left -> next day
-      setDate((c) => shiftIsoDate(c || todayKolkata(), 1));
+      triggerDateSwipe("next", () => setDate((c) => shiftIsoDate(c || todayKolkata(), 1)));
     }
   };
 
@@ -2037,7 +2039,12 @@ export default function FoodChart() {
             type="button"
             className="diet-secondary date-nav-btn"
             disabled={date === todayKolkata()}
-            onClick={() => setDate(todayKolkata())}
+            onClick={() => {
+              const target = todayKolkata();
+              if (date !== target) {
+                triggerDateSwipe(target > date ? "next" : "prev", () => setDate(target));
+              }
+            }}
             title="Reset date to today"
           >
             <span>Today</span>
@@ -2144,10 +2151,11 @@ export default function FoodChart() {
           Locked: Food chart entries that are 1 week old or older are read-only and cannot be edited.
         </div>
       )}
+      <div ref={dietMealsRef}>
       {loading ? (
         <p>Loading food chart…</p>
       ) : (
-        <div className="diet-meals" ref={dietMealsRef}>
+        <div className="diet-meals">
           {meals.map((m) => {
             const list = entries
               .filter((x) => x.meal === m)
@@ -2361,6 +2369,7 @@ export default function FoodChart() {
           })}
         </div>
       )}
+      </div>
       {adding && (
         <div
           className="diet-modal-backdrop"

@@ -2354,13 +2354,14 @@ export default function MarketingList({ navigate }) {
           sortOptions={sortOptions}
         />
 
+        <div ref={mktListRef}>
         {loading ? (
           <div className="marketing-list-empty">
             <span className="marketing-loading-mark" />
             Loading marketing list…
           </div>
         ) : visibleRows.length ? (
-          <div className="marketing-item-grid" ref={mktListRef}>
+          <div className="marketing-item-grid">
             {visibleRows.map((row) => {
               const status =
                 row.status === "pending"
@@ -2538,6 +2539,7 @@ export default function MarketingList({ navigate }) {
             </span>
           </div>
         )}
+        </div>
         {selectionControls("bottom")}
         <Pagination
           page={safePage}
