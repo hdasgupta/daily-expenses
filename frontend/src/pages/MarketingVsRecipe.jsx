@@ -7,8 +7,6 @@ import {
   LocateFixed,
   MapPin,
   RefreshCw,
-  ThumbsDown,
-  ThumbsUp,
   Utensils,
 } from "lucide-react";
 import { api, showToast } from "../lib/api";
@@ -418,76 +416,47 @@ export default function MarketingVsRecipe() {
               No diet chart recipes planned for {selectedLocationName} in this week.
             </p>
           ) : (
-            <div className="mvr-diet-days">
-              {days.map((day) => {
-                const dayMeals = dietByDate[day] || {};
-                const dayCount = MEALS.reduce(
-                  (acc, meal) => acc + (dayMeals[meal]?.length || 0),
-                  0,
-                );
-                return (
-                  <div key={day} className="mvr-day-card">
-                    <div className="mvr-day-header">
-                      <strong>{formatDayHeader(day)}</strong>
-                      <span className="muted">
-                        {dayCount} {dayCount === 1 ? "item" : "items"}
-                      </span>
-                    </div>
-                    {dayCount === 0 ? (
-                      <div className="mvr-empty-day muted">No recipes planned</div>
-                    ) : (
-                      <div className="mvr-meal-list">
+            <div className="mvr-table-wrap">
+              <table className="mvr-table mvr-diet-table">
+                <thead>
+                  <tr>
+                    <th className="mvr-diet-date-col">Date</th>
+                    {MEALS.map((meal) => (
+                      <th key={meal}>{meal}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {days.map((day) => {
+                    const dayMeals = dietByDate[day] || {};
+                    return (
+                      <tr key={day}>
+                        <td className="mvr-diet-date-col">
+                          <strong>{formatDayHeader(day)}</strong>
+                        </td>
                         {MEALS.map((meal) => {
                           const entries = dayMeals[meal] || [];
-                          if (!entries.length) return null;
                           return (
-                            <div key={meal} className="mvr-meal-group">
-                              <div className="mvr-meal-label">{meal}</div>
-                              <ul className="mvr-recipe-ul">
-                                {entries.map((entry) => {
-                                  const recipe = entry?.recipe || {};
-                                  const fb = ["like", "dislike"].includes(recipe?.feedback)
-                                    ? recipe.feedback
-                                    : "none";
-                                  return (
-                                    <li key={entry.id} className="mvr-recipe-li">
-                                      <div className="mvr-recipe-main">
-                                        <strong>{recipe.name || "Untitled Recipe"}</strong>
-                                        <span className="muted">
-                                          {recipe.category ? `${recipe.category} · ` : ""}
-                                          Serves {entry.servings ?? 1}
-                                          {Number.isFinite(Number(recipe.approxRecipePrice))
-                                            ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
-                                            : ""}
-                                        </span>
-                                      </div>
-                                      {fb !== "none" ? (
-                                        <span
-                                          className={`icon-button diet-recipe-feedback-btn is-food-chart-readonly ${
-                                            fb === "like" ? "is-like" : "is-dislike"
-                                          }`}
-                                          title={fb === "like" ? "Liked" : "Disliked"}
-                                          aria-label={fb === "like" ? "Liked" : "Disliked"}
-                                        >
-                                          {fb === "dislike" ? (
-                                            <ThumbsDown size={14} strokeWidth={2.4} />
-                                          ) : (
-                                            <ThumbsUp size={14} strokeWidth={2.4} />
-                                          )}
-                                        </span>
-                                      ) : null}
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            </div>
+                            <td key={meal} className="mvr-diet-cell">
+                              {entries.length === 0 ? (
+                                <span className="muted">—</span>
+                              ) : (
+                                <div className="mvr-compact-recipes">
+                                  {entries.map((entry) => (
+                                    <span key={entry.id} className="mvr-compact-recipe-chip">
+                                      {entry?.recipe?.name || "Untitled Recipe"}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
                           );
                         })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </section>

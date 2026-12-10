@@ -1817,3 +1817,38 @@
   background: rgba(217, 119, 6, 0.14);
   color: #b45309;
 }
+
+.mvr-diet-table {
+  min-width: 620px;
+}
+
+.mvr-diet-table th,
+.mvr-diet-table td {
+  padding: 6px 8px;
+  font-size: 0.8rem;
+}
+
+.mvr-diet-date-col {
+  white-space: nowrap;
+  width: 112px;
+}
+
+.mvr-diet-cell {
+  min-width: 120px;
+}
+
+.mvr-compact-recipes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mvr-compact-recipe-chip {
+  display: block;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.12);
+  font-size: 0.78rem;
+  line-height: 1.25;
+  font-weight: 500;
+}
