@@ -115,7 +115,7 @@
 
 ## 3. Frontend Requirements
 
-- **FE-01 (Pagination & Sort Persistence)**: Shared `Pagination.jsx` and `usePagination.js` support column sorting and direction toggling (`setSort(column, nextDir)`), reversing the sort arrow icon accurately. All pagination sort criteria and page sizes persist immediately in `localStorage` (`pagination_prefs:<module>`) and sync with `GET/PUT /pagination/:module` (and `inventory_user_preferences` for Inventory).
+- **FE-01 (Pagination, Animations & Sort Persistence)**: Shared `Pagination.jsx` and `usePagination.js` support column sorting and direction toggling (`setSort(column, nextDir)`), reversing the sort arrow icon accurately, plus smooth directional swipe-out and swipe-in animations on page changes across all paginated lists/tables (respecting `prefers-reduced-motion`). All pagination sort criteria and page sizes persist immediately in `localStorage` (`pagination_prefs:<module>`) and sync with `GET/PUT /pagination/:module` (and `inventory_user_preferences` for Inventory).
 - **FE-02 (Routing & Resilience)**: Client-side routing via `window.history`, `RouteErrorBoundary`, `lazyWithRetry` with automatic chunk-load recovery (`_v` cache-bust reload), and Android hardware back navigation stack (`__dailyExpensesGoBack`).
 - **FE-03 (Native Android / Capacitor)**: Support Capacitor localhost/ionic origins, native file saving/sharing (`@capacitor/filesystem`, `@capacitor/share`), and WebView background/resume path restoration.
 - **FE-04 (Error Reporting)**: Automatic client error reporting (`clientErrorReporter.js`) with user context.
@@ -148,6 +148,7 @@
 
 | Date | Summary of Change |
 | --- | --- |
+| 2026-12-10 | Updated `FE-01`: Added smooth directional swipe-out/swipe-in animations in `Pagination.jsx` on every page change across the application. |
 | 2026-12-10 | Added `FR-MVR-06`: Long swipe in Selected Week's Diet Chart on `Recipe vs Stock` navigates weeks (left-to-right = previous week, right-to-left = next week). |
 | 2026-12-10 | Renamed `Marketing vs Recipe` page and navigation link to `Recipe vs Stock` (`/recipe-vs-stock`, keeping `/marketing-vs-recipe` as an alias). |
 | 2026-12-10 | Updated `FR-MVR-03`: Recipes with individual stock-out data already recorded (`alreadyDeducted`) are marked as past recipes (**grey** and non-clickable). |
