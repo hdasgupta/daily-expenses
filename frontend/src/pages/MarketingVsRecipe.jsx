@@ -70,6 +70,7 @@ export default function MarketingVsRecipe() {
   const [itemStockLookup, setItemStockLookup] = useState({});
   const [globalStockLookup, setGlobalStockLookup] = useState({});
   const [stockByNameLookup, setStockByNameLookup] = useState({});
+  const [stockProjectionByEntryId, setStockProjectionByEntryId] = useState({});
   const [loading, setLoading] = useState(false);
 
   const { weekStart, weekEnd, days } = useMemo(
@@ -183,25 +184,46 @@ export default function MarketingVsRecipe() {
         qs.set("strictLocation", "true");
       }
 
-      const invRequests = [
-        api(`/inventory?pageSize=100`, { silent: true }),
-        api(`/ingredient-mappings/skipped`, { silent: true }).catch(() => null),
-      ];
+      const projQs = new URLSearchParams({
+        mode: "weekly-recipe-stock-projection",
+        startDate: weekStart,
+        endDate: weekEnd,
+      });
       if (locationId) {
-        const locInvQs = new URLSearchParams({
-          pageSize: "100",
-          locationId: String(locationId),
-        });
-        invRequests.push(api(`/inventory?${locInvQs.toString()}`, { silent: true }));
+        projQs.set("locationId", String(locationId));
       }
 
-      const [chartRows, mktRows, recipeCatRows, globalInvRes, skippedMetaRes, locInvRes] =
-        await Promise.all([
-          api(`/food-chart?${qs.toString()}`, { silent: true }),
-          api("/marketing-list", { silent: true }),
-          api("/inventory/recipe-categories", { silent: true }),
-          ...invRequests,
-        ]);
+      const locInvPromise = locationId
+        ? api(
+            `/inventory?${new URLSearchParams({
+              pageSize: "100",
+              locationId: String(locationId),
+            }).toString()}`,
+            { silent: true },
+          )
+        : Promise.resolve(null);
+
+      const [
+        chartRows,
+        mktRows,
+        recipeCatRows,
+        globalInvRes,
+        skippedMetaRes,
+        projRes,
+        locInvRes,
+      ] = await Promise.all([
+        api(`/food-chart?${qs.toString()}`, { silent: true }),
+        api("/marketing-list", { silent: true }),
+        api("/inventory/recipe-categories", { silent: true }),
+        api(`/inventory?pageSize=100`, { silent: true }),
+        api(`/ingredient-mappings/skipped`, { silent: true }).catch(() => null),
+        api(`/inventory?${projQs.toString()}`, { silent: true }).catch(() => null),
+        locInvPromise,
+      ]);
+
+      setStockProjectionByEntryId(
+        projRes?.byEntryId && typeof projRes.byEntryId === "object" ? projRes.byEntryId : {},
+      );
 
       setDietEntries(Array.isArray(chartRows) ? chartRows : []);
       setMarketingItems(Array.isArray(mktRows) ? mktRows : []);
@@ -450,6 +472,11 @@ export default function MarketingVsRecipe() {
               {dietEntries.length} {dietEntries.length === 1 ? "recipe" : "recipes"}
             </span>
           </div>
+          <div className="mvr-stock-legend">
+            <span className="mvr-legend-item is-stock-green">All items in stock</span>
+            <span className="mvr-legend-item is-stock-amber">Some items low/short</span>
+            <span className="mvr-legend-item is-stock-red">All items insufficient</span>
+          </div>
 
           {loading ? (
             <p className="muted">Loading diet chart…</p>
@@ -484,11 +511,38 @@ export default function MarketingVsRecipe() {
                                 <span className="muted">—</span>
                               ) : (
                                 <div className="mvr-compact-recipes">
-                                  {entries.map((entry) => (
-                                    <span key={entry.id} className="mvr-compact-recipe-chip">
-                                      {entry?.recipe?.name || "Untitled Recipe"}
-                                    </span>
-                                  ))}
+                                  {entries.map((entry) => {
+                                    const proj = stockProjectionByEntryId[String(entry.id)];
+                                    const st = proj?.status;
+                                    const stClass =
+                                      st === "green"
+                                        ? "is-stock-green"
+                                        : st === "amber"
+                                          ? "is-stock-amber"
+                                          : st === "red"
+                                            ? "is-stock-red"
+                                            : "";
+                                    let tip = "";
+                                    if (proj?.alreadyDeducted) {
+                                      tip = "Stock out already deducted";
+                                    } else if (st === "green") {
+                                      tip = `All ${proj.totalCount} probable stock-out items available`;
+                                    } else if (st === "amber" || st === "red") {
+                                      const missing = Array.isArray(proj?.insufficientItems) && proj.insufficientItems.length
+                                        ? ` (Low/Out: ${proj.insufficientItems.join(", ")})`
+                                        : "";
+                                      tip = `${proj.enoughCount} of ${proj.totalCount} probable stock-out items available${missing}`;
+                                    }
+                                    return (
+                                      <span
+                                        key={entry.id}
+                                        className={`mvr-compact-recipe-chip ${stClass}`.trim()}
+                                        title={tip || undefined}
+                                      >
+                                        {entry?.recipe?.name || "Untitled Recipe"}
+                                      </span>
+                                    );
+                                  })}
                                 </div>
                               )}
                             </td>

@@ -1852,3 +1852,39 @@
   line-height: 1.25;
   font-weight: 500;
 }
+
+.mvr-stock-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+}
+
+.mvr-legend-item {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.mvr-compact-recipe-chip.is-stock-green,
+.mvr-legend-item.is-stock-green {
+  background: rgba(22, 163, 74, 0.14);
+  border: 1px solid rgba(22, 163, 74, 0.45);
+  color: #15803d;
+}
+
+.mvr-compact-recipe-chip.is-stock-amber,
+.mvr-legend-item.is-stock-amber {
+  background: rgba(217, 119, 6, 0.15);
+  border: 1px solid rgba(217, 119, 6, 0.48);
+  color: #b45309;
+}
+
+.mvr-compact-recipe-chip.is-stock-red,
+.mvr-legend-item.is-stock-red {
+  background: rgba(220, 38, 38, 0.14);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  color: #b91c1c;
+}

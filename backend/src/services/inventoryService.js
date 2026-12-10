@@ -1821,3 +1821,375 @@ export async function listFoodChartStockOuts({ date, locationId = "" } = {}) {
     };
   });
 }
+
+export async function getWeeklyRecipeStockProjection({
+  startDate,
+  endDate,
+  locationId = "",
+} = {}) {
+  await ensureInventorySchema();
+  const cleanStart = String(startDate || "").slice(0, 10);
+  const cleanEnd = String(endDate || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanStart) || !/^\d{4}-\d{2}-\d{2}$/.test(cleanEnd)) {
+    const err = new Error("Valid startDate and endDate are required.");
+    err.status = 400;
+    throw err;
+  }
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? String(locationId).trim()
+    : "";
+
+  // 1. Load planned food chart entries in chronological order (date -> meal -> sort_order)
+  let chartRes = await q(
+    `SELECT id,
+            chart_date::text AS date,
+            meal,
+            location_id AS "locationId",
+            recipe_id AS "recipeId",
+            recipe_snapshot AS recipe,
+            servings,
+            sort_order AS "sortOrder"
+       FROM public.food_chart_entries
+      WHERE chart_date BETWEEN $1::date AND $2::date
+        AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)
+      ORDER BY chart_date ASC,
+               CASE meal
+                 WHEN 'Breakfast' THEN 1
+                 WHEN 'Lunch' THEN 2
+                 WHEN 'Evening Snacks' THEN 3
+                 ELSE 4
+               END,
+               sort_order ASC,
+               id ASC`,
+    [cleanStart, cleanEnd, cleanLoc],
+  );
+  if (!chartRes.rows.length && cleanLoc) {
+    chartRes = await q(
+      `SELECT id,
+              chart_date::text AS date,
+              meal,
+              location_id AS "locationId",
+              recipe_id AS "recipeId",
+              recipe_snapshot AS recipe,
+              servings,
+              sort_order AS "sortOrder"
+         FROM public.food_chart_entries
+        WHERE chart_date BETWEEN $1::date AND $2::date
+        ORDER BY chart_date ASC,
+                 CASE meal
+                   WHEN 'Breakfast' THEN 1
+                   WHEN 'Lunch' THEN 2
+                   WHEN 'Evening Snacks' THEN 3
+                   ELSE 4
+                 END,
+                 sort_order ASC,
+                 id ASC`,
+      [cleanStart, cleanEnd],
+    );
+  }
+  const entries = chartRes.rows || [];
+  if (!entries.length) {
+    return { byEntryId: {} };
+  }
+
+  // 2. Load live inventory balances (prefer locationId if present, else global sum per item_id)
+  const balRes = await q(
+    `SELECT b.location_id,
+            b.item_id,
+            i.name AS item_name,
+            b.unit_id,
+            u.name AS unit_name,
+            b.quantity_on_hand::float8 AS quantity_on_hand
+       FROM public.inventory_balances b
+       JOIN public.items i ON i.id = b.item_id
+       LEFT JOIN public.units u ON u.id = b.unit_id
+      WHERE COALESCE(i.show_in_inventory, true) = true`,
+  );
+
+  const locStock = {};
+  const globalStock = {};
+  for (const r of balRes.rows || []) {
+    const idKey = String(r.item_id || "");
+    if (!idKey) continue;
+    const qty = Number(r.quantity_on_hand || 0);
+    if (cleanLoc && String(r.location_id || "") === cleanLoc) {
+      if (!locStock[idKey]) {
+        locStock[idKey] = {
+          qty,
+          unitId: r.unit_id ? String(r.unit_id) : "",
+          unitName: r.unit_name || "",
+          itemName: r.item_name || "",
+        };
+      } else {
+        locStock[idKey].qty += qty;
+      }
+    }
+    if (!globalStock[idKey]) {
+      globalStock[idKey] = {
+        qty,
+        unitId: r.unit_id ? String(r.unit_id) : "",
+        unitName: r.unit_name || "",
+        itemName: r.item_name || "",
+      };
+    } else {
+      const converted = convertQty(
+        qty,
+        r.unit_id ? String(r.unit_id) : "",
+        r.unit_name || "",
+        globalStock[idKey].unitId,
+        globalStock[idKey].unitName,
+      );
+      globalStock[idKey].qty += converted !== null ? converted : qty;
+    }
+  }
+
+  const workingStock = {};
+  for (const idKey of new Set([...Object.keys(globalStock), ...Object.keys(locStock)])) {
+    const src = (cleanLoc && locStock[idKey]) || globalStock[idKey];
+    if (src) {
+      workingStock[idKey] = { ...src };
+    }
+  }
+
+  // 3. Load already-registered stock-outs in this week so we don't double-deduct them
+  const regRes = await q(
+    `SELECT t.txn_date::text AS txn_date,
+            LOWER(TRIM(COALESCE(t.food_timing, ''))) AS food_timing,
+            LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_name
+       FROM public.inventory_transactions t
+      WHERE t.txn_type = 'stock_out'
+        AND t.txn_date BETWEEN $1::date AND $2::date
+        AND TRIM(COALESCE(t.recipe_name, '')) <> ''
+        AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)`,
+    [cleanStart, cleanEnd, cleanLoc],
+  );
+  const alreadyDeductedKeys = new Set(
+    (regRes.rows || []).map(
+      (r) => `${r.txn_date}|${r.food_timing}|${r.recipe_name}`,
+    ),
+  );
+
+  // 4. Load historical last stock-out items per recipe name
+  const recipeNames = [
+    ...new Set(
+      entries
+        .map((e) => String(e?.recipe?.name || e?.recipe?.recipeName || "").trim())
+        .filter(Boolean),
+    ),
+  ];
+
+  const lastStockOutByRecipe = {};
+  if (recipeNames.length) {
+    const lowerNames = recipeNames.map((n) => n.toLowerCase());
+    const histRes = await q(
+      `WITH ranked AS (
+         SELECT t.item_id,
+                i.name AS item_name,
+                t.quantity::float8 AS quantity,
+                t.unit_id,
+                u.name AS unit_name,
+                t.txn_date::text AS txn_date,
+                LOWER(TRIM(t.recipe_name)) AS rec_key,
+                t.location_id,
+                CASE WHEN $2 <> '' AND t.location_id = NULLIF($2, '')::bigint THEN 0 ELSE 1 END AS loc_rank
+           FROM public.inventory_transactions t
+           JOIN public.items i ON i.id = t.item_id
+           LEFT JOIN public.units u ON u.id = t.unit_id
+          WHERE t.txn_type = 'stock_out'
+            AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = ANY($1::text[])
+       ),
+       best_date AS (
+         SELECT DISTINCT ON (rec_key)
+                rec_key,
+                txn_date,
+                loc_rank
+           FROM ranked
+          ORDER BY rec_key, loc_rank ASC, txn_date DESC
+       )
+       SELECT r.rec_key,
+              r.item_id,
+              r.item_name,
+              SUM(r.quantity)::float8 AS quantity,
+              MAX(r.unit_id)::bigint AS unit_id,
+              MAX(r.unit_name) AS unit_name
+         FROM ranked r
+         JOIN best_date b
+           ON b.rec_key = r.rec_key
+          AND b.txn_date = r.txn_date
+          AND b.loc_rank = r.loc_rank
+        GROUP BY r.rec_key, r.item_id, r.item_name`,
+      [lowerNames, cleanLoc],
+    );
+    for (const r of histRes.rows || []) {
+      const k = r.rec_key;
+      if (!lastStockOutByRecipe[k]) lastStockOutByRecipe[k] = [];
+      lastStockOutByRecipe[k].push({
+        itemId: String(r.item_id),
+        itemName: r.item_name || "Item",
+        quantity: Number(r.quantity || 0),
+        unitId: r.unit_id ? String(r.unit_id) : "",
+        unitName: r.unit_name || "",
+      });
+    }
+  }
+
+  // 5. Load ingredient mappings as fallback for recipes without prior stock-out history
+  const mappedByIngKey = {};
+  try {
+    const mapRes = await q(
+      `SELECT m.ingredient_key,
+              m.item_id,
+              i.name AS item_name
+         FROM public.ingredient_mappings m
+         JOIN public.items i ON i.id = m.item_id
+        WHERE m.mapping_status = 'mapped'`,
+    );
+    for (const r of mapRes.rows || []) {
+      const k = String(r.ingredient_key || "").trim().toLowerCase().replace(/\s+/g, " ");
+      if (k && r.item_id) {
+        mappedByIngKey[k] = {
+          itemId: String(r.item_id),
+          itemName: r.item_name || "Item",
+        };
+      }
+    }
+  } catch {
+    // ignore if ingredient_mappings does not exist
+  }
+
+  // 6. Chronologically simulate stock consumption across Date -> Meal -> Recipe
+  const byEntryId = {};
+  for (const entry of entries) {
+    const recipe = entry?.recipe && typeof entry.recipe === "object" ? entry.recipe : {};
+    const recName = String(recipe?.name || "").trim();
+    const recKey = recName.toLowerCase();
+    const mealLower = String(entry?.meal || "").trim().toLowerCase();
+    const dateStr = String(entry?.date || "").slice(0, 10);
+
+    const isAlreadyDeducted =
+      alreadyDeductedKeys.has(`${dateStr}|${mealLower}|${recKey}`) ||
+      alreadyDeductedKeys.has(`${dateStr}||${recKey}`);
+
+    let probableItems = lastStockOutByRecipe[recKey] ? [...lastStockOutByRecipe[recKey]] : [];
+
+    if (!probableItems.length && Array.isArray(recipe?.ingredients)) {
+      const baseServings = Number(recipe?.servings || 2) || 2;
+      const entryServings = Number(entry?.servings || baseServings) || baseServings;
+      const ratio = entryServings / baseServings;
+      const seenFallback = new Set();
+
+      for (const ing of recipe.ingredients) {
+        const rawIngName = String(typeof ing === "string" ? ing : ing?.name || "")
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, " ");
+        if (!rawIngName) continue;
+        const mapped = mappedByIngKey[rawIngName];
+        if (!mapped || seenFallback.has(mapped.itemId)) continue;
+        seenFallback.add(mapped.itemId);
+
+        const rawQty = typeof ing === "object" ? ing?.quantity ?? ing?.qty : null;
+        const numQty = Number(rawQty);
+        const scaledQty = Number.isFinite(numQty) && numQty > 0 ? numQty * ratio : 0;
+        const rawUnit = typeof ing === "object" ? String(ing?.unit || "").trim() : "";
+
+        probableItems.push({
+          itemId: mapped.itemId,
+          itemName: mapped.itemName,
+          quantity: scaledQty,
+          unitId: "",
+          unitName: rawUnit,
+        });
+      }
+    }
+
+    if (!probableItems.length) {
+      byEntryId[String(entry.id)] = {
+        status: "unknown",
+        enoughCount: 0,
+        totalCount: 0,
+        alreadyDeducted: isAlreadyDeducted,
+        insufficientItems: [],
+      };
+      continue;
+    }
+
+    if (isAlreadyDeducted) {
+      byEntryId[String(entry.id)] = {
+        status: "green",
+        enoughCount: probableItems.length,
+        totalCount: probableItems.length,
+        alreadyDeducted: true,
+        insufficientItems: [],
+      };
+      continue;
+    }
+
+    let enoughCount = 0;
+    const insufficientItems = [];
+    const pendingDeductions = [];
+
+    for (const pItem of probableItems) {
+      const stock = workingStock[pItem.itemId];
+      const availableQty = stock ? Number(stock.qty || 0) : 0;
+      let neededQty = Number(pItem.quantity || 0);
+
+      if (stock && neededQty > 0) {
+        const converted = convertQty(
+          neededQty,
+          pItem.unitId,
+          pItem.unitName,
+          stock.unitId,
+          stock.unitName,
+        );
+        if (converted !== null) {
+          neededQty = converted;
+        }
+      }
+
+      const isEnough =
+        neededQty > 0
+          ? availableQty + 1e-6 >= neededQty
+          : availableQty > 0;
+
+      if (isEnough) {
+        enoughCount += 1;
+      } else {
+        insufficientItems.push(pItem.itemName);
+      }
+
+      if (stock && availableQty > 0) {
+        const deductAmt = neededQty > 0 ? Math.min(availableQty, neededQty) : 0;
+        if (deductAmt > 0) {
+          pendingDeductions.push({ itemId: pItem.itemId, deductAmt });
+        }
+      }
+    }
+
+    // Apply sequential deduction so subsequent meals (e.g. Breakfast -> Evening Snacks)
+    // and subsequent dates reflect reduced stock
+    for (const d of pendingDeductions) {
+      if (workingStock[d.itemId]) {
+        workingStock[d.itemId].qty = Math.max(0, workingStock[d.itemId].qty - d.deductAmt);
+      }
+    }
+
+    const totalCount = probableItems.length;
+    const status =
+      enoughCount === totalCount
+        ? "green"
+        : enoughCount === 0
+          ? "red"
+          : "amber";
+
+    byEntryId[String(entry.id)] = {
+      status,
+      enoughCount,
+      totalCount,
+      alreadyDeducted: false,
+      insufficientItems,
+    };
+  }
+
+  return { byEntryId };
+}
