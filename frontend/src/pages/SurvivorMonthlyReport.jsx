@@ -173,6 +173,27 @@ export default function SurvivorMonthlyReport() {
   const matrixColumnTotals = report?.matrix?.columnTotals || {};
   const currentMonthYm = todayKolkata().slice(0, 7);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, tableEl: null, startScrollLeft: 0, ignore: true });
+  const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
+
+  const jumpToCurrentMonth = () => {
+    if (month !== currentMonthYm) {
+      triggerMonthSwipe(currentMonthYm > month ? "next" : "prev", () =>
+        setMonth(currentMonthYm),
+      );
+    }
+  };
+
+  const handleDoubleClick = (e) => {
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("button, a, input, select, textarea, label, .modal-backdrop")
+    ) {
+      return;
+    }
+    jumpToCurrentMonth();
+  };
 
   const handleTouchStart = (e) => {
     if (e.touches.length !== 1) {
@@ -208,6 +229,26 @@ export default function SurvivorMonthlyReport() {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     const dt = Date.now() - start.t;
+    if (dt < 300 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+      const target = e.target;
+      if (
+        !(
+          target &&
+          typeof target.closest === "function" &&
+          target.closest("button, a, input, select, textarea, label, .modal-backdrop")
+        )
+      ) {
+        const now = Date.now();
+        const prev = lastTapRef.current;
+        if (now - prev.t < 320 && Math.hypot(touch.clientX - prev.x, touch.clientY - prev.y) < 40) {
+          lastTapRef.current = { t: 0, x: 0, y: 0 };
+          jumpToCurrentMonth();
+          return;
+        }
+        lastTapRef.current = { t: now, x: touch.clientX, y: touch.clientY };
+      }
+      return;
+    }
     if (dt > 750 || Math.abs(dx) < 64 || Math.abs(dx) <= Math.abs(dy) * 1.5) {
       return;
     }
@@ -239,6 +280,7 @@ export default function SurvivorMonthlyReport() {
       style={{ touchAction: "pan-y" }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      onDoubleClick={handleDoubleClick}
     >
       {showFloatingBanner ? (
         <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
