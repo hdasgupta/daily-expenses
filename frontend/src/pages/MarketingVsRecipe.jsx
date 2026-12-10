@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ChevronUp,
   ClipboardList,
+  Filter,
   LocateFixed,
   MapPin,
   RefreshCw,
@@ -24,6 +25,7 @@ import {
 import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
+import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import { usePagination } from "../hooks/usePagination";
 import { formatInventoryAmount } from "../lib/inventoryFormat";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
@@ -80,6 +82,11 @@ export default function MarketingVsRecipe() {
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState(
     "marketing-vs-recipe-filters",
     false,
+  );
+  const filterCardRef = useRef(null);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(
+    filterCardRef,
+    [filtersCollapsed],
   );
   const mktPagination = usePagination("marketing_vs_recipe", {
     sortColumn: "itemName",
@@ -416,7 +423,16 @@ export default function MarketingVsRecipe() {
 
   return (
     <div className="diet-page mvr-page">
-      <div className="card mvr-filter-card">
+      {showFloatingBanner ? (
+        <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+          <Filter size={15} />
+          <span>
+            Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
+            <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
+          </span>
+        </div>
+      ) : null}
+      <div className="card mvr-filter-card" ref={filterCardRef}>
         <div className="mvr-header-row">
           <div>
             <h1 className="page-title" style={{ marginBottom: 4 }}>
