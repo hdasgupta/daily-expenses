@@ -84,6 +84,8 @@ export default function MarketingVsRecipe() {
     false,
   );
   const filterCardRef = useRef(null);
+  const dietTableWrapRef = useRef(null);
+  const dietSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(
     filterCardRef,
     [filtersCollapsed],
@@ -418,6 +420,62 @@ export default function MarketingVsRecipe() {
     return sortedFilteredMarketingItems.slice(start, start + size);
   }, [sortedFilteredMarketingItems, mktPagination.page, mktPagination.pageSize]);
 
+  const handleDietTouchStart = (e) => {
+    if (!e.touches || e.touches.length !== 1) {
+      dietSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("input, select, textarea, .modal-backdrop")
+    ) {
+      dietSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const touch = e.touches[0];
+    dietSwipeRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      t: Date.now(),
+      scrollLeft: dietTableWrapRef.current ? dietTableWrapRef.current.scrollLeft : 0,
+      ignore: false,
+    };
+  };
+
+  const handleDietTouchEnd = (e) => {
+    const start = dietSwipeRef.current;
+    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) return;
+    dietSwipeRef.current.ignore = true;
+
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    const longSwipeThreshold = Math.min(
+      180,
+      Math.max(135, Math.round((typeof window !== "undefined" ? window.innerWidth : 390) * 0.35)),
+    );
+
+    if (dt > 900 || Math.abs(dx) < longSwipeThreshold || Math.abs(dx) <= Math.abs(dy) * 1.6) {
+      return;
+    }
+
+    const wrapEl = dietTableWrapRef.current;
+    if (wrapEl) {
+      const endScrollLeft = wrapEl.scrollLeft;
+      const consumedByScroll = Math.abs(endScrollLeft - start.scrollLeft);
+      const effectiveDx = Math.abs(dx) - consumedByScroll;
+      if (effectiveDx < longSwipeThreshold * 0.65) {
+        return;
+      }
+    }
+
+    // Left-to-right swipe (dx > 0) -> previous week; right-to-left (dx < 0) -> next week
+    setAnchorDate((prev) => shiftIsoDate(prev, dx > 0 ? -7 : 7));
+  };
+
   const selectedLocationName =
     locations.find((loc) => String(loc.id) === String(locationId))?.name || "All locations";
 
@@ -558,7 +616,12 @@ export default function MarketingVsRecipe() {
 
       <div className="mvr-split-grid">
         {/* 1. Selected Week's Diet Chart (Read-Only) */}
-        <section className="card mvr-panel" aria-label="Selected week diet chart">
+        <section
+          className="card mvr-panel"
+          aria-label="Selected week diet chart"
+          onTouchStart={handleDietTouchStart}
+          onTouchEnd={handleDietTouchEnd}
+        >
           <div className="mvr-panel-header">
             <div className="mvr-panel-title">
               <Utensils size={18} />
@@ -584,7 +647,7 @@ export default function MarketingVsRecipe() {
               No diet chart recipes planned for {selectedLocationName} in this week.
             </p>
           ) : (
-            <div className="mvr-table-wrap">
+            <div className="mvr-table-wrap" ref={dietTableWrapRef}>
               <table className="mvr-table mvr-diet-table">
                 <thead>
                   <tr>
