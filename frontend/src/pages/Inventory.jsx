@@ -1153,6 +1153,7 @@ export default function Inventory({ user }) {
 
 
         <Pagination
+          resetKey={activeTab}
           page={safeStockPage}
           setPage={setStockPage}
           total={stockTotal}
@@ -1362,6 +1363,7 @@ export default function Inventory({ user }) {
         )}
 
         <Pagination
+          resetKey={activeTab}
           page={safeStockPage}
           setPage={setStockPage}
           total={stockTotal}
@@ -1564,6 +1566,7 @@ export default function Inventory({ user }) {
           </div>
         ) : null}
         <Pagination
+          resetKey={txnTab}
           page={safeTxnPage}
           setPage={setTxnPage}
           total={txnTotal}
@@ -1675,6 +1678,7 @@ export default function Inventory({ user }) {
         </div>
 
         <Pagination
+          resetKey={txnTab}
           page={safeTxnPage}
           setPage={setTxnPage}
           total={txnTotal}

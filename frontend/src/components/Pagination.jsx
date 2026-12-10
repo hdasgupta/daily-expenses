@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
 const CONTENT_SELECTOR =
-  ".table-wrap, .mvr-table-wrap, .table-scroll, .list-grid, .cards, .mobile-cards, .card-list, .expense-cards, .inventory-cards, .diet-list, table";
+  ".table-wrap, .mvr-table-wrap, .inventory-table-wrap, .table-scroll, .list-grid, .cards, .mobile-cards, .card-list, .expense-cards, .inventory-cards, .diet-list, table";
+const EXCLUDED_SIBLING_SELECTOR =
+  '[role="tablist"], .inventory-tabs, .inventory-stock-cat-bar, .date-nav-row, .diet-date-bar, .report-sticky-filter-banner';
 
 function isReducedMotionPreferred() {
   return (
@@ -23,8 +25,14 @@ function findPaginationTargets(barEl) {
     let cursor = barEl[dirProp];
     while (cursor) {
       if (cursor.classList?.contains("pagination")) break;
+      if (cursor.matches?.(EXCLUDED_SIBLING_SELECTOR)) {
+        cursor = cursor[dirProp];
+        continue;
+      }
       if (cursor.matches?.(CONTENT_SELECTOR)) {
         addIfUnique(cursor);
+      } else if (cursor.querySelector?.(CONTENT_SELECTOR)) {
+        addIfUnique(cursor.querySelector(CONTENT_SELECTOR));
       }
       cursor = cursor[dirProp];
     }
@@ -39,6 +47,7 @@ function findPaginationTargets(barEl) {
       !sib.classList?.contains("pagination") &&
       !sib.classList?.contains("empty-card") &&
       !sib.classList?.contains("page-heading") &&
+      !sib.matches?.(EXCLUDED_SIBLING_SELECTOR) &&
       !["FORM", "H1", "H2", "H3", "HEADER"].includes(sib.tagName)
     ) {
       addIfUnique(sib);
@@ -62,6 +71,7 @@ export default function Pagination({
   startCount = 1,
   endCount = 1,
   midCount = 3,
+  resetKey,
 }) {
   const pages = Math.max(1, Math.ceil((Number(total) || 0) / Math.max(1, Number(pageSize) || 10)));
   const current = Math.min(Math.max(1, Number(page) || 1), pages);
@@ -70,12 +80,13 @@ export default function Pagination({
   const searchTimerRef = useRef(null);
   const rootRef = useRef(null);
   const prevPageRef = useRef(current);
+  const prevResetKeyRef = useRef(resetKey);
   const pendingSwipeRef = useRef(null);
   const pageTimerRef = useRef(null);
 
   useEffect(() => {
     setPageDraft(String(current));
-  }, [current]);
+  }, [current, resetKey]);
 
   useEffect(() => {
     setSearchDraft(search || "");
@@ -89,6 +100,12 @@ export default function Pagination({
   }, []);
 
   useEffect(() => {
+    if (prevResetKeyRef.current !== resetKey) {
+      prevResetKeyRef.current = resetKey;
+      prevPageRef.current = current;
+      pendingSwipeRef.current = null;
+      return;
+    }
     const prev = prevPageRef.current;
     if (current === prev) return;
     const pending = pendingSwipeRef.current;
