@@ -26,6 +26,7 @@ import Modal from "../components/Modal";
 import Pagination from "../components/Pagination";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 import { usePagination } from "../hooks/usePagination";
 import { formatInventoryAmount } from "../lib/inventoryFormat";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
@@ -419,6 +420,13 @@ export default function MarketingVsRecipe() {
   );
   const safeMktPage = Math.min(Math.max(1, Number(mktPage) || 1), mktTotalPages);
 
+  const mktSwipe = useSwipePagination({
+    page: safeMktPage,
+    total: sortedFilteredMarketingItems.length,
+    pageSize: mktPagination.pageSize,
+    setPage: setMktPage,
+  });
+
   const pagedMarketingItems = useMemo(() => {
     const size = Math.max(1, Number(mktPagination.pageSize) || 10);
     const start = (safeMktPage - 1) * size;
@@ -766,7 +774,7 @@ export default function MarketingVsRecipe() {
         </section>
 
         {/* 2. Selected Week's Marketing List (Read-Only) */}
-        <section className="card mvr-panel" aria-label="Selected week marketing list">
+        <section className="card mvr-panel" aria-label="Selected week marketing list" {...mktSwipe}>
           <div className="mvr-panel-header">
             <div className="mvr-panel-title">
               <ClipboardList size={18} />
