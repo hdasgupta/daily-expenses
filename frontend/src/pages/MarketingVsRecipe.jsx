@@ -574,7 +574,7 @@ export default function MarketingVsRecipe() {
             <span className="mvr-legend-item is-stock-amber">Some items low/short</span>
             <span className="mvr-legend-item is-stock-red">All items insufficient</span>
             <span className="mvr-legend-item is-stock-blue">No stock-out data</span>
-            <span className="mvr-legend-item is-stock-grey">Past date</span>
+            <span className="mvr-legend-item is-stock-grey">Past / Stock-out done</span>
           </div>
 
           {loading ? (
@@ -613,12 +613,16 @@ export default function MarketingVsRecipe() {
                                 <div className="mvr-compact-recipes">
                                   {entries.map((entry) => {
                                     const proj = stockProjectionByEntryId[String(entry.id)];
-                                    if (isPastDay || proj?.status === "past") {
+                                    if (isPastDay || proj?.status === "past" || proj?.alreadyDeducted) {
                                       return (
                                         <span
                                           key={entry.id}
                                           className="mvr-compact-recipe-chip is-stock-grey"
-                                          title="Past date"
+                                          title={
+                                            proj?.alreadyDeducted
+                                              ? "Past recipe (stock out already recorded)"
+                                              : "Past date"
+                                          }
                                         >
                                           {entry?.recipe?.name || "Untitled Recipe"}
                                         </span>

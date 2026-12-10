@@ -2235,7 +2235,7 @@ export async function getWeeklyRecipeStockProjection({
         };
       });
       byEntryId[String(entry.id)] = {
-        status: "green",
+        status: "past",
         enoughCount: probableItems.length,
         totalCount: probableItems.length,
         alreadyDeducted: true,
