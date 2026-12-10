@@ -19,6 +19,7 @@ import {
   pickBestLocation,
   recordLocationSelection,
 } from "../lib/locationTracker";
+import { formatInventoryAmount } from "../lib/inventoryFormat";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import "./dietChart.css";
 
@@ -54,12 +55,6 @@ function formatDayHeader(isoDate) {
   }).format(new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), 12)));
 }
 
-function formatCurrency(val) {
-  const num = Number(val);
-  if (!Number.isFinite(num)) return "—";
-  return `₹${num.toFixed(2)}`;
-}
-
 export default function MarketingVsRecipe() {
   const [anchorDate, setAnchorDate] = useState(() => todayKolkata());
   const [locations, setLocations] = useState([]);
@@ -72,6 +67,7 @@ export default function MarketingVsRecipe() {
   const [dietEntries, setDietEntries] = useState([]);
   const [marketingItems, setMarketingItems] = useState([]);
   const [recipeCategories, setRecipeCategories] = useState([]);
+  const [itemStockLookup, setItemStockLookup] = useState({});
   const [loading, setLoading] = useState(false);
 
   const { weekStart, weekEnd, days } = useMemo(
@@ -185,15 +181,26 @@ export default function MarketingVsRecipe() {
         qs.set("strictLocation", "true");
       }
 
-      const [chartRows, mktRows, recipeCatRows] = await Promise.all([
+      const invQs = new URLSearchParams({ pageSize: "5" });
+      if (locationId) {
+        invQs.set("locationId", String(locationId));
+      }
+
+      const [chartRows, mktRows, recipeCatRows, invRes] = await Promise.all([
         api(`/food-chart?${qs.toString()}`, { silent: true }),
         api("/marketing-list", { silent: true }),
         api("/inventory/recipe-categories", { silent: true }),
+        api(`/inventory?${invQs.toString()}`, { silent: true }),
       ]);
 
       setDietEntries(Array.isArray(chartRows) ? chartRows : []);
       setMarketingItems(Array.isArray(mktRows) ? mktRows : []);
       setRecipeCategories(Array.isArray(recipeCatRows) ? recipeCatRows : []);
+      setItemStockLookup(
+        invRes?.itemStockLookup && typeof invRes.itemStockLookup === "object"
+          ? invRes.itemStockLookup
+          : {},
+      );
     } catch (error) {
       showToast(error?.message || "Failed to load weekly comparison", "error");
     } finally {
@@ -240,50 +247,33 @@ export default function MarketingVsRecipe() {
     [recipeCategories],
   );
 
-  // Filter marketing items by selected week range, selected location, and Inventory Recipe Categories
-  const filteredMarketingItems = useMemo(() => {
-    return marketingItems
-      .filter((item) => {
-        const pDate = String(item?.purchase_date || "").slice(0, 10);
-        if (!pDate || pDate < weekStart || pDate > weekEnd) return false;
-        if (locationId && String(item?.location_id || "") !== String(locationId)) {
-          return false;
-        }
-        if (!recipeCategoryIds.has(String(item?.category_id || ""))) {
-          return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        const da = String(a?.purchase_date || "").slice(0, 10);
-        const db = String(b?.purchase_date || "").slice(0, 10);
-        if (da !== db) return da.localeCompare(db);
-        return String(a?.item_name || a?.other_item || "").localeCompare(
-          String(b?.item_name || b?.other_item || ""),
-        );
-      });
-  }, [marketingItems, weekStart, weekEnd, locationId, recipeCategoryIds]);
-
-  const marketingSummary = useMemo(() => {
-    let totalApprox = 0;
-    let purchasedCount = 0;
-    let pendingCount = 0;
-    for (const item of filteredMarketingItems) {
-      const approx = Number(item?.approximate_cost);
-      if (Number.isFinite(approx)) totalApprox += approx;
-      if (String(item?.status || "").toLowerCase() === "purchased") {
-        purchasedCount += 1;
-      } else {
-        pendingCount += 1;
+  // Filter marketing items to purchased items in selected week, location, and Inventory Recipe Categories
+  const purchasedMarketingItems = useMemo(() => {
+    const byKey = new Map();
+    for (const item of marketingItems) {
+      if (String(item?.status || "").toLowerCase() !== "purchased") continue;
+      const pDate = String(item?.purchase_date || "").slice(0, 10);
+      if (!pDate || pDate < weekStart || pDate > weekEnd) continue;
+      if (locationId && String(item?.location_id || "") !== String(locationId)) {
+        continue;
+      }
+      if (!recipeCategoryIds.has(String(item?.category_id || ""))) {
+        continue;
+      }
+      const itemName = String(item?.item_name || item?.other_item || "Item").trim();
+      const key = item?.item_id ? `id:${item.item_id}` : `name:${itemName.toLowerCase()}`;
+      if (!byKey.has(key)) {
+        byKey.set(key, {
+          key,
+          itemId: item?.item_id ? String(item.item_id) : "",
+          itemName,
+        });
       }
     }
-    return {
-      total: filteredMarketingItems.length,
-      purchasedCount,
-      pendingCount,
-      totalApprox,
-    };
-  }, [filteredMarketingItems]);
+    return Array.from(byKey.values()).sort((a, b) =>
+      a.itemName.localeCompare(b.itemName),
+    );
+  }, [marketingItems, weekStart, weekEnd, locationId, recipeCategoryIds]);
 
   const selectedLocationName =
     locations.find((loc) => String(loc.id) === String(locationId))?.name || "All locations";
@@ -470,21 +460,11 @@ export default function MarketingVsRecipe() {
               <span className="mvr-readonly-badge">Read Only</span>
             </div>
             <span className="mvr-count-pill">
-              {marketingSummary.total} {marketingSummary.total === 1 ? "item" : "items"}
+              {purchasedMarketingItems.length}{" "}
+              {purchasedMarketingItems.length === 1 ? "item" : "items"}
             </span>
           </div>
 
-          <div className="mvr-mkt-summary">
-            <span>
-              Pending: <strong>{marketingSummary.pendingCount}</strong>
-            </span>
-            <span>
-              Purchased: <strong>{marketingSummary.purchasedCount}</strong>
-            </span>
-            <span>
-              Approx Total: <strong>{formatCurrency(marketingSummary.totalApprox)}</strong>
-            </span>
-          </div>
           {recipeCategoryNames.length > 0 ? (
             <div className="mvr-hint muted">
               Recipe Categories: {recipeCategoryNames.join(", ")}
@@ -497,54 +477,31 @@ export default function MarketingVsRecipe() {
 
           {loading ? (
             <p className="muted">Loading marketing list…</p>
-          ) : filteredMarketingItems.length === 0 ? (
+          ) : purchasedMarketingItems.length === 0 ? (
             <p className="muted">
-              No marketing list items for {selectedLocationName} in this week.
+              No purchased recipe-category items for {selectedLocationName} in this week.
             </p>
           ) : (
             <div className="mvr-table-wrap">
               <table className="mvr-table">
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Item</th>
-                    <th>Qty</th>
-                    <th>Approx</th>
-                    <th>Status</th>
+                    <th>Purchased Item</th>
+                    <th>Currently In Stock</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredMarketingItems.map((item) => {
-                    const isPurchased =
-                      String(item?.status || "").toLowerCase() === "purchased";
-                    const itemName = item?.item_name || item?.other_item || "Item";
-                    const qtyText = [item?.quantity, item?.unit_name]
-                      .filter((v) => v !== null && v !== undefined && v !== "")
-                      .join(" ");
+                  {purchasedMarketingItems.map((row) => {
+                    const stock = row.itemId ? itemStockLookup[row.itemId] : null;
+                    const stockText = stock
+                      ? formatInventoryAmount(stock.qty, stock.unitName)
+                      : "—";
                     return (
-                      <tr key={item.id}>
-                        <td>{formatDateKolkata(item.purchase_date)}</td>
+                      <tr key={row.key}>
                         <td>
-                          <div className="mvr-mkt-item-cell">
-                            <strong>{itemName}</strong>
-                            <span className="muted">
-                              {[item?.category_name, item?.location_name]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </span>
-                          </div>
+                          <strong>{row.itemName}</strong>
                         </td>
-                        <td>{qtyText || "—"}</td>
-                        <td>{formatCurrency(item?.approximate_cost)}</td>
-                        <td>
-                          <span
-                            className={`mvr-status-pill ${
-                              isPurchased ? "is-purchased" : "is-pending"
-                            }`}
-                          >
-                            {isPurchased ? "Purchased" : "Pending"}
-                          </span>
-                        </td>
+                        <td>{stockText}</td>
                       </tr>
                     );
                   })}

@@ -66,7 +66,7 @@
 
 #### Marketing vs Recipe (`/marketing-vs-recipe`)
 - **FR-MVR-01**: Under `Diet Chart`, provide a single-page weekly comparison where the user selects a location (auto-selected by GPS via `fetchLocationsWithGps` with manual override & GPS refresh) and a Sunday–Saturday week range.
-- **FR-MVR-02**: Display both (1) the selected week's **Diet Chart** (read-only, via `GET /food-chart?startDate=...&endDate=...`) in a horizontally scrollable compact table (dates as rows, diet timings as columns, showing recipe names only) and (2) the selected week's **Marketing List** (read-only, filtered by week range, location, and recipe categories selected in Inventory via `GET /inventory/recipe-categories`) on the same page.
+- **FR-MVR-02**: Display both (1) the selected week's **Diet Chart** (read-only, via `GET /food-chart?startDate=...&endDate=...`) in a horizontally scrollable compact table (dates as rows, diet timings as columns, showing recipe names only) and (2) the selected week's **Marketing List** (read-only, filtered to purchased items in the selected week, location, and Inventory recipe categories, showing only **Purchased Item** name and **Currently In Stock** from `GET /inventory`) on the same page.
 
 ### 2.5 Manipulation & Analytics
 #### Reports (`/report`, `/report/drilldown`)
@@ -144,6 +144,7 @@
 
 | Date | Summary of Change |
 | --- | --- |
+| 2026-12-10 | Updated `FR-MVR-02`: Restrict `Marketing vs Recipe` Marketing List to purchased items only and display only two columns: `Purchased Item` name and `Currently In Stock` (from `GET /inventory`). |
 | 2026-12-10 | Updated `FR-MVR-02`: Render the Diet Chart on `Marketing vs Recipe` as a horizontally scrollable compact table with dates as rows, diet timings (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`) as columns, and recipe names only. |
 | 2026-12-10 | Updated `FR-MVR-02`: Filter the Marketing List on `Marketing vs Recipe` to only show items belonging to Recipe Categories selected in the Inventory page (`GET /inventory/recipe-categories`). |
 | 2026-12-10 | Added `FR-MVR-01` & `FR-MVR-02`: New `Marketing vs Recipe` page (`/marketing-vs-recipe`) under `Diet Chart` with GPS auto-selected location, Sunday–Saturday week range selector, and side-by-side read-only weekly Diet Chart (`GET /food-chart` range support) and Marketing List on one page. |
