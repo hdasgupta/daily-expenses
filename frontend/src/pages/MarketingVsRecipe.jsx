@@ -436,7 +436,7 @@ export default function MarketingVsRecipe() {
         <div className="mvr-header-row">
           <div>
             <h1 className="page-title" style={{ marginBottom: 4 }}>
-              Marketing vs Recipe
+              Recipe vs Stock
             </h1>
             <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
               Read-only weekly comparison of planned Diet Chart recipes and Marketing List items

@@ -71,8 +71,8 @@ const navItems = [
   },
   {
     group: "Diet Chart",
-    path: "/marketing-vs-recipe",
-    label: "Marketing vs Recipe",
+    path: "/recipe-vs-stock",
+    label: "Recipe vs Stock",
     icon: Scale,
     permission: "add-expense",
   },

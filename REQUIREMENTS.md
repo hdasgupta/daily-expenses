@@ -25,7 +25,7 @@
 - **FR-AUTH-05**: Restore last authenticated route (`PUT /me/last-page`, `localStorage`) on session resume and Android WebView recreation.
 
 ### 2.2 Navigation & Global UI Shell
-- **FR-NAV-01**: Sidebar drawer organizes links into collapsible groups (`Add Data`, `Diet Chart` [Food Chart, Recipe Master, Marketing vs Recipe], `Manipulation`, `Job`, `Metadata`, `Bulk upload`, `Administration`).
+- **FR-NAV-01**: Sidebar drawer organizes links into collapsible groups (`Add Data`, `Diet Chart` [Food Chart, Recipe Master, Recipe vs Stock], `Manipulation`, `Job`, `Metadata`, `Bulk upload`, `Administration`).
 - **FR-NAV-02**: Group collapse/expand states persist per user in `localStorage` (`nav_collapsed_groups:<userId>`), and the group containing the active route automatically expands.
 - **FR-NAV-03**: Global light/dark theme toggle and UI preferences synced via `/me/ui-preferences`.
 - **FR-NAV-04**: Built-in Voice Assistant (`VoiceAssistant.jsx`, `voiceEngine.js`) for hands-free navigation/actions.
@@ -64,7 +64,7 @@
 - **FR-RM-02**: Search/link/unmatch YouTube recipe videos (`GET /recipes/youtube-search`, `POST /recipes/youtube-unmatch`) and record recipe feedback (`PUT /recipes/feedback`).
 - **FR-RM-03**: Persist Recipe Master user preferences (`GET/PUT /recipe-master/preferences`).
 
-#### Marketing vs Recipe (`/marketing-vs-recipe`)
+#### Recipe vs Stock (`/recipe-vs-stock`, alias `/marketing-vs-recipe`)
 - **FR-MVR-01**: Under `Diet Chart`, provide a single-page weekly comparison where the user selects a location (auto-selected by GPS via `fetchLocationsWithGps` with manual override & GPS refresh) and a Sunday–Saturday week range.
 - **FR-MVR-02**: Display both (1) the selected week's **Diet Chart** (read-only, via `GET /food-chart?startDate=...&endDate=...`) in a horizontally scrollable compact table (dates as rows, diet timings as columns, showing recipe names only) and (2) the selected week's **Marketing List** (read-only, filtered to purchased items in the selected week, location, and Inventory recipe categories, showing only **Purchased Item** name and **Currently In Stock** from `GET /inventory`) on the same page.
 - **FR-MVR-03**: Color-code each recipe in the Diet Chart table using chronological intelligent stock projection (`GET /inventory?mode=weekly-recipe-stock-projection`): **green** when all probable stock-out items have enough stock, **amber** when some are insufficient, and **red** when all probable stock-out items are insufficient, **blue** (non-clickable) when no stock-out data exists, and **grey** (non-clickable) for past dates (`date < today`) or recipes that already have individual stock-out data recorded (`alreadyDeducted`)—simulating sequential stock deductions chronologically across meals (`Breakfast` -> `Lunch` -> `Evening Snacks` -> `Dinner`) from today onward (skipping past dates and already-deducted entries).
@@ -147,6 +147,7 @@
 
 | Date | Summary of Change |
 | --- | --- |
+| 2026-12-10 | Renamed `Marketing vs Recipe` page and navigation link to `Recipe vs Stock` (`/recipe-vs-stock`, keeping `/marketing-vs-recipe` as an alias). |
 | 2026-12-10 | Updated `FR-MVR-03`: Recipes with individual stock-out data already recorded (`alreadyDeducted`) are marked as past recipes (**grey** and non-clickable). |
 | 2026-12-10 | Updated `FR-MVR-05`: Added sticky selected-filter banner (`.report-sticky-filter-banner` via `useStickyFilterBanner`) on scroll on `Marketing vs Recipe`. |
 | 2026-12-10 | Added `FR-MVR-05`: Made the top filter card collapsible and added persistent search/sort/pagination (`marketing_vs_recipe`) below the Marketing List on `Marketing vs Recipe`. |
