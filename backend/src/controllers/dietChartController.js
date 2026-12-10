@@ -356,13 +356,18 @@ export const deleteRecipe = readOnlyRecipeResponse;
 export async function listFoodChart(req, res) {
   res.set("Cache-Control", "private, no-cache");
   const date = String(req.query.date || "").slice(0, 10);
+  const startDate = String(req.query.startDate || "").slice(0, 10);
+  const endDate = String(req.query.endDate || "").slice(0, 10);
+  const hasRange = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && /^\d{4}-\d{2}-\d{2}$/.test(endDate);
   const locationId = String(req.query.locationId || "").trim();
   const strictLocation = String(req.query.strictLocation || "") === "true";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return res.status(400).json({ error: "A valid chart date is required" });
+
+  if (!hasRange && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: "A valid chart date or date range is required" });
   }
 
-  const orderClause = `ORDER BY CASE meal
+  const orderClause = `ORDER BY chart_date ASC,
+               CASE meal
                  WHEN 'Breakfast' THEN 1
                  WHEN 'Lunch' THEN 2
                  WHEN 'Evening Snacks' THEN 3
@@ -370,6 +375,12 @@ export async function listFoodChart(req, res) {
                END,
                sort_order,
                id`;
+
+  const dateWhere = hasRange
+    ? "chart_date BETWEEN $1::date AND $2::date"
+    : "chart_date = $1::date";
+  const locationParamIdx = hasRange ? "$3" : "$2";
+  const baseParams = hasRange ? [startDate, endDate, locationId] : [date, locationId];
 
   let result = await q(
     `SELECT id,
@@ -381,10 +392,10 @@ export async function listFoodChart(req, res) {
             servings,
             sort_order AS "sortOrder"
        FROM public.food_chart_entries
-      WHERE chart_date = $1::date
-        AND ($2 = '' OR location_id = NULLIF($2, '')::bigint OR location_id IS NULL)
+      WHERE ${dateWhere}
+        AND (${locationParamIdx} = '' OR location_id = NULLIF(${locationParamIdx}, '')::bigint OR location_id IS NULL)
       ${orderClause}`,
-    [date, locationId],
+    baseParams,
   );
 
   // If the client auto-selected a different default location on Android vs Web
@@ -401,9 +412,9 @@ export async function listFoodChart(req, res) {
               servings,
               sort_order AS "sortOrder"
          FROM public.food_chart_entries
-        WHERE chart_date = $1::date
+        WHERE ${dateWhere}
         ${orderClause}`,
-      [date],
+      hasRange ? [startDate, endDate] : [date],
     );
   }
 

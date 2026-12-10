@@ -25,7 +25,7 @@
 - **FR-AUTH-05**: Restore last authenticated route (`PUT /me/last-page`, `localStorage`) on session resume and Android WebView recreation.
 
 ### 2.2 Navigation & Global UI Shell
-- **FR-NAV-01**: Sidebar drawer organizes links into collapsible groups (`Add Data`, `Diet Chart`, `Manipulation`, `Job`, `Metadata`, `Bulk upload`, `Administration`).
+- **FR-NAV-01**: Sidebar drawer organizes links into collapsible groups (`Add Data`, `Diet Chart` [Food Chart, Recipe Master, Marketing vs Recipe], `Manipulation`, `Job`, `Metadata`, `Bulk upload`, `Administration`).
 - **FR-NAV-02**: Group collapse/expand states persist per user in `localStorage` (`nav_collapsed_groups:<userId>`), and the group containing the active route automatically expands.
 - **FR-NAV-03**: Global light/dark theme toggle and UI preferences synced via `/me/ui-preferences`.
 - **FR-NAV-04**: Built-in Voice Assistant (`VoiceAssistant.jsx`, `voiceEngine.js`) for hands-free navigation/actions.
@@ -63,6 +63,10 @@
 - **FR-RM-01**: Create, edit, and delete recipes (`GET/POST/PUT/DELETE /recipes`) with ingredients, quantities, units, and meal timings.
 - **FR-RM-02**: Search/link/unmatch YouTube recipe videos (`GET /recipes/youtube-search`, `POST /recipes/youtube-unmatch`) and record recipe feedback (`PUT /recipes/feedback`).
 - **FR-RM-03**: Persist Recipe Master user preferences (`GET/PUT /recipe-master/preferences`).
+
+#### Marketing vs Recipe (`/marketing-vs-recipe`)
+- **FR-MVR-01**: Under `Diet Chart`, provide a single-page weekly comparison where the user selects a location (auto-selected by GPS via `fetchLocationsWithGps` with manual override & GPS refresh) and a Sunday–Saturday week range.
+- **FR-MVR-02**: Display both (1) the selected week's **Diet Chart** (read-only, via `GET /food-chart?startDate=...&endDate=...`) and (2) the selected week's **Marketing List** (read-only, filtered by week range, location, and recipe categories selected in Inventory via `GET /inventory/recipe-categories`) on the same page.
 
 ### 2.5 Manipulation & Analytics
 #### Reports (`/report`, `/report/drilldown`)
@@ -140,5 +144,7 @@
 
 | Date | Summary of Change |
 | --- | --- |
+| 2026-12-10 | Updated `FR-MVR-02`: Filter the Marketing List on `Marketing vs Recipe` to only show items belonging to Recipe Categories selected in the Inventory page (`GET /inventory/recipe-categories`). |
+| 2026-12-10 | Added `FR-MVR-01` & `FR-MVR-02`: New `Marketing vs Recipe` page (`/marketing-vs-recipe`) under `Diet Chart` with GPS auto-selected location, Sunday–Saturday week range selector, and side-by-side read-only weekly Diet Chart (`GET /food-chart` range support) and Marketing List on one page. |
 | 2026-12-10 | Added `FR-FC-03`: Food Chart like/dislike feedback indicator button styled bolder (`strokeWidth={2.4}`, higher-contrast borders/backgrounds, full opacity) while remaining `disabled`. |
 | 2026-12-09 | Initial baseline `REQUIREMENTS.md` created covering all functional, non-functional, frontend, and backend requirements (including collapsible nav groups, multi-expense proof PDF detection, Recipe Cost 4-period hub & Special Meal Mapping, drilldown range removal & merged timings, Inventory All Stock status icon badges, Stock Status sort with pinned-item ordering, sort direction toggle fix, and persistent pagination sort criteria). |

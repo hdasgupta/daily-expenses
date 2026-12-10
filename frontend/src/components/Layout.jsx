@@ -24,6 +24,7 @@ import {
   Package,
   Plus,
   RefreshCw,
+  Scale,
   Sun,
   Tags,
   TrendingUp,
@@ -66,6 +67,13 @@ const navItems = [
     path: "/recipe-master",
     label: "Recipe Master",
     icon: BookOpen,
+    permission: "add-expense",
+  },
+  {
+    group: "Diet Chart",
+    path: "/marketing-vs-recipe",
+    label: "Marketing vs Recipe",
+    icon: Scale,
     permission: "add-expense",
   },
   {
