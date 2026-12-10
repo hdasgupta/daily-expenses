@@ -39,6 +39,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import { usePagination } from "../hooks/usePagination";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useSwipePagination } from "../hooks/useSwipePagination";
+import { useSwipeTransition } from "../hooks/useSwipeTransition";
 
 const TOTAL_ITEM = "__total__";
 const OTHER_ITEM = "__other__";
@@ -800,6 +801,7 @@ export default function Expense() {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [dateTotalAmount, setDateTotalAmount] = useState(0);
+  const triggerExpenseDateSwipe = useSwipeTransition(form.expenseDate, expenseListRef);
   const listSwipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, stopPropagationOnSwipe: true });
 
   const [proofExpense, setProofExpense] = useState(null);
@@ -1629,9 +1631,11 @@ export default function Expense() {
               type="button"
               className="secondary date-nav-btn"
               onClick={() => {
-                const target = shiftIsoDate(form.expenseDate || today(), -1);
-                setDate(target);
-                updateField("expenseDate", target);
+                triggerExpenseDateSwipe("prev", () => {
+                  const target = shiftIsoDate(form.expenseDate || today(), -1);
+                  setDate(target);
+                  updateField("expenseDate", target);
+                });
               }}
             >
               <ChevronLeft size={14} />
@@ -1655,11 +1659,13 @@ export default function Expense() {
               className="secondary date-nav-btn"
               disabled={!form.expenseDate || form.expenseDate >= today()}
               onClick={() => {
-                const candidate = shiftIsoDate(form.expenseDate || today(), 1);
-                const maxDate = today();
-                const target = candidate > maxDate ? maxDate : candidate;
-                setDate(target);
-                updateField("expenseDate", target);
+                triggerExpenseDateSwipe("next", () => {
+                  const candidate = shiftIsoDate(form.expenseDate || today(), 1);
+                  const maxDate = today();
+                  const target = candidate > maxDate ? maxDate : candidate;
+                  setDate(target);
+                  updateField("expenseDate", target);
+                });
               }}
             >
               <span>Next date</span>
@@ -2062,7 +2068,7 @@ export default function Expense() {
         </div>
       </div>
 
-      <div {...listSwipeProps}>
+      <div {...listSwipeProps} ref={expenseListRef}>
       <Pagination
         page={page}
         setPage={setPage}

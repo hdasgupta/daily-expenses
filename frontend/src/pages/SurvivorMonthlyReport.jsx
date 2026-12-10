@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
+import { useSwipeTransition } from "../hooks/useSwipeTransition";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import { ChevronDown, ChevronRight, Download, Filter, LocateFixed, Users, Utensils, Wallet } from "lucide-react";
 import { api, showToast } from "../lib/api";
@@ -31,7 +32,9 @@ function shiftMonth(ym, delta) {
 }
 
 export default function SurvivorMonthlyReport() {
+  const smrContentRef = useRef(null);
   const [month, setMonth] = useState(() => todayKolkata().slice(0, 7));
+  const triggerMonthSwipe = useSwipeTransition(month, smrContentRef);
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
@@ -281,7 +284,7 @@ export default function SurvivorMonthlyReport() {
           <button
             type="button"
             className="secondary date-nav-btn"
-            onClick={() => setMonth((m) => shiftMonth(m, -1))}
+            onClick={() => triggerMonthSwipe("prev", () => setMonth((m) => shiftMonth(m, -1)))}
           >
             Previous month
           </button>
@@ -323,7 +326,7 @@ export default function SurvivorMonthlyReport() {
         </div>
       </div>
 
-      <section className="card">
+      <section className="card" ref={smrContentRef}>
         <h2 style={{ marginTop: 0 }}>
           Survivor vs Category Total Cost ({report?.monthLabel || month})
         </h2>

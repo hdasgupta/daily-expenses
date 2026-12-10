@@ -35,6 +35,7 @@ import ProofViewer from "../components/ProofViewer";
 import { usePagination } from "../hooks/usePagination";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useSwipePagination } from "../hooks/useSwipePagination";
+import { useSwipeTransition } from "../hooks/useSwipeTransition";
 import { formatLongDateWithWeekday, isOneWeekOldOrOlder, shiftIsoDate, todayKolkata } from "../utils/dates.js";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
 import WhatsAppIcon from "../components/WhatsAppIcon";
@@ -2003,7 +2004,7 @@ export default function MarketingList({ navigate }) {
             <button
               type="button"
               className="secondary date-nav-btn"
-              onClick={() => goToMarketingDate(previousMarketingDate)}
+              onClick={() => triggerMktDateSwipe("prev", () => goToMarketingDate(previousMarketingDate))}
               disabled={!previousMarketingDate}
               title={
                 previousMarketingDate
@@ -2026,7 +2027,7 @@ export default function MarketingList({ navigate }) {
             <button
               type="button"
               className="secondary date-nav-btn"
-              onClick={() => goToMarketingDate(nextMarketingDate)}
+              onClick={() => triggerMktDateSwipe("next", () => goToMarketingDate(nextMarketingDate))}
               disabled={!nextMarketingDate}
               title={
                 nextMarketingDate
@@ -2357,7 +2358,7 @@ export default function MarketingList({ navigate }) {
             Loading marketing list…
           </div>
         ) : visibleRows.length ? (
-          <div className="marketing-item-grid">
+          <div className="marketing-item-grid" ref={mktListRef}>
             {visibleRows.map((row) => {
               const status =
                 row.status === "pending"

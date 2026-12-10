@@ -27,6 +27,7 @@ import Pagination from "../components/Pagination";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import { useSwipePagination } from "../hooks/useSwipePagination";
+import { useSwipeTransition } from "../hooks/useSwipeTransition";
 import { usePagination } from "../hooks/usePagination";
 import { formatInventoryAmount } from "../lib/inventoryFormat";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
@@ -86,7 +87,9 @@ export default function MarketingVsRecipe() {
   );
   const filterCardRef = useRef(null);
   const dietTableWrapRef = useRef(null);
+  const mvrContentRef = useRef(null);
   const dietSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
+  const triggerWeekSwipe = useSwipeTransition(anchorDate, mvrContentRef);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(
     filterCardRef,
     [filtersCollapsed],
@@ -486,7 +489,7 @@ export default function MarketingVsRecipe() {
     }
 
     // Left-to-right swipe (dx > 0) -> previous week; right-to-left (dx < 0) -> next week
-    setAnchorDate((prev) => shiftIsoDate(prev, dx > 0 ? -7 : 7));
+    triggerWeekSwipe(dx > 0 ? "prev" : "next", () => setAnchorDate((prev) => shiftIsoDate(prev, dx > 0 ? -7 : 7)));
   };
 
   const selectedLocationName =
@@ -585,7 +588,7 @@ export default function MarketingVsRecipe() {
               <button
                 type="button"
                 className="secondary"
-                onClick={() => setAnchorDate((prev) => shiftIsoDate(prev, -7))}
+                onClick={() => triggerWeekSwipe("prev", () => setAnchorDate((prev) => shiftIsoDate(prev, -7)))}
                 title="Previous week"
               >
                 <ChevronLeft size={16} />
@@ -611,7 +614,7 @@ export default function MarketingVsRecipe() {
               <button
                 type="button"
                 className="secondary"
-                onClick={() => setAnchorDate((prev) => shiftIsoDate(prev, 7))}
+                onClick={() => triggerWeekSwipe("next", () => setAnchorDate((prev) => shiftIsoDate(prev, 7)))}
                 title="Next week"
               >
                 <span>Next</span>
@@ -627,7 +630,7 @@ export default function MarketingVsRecipe() {
         )}
       </div>
 
-      <div className="mvr-split-grid">
+      <div className="mvr-split-grid" ref={mvrContentRef}>
         {/* 1. Selected Week's Diet Chart (Read-Only) */}
         <section
           className="card mvr-panel"

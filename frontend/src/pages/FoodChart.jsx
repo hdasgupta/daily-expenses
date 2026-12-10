@@ -53,6 +53,7 @@ import {
   todayKolkata,
 } from "../utils/dates.js";
 import { indexRecipes, extractCategories, searchAndRankRecipes } from "../lib/recipeSearch";
+import { useSwipeTransition } from "../hooks/useSwipeTransition";
 import "./dietChart.css";
 
 const meals = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
@@ -893,6 +894,8 @@ export default function FoodChart() {
     isEmpty: false,
     loading: false,
   });
+  const dietMealsRef = useRef(null);
+  const triggerDateSwipe = useSwipeTransition(date, dietMealsRef);
   const [reloadTick, setReloadTick] = useState(0);
   const load = useCallback(() => setReloadTick((t) => t + 1), []);
 
@@ -2025,7 +2028,7 @@ export default function FoodChart() {
           <button
             type="button"
             className="diet-secondary date-nav-btn"
-            onClick={() => setDate((current) => shiftIsoDate(current || todayKolkata(), -1))}
+            onClick={() => triggerDateSwipe("prev", () => setDate((current) => shiftIsoDate(current || todayKolkata(), -1)))}
           >
             <ChevronLeft size={14} />
             <span>Previous date</span>
@@ -2042,7 +2045,7 @@ export default function FoodChart() {
           <button
             type="button"
             className="diet-secondary date-nav-btn"
-            onClick={() => setDate((current) => shiftIsoDate(current || todayKolkata(), 1))}
+            onClick={() => triggerDateSwipe("next", () => setDate((current) => shiftIsoDate(current || todayKolkata(), 1)))}
           >
             <span>Next date</span>
             <ChevronRight size={14} />
@@ -2144,7 +2147,7 @@ export default function FoodChart() {
       {loading ? (
         <p>Loading food chart…</p>
       ) : (
-        <div className="diet-meals">
+        <div className="diet-meals" ref={dietMealsRef}>
           {meals.map((m) => {
             const list = entries
               .filter((x) => x.meal === m)

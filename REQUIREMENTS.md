@@ -119,7 +119,7 @@
 - **FE-02 (Routing & Resilience)**: Client-side routing via `window.history`, `RouteErrorBoundary`, `lazyWithRetry` with automatic chunk-load recovery (`_v` cache-bust reload), and Android hardware back navigation stack (`__dailyExpensesGoBack`).
 - **FE-03 (Native Android / Capacitor)**: Support Capacitor localhost/ionic origins, native file saving/sharing (`@capacitor/filesystem`, `@capacitor/share`), and WebView background/resume path restoration.
 - **FE-04 (Error Reporting)**: Automatic client error reporting (`clientErrorReporter.js`) with user context.
-- **FE-05 (Rich Visualizations & Proofs)**: Recharts-based trend/frequency charts, `pdfjs-dist` inline proof previewer (`ProofViewer.jsx`), and sticky filter banners / swipe pagination hooks.
+- **FE-05 (Rich Visualizations, Swipe Transitions & Proofs)**: Recharts-based trend/frequency charts, `pdfjs-dist` inline proof previewer (`ProofViewer.jsx`), sticky filter banners, `useSwipePagination`, and smooth directional swipe-out/swipe-in transitions (`useSwipeTransition`) whenever date, week, or month changes (including prev/next buttons).
 
 ---
 
@@ -148,6 +148,7 @@
 
 | Date | Summary of Change |
 | --- | --- |
+| 2026-12-10 | Updated `FE-05`: Added `useSwipeTransition` for smooth directional swipe-out/swipe-in animations on date, week, and month changes (prev/next buttons and swipes) across `Expense`, `MarketingList`, `FoodChart`, `Inventory`, `SurvivorMonthlyReport`, and `Recipe vs Stock`. |
 | 2026-12-10 | Updated `FR-MVR-05`: Enabled long-swipe pagination (`useSwipePagination`) on the Selected Week's Marketing List section of `Recipe vs Stock`. |
 | 2026-12-10 | Updated `FE-01`: Added smooth directional swipe-out/swipe-in animations in `Pagination.jsx` on every page change across the application. |
 | 2026-12-10 | Added `FR-MVR-06`: Long swipe in Selected Week's Diet Chart on `Recipe vs Stock` navigates weeks (left-to-right = previous week, right-to-left = next week). |

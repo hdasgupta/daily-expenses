@@ -147,6 +147,7 @@ export default function Inventory({ user }) {
 
   // Pagination & sorting for Recent Stock Movements
   const [txnTab, setTxnTab] = useState(initialPrefs?.txnTab || "stock_in");
+  const txnContentRef = useRef(null);
   const [txnDateFilter, setTxnDateFilter] = useState(() => todayKolkata());
   const [txnPage, setTxnPage] = useState(1);
   const [txnPageSize, setTxnPageSize] = useState(Number(initialPrefs?.txnPageSize) || 10);
@@ -1439,9 +1440,11 @@ export default function Inventory({ user }) {
               aria-label="Previous date"
               title="Previous date"
               onClick={() => {
-                const base = txnDateFilter || todayKolkata();
-                setTxnDateFilter(shiftIsoDate(base, -1));
-                setTxnPage(1);
+                triggerTxnDateSwipe("prev", () => {
+                  const base = txnDateFilter || todayKolkata();
+                  setTxnDateFilter(shiftIsoDate(base, -1));
+                  setTxnPage(1);
+                });
               }}
             >
               <ChevronLeft size={16} />
@@ -1465,10 +1468,12 @@ export default function Inventory({ user }) {
               title="Next date"
               disabled={!txnDateFilter || txnDateFilter >= todayKolkata()}
               onClick={() => {
-                const next = shiftIsoDate(txnDateFilter, 1);
-                const today = todayKolkata();
-                setTxnDateFilter(next > today ? today : next);
-                setTxnPage(1);
+                triggerTxnDateSwipe("next", () => {
+                  const next = shiftIsoDate(txnDateFilter, 1);
+                  const today = todayKolkata();
+                  setTxnDateFilter(next > today ? today : next);
+                  setTxnPage(1);
+                });
               }}
             >
               <ChevronRight size={16} />
