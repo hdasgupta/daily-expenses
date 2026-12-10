@@ -672,9 +672,10 @@ export default function MarketingVsRecipe() {
                 <table className="mvr-table">
                   <thead>
                     <tr>
-                      <th>Probable Item (Stock Out)</th>
+                      <th>Item</th>
                       <th>Stock Out Amount</th>
                       <th>Total Amount in Stock</th>
+                      <th>Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -708,6 +709,15 @@ export default function MarketingVsRecipe() {
                                 {formatInventoryAmount(it.projectedInStock, it.stockUnitName)}
                               </div>
                             ) : null}
+                          </td>
+                          <td>
+                            <span
+                              className={`mvr-status-pill ${
+                                it.isEnough ? "is-purchased" : "is-insufficient"
+                              }`}
+                            >
+                              {it.isEnough ? "Enough" : "Insufficient"}
+                            </span>
                           </td>
                         </tr>
                       );

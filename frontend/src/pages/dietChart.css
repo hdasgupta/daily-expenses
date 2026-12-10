@@ -1901,3 +1901,8 @@ button.mvr-compact-recipe-chip {
 button.mvr-compact-recipe-chip:hover {
   filter: brightness(0.95);
 }
+
+.mvr-status-pill.is-insufficient {
+  background: rgba(220, 38, 38, 0.14);
+  color: #b91c1c;
+}

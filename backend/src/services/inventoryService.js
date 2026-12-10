@@ -4,20 +4,27 @@ import { getIngredientMappingLookup } from "./ingredientMappingService.js";
 
 const UNIT_FAMILY = {
   kg: { family: "mass", toBase: 1000 },
+  kgs: { family: "mass", toBase: 1000 },
   kilogram: { family: "mass", toBase: 1000 },
   kilograms: { family: "mass", toBase: 1000 },
+  kilogramkg: { family: "mass", toBase: 1000 },
   kilo: { family: "mass", toBase: 1000 },
+  kilos: { family: "mass", toBase: 1000 },
   g: { family: "mass", toBase: 1 },
   gm: { family: "mass", toBase: 1 },
   gms: { family: "mass", toBase: 1 },
   gram: { family: "mass", toBase: 1 },
   grams: { family: "mass", toBase: 1 },
+  gramg: { family: "mass", toBase: 1 },
   l: { family: "volume", toBase: 1000 },
   ltr: { family: "volume", toBase: 1000 },
+  ltrs: { family: "volume", toBase: 1000 },
   liter: { family: "volume", toBase: 1000 },
   liters: { family: "volume", toBase: 1000 },
   litre: { family: "volume", toBase: 1000 },
   litres: { family: "volume", toBase: 1000 },
+  litrel: { family: "volume", toBase: 1000 },
+  literl: { family: "volume", toBase: 1000 },
   ml: { family: "volume", toBase: 1 },
   milliliter: { family: "volume", toBase: 1 },
   millilitre: { family: "volume", toBase: 1 },
@@ -98,11 +105,16 @@ function resolveMovementUnitAndQty(quantity, unitId, unitName = "", allUnits = [
 function convertQty(quantity, sourceUnitId, sourceUnitName, targetUnitId, targetUnitName) {
   const qty = Number(quantity);
   if (!Number.isFinite(qty) || qty < 0) return null;
-  if (!targetUnitId || String(sourceUnitId || "") === String(targetUnitId || "")) {
+  if (sourceUnitId && targetUnitId && String(sourceUnitId) === String(targetUnitId)) {
     return qty;
   }
-  const srcMeta = UNIT_FAMILY[normalizeUnitName(sourceUnitName)];
-  const tgtMeta = UNIT_FAMILY[normalizeUnitName(targetUnitName)];
+  const srcNorm = normalizeUnitName(sourceUnitName);
+  const tgtNorm = normalizeUnitName(targetUnitName);
+  if (srcNorm && tgtNorm && srcNorm === tgtNorm) {
+    return qty;
+  }
+  const srcMeta = UNIT_FAMILY[srcNorm];
+  const tgtMeta = UNIT_FAMILY[tgtNorm];
   if (srcMeta && tgtMeta && srcMeta.family === tgtMeta.family) {
     return (qty * srcMeta.toBase) / tgtMeta.toBase;
   }
@@ -1985,12 +1997,14 @@ export async function getWeeklyRecipeStockProjection({
     const lowerNames = recipeNames.map((n) => n.toLowerCase());
     const histRes = await q(
       `WITH ranked AS (
-         SELECT t.item_id,
+         SELECT t.id,
+                t.item_id,
                 i.name AS item_name,
                 t.quantity::float8 AS quantity,
                 t.unit_id,
                 u.name AS unit_name,
                 t.txn_date::text AS txn_date,
+                LOWER(TRIM(COALESCE(t.food_timing, ''))) AS timing_key,
                 LOWER(TRIM(t.recipe_name)) AS rec_key,
                 t.location_id,
                 CASE WHEN $2 <> '' AND t.location_id = NULLIF($2, '')::bigint THEN 0 ELSE 1 END AS loc_rank
@@ -2000,13 +2014,14 @@ export async function getWeeklyRecipeStockProjection({
           WHERE t.txn_type = 'stock_out'
             AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = ANY($1::text[])
        ),
-       best_date AS (
+       best_exec AS (
          SELECT DISTINCT ON (rec_key)
                 rec_key,
                 txn_date,
+                timing_key,
                 loc_rank
            FROM ranked
-          ORDER BY rec_key, loc_rank ASC, txn_date DESC
+          ORDER BY rec_key, loc_rank ASC, txn_date DESC, id DESC
        )
        SELECT r.rec_key,
               r.item_id,
@@ -2015,9 +2030,10 @@ export async function getWeeklyRecipeStockProjection({
               MAX(r.unit_id)::bigint AS unit_id,
               MAX(r.unit_name) AS unit_name
          FROM ranked r
-         JOIN best_date b
+         JOIN best_exec b
            ON b.rec_key = r.rec_key
           AND b.txn_date = r.txn_date
+          AND b.timing_key = r.timing_key
           AND b.loc_rank = r.loc_rank
         GROUP BY r.rec_key, r.item_id, r.item_name`,
       [lowerNames, cleanLoc],
