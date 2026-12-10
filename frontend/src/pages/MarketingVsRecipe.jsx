@@ -19,6 +19,7 @@ import {
   pickBestLocation,
   recordLocationSelection,
 } from "../lib/locationTracker";
+import Modal from "../components/Modal";
 import { formatInventoryAmount } from "../lib/inventoryFormat";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import "./dietChart.css";
@@ -71,6 +72,7 @@ export default function MarketingVsRecipe() {
   const [globalStockLookup, setGlobalStockLookup] = useState({});
   const [stockByNameLookup, setStockByNameLookup] = useState({});
   const [stockProjectionByEntryId, setStockProjectionByEntryId] = useState({});
+  const [selectedRecipeModal, setSelectedRecipeModal] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const { weekStart, weekEnd, days } = useMemo(
@@ -534,13 +536,22 @@ export default function MarketingVsRecipe() {
                                       tip = `${proj.enoughCount} of ${proj.totalCount} probable stock-out items available${missing}`;
                                     }
                                     return (
-                                      <span
+                                      <button
                                         key={entry.id}
+                                        type="button"
                                         className={`mvr-compact-recipe-chip ${stClass}`.trim()}
-                                        title={tip || undefined}
+                                        title={tip || "Click to view probable stock-out items"}
+                                        onClick={() =>
+                                          setSelectedRecipeModal({
+                                            recipeName: entry?.recipe?.name || "Untitled Recipe",
+                                            date: day,
+                                            meal,
+                                            projection: proj || null,
+                                          })
+                                        }
                                       >
                                         {entry?.recipe?.name || "Untitled Recipe"}
-                                      </span>
+                                      </button>
                                     );
                                   })}
                                 </div>
@@ -621,6 +632,93 @@ export default function MarketingVsRecipe() {
           )}
         </section>
       </div>
+
+      <Modal
+        open={Boolean(selectedRecipeModal)}
+        title={
+          selectedRecipeModal
+            ? `${selectedRecipeModal.recipeName} (${formatDayHeader(selectedRecipeModal.date)} · ${selectedRecipeModal.meal})`
+            : ""
+        }
+        onClose={() => setSelectedRecipeModal(null)}
+        footer={
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setSelectedRecipeModal(null)}
+          >
+            Close
+          </button>
+        }
+      >
+        {selectedRecipeModal ? (
+          (() => {
+            const proj = selectedRecipeModal.projection;
+            const items = Array.isArray(proj?.items) ? proj.items : [];
+            if (!items.length) {
+              return (
+                <p className="muted" style={{ margin: 0 }}>
+                  No probable stock-out items found for this recipe yet.
+                </p>
+              );
+            }
+            return (
+              <div className="mvr-table-wrap">
+                {proj?.alreadyDeducted ? (
+                  <p className="muted" style={{ marginTop: 0, marginBottom: 10, fontSize: "0.85rem" }}>
+                    Stock out has already been deducted for this meal.
+                  </p>
+                ) : null}
+                <table className="mvr-table">
+                  <thead>
+                    <tr>
+                      <th>Probable Item (Stock Out)</th>
+                      <th>Stock Out Amount</th>
+                      <th>Total Amount in Stock</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((it) => {
+                      const outText =
+                        Number(it.stockOutAmount) > 0
+                          ? formatInventoryAmount(it.stockOutAmount, it.stockOutUnitName)
+                          : "—";
+                      const totalText = formatInventoryAmount(it.totalInStock, it.stockUnitName);
+                      const showProjected =
+                        !proj?.alreadyDeducted &&
+                        Math.abs(Number(it.projectedInStock || 0) - Number(it.totalInStock || 0)) >
+                          1e-6;
+                      return (
+                        <tr key={`${it.itemId}-${it.itemName}`}>
+                          <td>
+                            <strong
+                              style={{
+                                color: it.isEnough ? "#15803d" : "#b91c1c",
+                              }}
+                            >
+                              {it.itemName}
+                            </strong>
+                          </td>
+                          <td>{outText}</td>
+                          <td>
+                            <div>{totalText}</div>
+                            {showProjected ? (
+                              <div className="muted" style={{ fontSize: "0.75rem" }}>
+                                Projected at meal:{" "}
+                                {formatInventoryAmount(it.projectedInStock, it.stockUnitName)}
+                              </div>
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()
+        ) : null}
+      </Modal>
     </div>
   );
 }

@@ -1943,10 +1943,12 @@ export async function getWeeklyRecipeStockProjection({
     }
   }
 
+  const initialStock = {};
   const workingStock = {};
   for (const idKey of new Set([...Object.keys(globalStock), ...Object.keys(locStock)])) {
     const src = (cleanLoc && locStock[idKey]) || globalStock[idKey];
     if (src) {
+      initialStock[idKey] = { ...src };
       workingStock[idKey] = { ...src };
     }
   }
@@ -2110,17 +2112,32 @@ export async function getWeeklyRecipeStockProjection({
         totalCount: 0,
         alreadyDeducted: isAlreadyDeducted,
         insufficientItems: [],
+        items: [],
       };
       continue;
     }
 
     if (isAlreadyDeducted) {
+      const deductedItems = probableItems.map((pItem) => {
+        const initial = initialStock[pItem.itemId];
+        return {
+          itemId: pItem.itemId,
+          itemName: pItem.itemName,
+          stockOutAmount: Number(pItem.quantity || 0),
+          stockOutUnitName: pItem.unitName || "",
+          totalInStock: initial ? Number(initial.qty || 0) : 0,
+          projectedInStock: initial ? Number(initial.qty || 0) : 0,
+          stockUnitName: initial?.unitName || pItem.unitName || "",
+          isEnough: true,
+        };
+      });
       byEntryId[String(entry.id)] = {
         status: "green",
         enoughCount: probableItems.length,
         totalCount: probableItems.length,
         alreadyDeducted: true,
         insufficientItems: [],
+        items: deductedItems,
       };
       continue;
     }
@@ -2128,9 +2145,11 @@ export async function getWeeklyRecipeStockProjection({
     let enoughCount = 0;
     const insufficientItems = [];
     const pendingDeductions = [];
+    const itemDetails = [];
 
     for (const pItem of probableItems) {
       const stock = workingStock[pItem.itemId];
+      const initial = initialStock[pItem.itemId];
       const availableQty = stock ? Number(stock.qty || 0) : 0;
       let neededQty = Number(pItem.quantity || 0);
 
@@ -2157,6 +2176,17 @@ export async function getWeeklyRecipeStockProjection({
       } else {
         insufficientItems.push(pItem.itemName);
       }
+
+      itemDetails.push({
+        itemId: pItem.itemId,
+        itemName: pItem.itemName,
+        stockOutAmount: Number(pItem.quantity || 0),
+        stockOutUnitName: pItem.unitName || "",
+        totalInStock: initial ? Number(initial.qty || 0) : 0,
+        projectedInStock: availableQty,
+        stockUnitName: stock?.unitName || initial?.unitName || pItem.unitName || "",
+        isEnough,
+      });
 
       if (stock && availableQty > 0) {
         const deductAmt = neededQty > 0 ? Math.min(availableQty, neededQty) : 0;
@@ -2188,6 +2218,7 @@ export async function getWeeklyRecipeStockProjection({
       totalCount,
       alreadyDeducted: false,
       insufficientItems,
+      items: itemDetails,
     };
   }
 

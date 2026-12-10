@@ -68,6 +68,7 @@
 - **FR-MVR-01**: Under `Diet Chart`, provide a single-page weekly comparison where the user selects a location (auto-selected by GPS via `fetchLocationsWithGps` with manual override & GPS refresh) and a Sunday–Saturday week range.
 - **FR-MVR-02**: Display both (1) the selected week's **Diet Chart** (read-only, via `GET /food-chart?startDate=...&endDate=...`) in a horizontally scrollable compact table (dates as rows, diet timings as columns, showing recipe names only) and (2) the selected week's **Marketing List** (read-only, filtered to purchased items in the selected week, location, and Inventory recipe categories, showing only **Purchased Item** name and **Currently In Stock** from `GET /inventory`) on the same page.
 - **FR-MVR-03**: Color-code each recipe in the Diet Chart table using chronological intelligent stock projection (`GET /inventory?mode=weekly-recipe-stock-projection`): **green** when all probable stock-out items have enough stock, **amber** when some are insufficient, and **red** when all probable stock-out items are insufficient, simulating sequential stock deductions chronologically across meals (`Breakfast` -> `Lunch` -> `Evening Snacks` -> `Dinner`) and dates (skipping already-deducted entries).
+- **FR-MVR-04**: Clicking any recipe in the `Marketing vs Recipe` table opens a popup modal showing each **Probable Item (Stock Out)**, **Stock Out Amount**, and **Total Amount in Stock** (plus projected stock at that meal when prior meals/dates reduce it).
 
 ### 2.5 Manipulation & Analytics
 #### Reports (`/report`, `/report/drilldown`)
@@ -145,6 +146,7 @@
 
 | Date | Summary of Change |
 | --- | --- |
+| 2026-12-10 | Added `FR-MVR-04`: Clicking any recipe on `Marketing vs Recipe` opens a popup displaying probable stock-out items, stock-out amounts, and total amount in stock. |
 | 2026-12-10 | Added `FR-MVR-03`: Chronological intelligent stock projection (`weekly-recipe-stock-projection`) for `Marketing vs Recipe` recipe table—color-coding recipes green (all probable items in stock), amber (partial), or red (all insufficient) across sequential meals and dates. |
 | 2026-12-10 | Updated `FR-MVR-02`: Restrict `Marketing vs Recipe` Marketing List to purchased items only and display only two columns: `Purchased Item` name and `Currently In Stock` (from `GET /inventory`). |
 | 2026-12-10 | Updated `FR-MVR-02`: Render the Diet Chart on `Marketing vs Recipe` as a horizontally scrollable compact table with dates as rows, diet timings (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`) as columns, and recipe names only. |
