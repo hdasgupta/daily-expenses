@@ -68,6 +68,8 @@ export default function MarketingVsRecipe() {
   const [marketingItems, setMarketingItems] = useState([]);
   const [recipeCategories, setRecipeCategories] = useState([]);
   const [itemStockLookup, setItemStockLookup] = useState({});
+  const [globalStockLookup, setGlobalStockLookup] = useState({});
+  const [stockByNameLookup, setStockByNameLookup] = useState({});
   const [loading, setLoading] = useState(false);
 
   const { weekStart, weekEnd, days } = useMemo(
@@ -181,25 +183,75 @@ export default function MarketingVsRecipe() {
         qs.set("strictLocation", "true");
       }
 
-      const invQs = new URLSearchParams({ pageSize: "5" });
+      const invRequests = [
+        api(`/inventory?pageSize=100`, { silent: true }),
+        api(`/ingredient-mappings/skipped`, { silent: true }).catch(() => null),
+      ];
       if (locationId) {
-        invQs.set("locationId", String(locationId));
+        const locInvQs = new URLSearchParams({
+          pageSize: "100",
+          locationId: String(locationId),
+        });
+        invRequests.push(api(`/inventory?${locInvQs.toString()}`, { silent: true }));
       }
 
-      const [chartRows, mktRows, recipeCatRows, invRes] = await Promise.all([
-        api(`/food-chart?${qs.toString()}`, { silent: true }),
-        api("/marketing-list", { silent: true }),
-        api("/inventory/recipe-categories", { silent: true }),
-        api(`/inventory?${invQs.toString()}`, { silent: true }),
-      ]);
+      const [chartRows, mktRows, recipeCatRows, globalInvRes, skippedMetaRes, locInvRes] =
+        await Promise.all([
+          api(`/food-chart?${qs.toString()}`, { silent: true }),
+          api("/marketing-list", { silent: true }),
+          api("/inventory/recipe-categories", { silent: true }),
+          ...invRequests,
+        ]);
 
       setDietEntries(Array.isArray(chartRows) ? chartRows : []);
       setMarketingItems(Array.isArray(mktRows) ? mktRows : []);
       setRecipeCategories(Array.isArray(recipeCatRows) ? recipeCatRows : []);
+
+      const globalLookup = {
+        ...(globalInvRes?.itemStockLookup && typeof globalInvRes.itemStockLookup === "object"
+          ? globalInvRes.itemStockLookup
+          : {}),
+      };
+      if (skippedMetaRes?.stockStatusByItemId && typeof skippedMetaRes.stockStatusByItemId === "object") {
+        for (const [idKey, info] of Object.entries(skippedMetaRes.stockStatusByItemId)) {
+          if (!globalLookup[idKey] && info) {
+            globalLookup[idKey] = {
+              qty: Number(info.totalQty || 0),
+              unitName: info.unitName || "",
+            };
+          }
+        }
+      }
+
+      const nameLookup = {};
+      for (const r of Array.isArray(globalInvRes?.rows) ? globalInvRes.rows : []) {
+        const nKey = String(r?.item_name || "").trim().toLowerCase();
+        if (!nKey) continue;
+        const qty = Number(r?.quantity_on_hand || 0);
+        if (!nameLookup[nKey]) {
+          nameLookup[nKey] = { qty, unitName: r?.unit_name || "" };
+        } else {
+          nameLookup[nKey].qty += qty;
+        }
+      }
+      if (skippedMetaRes?.stockStatusByItemName && typeof skippedMetaRes.stockStatusByItemName === "object") {
+        for (const [rawName, info] of Object.entries(skippedMetaRes.stockStatusByItemName)) {
+          const nKey = String(rawName || "").trim().toLowerCase();
+          if (nKey && !nameLookup[nKey] && info) {
+            nameLookup[nKey] = {
+              qty: Number(info.totalQty || 0),
+              unitName: info.unitName || "",
+            };
+          }
+        }
+      }
+
+      setGlobalStockLookup(globalLookup);
+      setStockByNameLookup(nameLookup);
       setItemStockLookup(
-        invRes?.itemStockLookup && typeof invRes.itemStockLookup === "object"
-          ? invRes.itemStockLookup
-          : {},
+        locationId && locInvRes?.itemStockLookup && typeof locInvRes.itemStockLookup === "object"
+          ? locInvRes.itemStockLookup
+          : globalLookup,
       );
     } catch (error) {
       showToast(error?.message || "Failed to load weekly comparison", "error");
@@ -492,7 +544,11 @@ export default function MarketingVsRecipe() {
                 </thead>
                 <tbody>
                   {purchasedMarketingItems.map((row) => {
-                    const stock = row.itemId ? itemStockLookup[row.itemId] : null;
+                    const nameKey = String(row.itemName || "").trim().toLowerCase();
+                    const stock =
+                      (row.itemId && (itemStockLookup[row.itemId] || globalStockLookup[row.itemId])) ||
+                      (nameKey && stockByNameLookup[nameKey]) ||
+                      null;
                     const stockText = stock
                       ? formatInventoryAmount(stock.qty, stock.unitName)
                       : "—";
