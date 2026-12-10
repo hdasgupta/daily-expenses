@@ -2268,15 +2268,15 @@ export default function FoodChart() {
                               return (
                                 <button
                                   type="button"
-                                  className={`icon-button diet-recipe-feedback-btn ${fbClass}`}
+                                  className={`icon-button diet-recipe-feedback-btn is-food-chart-readonly ${fbClass}`}
                                   disabled
                                   title={fbTitle}
                                   aria-label={fbTitle}
                                 >
                                   {fb === "dislike" ? (
-                                    <ThumbsDown size={15} />
+                                    <ThumbsDown size={16} strokeWidth={2.4} />
                                   ) : (
-                                    <ThumbsUp size={15} />
+                                    <ThumbsUp size={16} strokeWidth={2.4} />
                                   )}
                                 </button>
                               );

@@ -1,7 +1,7 @@
 # Daily Expenses — Functional & Non-Functional Requirements
 
 **Project**: Rehabilitation Center Expense Tracker (`daily-expenses-master`)
-**Last Updated**: 2026-12-09
+**Last Updated**: 2026-12-10
 
 > **Maintenance Rule**: Update this file whenever any functional, non-functional, frontend, or backend requirement is added, modified, or removed.
 
@@ -57,6 +57,7 @@
 #### Food Chart (`/food-chart`)
 - **FR-FC-01**: Manage daily meal entries (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`) linked to recipes (`GET/POST/PUT/DELETE /food-chart`).
 - **FR-FC-02**: Auto-add recipes for a day or full week (`POST /food-chart/auto-add`, `POST /food-chart/auto-add-week`), check week status (`GET /food-chart/week-status`), and export weekly food chart PDF (`POST /food-chart/weekly-pdf`).
+- **FR-FC-03**: Display a bold, high-contrast, read-only (`disabled`) like/dislike feedback indicator button on each Food Chart recipe entry (`is-food-chart-readonly`, `strokeWidth={2.4}`).
 
 #### Recipe Master (`/recipe-master`)
 - **FR-RM-01**: Create, edit, and delete recipes (`GET/POST/PUT/DELETE /recipes`) with ingredients, quantities, units, and meal timings.
@@ -139,4 +140,5 @@
 
 | Date | Summary of Change |
 | --- | --- |
+| 2026-12-10 | Added `FR-FC-03`: Food Chart like/dislike feedback indicator button styled bolder (`strokeWidth={2.4}`, higher-contrast borders/backgrounds, full opacity) while remaining `disabled`. |
 | 2026-12-09 | Initial baseline `REQUIREMENTS.md` created covering all functional, non-functional, frontend, and backend requirements (including collapsible nav groups, multi-expense proof PDF detection, Recipe Cost 4-period hub & Special Meal Mapping, drilldown range removal & merged timings, Inventory All Stock status icon badges, Stock Status sort with pinned-item ordering, sort direction toggle fix, and persistent pagination sort criteria). |

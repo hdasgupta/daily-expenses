@@ -1458,6 +1458,27 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+.diet-recipe-feedback-btn.is-food-chart-readonly:disabled {
+  opacity: 1;
+  border-width: 1.5px;
+  cursor: not-allowed;
+}
+.diet-recipe-feedback-btn.is-food-chart-readonly.is-like:disabled {
+  color: #15803d;
+  border-color: rgba(22, 163, 74, 0.75);
+  background: rgba(22, 163, 74, 0.18);
+}
+.diet-recipe-feedback-btn.is-food-chart-readonly.is-dislike:disabled {
+  color: #b91c1c;
+  border-color: rgba(220, 38, 38, 0.75);
+  background: rgba(220, 38, 38, 0.16);
+}
+.diet-recipe-feedback-btn.is-food-chart-readonly.is-none:disabled {
+  color: var(--text, #334155);
+  border-color: rgba(100, 116, 139, 0.55);
+  background: rgba(148, 163, 184, 0.14);
+  opacity: 0.85;
+}
 
 .diet-recipe-stock-out-btn.no-stock-out:disabled {
   color: var(--danger, #dc2626);
