@@ -109,34 +109,34 @@ function resolveUnitMeta(unitName) {
   }
   const lower = String(unitName || "").trim().toLowerCase();
   if (!lower) return null;
-  if (/(kg|kgs|kilo|kilos|kilo\s*gram|kilo\s*grams|kilogram|kilograms)/i.test(lower)) {
+  if (/\b(kg|kgs|kgm|kgms|kilo|kilos|kilo\s*gram|kilo\s*grams|kilo\s*grm|kilo\s*grms|kilogram|kilograms)\b/i.test(lower)) {
     return { family: "mass", toBase: 1000 };
   }
-  if (/(mg|milli\s*gram|milli\s*grams|milligram|milligrams)/i.test(lower)) {
+  if (/\b(mg|milli\s*gram|milli\s*grams|milligram|milligrams)\b/i.test(lower)) {
     return { family: "mass", toBase: 0.001 };
   }
-  if (/(g|gm|gms|gram|grams)/i.test(lower) && !/kilo|milli/i.test(lower)) {
+  if (/\b(g|gm|gms|grm|grms|gram|grams)\b/i.test(lower) && !/kilo|milli/i.test(lower)) {
     return { family: "mass", toBase: 1 };
   }
-  if (/(ml|milli\s*liter|milli\s*litre|milliliter|millilitre|milliliters|millilitres)/i.test(lower)) {
+  if (/\b(ml|milli\s*liter|milli\s*litre|milliliter|millilitre|milliliters|millilitres)\b/i.test(lower)) {
     return { family: "volume", toBase: 1 };
   }
-  if (/(l|ltr|ltrs|liter|liters|litre|litres)/i.test(lower) && !/milli/i.test(lower)) {
+  if (/\b(l|ltr|ltrs|liter|liters|litre|litres)\b/i.test(lower) && !/milli/i.test(lower)) {
     return { family: "volume", toBase: 1000 };
   }
-  if (/(tbsp|tablespoon|tablespoons)/i.test(lower)) {
+  if (/\b(tbsp|tablespoon|tablespoons)\b/i.test(lower)) {
     return { family: "volume", toBase: 15 };
   }
-  if (/(tsp|teaspoon|teaspoons)/i.test(lower)) {
+  if (/\b(tsp|teaspoon|teaspoons)\b/i.test(lower)) {
     return { family: "volume", toBase: 5 };
   }
-  if (/(cup|cups)/i.test(lower)) {
+  if (/\b(cup|cups)\b/i.test(lower)) {
     return { family: "volume", toBase: 240 };
   }
-  if (/(doz|dozen|dozens)/i.test(lower)) {
+  if (/\b(doz|dozen|dozens)\b/i.test(lower)) {
     return { family: "count", toBase: 12 };
   }
-  if (/(pc|pcs|piece|pieces|no|nos|unit|units)/i.test(lower)) {
+  if (/\b(pc|pcs|piece|pieces|no|nos|unit|units)\b/i.test(lower)) {
     return { family: "count", toBase: 1 };
   }
   return null;
