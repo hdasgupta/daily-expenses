@@ -2150,6 +2150,7 @@ export async function getWeeklyRecipeStockProjection({
   }
 
   // 6. Chronologically simulate stock consumption across Date -> Meal -> Recipe
+  const todayStr = todayIso();
   const byEntryId = {};
   for (const entry of entries) {
     const recipe = entry?.recipe && typeof entry.recipe === "object" ? entry.recipe : {};
@@ -2157,6 +2158,18 @@ export async function getWeeklyRecipeStockProjection({
     const recKey = recName.toLowerCase();
     const mealLower = String(entry?.meal || "").trim().toLowerCase();
     const dateStr = String(entry?.date || "").slice(0, 10);
+
+    if (dateStr && dateStr < todayStr) {
+      byEntryId[String(entry.id)] = {
+        status: "past",
+        enoughCount: 0,
+        totalCount: 0,
+        alreadyDeducted: false,
+        insufficientItems: [],
+        items: [],
+      };
+      continue;
+    }
 
     const isAlreadyDeducted =
       alreadyDeductedKeys.has(`${dateStr}|${mealLower}|${recKey}`) ||

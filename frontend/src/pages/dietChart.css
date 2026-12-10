@@ -1939,3 +1939,15 @@ button.mvr-compact-recipe-chip.is-stock-red {
 span.mvr-compact-recipe-chip.is-stock-blue {
   cursor: default;
 }
+
+.mvr-compact-recipe-chip.is-stock-grey,
+.mvr-legend-item.is-stock-grey {
+  background: rgba(148, 163, 184, 0.16);
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+span.mvr-compact-recipe-chip.is-stock-grey {
+  cursor: default;
+}
