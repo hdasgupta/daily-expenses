@@ -102,6 +102,66 @@ function resolveMovementUnitAndQty(quantity, unitId, unitName = "", allUnits = [
   };
 }
 
+function resolveUnitMeta(unitName) {
+  const norm = normalizeUnitName(unitName);
+  if (norm && UNIT_FAMILY[norm]) {
+    return UNIT_FAMILY[norm];
+  }
+  const lower = String(unitName || "").trim().toLowerCase();
+  if (!lower) return null;
+  if (/(kg|kgs|kilo|kilos|kilo\s*gram|kilo\s*grams|kilogram|kilograms)/i.test(lower)) {
+    return { family: "mass", toBase: 1000 };
+  }
+  if (/(mg|milli\s*gram|milli\s*grams|milligram|milligrams)/i.test(lower)) {
+    return { family: "mass", toBase: 0.001 };
+  }
+  if (/(g|gm|gms|gram|grams)/i.test(lower) && !/kilo|milli/i.test(lower)) {
+    return { family: "mass", toBase: 1 };
+  }
+  if (/(ml|milli\s*liter|milli\s*litre|milliliter|millilitre|milliliters|millilitres)/i.test(lower)) {
+    return { family: "volume", toBase: 1 };
+  }
+  if (/(l|ltr|ltrs|liter|liters|litre|litres)/i.test(lower) && !/milli/i.test(lower)) {
+    return { family: "volume", toBase: 1000 };
+  }
+  if (/(tbsp|tablespoon|tablespoons)/i.test(lower)) {
+    return { family: "volume", toBase: 15 };
+  }
+  if (/(tsp|teaspoon|teaspoons)/i.test(lower)) {
+    return { family: "volume", toBase: 5 };
+  }
+  if (/(cup|cups)/i.test(lower)) {
+    return { family: "volume", toBase: 240 };
+  }
+  if (/(doz|dozen|dozens)/i.test(lower)) {
+    return { family: "count", toBase: 12 };
+  }
+  if (/(pc|pcs|piece|pieces|no|nos|unit|units)/i.test(lower)) {
+    return { family: "count", toBase: 1 };
+  }
+  return null;
+}
+
+function parseNumericQty(rawQty) {
+  if (typeof rawQty === "number") {
+    return Number.isFinite(rawQty) ? rawQty : 0;
+  }
+  const text = String(rawQty || "").trim();
+  if (!text) return 0;
+  const direct = Number(text);
+  if (Number.isFinite(direct)) return direct;
+  const mixed = text.match(/^(\d+(?:\.\d+)?)\s+(\d+)\s*\/\s*(\d+)/);
+  if (mixed && Number(mixed[3]) > 0) {
+    return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+  }
+  const frac = text.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+  if (frac && Number(frac[2]) > 0) {
+    return Number(frac[1]) / Number(frac[2]);
+  }
+  const lead = text.match(/^(\d+(?:\.\d+)?)/);
+  return lead ? Number(lead[1]) : 0;
+}
+
 function convertQty(quantity, sourceUnitId, sourceUnitName, targetUnitId, targetUnitName) {
   const qty = Number(quantity);
   if (!Number.isFinite(qty) || qty < 0) return null;
@@ -113,8 +173,8 @@ function convertQty(quantity, sourceUnitId, sourceUnitName, targetUnitId, target
   if (srcNorm && tgtNorm && srcNorm === tgtNorm) {
     return qty;
   }
-  const srcMeta = UNIT_FAMILY[srcNorm];
-  const tgtMeta = UNIT_FAMILY[tgtNorm];
+  const srcMeta = resolveUnitMeta(sourceUnitName);
+  const tgtMeta = resolveUnitMeta(targetUnitName);
   if (srcMeta && tgtMeta && srcMeta.family === tgtMeta.family) {
     return (qty * srcMeta.toBase) / tgtMeta.toBase;
   }
@@ -2027,27 +2087,41 @@ export async function getWeeklyRecipeStockProjection({
               r.item_id,
               r.item_name,
               SUM(r.quantity)::float8 AS quantity,
-              MAX(r.unit_id)::bigint AS unit_id,
-              MAX(r.unit_name) AS unit_name
+              r.unit_id,
+              r.unit_name
          FROM ranked r
          JOIN best_exec b
            ON b.rec_key = r.rec_key
           AND b.txn_date = r.txn_date
           AND b.timing_key = r.timing_key
           AND b.loc_rank = r.loc_rank
-        GROUP BY r.rec_key, r.item_id, r.item_name`,
+        GROUP BY r.rec_key, r.item_id, r.item_name, r.unit_id, r.unit_name`,
       [lowerNames, cleanLoc],
     );
     for (const r of histRes.rows || []) {
       const k = r.rec_key;
       if (!lastStockOutByRecipe[k]) lastStockOutByRecipe[k] = [];
-      lastStockOutByRecipe[k].push({
-        itemId: String(r.item_id),
-        itemName: r.item_name || "Item",
-        quantity: Number(r.quantity || 0),
-        unitId: r.unit_id ? String(r.unit_id) : "",
-        unitName: r.unit_name || "",
-      });
+      const existingItem = lastStockOutByRecipe[k].find(
+        (x) => x.itemId === String(r.item_id),
+      );
+      if (!existingItem) {
+        lastStockOutByRecipe[k].push({
+          itemId: String(r.item_id),
+          itemName: r.item_name || "Item",
+          quantity: Number(r.quantity || 0),
+          unitId: r.unit_id ? String(r.unit_id) : "",
+          unitName: r.unit_name || "",
+        });
+      } else {
+        const converted = convertQty(
+          Number(r.quantity || 0),
+          r.unit_id ? String(r.unit_id) : "",
+          r.unit_name || "",
+          existingItem.unitId,
+          existingItem.unitName,
+        );
+        existingItem.quantity += converted !== null ? converted : Number(r.quantity || 0);
+      }
     }
   }
 
@@ -2107,7 +2181,7 @@ export async function getWeeklyRecipeStockProjection({
         seenFallback.add(mapped.itemId);
 
         const rawQty = typeof ing === "object" ? ing?.quantity ?? ing?.qty : null;
-        const numQty = Number(rawQty);
+        const numQty = parseNumericQty(rawQty);
         const scaledQty = Number.isFinite(numQty) && numQty > 0 ? numQty * ratio : 0;
         const rawUnit = typeof ing === "object" ? String(ing?.unit || "").trim() : "";
 
