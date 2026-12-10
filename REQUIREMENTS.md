@@ -171,3 +171,4 @@
 - **2026-12-10**: Added double-tap / double-click to jump to the current month with swipe-out/swipe-in animation on `Survivor Monthly Report`.
 - **2026-12-10**: Color-coded `Purchased Item` names in `Selected Week's Marketing List` on `Recipe vs Stock` by inventory status (green = in stock, amber = low stock, red = out of stock).
 - **2026-12-10**: Added short horizontal swipe (`50px` up to long-swipe threshold) in `Selected Week's Marketing List` on `Recipe vs Stock` to navigate previous/next week with `triggerWeekSwipe`, while preserving long-swipe pagination.
+- **2026-12-10**: Included planned (`pending`) recipe-category marketing list items for future dates (`purchase_date > today`) in `Selected Week's Marketing List` on `Recipe vs Stock` with a `Planned` badge.

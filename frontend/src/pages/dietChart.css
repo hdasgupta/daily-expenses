@@ -1963,3 +1963,16 @@ span.mvr-compact-recipe-chip.is-stock-grey {
 .mvr-mkt-item-name.is-stock-red {
   color: #ef4444;
 }
+
+.mvr-planned-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  vertical-align: middle;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  color: #3b82f6;
+}

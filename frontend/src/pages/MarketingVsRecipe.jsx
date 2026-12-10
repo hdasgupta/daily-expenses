@@ -370,13 +370,18 @@ export default function MarketingVsRecipe() {
     [recipeCategories],
   );
 
-  // Filter marketing items to purchased items in selected week, location, and Inventory Recipe Categories
+  // Filter marketing items to purchased items (all week dates) and planned/pending items (future dates)
+  // in selected week, location, and Inventory Recipe Categories
   const purchasedMarketingItems = useMemo(() => {
     const byKey = new Map();
+    const todayStr = todayKolkata();
     for (const item of marketingItems) {
-      if (String(item?.status || "").toLowerCase() !== "purchased") continue;
+      const itemStatus = String(item?.status || "").toLowerCase();
       const pDate = String(item?.purchase_date || "").slice(0, 10);
       if (!pDate || pDate < weekStart || pDate > weekEnd) continue;
+      const isPurchased = itemStatus === "purchased";
+      const isFuturePlanned = pDate > todayStr && itemStatus === "pending";
+      if (!isPurchased && !isFuturePlanned) continue;
       if (locationId && String(item?.location_id || "") !== String(locationId)) {
         continue;
       }
@@ -398,7 +403,13 @@ export default function MarketingVsRecipe() {
           itemName,
           stock,
           stockQty: stock ? Number(stock.qty || 0) : -1,
+          hasPurchased: isPurchased,
+          hasPlanned: isFuturePlanned,
         });
+      } else {
+        const existing = byKey.get(key);
+        if (isPurchased) existing.hasPurchased = true;
+        if (isFuturePlanned) existing.hasPlanned = true;
       }
     }
     return Array.from(byKey.values());
@@ -897,7 +908,7 @@ export default function MarketingVsRecipe() {
             <p className="muted">Loading marketing list…</p>
           ) : purchasedMarketingItems.length === 0 ? (
             <p className="muted">
-              No purchased recipe-category items for {selectedLocationName} in this week.
+              No purchased or planned recipe-category items for {selectedLocationName} in this week.
             </p>
           ) : (
             <>
@@ -905,7 +916,7 @@ export default function MarketingVsRecipe() {
                 <table className="mvr-table">
                   <thead>
                     <tr>
-                      <th>Purchased Item</th>
+                      <th>Marketing Item</th>
                       <th>Currently In Stock</th>
                     </tr>
                   </thead>
@@ -943,6 +954,9 @@ export default function MarketingVsRecipe() {
                               <strong className={`mvr-mkt-item-name ${stockColorClass}`}>
                                 {row.itemName}
                               </strong>
+                              {!row.hasPurchased && row.hasPlanned ? (
+                                <span className="mvr-planned-badge">Planned</span>
+                              ) : null}
                             </td>
                             <td>{stockText}</td>
                           </tr>
