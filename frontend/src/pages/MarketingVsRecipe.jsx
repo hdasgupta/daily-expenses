@@ -90,11 +90,8 @@ export default function MarketingVsRecipe() {
     filterCardRef,
     [filtersCollapsed],
   );
-  const mktPagination = usePagination("marketing_vs_recipe", {
-    sortColumn: "itemName",
-    sortDirection: "asc",
-    pageSize: 10,
-  });
+  const [mktPage, setMktPage] = useState(1);
+  const mktPagination = usePagination("marketing_vs_recipe", "itemName", "asc");
   const [selectedRecipeModal, setSelectedRecipeModal] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -412,13 +409,21 @@ export default function MarketingVsRecipe() {
     mktPagination.sortDirection,
   ]);
 
+  useEffect(() => {
+    setMktPage(1);
+  }, [weekStart, weekEnd, locationId, mktPagination.search, mktPagination.pageSize]);
+
+  const mktTotalPages = Math.max(
+    1,
+    Math.ceil(sortedFilteredMarketingItems.length / Math.max(1, Number(mktPagination.pageSize) || 10)),
+  );
+  const safeMktPage = Math.min(Math.max(1, Number(mktPage) || 1), mktTotalPages);
+
   const pagedMarketingItems = useMemo(() => {
     const size = Math.max(1, Number(mktPagination.pageSize) || 10);
-    const totalPages = Math.max(1, Math.ceil(sortedFilteredMarketingItems.length / size));
-    const currentPage = Math.min(Math.max(1, Number(mktPagination.page) || 1), totalPages);
-    const start = (currentPage - 1) * size;
+    const start = (safeMktPage - 1) * size;
     return sortedFilteredMarketingItems.slice(start, start + size);
-  }, [sortedFilteredMarketingItems, mktPagination.page, mktPagination.pageSize]);
+  }, [sortedFilteredMarketingItems, safeMktPage, mktPagination.pageSize]);
 
   const handleDietTouchStart = (e) => {
     if (!e.touches || e.touches.length !== 1) {
@@ -826,10 +831,10 @@ export default function MarketingVsRecipe() {
                 </table>
               </div>
               <Pagination
-                page={mktPagination.page}
+                page={safeMktPage}
                 total={sortedFilteredMarketingItems.length}
                 pageSize={mktPagination.pageSize}
-                setPage={mktPagination.setPage}
+                setPage={setMktPage}
                 setPageSize={mktPagination.setPageSize}
                 search={mktPagination.search}
                 setSearch={mktPagination.setSearch}
