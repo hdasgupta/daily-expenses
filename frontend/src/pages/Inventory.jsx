@@ -30,6 +30,7 @@ import {
 } from "../lib/locationTracker";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
+import { useSwipeTransition } from "../hooks/useSwipeTransition";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
@@ -149,6 +150,7 @@ export default function Inventory({ user }) {
   const [txnTab, setTxnTab] = useState(initialPrefs?.txnTab || "stock_in");
   const txnContentRef = useRef(null);
   const [txnDateFilter, setTxnDateFilter] = useState(() => todayKolkata());
+  const triggerTxnDateSwipe = useSwipeTransition(txnDateFilter, txnContentRef);
   const [txnPage, setTxnPage] = useState(1);
   const [txnPageSize, setTxnPageSize] = useState(Number(initialPrefs?.txnPageSize) || 10);
   const [prefsReady, setPrefsReady] = useState(false);
@@ -1591,6 +1593,7 @@ export default function Inventory({ user }) {
           ]}
         />
 
+        <div ref={txnContentRef}>
         {visibleTxns.length ? (
           <div className="inventory-table-wrap">
             <table className="inventory-table inventory-txn-table">
@@ -1669,6 +1672,7 @@ export default function Inventory({ user }) {
             {txnLoading ? "Loading stock movements…" : "No stock movements recorded yet."}
           </p>
         )}
+        </div>
 
         <Pagination
           page={safeTxnPage}

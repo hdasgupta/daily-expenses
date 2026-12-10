@@ -801,6 +801,7 @@ export default function Expense() {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [dateTotalAmount, setDateTotalAmount] = useState(0);
+  const expenseListRef = useRef(null);
   const triggerExpenseDateSwipe = useSwipeTransition(form.expenseDate, expenseListRef);
   const listSwipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, stopPropagationOnSwipe: true });
 

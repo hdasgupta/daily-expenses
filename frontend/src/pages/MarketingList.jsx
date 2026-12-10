@@ -634,6 +634,8 @@ export default function MarketingList({ navigate }) {
   const [changingDate, setChangingDate] = useState(false);
   const userChoseLocationRef = useRef(false);
   const userEditedCostRef = useRef(false);
+  const mktListRef = useRef(null);
+  const triggerMktDateSwipe = useSwipeTransition(form.purchaseDate, mktListRef);
   const pagination = usePagination("marketing-list", "id");
 
   const applyBestLocationIfUnset = (locList, bestLoc, force = false) => {
