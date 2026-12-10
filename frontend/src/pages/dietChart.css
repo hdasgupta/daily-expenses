@@ -1951,3 +1951,15 @@ span.mvr-compact-recipe-chip.is-stock-blue {
 span.mvr-compact-recipe-chip.is-stock-grey {
   cursor: default;
 }
+
+.mvr-mkt-item-name.is-stock-green {
+  color: #16a34a;
+}
+
+.mvr-mkt-item-name.is-stock-amber {
+  color: #f59e0b;
+}
+
+.mvr-mkt-item-name.is-stock-red {
+  color: #ef4444;
+}

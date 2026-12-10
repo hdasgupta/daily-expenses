@@ -266,6 +266,7 @@ export default function MarketingVsRecipe() {
             globalLookup[idKey] = {
               qty: Number(info.totalQty || 0),
               unitName: info.unitName || "",
+              status: info.status || (Number(info.totalQty || 0) <= 0 ? "out_of_stock" : "in_stock"),
             };
           }
         }
@@ -276,10 +277,29 @@ export default function MarketingVsRecipe() {
         const nKey = String(r?.item_name || "").trim().toLowerCase();
         if (!nKey) continue;
         const qty = Number(r?.quantity_on_hand || 0);
+        const reorder = Number(r?.reorder_level || 0);
         if (!nameLookup[nKey]) {
-          nameLookup[nKey] = { qty, unitName: r?.unit_name || "" };
+          nameLookup[nKey] = {
+            qty,
+            reorderLevel: reorder,
+            unitName: r?.unit_name || "",
+            status:
+              r?.status ||
+              (qty <= 0 ? "out_of_stock" : reorder > 0 && qty <= reorder ? "low_stock" : "in_stock"),
+          };
         } else {
           nameLookup[nKey].qty += qty;
+          if (reorder > nameLookup[nKey].reorderLevel) {
+            nameLookup[nKey].reorderLevel = reorder;
+          }
+          const totalQty = nameLookup[nKey].qty;
+          const maxReorder = nameLookup[nKey].reorderLevel;
+          nameLookup[nKey].status =
+            totalQty <= 0
+              ? "out_of_stock"
+              : maxReorder > 0 && totalQty <= maxReorder
+                ? "low_stock"
+                : "in_stock";
         }
       }
       if (skippedMetaRes?.stockStatusByItemName && typeof skippedMetaRes.stockStatusByItemName === "object") {
@@ -289,6 +309,7 @@ export default function MarketingVsRecipe() {
             nameLookup[nKey] = {
               qty: Number(info.totalQty || 0),
               unitName: info.unitName || "",
+              status: info.status || (Number(info.totalQty || 0) <= 0 ? "out_of_stock" : "in_stock"),
             };
           }
         }
@@ -828,10 +849,28 @@ export default function MarketingVsRecipe() {
                         const stockText = row.stock
                           ? formatInventoryAmount(row.stock.qty, row.stock.unitName)
                           : "—";
+                        const stockStatus =
+                          row.stock?.status ||
+                          (row.stock
+                            ? Number(row.stock.qty || 0) <= 0
+                              ? "out_of_stock"
+                              : Number(row.stock.reorderLevel || 0) > 0 &&
+                                  Number(row.stock.qty || 0) <= Number(row.stock.reorderLevel || 0)
+                                ? "low_stock"
+                                : "in_stock"
+                            : "out_of_stock");
+                        const stockColorClass =
+                          stockStatus === "in_stock"
+                            ? "is-stock-green"
+                            : stockStatus === "low_stock"
+                              ? "is-stock-amber"
+                              : "is-stock-red";
                         return (
                           <tr key={row.key}>
                             <td>
-                              <strong>{row.itemName}</strong>
+                              <strong className={`mvr-mkt-item-name ${stockColorClass}`}>
+                                {row.itemName}
+                              </strong>
                             </td>
                             <td>{stockText}</td>
                           </tr>

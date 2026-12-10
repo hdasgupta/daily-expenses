@@ -169,3 +169,4 @@
 - **2026-12-10**: Excluded tab bars (`[role="tablist"]`, `.inventory-tabs`) and tab-switch page resets (`resetKey` on `Pagination` for Inventory `Stock On Hand` and `Recent Stock Movements` tabs) from pagination swipe-out/swipe-in animations; ensured `FoodChart` and `MarketingList` swipe containers stay mounted across loading states.
 - **2026-12-10**: Added horizontal touch swipe month navigation with smooth swipe-out/swipe-in animation (`triggerMonthSwipe`) on the `Survivor Monthly Report` page (respecting horizontal table scroll edges and capping at the current month).
 - **2026-12-10**: Added double-tap / double-click to jump to the current month with swipe-out/swipe-in animation on `Survivor Monthly Report`.
+- **2026-12-10**: Color-coded `Purchased Item` names in `Selected Week's Marketing List` on `Recipe vs Stock` by inventory status (green = in stock, amber = low stock, red = out of stock).

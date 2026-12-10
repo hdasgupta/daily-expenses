@@ -451,10 +451,27 @@ export async function listInventoryBalances({
     const idKey = String(r.item_id || "");
     if (!idKey) continue;
     const qty = Number(r.quantity_on_hand || 0);
+    const reorder = Number(r.reorder_level || 0);
     if (!itemStockLookup[idKey]) {
-      itemStockLookup[idKey] = { qty, unitName: r.unit_name || "" };
+      itemStockLookup[idKey] = {
+        qty,
+        reorderLevel: reorder,
+        unitName: r.unit_name || "",
+        status: r.status || "in_stock",
+      };
     } else {
       itemStockLookup[idKey].qty += qty;
+      if (reorder > itemStockLookup[idKey].reorderLevel) {
+        itemStockLookup[idKey].reorderLevel = reorder;
+      }
+      const totalQty = itemStockLookup[idKey].qty;
+      const maxReorder = itemStockLookup[idKey].reorderLevel;
+      itemStockLookup[idKey].status =
+        totalQty <= 0
+          ? "out_of_stock"
+          : maxReorder > 0 && totalQty <= maxReorder
+            ? "low_stock"
+            : "in_stock";
     }
   }
 
