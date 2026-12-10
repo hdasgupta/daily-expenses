@@ -69,6 +69,7 @@
 - **FR-MVR-02**: Display both (1) the selected week's **Diet Chart** (read-only, via `GET /food-chart?startDate=...&endDate=...`) in a horizontally scrollable compact table (dates as rows, diet timings as columns, showing recipe names only) and (2) the selected week's **Marketing List** (read-only, filtered to purchased items in the selected week, location, and Inventory recipe categories, showing only **Purchased Item** name and **Currently In Stock** from `GET /inventory`) on the same page.
 - **FR-MVR-03**: Color-code each recipe in the Diet Chart table using chronological intelligent stock projection (`GET /inventory?mode=weekly-recipe-stock-projection`): **green** when all probable stock-out items have enough stock, **amber** when some are insufficient, and **red** when all probable stock-out items are insufficient, **blue** (non-clickable) when no stock-out data exists, and **grey** (non-clickable) for past dates (`date < today`)—simulating sequential stock deductions chronologically across meals (`Breakfast` -> `Lunch` -> `Evening Snacks` -> `Dinner`) from today onward (skipping past dates and already-deducted entries).
 - **FR-MVR-04**: Clicking any recipe in the `Marketing vs Recipe` table opens a popup modal showing each **Probable Item (Stock Out)**, **Stock Out Amount**, and **Total Amount in Stock** (plus projected stock at that meal when prior meals/dates reduce it).
+- **FR-MVR-05**: Make the top filter card on `Marketing vs Recipe` collapsible (`useCollapsibleState`), and paginate the Marketing List below it using `usePagination("marketing_vs_recipe")` + `Pagination` with search and persistent sorting by `Item Name` or `Currently In Stock`.
 
 ### 2.5 Manipulation & Analytics
 #### Reports (`/report`, `/report/drilldown`)
@@ -146,6 +147,7 @@
 
 | Date | Summary of Change |
 | --- | --- |
+| 2026-12-10 | Added `FR-MVR-05`: Made the top filter card collapsible and added persistent search/sort/pagination (`marketing_vs_recipe`) below the Marketing List on `Marketing vs Recipe`. |
 | 2026-12-10 | Updated `FR-MVR-03`: Past-date recipes on `Marketing vs Recipe` are marked **grey**, rendered non-clickable, and excluded from forward stock-deduction simulation. |
 | 2026-12-10 | Updated `FR-MVR-03`: Recipes without probable stock-out data on `Marketing vs Recipe` are styled **blue** and rendered non-clickable. |
 | 2026-12-10 | Added `FR-MVR-04`: Clicking any recipe on `Marketing vs Recipe` opens a popup displaying probable stock-out items, stock-out amounts, and total amount in stock. |

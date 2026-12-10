@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   ClipboardList,
   LocateFixed,
   MapPin,
@@ -20,6 +22,9 @@ import {
   recordLocationSelection,
 } from "../lib/locationTracker";
 import Modal from "../components/Modal";
+import Pagination from "../components/Pagination";
+import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
+import { usePagination } from "../hooks/usePagination";
 import { formatInventoryAmount } from "../lib/inventoryFormat";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import "./dietChart.css";
@@ -72,6 +77,15 @@ export default function MarketingVsRecipe() {
   const [globalStockLookup, setGlobalStockLookup] = useState({});
   const [stockByNameLookup, setStockByNameLookup] = useState({});
   const [stockProjectionByEntryId, setStockProjectionByEntryId] = useState({});
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState(
+    "marketing-vs-recipe-filters",
+    false,
+  );
+  const mktPagination = usePagination("marketing_vs_recipe", {
+    sortColumn: "itemName",
+    sortDirection: "asc",
+    pageSize: 10,
+  });
   const [selectedRecipeModal, setSelectedRecipeModal] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -337,19 +351,65 @@ export default function MarketingVsRecipe() {
         continue;
       }
       const itemName = String(item?.item_name || item?.other_item || "Item").trim();
-      const key = item?.item_id ? `id:${item.item_id}` : `name:${itemName.toLowerCase()}`;
+      const itemId = item?.item_id ? String(item.item_id) : "";
+      const nameKey = itemName.toLowerCase();
+      const key = itemId ? `id:${itemId}` : `name:${nameKey}`;
       if (!byKey.has(key)) {
+        const stock =
+          (itemId && (itemStockLookup[itemId] || globalStockLookup[itemId])) ||
+          (nameKey && stockByNameLookup[nameKey]) ||
+          null;
         byKey.set(key, {
           key,
-          itemId: item?.item_id ? String(item.item_id) : "",
+          itemId,
           itemName,
+          stock,
+          stockQty: stock ? Number(stock.qty || 0) : -1,
         });
       }
     }
-    return Array.from(byKey.values()).sort((a, b) =>
-      a.itemName.localeCompare(b.itemName),
-    );
-  }, [marketingItems, weekStart, weekEnd, locationId, recipeCategoryIds]);
+    return Array.from(byKey.values());
+  }, [
+    marketingItems,
+    weekStart,
+    weekEnd,
+    locationId,
+    recipeCategoryIds,
+    itemStockLookup,
+    globalStockLookup,
+    stockByNameLookup,
+  ]);
+
+  const sortedFilteredMarketingItems = useMemo(() => {
+    const term = String(mktPagination.search || "").trim().toLowerCase();
+    const filtered = term
+      ? purchasedMarketingItems.filter((row) =>
+          row.itemName.toLowerCase().includes(term),
+        )
+      : purchasedMarketingItems;
+
+    const dir = mktPagination.sortDirection === "desc" ? -1 : 1;
+    const col = mktPagination.sortColumn || "itemName";
+    return [...filtered].sort((a, b) => {
+      if (col === "stockQty") {
+        if (a.stockQty !== b.stockQty) return (a.stockQty - b.stockQty) * dir;
+      }
+      return a.itemName.localeCompare(b.itemName) * dir;
+    });
+  }, [
+    purchasedMarketingItems,
+    mktPagination.search,
+    mktPagination.sortColumn,
+    mktPagination.sortDirection,
+  ]);
+
+  const pagedMarketingItems = useMemo(() => {
+    const size = Math.max(1, Number(mktPagination.pageSize) || 10);
+    const totalPages = Math.max(1, Math.ceil(sortedFilteredMarketingItems.length / size));
+    const currentPage = Math.min(Math.max(1, Number(mktPagination.page) || 1), totalPages);
+    const start = (currentPage - 1) * size;
+    return sortedFilteredMarketingItems.slice(start, start + size);
+  }, [sortedFilteredMarketingItems, mktPagination.page, mktPagination.pageSize]);
 
   const selectedLocationName =
     locations.find((loc) => String(loc.id) === String(locationId))?.name || "All locations";
@@ -366,18 +426,36 @@ export default function MarketingVsRecipe() {
               Read-only weekly comparison of planned Diet Chart recipes and Marketing List items
             </p>
           </div>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => void loadComparisonData()}
-            disabled={loading}
-            title="Refresh data"
-          >
-            <RefreshCw size={16} className={loading ? "spin" : ""} />
-            <span>Refresh</span>
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void loadComparisonData()}
+              disabled={loading}
+              title="Refresh data"
+            >
+              <RefreshCw size={16} className={loading ? "spin" : ""} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setFiltersCollapsed((prev) => !prev)}
+              aria-expanded={!filtersCollapsed}
+              title={filtersCollapsed ? "Show filters" : "Hide filters"}
+            >
+              {filtersCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+              <span>{filtersCollapsed ? "Show Filters" : "Hide Filters"}</span>
+            </button>
+          </div>
         </div>
 
+        {filtersCollapsed ? (
+          <div className="mvr-hint muted">
+            Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
+            <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
+          </div>
+        ) : (
         <div className="mvr-controls-grid">
           <div className="mvr-control-group">
             <label htmlFor="mvr-location-select">
@@ -459,6 +537,7 @@ export default function MarketingVsRecipe() {
             </span>
           </div>
         </div>
+        )}
       </div>
 
       <div className="mvr-split-grid">
@@ -629,36 +708,57 @@ export default function MarketingVsRecipe() {
               No purchased recipe-category items for {selectedLocationName} in this week.
             </p>
           ) : (
-            <div className="mvr-table-wrap">
-              <table className="mvr-table">
-                <thead>
-                  <tr>
-                    <th>Purchased Item</th>
-                    <th>Currently In Stock</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {purchasedMarketingItems.map((row) => {
-                    const nameKey = String(row.itemName || "").trim().toLowerCase();
-                    const stock =
-                      (row.itemId && (itemStockLookup[row.itemId] || globalStockLookup[row.itemId])) ||
-                      (nameKey && stockByNameLookup[nameKey]) ||
-                      null;
-                    const stockText = stock
-                      ? formatInventoryAmount(stock.qty, stock.unitName)
-                      : "—";
-                    return (
-                      <tr key={row.key}>
-                        <td>
-                          <strong>{row.itemName}</strong>
+            <>
+              <div className="mvr-table-wrap">
+                <table className="mvr-table">
+                  <thead>
+                    <tr>
+                      <th>Purchased Item</th>
+                      <th>Currently In Stock</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedMarketingItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={2} className="muted">
+                          No matching items for &ldquo;{mktPagination.search}&rdquo;.
                         </td>
-                        <td>{stockText}</td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                    ) : (
+                      pagedMarketingItems.map((row) => {
+                        const stockText = row.stock
+                          ? formatInventoryAmount(row.stock.qty, row.stock.unitName)
+                          : "—";
+                        return (
+                          <tr key={row.key}>
+                            <td>
+                              <strong>{row.itemName}</strong>
+                            </td>
+                            <td>{stockText}</td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <Pagination
+                page={mktPagination.page}
+                total={sortedFilteredMarketingItems.length}
+                pageSize={mktPagination.pageSize}
+                setPage={mktPagination.setPage}
+                setPageSize={mktPagination.setPageSize}
+                search={mktPagination.search}
+                setSearch={mktPagination.setSearch}
+                sortColumn={mktPagination.sortColumn}
+                sortDirection={mktPagination.sortDirection}
+                setSort={mktPagination.setSort}
+                sortOptions={[
+                  { value: "itemName", label: "Item Name" },
+                  { value: "stockQty", label: "Currently In Stock" },
+                ]}
+              />
+            </>
           )}
         </section>
       </div>
