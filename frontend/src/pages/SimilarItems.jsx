@@ -186,7 +186,7 @@ export default function SimilarItems() {
             </h2>
             <p className="muted" style={{ margin: "4px 0 0" }}>
               Mark similar items across different categories so Inventory, Recipe Master, Price
-              Trend, and Order Frequency treat them as the same item.
+              Trend, and Order Usage treat them as the same item.
             </p>
           </div>
           <button type="button" className="primary" onClick={() => openNewModal()}>

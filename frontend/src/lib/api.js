@@ -251,7 +251,7 @@ function inferLoadingMessage(path, method = "GET") {
     return "Calculating 1-unit approximate price trend…";
   }
   if (cleanPath.startsWith("/order-frequency")) {
-    return "Calculating weekly order frequency…";
+    return "Calculating weekly order usage…";
   }
   if (cleanPath.startsWith("/recipe-frequency")) {
     return "Calculating 4-week recipe ingredient usage…";

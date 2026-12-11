@@ -265,7 +265,7 @@ export default function OrderFrequency({ user }) {
     };
   }, [locationId, categoryId, itemId, unitId, user?.id]);
 
-  // Fetch order frequency whenever category, item, unit, or location changes
+  // Fetch order usage whenever category, item, unit, or location changes
   const fetchFrequency = async () => {
     if (!categoryId || !itemId || !unitId) {
       setData(null);
@@ -284,7 +284,7 @@ export default function OrderFrequency({ user }) {
       const res = await api(`/order-frequency?${qs.toString()}`, { silent: true });
       setData(res);
     } catch (e) {
-      setError(e.message || "Unable to load order frequency.");
+      setError(e.message || "Unable to load order usage.");
       setData(null);
     } finally {
       setLoading(false);
@@ -362,7 +362,7 @@ export default function OrderFrequency({ user }) {
       <div className="page-header">
         <div>
           <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <BarChart3 size={22} /> Order Frequency
+            <BarChart3 size={22} /> Order Usage
           </h1>
           <p className="muted">
             Track weekly purchased quantities per item from your Marketing List history.
@@ -374,7 +374,7 @@ export default function OrderFrequency({ user }) {
             className="secondary"
             disabled={loading || !categoryId || !itemId || !unitId}
             onClick={() => void fetchFrequency()}
-            title="Refresh order frequency"
+            title="Refresh order usage"
           >
             <RefreshCw size={15} className={loading ? "spin" : ""} /> Refresh
           </button>
@@ -489,10 +489,10 @@ export default function OrderFrequency({ user }) {
 
       {!categoryId || !itemId || !unitId ? (
         <div className="empty-card">
-          Select a category, item, and unit to see weekly order frequency.
+          Select a category, item, and unit to see weekly order usage.
         </div>
       ) : loading && !data ? (
-        <div className="empty-card">Calculating weekly order frequency…</div>
+        <div className="empty-card">Calculating weekly order usage…</div>
       ) : data && chartData.length ? (
         <>
           {summary ? (

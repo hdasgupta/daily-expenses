@@ -108,14 +108,14 @@ const navItems = [
   {
     group: "Manipulation",
     path: "/order-frequency",
-    label: "Order Frequency",
+    label: "Order Usage",
     icon: BarChart3,
     permission: "dashboard",
   },
   {
     group: "Manipulation",
     path: "/ingredient-frequency",
-    label: "Ingredient Frequency",
+    label: "Ingredient Usage",
     icon: Utensils,
     permission: "dashboard",
   },
@@ -172,7 +172,7 @@ const navItems = [
   {
     group: "Metadata",
     path: "/stock-out-reminder-times",
-    label: "Stock Out Reminder Times",
+    label: "Reminder Times",
     icon: Clock,
     permission: "add-expense",
   },

@@ -1344,7 +1344,7 @@ export default function App() {
               ))}
             </ul>
             <p className="muted" style={{ margin: 0, fontSize: "0.84rem" }}>
-              Reminder times can be customized per location under Metadata → Stock Out Reminder Times.
+              Reminder times can be customized per location under Metadata → Reminder Times.
             </p>
           </div>
         ) : null}
