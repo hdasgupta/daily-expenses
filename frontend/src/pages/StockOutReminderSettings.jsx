@@ -262,19 +262,11 @@ export default function StockOutReminderSettings() {
 
       <form className="card form-stack" onSubmit={handleSave} style={{ marginBottom: 16 }}>
         <label>
-          <span
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
+          <span className="sors-loc-label-row">
             <span>Location</span>
             <button
               type="button"
-              className="secondary"
-              style={{ padding: "3px 9px", fontSize: "12px" }}
+              className="secondary sors-gps-btn"
               disabled={detectingGps || !locations.length || saving}
               onClick={() => void handleUseGps()}
             >
@@ -302,71 +294,49 @@ export default function StockOutReminderSettings() {
           ) : null}
         </label>
 
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Diet Timing</th>
-                <th>Popup Check Time (IST)</th>
-                <th>Enabled</th>
-              </tr>
-            </thead>
-            <tbody>
-              {MEALS.map((meal) => {
-                const cfg = rowsByMeal[meal] || {
-                  reminderTime: DEFAULT_TIMES[meal],
-                  enabled: true,
-                };
-                return (
-                  <tr key={meal}>
-                    <td>
-                      <strong>{meal}</strong>
-                    </td>
-                    <td>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <input
-                          type="time"
-                          required
-                          value={cfg.reminderTime}
-                          disabled={loading || saving || !selectedLocationId}
-                          onChange={(e) =>
-                            handleMealChange(meal, { reminderTime: e.target.value })
-                          }
-                        />
-                        <span className="muted" style={{ fontSize: "0.82rem" }}>
-                          ({formatHm12h(cfg.reminderTime)})
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <label
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          cursor: "pointer",
-                          fontWeight: 500,
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={cfg.enabled !== false}
-                          disabled={loading || saving || !selectedLocationId}
-                          onChange={(e) =>
-                            handleMealChange(meal, { enabled: e.target.checked })
-                          }
-                        />
-                        <span>{cfg.enabled !== false ? "Active" : "Paused"}</span>
-                      </label>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="sors-meal-list">
+          {MEALS.map((meal) => {
+            const cfg = rowsByMeal[meal] || {
+              reminderTime: DEFAULT_TIMES[meal],
+              enabled: true,
+            };
+            return (
+              <div className="sors-meal-row" key={meal}>
+                <div className="sors-meal-top">
+                  <strong>{meal}</strong>
+                  <label className="sors-toggle-label">
+                    <input
+                      type="checkbox"
+                      checked={cfg.enabled !== false}
+                      disabled={loading || saving || !selectedLocationId}
+                      onChange={(e) =>
+                        handleMealChange(meal, { enabled: e.target.checked })
+                      }
+                    />
+                    <span>{cfg.enabled !== false ? "Active" : "Paused"}</span>
+                  </label>
+                </div>
+                <div className="sors-meal-time">
+                  <input
+                    type="time"
+                    required
+                    aria-label={`${meal} popup check time`}
+                    value={cfg.reminderTime}
+                    disabled={loading || saving || !selectedLocationId}
+                    onChange={(e) =>
+                      handleMealChange(meal, { reminderTime: e.target.value })
+                    }
+                  />
+                  <span className="muted sors-time-12h">
+                    {formatHm12h(cfg.reminderTime)} IST
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+        <div className="sors-actions">
           <button
             type="submit"
             className="primary"
