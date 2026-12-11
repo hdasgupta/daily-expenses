@@ -518,7 +518,7 @@ export default function App() {
 
   const [rawMe, setRawMe] = useState(null);
   const [stockOutReminder, setStockOutReminder] = useState(null);
-  const stockOutReminderCheckedRef = useRef(false);
+  const stockOutReminderDismissedSigRef = useRef("");
 
   useEffect(() => {
     const storedAccounts = getAccounts();
@@ -1136,25 +1136,56 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (!user || stockOutReminderCheckedRef.current) return;
+    if (!user) {
+      setStockOutReminder(null);
+      stockOutReminderDismissedSigRef.current = "";
+      return;
+    }
     if (!user?.permissions?.["add-expense"]) return;
-    stockOutReminderCheckedRef.current = true;
     let cancelled = false;
-    (async () => {
+    const getReminderSignature = (data) =>
+      (data?.missingMeals || [])
+        .map((m) => `${m.meal}:${m.reason || ""}:${(m.missingRecipes || []).join(",")}`)
+        .join("|");
+
+    const checkStockOutReminder = async () => {
       try {
         const locBundle = await fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null);
-        const bestLocId = locBundle?.bestLocation?.id ? String(locBundle.bestLocation.id) : "";
+        const bestLocId = locBundle?.bestLocation?.id
+          ? String(locBundle.bestLocation.id)
+          : locBundle?.locations?.[0]?.id
+            ? String(locBundle.locations[0].id)
+            : "";
         const qs = bestLocId ? `&locationId=${encodeURIComponent(bestLocId)}` : "";
         const res = await api(`/inventory?mode=today-stock-out-reminder${qs}`, { silent: true });
-        if (!cancelled && res?.due && Array.isArray(res?.missingMeals) && res.missingMeals.length > 0) {
-          setStockOutReminder(res);
+        if (cancelled) return;
+        if (res?.due && Array.isArray(res?.missingMeals) && res.missingMeals.length > 0) {
+          const sig = getReminderSignature(res);
+          if (sig && sig !== stockOutReminderDismissedSigRef.current) {
+            setStockOutReminder(res);
+          }
+        } else {
+          stockOutReminderDismissedSigRef.current = "";
+          setStockOutReminder(null);
         }
       } catch {
         // ignore reminder check failures
       }
-    })();
+    };
+
+    void checkStockOutReminder();
+    const intervalId = window.setInterval(() => {
+      void checkStockOutReminder();
+    }, 60 * 1000);
+    const onSchedulesUpdated = () => {
+      stockOutReminderDismissedSigRef.current = "";
+      void checkStockOutReminder();
+    };
+    window.addEventListener("app:reminder-schedules-updated", onSchedulesUpdated);
     return () => {
       cancelled = true;
+      window.clearInterval(intervalId);
+      window.removeEventListener("app:reminder-schedules-updated", onSchedulesUpdated);
     };
   }, [user]);
 
@@ -1302,13 +1333,23 @@ export default function App() {
       <Modal
         open={Boolean(stockOutReminder)}
         title="Today's Diet Chart Stock Out Reminder"
-        onClose={() => setStockOutReminder(null)}
+        onClose={() => {
+          stockOutReminderDismissedSigRef.current = (stockOutReminder?.missingMeals || [])
+            .map((m) => `${m.meal}:${m.reason || ""}:${(m.missingRecipes || []).join(",")}`)
+            .join("|");
+          setStockOutReminder(null);
+        }}
         footer={
           <>
             <button
               type="button"
               className="secondary"
-              onClick={() => setStockOutReminder(null)}
+              onClick={() => {
+                stockOutReminderDismissedSigRef.current = (stockOutReminder?.missingMeals || [])
+                  .map((m) => `${m.meal}:${m.reason || ""}:${(m.missingRecipes || []).join(",")}`)
+                  .join("|");
+                setStockOutReminder(null);
+              }}
             >
               Close
             </button>
@@ -1316,6 +1357,9 @@ export default function App() {
               type="button"
               className="primary"
               onClick={() => {
+                stockOutReminderDismissedSigRef.current = (stockOutReminder?.missingMeals || [])
+                  .map((m) => `${m.meal}:${m.reason || ""}:${(m.missingRecipes || []).join(",")}`)
+                  .join("|");
                 setStockOutReminder(null);
                 navigate("/food-chart");
               }}

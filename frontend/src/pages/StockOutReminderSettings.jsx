@@ -219,6 +219,7 @@ export default function StockOutReminderSettings() {
       setSavedSchedules(updated);
       applyLocationToForm(selectedLocationId, updated);
       showToast("Stock-out reminder times saved.", "success");
+      window.dispatchEvent(new CustomEvent("app:reminder-schedules-updated"));
     } catch (err) {
       showToast(err?.message || "Failed to save reminder times", "error");
     } finally {
