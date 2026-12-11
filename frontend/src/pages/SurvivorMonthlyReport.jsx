@@ -416,6 +416,7 @@ export default function SurvivorMonthlyReport() {
         ) : null}
       </div>
 
+      <div ref={smrContentRef}>
       <div className="inventory-kpis">
         <div className="inventory-kpi-card">
           <Wallet size={22} />
@@ -440,7 +441,7 @@ export default function SurvivorMonthlyReport() {
         </div>
       </div>
 
-      <section className="card" ref={smrContentRef}>
+      <section className="card">
         <h2 style={{ marginTop: 0 }}>
           Survivor vs Category Total Cost ({report?.monthLabel || month})
         </h2>
@@ -577,6 +578,7 @@ export default function SurvivorMonthlyReport() {
           </p>
         )}
       </section>
+      </div>
     </section>
   );
 }

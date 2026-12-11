@@ -175,3 +175,4 @@
 - **2026-12-11**: Configured Android App Links (`autoVerify="true"` for `https://daily-expenses-wbffmh.vercel.app` in `AndroidManifest.xml`), `frontend/public/.well-known/assetlinks.json` + `vercel.json` exception, and `MainActivity.kt` / `App.jsx` deep-link route forwarding.
 - **2026-12-11**: Rotated the `Date` column 90 degrees (`writing-mode: vertical-rl; transform: rotate(180deg)`) and froze it (`position: sticky; left: 0`) in `Selected Week's Diet Chart` on `Recipe vs Stock`.
 - **2026-12-11**: Froze the heading row (`thead th` with `position: sticky; top: 0` inside `.mvr-diet-table-wrap`) in `Selected Week's Diet Chart` on `Recipe vs Stock`.
+- **2026-12-11**: Expanded `smrContentRef` on `Survivor Monthly Report` to wrap all month-dependent sections (KPI cards, Survivor vs Category Total Cost matrix, Per-Survivor Cost Breakdown, and Monthly Meal Summary) for unified swipe-out/swipe-in animations.
