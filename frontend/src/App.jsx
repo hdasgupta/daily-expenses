@@ -1,7 +1,8 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import Layout, { getNavigationItems } from "./components/Layout";
 import Loader from "./components/Loader";
 import Toast from "./components/Toast";
+import Modal from "./components/Modal";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import Login from "./pages/Login";
 
@@ -513,6 +514,8 @@ export default function App() {
   const [checking, setChecking] = useState(true);
 
   const [rawMe, setRawMe] = useState(null);
+  const [stockOutReminder, setStockOutReminder] = useState(null);
+  const stockOutReminderCheckedRef = useRef(false);
 
   useEffect(() => {
     const storedAccounts = getAccounts();
@@ -1129,6 +1132,23 @@ export default function App() {
     setAddingAccount(false);
   };
 
+  useEffect(() => {
+    if (!user || stockOutReminderCheckedRef.current) return;
+    if (!user?.permissions?.["add-expense"]) return;
+    stockOutReminderCheckedRef.current = true;
+    let cancelled = false;
+    api("/inventory?mode=today-stock-out-reminder", { silent: true })
+      .then((res) => {
+        if (!cancelled && res?.due && Array.isArray(res?.missingMeals) && res.missingMeals.length > 0) {
+          setStockOutReminder(res);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
   if (checking) {
     return (
       <>
@@ -1269,6 +1289,54 @@ export default function App() {
     <>
       <Loader />
       <Toast />
+
+      <Modal
+        open={Boolean(stockOutReminder)}
+        title="Today's Food Chart Stock Out Reminder"
+        onClose={() => setStockOutReminder(null)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setStockOutReminder(null)}
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                setStockOutReminder(null);
+                navigate("/food-chart");
+              }}
+            >
+              Open Food Chart
+            </button>
+          </>
+        }
+      >
+        {stockOutReminder ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <p style={{ margin: 0 }}>
+              Today&apos;s stock-out data is not yet recorded in Food Chart for:
+            </p>
+            <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
+              {(stockOutReminder.missingMeals || []).map((item) => (
+                <li key={item.meal}>
+                  <strong>{item.meal}:</strong>{" "}
+                  {item.missingRecipes?.length
+                    ? `Missing stock out for ${item.missingRecipes.join(", ")}`
+                    : "No recipes or stock-out data recorded yet"}
+                </li>
+              ))}
+            </ul>
+            <p className="muted" style={{ margin: 0, fontSize: "0.84rem" }}>
+              Breakfast &amp; Lunch are checked from 11:00 AM, and Evening Snacks &amp; Dinner from 9:00 PM.
+            </p>
+          </div>
+        ) : null}
+      </Modal>
 
       <Layout
         user={user}

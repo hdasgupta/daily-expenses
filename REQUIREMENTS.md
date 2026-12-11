@@ -181,3 +181,4 @@
 - **2026-12-11**: Pinned modal headings and close (`X`) icon buttons at the top across all modals (`.modal-card` / `.modal-header` in `styles.css`, `.diet-modal > header` in `dietChart.css`, and `.marketing-expense-detail-header` / `.marketing-weekly-audit-header` in `marketing.css`) while keeping modal bodies scrollable.
 - **2026-12-11**: Removed the `Approx` label from the recipe price badge and detail metadata on `Recipe Master` (displaying `· ₹...`).
 - **2026-12-11**: Removed the `Used` label from the usage count badge on `Recipe Master` (displaying `{usageCount}x`).
+- **2026-12-11**: Added automatic app-open / every-page-refresh Food Chart stock-out reminder popup (`GET /inventory?mode=today-stock-out-reminder` + `<Modal>` in `App.jsx`): checks today's `Breakfast` & `Lunch` from 11:00 AM IST and `Evening Snacks` & `Dinner` from 9:00 PM IST.

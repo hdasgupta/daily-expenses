@@ -4,6 +4,7 @@ import {
   deleteTodayStockOutTransaction,
   getInventoryUserPreferences,
   getLastStockOutForRecipe,
+  getTodayStockOutReminder,
   getWeeklyRecipeStockProjection,
   saveInventoryUserPreferences,
   setCategoryRecipeFlag,
@@ -29,6 +30,13 @@ export async function listBalances(req, res) {
   }
   if (req.query.mode === "recipe-last-stock-out") {
     return getRecipeLastStockOut(req, res);
+  }
+  if (req.query.mode === "today-stock-out-reminder") {
+    return res.json(
+      await getTodayStockOutReminder({
+        locationId: req.query.locationId,
+      }),
+    );
   }
   if (req.query.mode === "weekly-recipe-stock-projection") {
     return res.json(

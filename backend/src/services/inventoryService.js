@@ -2344,3 +2344,135 @@ export async function getWeeklyRecipeStockProjection({
 
   return { byEntryId };
 }
+
+export async function getTodayStockOutReminder({ locationId = "" } = {}) {
+  await ensureInventorySchema();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? String(locationId).trim()
+    : "";
+
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const partMap = {};
+  for (const p of parts) {
+    partMap[p.type] = p.value;
+  }
+  const todayStr = `${partMap.year}-${partMap.month}-${partMap.day}`;
+  const rawHour = Number(partMap.hour);
+  const hour = Number.isFinite(rawHour) ? (rawHour === 24 ? 0 : rawHour) : 0;
+
+  const dueMeals = [];
+  if (hour >= 11) {
+    dueMeals.push("Breakfast", "Lunch");
+  }
+  if (hour >= 21) {
+    dueMeals.push("Evening Snacks", "Dinner");
+  }
+
+  if (!dueMeals.length) {
+    return {
+      due: false,
+      today: todayStr,
+      hour,
+      dueMeals: [],
+      missingMeals: [],
+    };
+  }
+
+  const chartRes = await q(
+    `SELECT id,
+            meal,
+            recipe_snapshot AS recipe
+       FROM public.food_chart_entries
+      WHERE chart_date = $1::date
+        AND ($2 = '' OR location_id = NULLIF($2, '')::bigint OR location_id IS NULL)
+      ORDER BY id ASC`,
+    [todayStr, cleanLoc],
+  );
+
+  const regRes = await q(
+    `SELECT LOWER(TRIM(COALESCE(t.food_timing, ''))) AS food_timing,
+            LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_name
+       FROM public.inventory_transactions t
+      WHERE t.txn_type = 'stock_out'
+        AND t.txn_date = $1::date
+        AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)`,
+    [todayStr, cleanLoc],
+  );
+
+  const deductedKeys = new Set();
+  const deductedTimings = new Set();
+  for (const r of regRes.rows || []) {
+    const timing = String(r.food_timing || "").trim().toLowerCase();
+    const rec = String(r.recipe_name || "").trim().toLowerCase();
+    if (timing) deductedTimings.add(timing);
+    if (rec) {
+      deductedKeys.add(`${timing}|${rec}`);
+      deductedKeys.add(`|${rec}`);
+    }
+  }
+
+  const entriesByMeal = {};
+  for (const meal of dueMeals) {
+    entriesByMeal[meal] = [];
+  }
+  for (const entry of chartRes.rows || []) {
+    const m = String(entry.meal || "").trim();
+    if (entriesByMeal[m]) {
+      entriesByMeal[m].push(entry);
+    }
+  }
+
+  const missingMeals = [];
+  for (const meal of dueMeals) {
+    const mealLower = meal.toLowerCase();
+    const entries = entriesByMeal[meal] || [];
+    if (entries.length > 0) {
+      const missingRecipes = [];
+      for (const entry of entries) {
+        const recName = String(
+          entry?.recipe?.name || entry?.recipe?.recipeName || "Untitled Recipe",
+        ).trim();
+        const recKey = recName.toLowerCase();
+        const hasStockOut =
+          deductedKeys.has(`${mealLower}|${recKey}`) ||
+          deductedKeys.has(`|${recKey}`);
+        if (!hasStockOut) {
+          missingRecipes.push(recName);
+        }
+      }
+      if (missingRecipes.length > 0) {
+        missingMeals.push({
+          meal,
+          missingRecipes,
+          plannedCount: entries.length,
+          reason: "missing_stock_out",
+        });
+      }
+    } else if (!deductedTimings.has(mealLower)) {
+      missingMeals.push({
+        meal,
+        missingRecipes: [],
+        plannedCount: 0,
+        reason: "no_entries_or_stock_out",
+      });
+    }
+  }
+
+  return {
+    due: missingMeals.length > 0,
+    today: todayStr,
+    hour,
+    dueMeals,
+    missingMeals,
+  };
+}
