@@ -123,7 +123,7 @@ export default function StockOutReminderSettings() {
           .catch(() => {});
       }
     } catch (err) {
-      showToast(err?.message || "Failed to load reminder schedules", "error");
+      showToast("error", err?.message || "Failed to load reminder schedules");
     } finally {
       setLoading(false);
     }
@@ -138,7 +138,7 @@ export default function StockOutReminderSettings() {
     try {
       const coords = await getCurrentGpsPosition({ timeout: 8000 });
       if (!isValidCoordinates(coords)) {
-        showToast("Could not get GPS coordinates.", "error");
+        showToast("error", "Could not get GPS coordinates.");
         return;
       }
       setCurrentCoords(coords);
@@ -151,10 +151,10 @@ export default function StockOutReminderSettings() {
         setSelectedLocationId(bestId);
         applyLocationToForm(bestId, savedSchedules);
         setAutoLocationHint(describeAutoMatchReason(refreshed.bestLocation));
-        showToast(`Nearest location selected: ${refreshed.bestLocation.name}`, "success");
+        showToast("success", `Nearest location selected: ${refreshed.bestLocation.name}`);
       }
     } catch (err) {
-      showToast(err?.message || "GPS location detection failed", "error");
+      showToast("error", err?.message || "GPS location detection failed");
     } finally {
       setDetectingGps(false);
     }
@@ -196,7 +196,7 @@ export default function StockOutReminderSettings() {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!selectedLocationId) {
-      showToast("Please select a location first.", "error");
+      showToast("error", "Please select a location first.");
       return;
     }
     setSaving(true);
@@ -208,20 +208,20 @@ export default function StockOutReminderSettings() {
       }));
       const res = await api("/inventory", {
         method: "POST",
-        body: {
+        body: JSON.stringify({
           action: "save-stock-out-reminder-schedules",
           locationId: selectedLocationId,
           schedules: payload,
-        },
+        }),
         loadingMessage: "Saving reminder times…",
       });
       const updated = Array.isArray(res?.schedules) ? res.schedules : [];
       setSavedSchedules(updated);
       applyLocationToForm(selectedLocationId, updated);
-      showToast("Stock-out reminder times saved.", "success");
+      showToast("success", "Reminder times saved.");
       window.dispatchEvent(new CustomEvent("app:reminder-schedules-updated"));
     } catch (err) {
-      showToast(err?.message || "Failed to save reminder times", "error");
+      showToast("error", err?.message || "Failed to save reminder times");
     } finally {
       setSaving(false);
     }
