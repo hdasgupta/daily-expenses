@@ -366,9 +366,9 @@ export default function StockOutReminderSettings() {
       </form>
 
       <section className="card">
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+        <div className="sors-section-header">
           <Clock size={18} />
-          <h2 style={{ margin: 0 }}>Configured Location Schedules</h2>
+          <h2>Configured Location Schedules</h2>
         </div>
         {loading ? (
           <p className="muted">Loading schedules…</p>
@@ -378,50 +378,60 @@ export default function StockOutReminderSettings() {
             AM; Evening Snacks &amp; Dinner at 9:00 PM).
           </p>
         ) : (
-          <div className="table-wrap">
-            <table className="data-table">
+          <div className="table-wrap sors-schedules-wrap">
+            <table className="data-table sors-schedules-table">
               <thead>
                 <tr>
-                  <th>Location</th>
-                  {MEALS.map((meal) => (
-                    <th key={meal}>{meal}</th>
+                  <th>Diet Timing</th>
+                  {groupedSavedRows.map((grp) => (
+                    <th key={grp.locKey}>{grp.locName}</th>
                   ))}
-                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
-                {groupedSavedRows.map((grp) => (
-                  <tr key={grp.locKey}>
-                    <td>
-                      <strong>{grp.locName}</strong>
+                {MEALS.map((meal) => (
+                  <tr key={meal}>
+                    <td className="sors-timing-cell">
+                      <strong>{meal}</strong>
                     </td>
-                    {MEALS.map((meal) => {
+                    {groupedSavedRows.map((grp) => {
                       const s = grp.byMeal[meal];
                       if (!s) {
                         return (
-                          <td key={meal} className="muted">
-                            {formatHm12h(DEFAULT_TIMES[meal])} (default)
+                          <td key={grp.locKey} className="sors-schedule-cell muted">
+                            <span className="sors-cell-time">{formatHm12h(DEFAULT_TIMES[meal])}</span>
+                            <span className="sors-cell-badge is-default">Default</span>
                           </td>
                         );
                       }
+                      const isPaused = s.enabled === false;
                       return (
-                        <td key={meal}>
-                          {formatHm12h(s.reminderTime)}
-                          {s.enabled === false ? " (Paused)" : ""}
+                        <td key={grp.locKey} className="sors-schedule-cell">
+                          <span className="sors-cell-time">{formatHm12h(s.reminderTime)}</span>
+                          {isPaused ? (
+                            <span className="sors-cell-badge is-paused">Paused</span>
+                          ) : null}
                         </td>
                       );
                     })}
-                    <td>
+                  </tr>
+                ))}
+                <tr>
+                  <td className="sors-timing-cell">
+                    <strong>Action</strong>
+                  </td>
+                  {groupedSavedRows.map((grp) => (
+                    <td key={grp.locKey} className="sors-schedule-cell">
                       <button
                         type="button"
-                        className="secondary"
+                        className="secondary sors-edit-btn"
                         onClick={() => handleLocationChange(grp.locKey, true)}
                       >
                         Edit
                       </button>
                     </td>
-                  </tr>
-                ))}
+                  ))}
+                </tr>
               </tbody>
             </table>
           </div>
