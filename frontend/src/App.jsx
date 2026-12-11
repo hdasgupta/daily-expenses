@@ -732,6 +732,23 @@ export default function App() {
       window.history.replaceState({}, "", "/");
     };
 
+    const openDeepLink = (rawPath) => {
+      if (!rawPath || typeof rawPath !== "string") return;
+      const cleanRaw = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+      const normalized = normalizePath(cleanRaw);
+      try {
+        window.history.replaceState({}, "", cleanRaw);
+      } catch {
+        // ignore
+      }
+      setPath(normalized);
+      window.__dailyExpensesPendingDeepLink = null;
+    };
+    window.__dailyExpensesOpenDeepLink = openDeepLink;
+    if (window.__dailyExpensesPendingDeepLink) {
+      openDeepLink(window.__dailyExpensesPendingDeepLink);
+    }
+
     window.addEventListener("popstate", popState);
 
     window.addEventListener("app:auth-expired", expired);
@@ -844,6 +861,9 @@ export default function App() {
     }
 
     return () => {
+      if (window.__dailyExpensesOpenDeepLink === openDeepLink) {
+        delete window.__dailyExpensesOpenDeepLink;
+      }
       window.removeEventListener("popstate", popState);
 
       window.removeEventListener("app:auth-expired", expired);
