@@ -2578,6 +2578,90 @@
     "notes": "Hand-soak seedless tamarind in warm water and squeeze through a strainer—no blender needed."
   },
   {
+    "id": "static-2098",
+    "name": "Aloo Kabuli Chana Chaat (Spicy Chickpea & Boiled Potato Street Chaat)",
+    "category": "Snacks",
+    "region": "North Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Kabuli Chana (White Chickpeas)",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Potato",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Tomato",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Tamarind Chutney",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chutney",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Roasted Cumin Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Salt",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Lemon Juice",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "2",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Boil Chickpeas & Potatoes",
+        "minutes": 15,
+        "text": "Pressure-cook soaked kabuli chana with a pinch of salt until tender. Boil and dice potatoes into bite-sized cubes."
+      },
+      {
+        "section": "Toss Chaat",
+        "minutes": 10,
+        "text": "Combine diced potatoes, boiled kabuli chana, finely chopped onion, tomato, green chillies, and coriander in a bowl. Toss with tamarind chutney, green chutney, roasted cumin powder, chaat masala, black salt, and fresh lemon juice."
+      }
+    ],
+    "notes": "Tangy, protein-rich North Indian aloo kabuli chana chaat."
+  },
+  {
     "id": "static-1236",
     "name": "Aloo Kabuli Chana Tarkari (Bengali Chickpea & Potato Curry)",
     "category": "Vegetable",
@@ -42282,6 +42366,80 @@
     "notes": "Instant 10-minute alternative to Dahi Papdi Chaat using crispy papad shards."
   },
   {
+    "id": "static-2101",
+    "name": "Dahi Papdi Chaat (Crispy Papdi with Sweetened Curd, Potato & Chutneys)",
+    "category": "Snacks",
+    "region": "North Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 10,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Papdi",
+        "quantity": "20",
+        "unit": "pcs"
+      },
+      {
+        "name": "Curd (Yogurt)",
+        "quantity": "1.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Boiled Chickpeas",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tamarind Chutney",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chutney",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Roasted Cumin Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Salt",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Nylon Sev",
+        "quantity": "0.5",
+        "unit": "cup"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Whisk Curd & Prep",
+        "minutes": 10,
+        "text": "Whisk fresh curd by hand with sugar and a pinch of salt until silky smooth. Dice boiled potatoes and keep boiled chickpeas ready."
+      },
+      {
+        "section": "Layer & Serve",
+        "minutes": 5,
+        "text": "Arrange papdis on a plate, top with potatoes and chickpeas, spoon generous sweetened curd over them, and drizzle tamarind and green chutneys. Finish with roasted cumin powder, black salt, and nylon sev."
+      }
+    ],
+    "notes": "Creamy, crunchy Delhi-style dahi papdi chaat."
+  },
+  {
     "id": "static-0758",
     "name": "Dahi Sandwich",
     "category": "Sandwich",
@@ -43149,6 +43307,80 @@
       }
     ],
     "notes": "Soaking dates in hot milk allows manual mashing without a mixer-grinder."
+  },
+  {
+    "id": "static-2103",
+    "name": "Delhi Tawa Aloo Chaat (Crisp Pan-Fried Potato Cubes with Tangy Chutneys)",
+    "category": "Snacks",
+    "region": "North Indian",
+    "prepMinutes": 10,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Potato",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Roasted Cumin Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Salt",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chutney",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tamarind Chutney",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Lemon Juice",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "2",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Crisp Potatoes on Tawa",
+        "minutes": 15,
+        "text": "Parboil and cube potatoes. Shallow-fry the cubes in oil on a wide tawa over medium heat, turning occasionally until all sides are golden and crisp."
+      },
+      {
+        "section": "Toss & Serve",
+        "minutes": 5,
+        "text": "Transfer hot crisp potatoes to a bowl and toss with chaat masala, roasted cumin powder, chilli powder, black salt, green chutney, tamarind chutney, lemon juice, and chopped coriander."
+      }
+    ],
+    "notes": "Quick, fiery Old Delhi-style tawa aloo chaat."
   },
   {
     "id": "static-1699",
@@ -58921,6 +59153,65 @@
       }
     ],
     "notes": "Starter recipe: adjust seasoning and quantities to taste."
+  },
+  {
+    "id": "static-2096",
+    "name": "Gujarati Bhakri Churma Ladoo (Ghee-Roasted Whole Wheat & Jaggery Sweet Balls)",
+    "category": "Sweets",
+    "region": "Gujarati",
+    "prepMinutes": 20,
+    "cookMinutes": 20,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Whole Wheat Flour (Atta)",
+        "quantity": "2",
+        "unit": "cup"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ghee",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Jaggery (Gur)",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Cardamom Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Nutmeg Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Poppy Seeds (Khus Khus)",
+        "quantity": "1",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cook Thick Bhakri",
+        "minutes": 20,
+        "text": "Knead atta, besan, and 3 tbsp ghee with warm water into a tight dough. Roll into thick rotis (bhakri) and roast on a tawa with ghee on low flame until crisp and speckled brown."
+      },
+      {
+        "section": "Crumble & Shape Ladoo",
+        "minutes": 15,
+        "text": "Break the hot bhakris and crush into coarse crumbs using a rolling pin and sieve. Mix with melted ghee, grated jaggery, cardamom, and nutmeg, then roll into round ladoos coated with poppy seeds."
+      }
+    ],
+    "notes": "Wholesome Gujarati-style churma ladoo made on a tawa without electrical appliances."
   },
   {
     "id": "static-1419",
@@ -91705,6 +91996,90 @@
     "notes": "Squeezing the radish dry turns its sharp bite sweet and earthy once fried in mustard oil."
   },
   {
+    "id": "static-2099",
+    "name": "Mumbai Bhel Puri (Crunchy Puffed Rice, Papdi, Sev & Chutney Chaat)",
+    "category": "Snacks",
+    "region": "Maharashtrian",
+    "prepMinutes": 15,
+    "cookMinutes": 0,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Puffed Rice (Muri / Kurmura)",
+        "quantity": "3",
+        "unit": "cup"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Tomato",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Papdi",
+        "quantity": "8",
+        "unit": "pcs"
+      },
+      {
+        "name": "Nylon Sev",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Roasted Peanuts",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Tamarind Chutney",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chutney",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Lemon Juice",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "2",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prep Mix-Ins",
+        "minutes": 10,
+        "text": "Finely dice boiled potatoes, onion, tomato, and coriander leaves. Lightly crush the crisp papdis."
+      },
+      {
+        "section": "Toss & Serve",
+        "minutes": 5,
+        "text": "Dry-roast puffed rice briefly in a kadhai if needed for extra crunch. Toss puffed rice with potatoes, onion, tomato, peanuts, crushed papdi, tamarind chutney, green chutney, chaat masala, and lemon juice; top with nylon sev and serve immediately."
+      }
+    ],
+    "notes": "Classic sweet, tangy, and crunchy Mumbai beach-style bhel puri."
+  },
+  {
     "id": "static-1803",
     "name": "Mumbai Street-Style Tawa Pulao (Pav Bhaji Masala, Butter, Boiled Potato, Peas & Capsicum Spiced Rice)",
     "category": "Rice",
@@ -104365,6 +104740,95 @@
       }
     ],
     "notes": "Starter quantities are approximate; cook poultry, eggs and seafood thoroughly and refrigerate perishable fillings promptly."
+  },
+  {
+    "id": "static-2097",
+    "name": "Panipuri / Golgappa (Crisp Puris with Spicy Mint Pani & Ragda-Aloo Filling)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 30,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Golgappa Puris",
+        "quantity": "24",
+        "unit": "pcs"
+      },
+      {
+        "name": "Potato",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Black Chickpeas (Kala Chana)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Mint Leaves",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Tamarind Pulp",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Black Salt",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Roasted Cumin Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Boondi",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Water",
+        "quantity": "4",
+        "unit": "cup"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prepare Spiced Pani",
+        "minutes": 15,
+        "text": "Finely chop mint leaves, coriander leaves, and green chillies, then crush them with a spoon/rolling pin and tamarind pulp. Stir into 4 cups of water with black salt, roasted cumin powder, chaat masala, and crispy boondi; strain if desired."
+      },
+      {
+        "section": "Prepare Filling",
+        "minutes": 15,
+        "text": "Pressure-cook potatoes and soaked black chickpeas until soft. Mash potatoes roughly by hand and mix with boiled chickpeas, chopped onion, cumin powder, and salt."
+      },
+      {
+        "section": "Assemble & Serve",
+        "minutes": 5,
+        "text": "Tap a hole in each crisp puri, stuff with the potato-chickpea mixture, dip into the tangy spiced pani, and serve immediately."
+      }
+    ],
+    "notes": "Mumbai/Delhi-style street panipuri with hand-crushed mint-tamarind pani (no mixer or refrigerator needed)."
   },
   {
     "id": "static-0837",
@@ -118753,6 +119217,95 @@
     "notes": "Iconic Bengali festive stuffed puri scented with roasted fennel (mouri), ginger, and hing."
   },
   {
+    "id": "static-2102",
+    "name": "Ragda Pattice (Crispy Potato Patties with Spiced White Pea Curry & Chutneys)",
+    "category": "Snacks",
+    "region": "Maharashtrian",
+    "prepMinutes": 20,
+    "cookMinutes": 25,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Dried White Peas (Matar)",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Potato",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cumin Seeds",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Tamarind Chutney",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chutney",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Nylon Sev",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cook Ragda",
+        "minutes": 20,
+        "text": "Pressure-cook soaked white peas with turmeric and salt until soft and lightly mushy. Temper cumin seeds and ginger-garlic paste in 1 tbsp oil, add the cooked peas and garam masala, and simmer 5 minutes into thick ragda."
+      },
+      {
+        "section": "Fry Potato Patties",
+        "minutes": 15,
+        "text": "Mash boiled potatoes with salt and shape into 8 flat patties. Shallow-fry on a hot tawa with oil until golden crisp on both sides."
+      },
+      {
+        "section": "Assemble",
+        "minutes": 5,
+        "text": "Place 2 hot patties per plate, ladle warm ragda over them, and top with tamarind chutney, green chutney, chopped onion, and nylon sev."
+      }
+    ],
+    "notes": "Hearty Mumbai street-style ragda pattice made with a pressure cooker and tawa."
+  },
+  {
     "id": "static-1973",
     "name": "Ragi / Nachni Laddoo (Roasted Finger Millet, Ghee, Jaggery & Sesame Laddoo)",
     "category": "Sweets",
@@ -118854,6 +119407,75 @@
       }
     ],
     "notes": "Use potable water and fresh ingredients. Refrigerate dairy-based drinks promptly; sweeten to taste."
+  },
+  {
+    "id": "static-2095",
+    "name": "Rajasthani Atta Churma (Traditional Sweet Ghee & Jaggery Crumbled Wheat Churma)",
+    "category": "Sweets",
+    "region": "Rajasthani",
+    "prepMinutes": 20,
+    "cookMinutes": 25,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Whole Wheat Flour (Atta)",
+        "quantity": "2",
+        "unit": "cup"
+      },
+      {
+        "name": "Sooji (Semolina)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ghee",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Jaggery (Gur)",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Cardamom Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Almonds",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cashews",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Warm Water",
+        "quantity": "0.5",
+        "unit": "cup"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Knead & Shape Muthiya",
+        "minutes": 15,
+        "text": "Mix whole wheat flour, sooji, and 3 tbsp melted ghee until crumbly. Knead with warm water into a stiff dough and shape into small oval dumplings (muthiya)."
+      },
+      {
+        "section": "Slow-Fry & Crumble",
+        "minutes": 25,
+        "text": "Slow-fry the muthiyas in hot ghee on low-medium flame until crisp golden and cooked through. Cool slightly, then crush and crumble them finely by hand or with a rolling pin."
+      },
+      {
+        "section": "Mix Jaggery & Nuts",
+        "minutes": 5,
+        "text": "Warm remaining ghee in a pan, melt finely grated jaggery off the heat, and toss with the crumbled wheat, cardamom powder, and chopped almonds and cashews."
+      }
+    ],
+    "notes": "Rich, aromatic traditional Rajasthani churma prepared manually without a mixer-grinder."
   },
   {
     "id": "static-1780",
@@ -124775,6 +125397,80 @@
       }
     ],
     "notes": "A beloved Bengali winter lunch side dish."
+  },
+  {
+    "id": "static-2100",
+    "name": "Sev Puri (Crisp Papdi Topped with Spiced Potato, Chutneys & Fine Sev)",
+    "category": "Snacks",
+    "region": "Maharashtrian",
+    "prepMinutes": 15,
+    "cookMinutes": 10,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Papdi",
+        "quantity": "24",
+        "unit": "pcs"
+      },
+      {
+        "name": "Potato",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Tomato",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Nylon Sev",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Tamarind Chutney",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chutney",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "2",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prep Toppings",
+        "minutes": 15,
+        "text": "Boil and finely dice potatoes, then season with a pinch of salt and chaat masala. Finely chop onion, tomato, and coriander."
+      },
+      {
+        "section": "Assemble Sev Puri",
+        "minutes": 5,
+        "text": "Arrange crisp papdis on a serving plate. Top each with spiced potato, onion, tomato, a drizzle of green chutney and sweet tamarind chutney, a pinch of chilli powder, and a generous heap of nylon sev."
+      }
+    ],
+    "notes": "Bite-sized crispy sev puri bursting with sweet, spicy, and tangy flavors."
   },
   {
     "id": "static-1753",
