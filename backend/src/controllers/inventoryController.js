@@ -16,6 +16,7 @@ import {
   listRecipeCategories,
   listStockOutReminderSchedules,
   saveStockOutReminderSchedules,
+  deleteStockOutReminderSchedules,
   recordInventoryTransaction,
   listItemsVisibility,
   setCategoryInventoryVisibility,
@@ -314,6 +315,13 @@ export async function handleInventoryAction(req, res) {
       await saveStockOutReminderSchedules({
         locationId: req.body?.locationId,
         schedules: req.body?.schedules,
+      }),
+    );
+  }
+  if (action === "delete-stock-out-reminder-schedules") {
+    return res.json(
+      await deleteStockOutReminderSchedules({
+        locationId: req.body?.locationId,
       }),
     );
   }

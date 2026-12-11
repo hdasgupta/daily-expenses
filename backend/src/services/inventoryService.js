@@ -2450,6 +2450,23 @@ export async function saveStockOutReminderSchedules({ locationId = "", schedules
   return listStockOutReminderSchedules();
 }
 
+export async function deleteStockOutReminderSchedules({ locationId = "" } = {}) {
+  await ensureInventorySchema();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? Number(String(locationId).trim())
+    : null;
+  if (cleanLoc == null) {
+    const err = new Error("Valid locationId is required.");
+    err.status = 400;
+    throw err;
+  }
+  await q(
+    `DELETE FROM public.stock_out_reminder_schedules WHERE location_id = $1::bigint`,
+    [cleanLoc],
+  );
+  return listStockOutReminderSchedules();
+}
+
 export async function getTodayStockOutReminder({ locationId = "" } = {}) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim())

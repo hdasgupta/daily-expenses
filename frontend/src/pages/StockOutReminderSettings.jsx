@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Clock, LocateFixed, RotateCcw, Save } from "lucide-react";
+import { Clock, LocateFixed, Pencil, RotateCcw, Save, Trash2 } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import {
   describeAutoMatchReason,
@@ -227,6 +227,35 @@ export default function StockOutReminderSettings() {
     }
   };
 
+  const handleRemoveSchedule = async (locKey, locName) => {
+    if (!locKey || saving) return;
+    if (!window.confirm(`Remove custom reminder times for ${locName || "this location"}?`)) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await api("/inventory", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "delete-stock-out-reminder-schedules",
+          locationId: locKey,
+        }),
+        loadingMessage: "Removing reminder schedule…",
+      });
+      const updated = Array.isArray(res?.schedules) ? res.schedules : [];
+      setSavedSchedules(updated);
+      if (String(selectedLocationId) === String(locKey)) {
+        applyLocationToForm(locKey, updated);
+      }
+      showToast("success", `Removed custom reminder times for ${locName || "location"}.`);
+      window.dispatchEvent(new CustomEvent("app:reminder-schedules-updated"));
+    } catch (err) {
+      showToast("error", err?.message || "Failed to remove reminder schedule");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const locationIdSet = useMemo(
     () => new Set(locations.map((l) => String(l.id))),
     [locations],
@@ -422,13 +451,28 @@ export default function StockOutReminderSettings() {
                   </td>
                   {groupedSavedRows.map((grp) => (
                     <td key={grp.locKey} className="sors-schedule-cell">
-                      <button
-                        type="button"
-                        className="secondary sors-edit-btn"
-                        onClick={() => handleLocationChange(grp.locKey, true)}
-                      >
-                        Edit
-                      </button>
+                      <div className="sors-action-group">
+                        <button
+                          type="button"
+                          className="icon-button sors-icon-btn"
+                          title={`Edit ${grp.locName}`}
+                          aria-label={`Edit ${grp.locName}`}
+                          disabled={saving}
+                          onClick={() => handleLocationChange(grp.locKey, true)}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-button danger sors-icon-btn"
+                          title={`Remove ${grp.locName}`}
+                          aria-label={`Remove ${grp.locName}`}
+                          disabled={saving}
+                          onClick={() => void handleRemoveSchedule(grp.locKey, grp.locName)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                     </td>
                   ))}
                 </tr>

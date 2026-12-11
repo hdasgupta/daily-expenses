@@ -3306,9 +3306,14 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   background: rgba(245, 158, 11, 0.18);
   color: #f59e0b;
 }
-.sors-edit-btn {
-  padding: 5px 12px;
-  font-size: 0.82rem;
+.sors-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sors-icon-btn {
+  padding: 6px;
+  border-radius: 8px;
 }
 
 .sors-switch-text {
