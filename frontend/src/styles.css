@@ -3186,19 +3186,63 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   justify-content: space-between;
   gap: 10px;
 }
-.sors-toggle-label {
+.sors-switch {
+  position: relative;
   display: inline-flex !important;
   flex-direction: row !important;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   cursor: pointer;
-  font-weight: 500;
-  font-size: 0.85rem;
+  font-weight: 600;
+  font-size: 0.84rem;
+  user-select: none;
 }
-.sors-toggle-label input[type="checkbox"] {
-  width: auto;
+.sors-switch input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
   margin: 0;
+  pointer-events: none;
+}
+.sors-switch-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--line, #cbd5e1);
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+.sors-switch-thumb {
+  position: absolute;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s ease;
+}
+.sors-switch.is-on .sors-switch-track {
+  background: var(--primary, #2563eb);
+}
+.sors-switch.is-on .sors-switch-thumb {
+  transform: translateX(18px);
+}
+.sors-switch input:focus-visible + .sors-switch-track {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 2px;
+}
+.sors-switch input:disabled + .sors-switch-track {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.sors-switch-text {
+  min-width: 48px;
 }
 .sors-meal-time {
   display: flex;

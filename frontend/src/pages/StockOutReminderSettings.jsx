@@ -304,16 +304,23 @@ export default function StockOutReminderSettings() {
               <div className="sors-meal-row" key={meal}>
                 <div className="sors-meal-top">
                   <strong>{meal}</strong>
-                  <label className="sors-toggle-label">
+                  <label className={`sors-switch${cfg.enabled !== false ? " is-on" : ""}`}>
                     <input
                       type="checkbox"
+                      role="switch"
+                      aria-label={`${meal} reminder active`}
                       checked={cfg.enabled !== false}
                       disabled={loading || saving || !selectedLocationId}
                       onChange={(e) =>
                         handleMealChange(meal, { enabled: e.target.checked })
                       }
                     />
-                    <span>{cfg.enabled !== false ? "Active" : "Paused"}</span>
+                    <span className="sors-switch-track" aria-hidden="true">
+                      <span className="sors-switch-thumb" />
+                    </span>
+                    <span className="sors-switch-text">
+                      {cfg.enabled !== false ? "Active" : "Paused"}
+                    </span>
                   </label>
                 </div>
                 <div className="sors-meal-time">
