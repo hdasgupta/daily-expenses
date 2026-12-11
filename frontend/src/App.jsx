@@ -1141,7 +1141,7 @@ export default function App() {
       stockOutReminderDismissedSigRef.current = "";
       return;
     }
-    if (!user?.permissions?.["add-expense"]) return;
+    if (!normalizePermissions(user?.permissions).includes("add-expense")) return;
     let cancelled = false;
     const getReminderSignature = (data) =>
       (data?.missingMeals || [])
