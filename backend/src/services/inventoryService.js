@@ -2515,12 +2515,23 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     }
   }
 
+  let locationName = "";
+  if (cleanLoc) {
+    const locNameRes = await q(
+      `SELECT name FROM public.marketing_locations WHERE id = $1::bigint LIMIT 1`,
+      [cleanLoc],
+    );
+    locationName = String(locNameRes.rows?.[0]?.name || "").trim();
+  }
+
   if (!dueMeals.length) {
     return {
       due: false,
       today: todayStr,
       hour,
       currentTime: currentHm,
+      locationId: cleanLoc || null,
+      locationName,
       dueMeals: [],
       missingMeals: [],
       mealSchedules: effectiveByMeal,
@@ -2549,11 +2560,9 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
   );
 
   const deductedKeys = new Set();
-  const deductedTimings = new Set();
   for (const r of regRes.rows || []) {
     const timing = String(r.food_timing || "").trim().toLowerCase();
     const rec = String(r.recipe_name || "").trim().toLowerCase();
-    if (timing) deductedTimings.add(timing);
     if (rec) {
       deductedKeys.add(`${timing}|${rec}`);
       deductedKeys.add(`|${rec}`);
@@ -2600,15 +2609,6 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
           reason: "missing_stock_out",
         });
       }
-    } else if (!deductedTimings.has(mealLower)) {
-      missingMeals.push({
-        meal,
-        reminderTime: sched.reminderTime,
-        reminderTimeLabel: sched.reminderTimeLabel,
-        missingRecipes: [],
-        plannedCount: 0,
-        reason: "no_entries_or_stock_out",
-      });
     }
   }
 
@@ -2617,6 +2617,8 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     today: todayStr,
     hour,
     currentTime: currentHm,
+    locationId: cleanLoc || null,
+    locationName,
     dueMeals,
     missingMeals,
     mealSchedules: effectiveByMeal,

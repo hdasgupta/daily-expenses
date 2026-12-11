@@ -1372,7 +1372,9 @@ export default function App() {
         {stockOutReminder ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <p style={{ margin: 0 }}>
-              Today&apos;s stock-out data is not yet recorded in Diet Chart for:
+              Today&apos;s Diet Chart recipes
+              {stockOutReminder.locationName ? ` for ${stockOutReminder.locationName}` : ""} are
+              missing stock-out information:
             </p>
             <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
               {(stockOutReminder.missingMeals || []).map((item) => (
