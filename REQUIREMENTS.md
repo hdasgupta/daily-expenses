@@ -180,3 +180,4 @@
 - **2026-12-11**: Rotated the `Survivor` column 90 degrees (`writing-mode: vertical-rl; transform: rotate(180deg)`) and froze it on the left in `Per-Survivor Cost Breakdown` (`.smr-breakdown-table`) on `Survivor Monthly Report`.
 - **2026-12-11**: Pinned modal headings and close (`X`) icon buttons at the top across all modals (`.modal-card` / `.modal-header` in `styles.css`, `.diet-modal > header` in `dietChart.css`, and `.marketing-expense-detail-header` / `.marketing-weekly-audit-header` in `marketing.css`) while keeping modal bodies scrollable.
 - **2026-12-11**: Removed the `Approx` label from the recipe price badge and detail metadata on `Recipe Master` (displaying `· ₹...`).
+- **2026-12-11**: Removed the `Used` label from the usage count badge on `Recipe Master` (displaying `{usageCount}x`).

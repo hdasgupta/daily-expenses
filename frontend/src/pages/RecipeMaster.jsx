@@ -1529,7 +1529,7 @@ export default function RecipeMaster({ user }) {
                       {Number(recipe.prepMinutes || 0) + Number(recipe.cookMinutes || 0)} min
                       {usageCount > 0 && (
                         <span className="diet-usage-badge" style={{ marginLeft: 6 }}>
-                          Used {usageCount}x
+                          {usageCount}x
                         </span>
                       )}
                       {recipe._ingredientMatch && (
