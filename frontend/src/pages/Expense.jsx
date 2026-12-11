@@ -2331,30 +2331,70 @@ export default function Expense() {
                       </tr>
                     </thead>
                     <tbody>
-                      {dedupeData.groups.flatMap((g, gIdx) =>
-                        g.expenses.map((ex) => (
-                          <tr key={`${g.sha256}-${ex.id}`}>
-                            <td>#{gIdx + 1}</td>
-                            <td>{formatDateKolkata(ex.expenseDate)}</td>
-                            <td>
-                              <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
+                      {dedupeData.groups.flatMap((g, gIdx) => {
+                        const groupTotal = (g.expenses || []).reduce(
+                          (sum, ex) => sum + Number(ex.amount || 0),
+                          0,
+                        );
+                        return [
+                          ...(g.expenses || []).map((ex) => (
+                            <tr key={`${g.sha256}-${ex.id}`}>
+                              <td>#{gIdx + 1}</td>
+                              <td>{formatDateKolkata(ex.expenseDate)}</td>
+                              <td>
+                                <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
+                              </td>
+                              <td>{ex.itemName || ex.categoryName || "Expense"}</td>
+                              <td>
+                                {ex.willKeep ? (
+                                  <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
+                                    Keep PDF
+                                  </span>
+                                ) : (
+                                  <span style={{ color: "var(--danger, #dc2626)", fontWeight: 600 }}>
+                                    Remap &amp; Remove
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          )),
+                          <tr
+                            key={`${g.sha256}-total`}
+                            style={{ background: "var(--soft, rgba(148, 163, 184, 0.08))" }}
+                          >
+                            <td colSpan={2}>
+                              <strong>Group #{gIdx + 1} Total</strong>
                             </td>
-                            <td>{ex.itemName || ex.categoryName || "Expense"}</td>
                             <td>
-                              {ex.willKeep ? (
-                                <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
-                                  Keep PDF
-                                </span>
-                              ) : (
-                                <span style={{ color: "var(--danger, #dc2626)", fontWeight: 600 }}>
-                                  Remap &amp; Remove
-                                </span>
-                              )}
+                              <strong>₹{groupTotal.toFixed(2)}</strong>
                             </td>
-                          </tr>
-                        )),
-                      )}
+                            <td colSpan={2} className="muted">
+                              {(g.expenses || []).length} expense(s)
+                            </td>
+                          </tr>,
+                        ];
+                      })}
                     </tbody>
+                    <tfoot>
+                      <tr>
+                        <th colSpan={2}>All Groups Total</th>
+                        <th>
+                          ₹
+                          {dedupeData.groups
+                            .reduce(
+                              (sum, g) =>
+                                sum +
+                                (g.expenses || []).reduce(
+                                  (s, ex) => s + Number(ex.amount || 0),
+                                  0,
+                                ),
+                              0,
+                            )
+                            .toFixed(2)}
+                        </th>
+                        <th colSpan={2} />
+                      </tr>
+                    </tfoot>
                   </table>
                 </div>
               </div>
@@ -2382,37 +2422,77 @@ export default function Expense() {
                       </tr>
                     </thead>
                     <tbody>
-                      {dedupeData.sharedProofs.flatMap((sp, spIdx) =>
-                        sp.expenses.map((ex, exIdx) => (
-                          <tr key={`${sp.proofKey}-${ex.id}`}>
-                            <td>
-                              {exIdx === 0 ? (
-                                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                                  <span className="chip">
-                                    PDF #{spIdx + 1} · {sp.expenseCount} expenses
-                                  </span>
-                                  <button
-                                    type="button"
-                                    className="table-link-button"
-                                    onClick={() => setProofViewerExpenseId(ex.id)}
-                                  >
-                                    View
-                                  </button>
-                                </div>
-                              ) : (
-                                <span className="muted">↳ PDF #{spIdx + 1}</span>
-                              )}
+                      {dedupeData.sharedProofs.flatMap((sp, spIdx) => {
+                        const pdfTotal = (sp.expenses || []).reduce(
+                          (sum, ex) => sum + Number(ex.amount || 0),
+                          0,
+                        );
+                        return [
+                          ...(sp.expenses || []).map((ex, exIdx) => (
+                            <tr key={`${sp.proofKey}-${ex.id}`}>
+                              <td>
+                                {exIdx === 0 ? (
+                                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                    <span className="chip">
+                                      PDF #{spIdx + 1} · {sp.expenseCount} expenses
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="table-link-button"
+                                      onClick={() => setProofViewerExpenseId(ex.id)}
+                                    >
+                                      View
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="muted">↳ PDF #{spIdx + 1}</span>
+                                )}
+                              </td>
+                              <td>{formatDateKolkata(ex.expenseDate)}</td>
+                              <td>
+                                <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
+                              </td>
+                              <td>{ex.itemName || ex.categoryName || "Expense"}</td>
+                              <td>#{ex.id}</td>
+                            </tr>
+                          )),
+                          <tr
+                            key={`${sp.proofKey}-total`}
+                            style={{ background: "var(--soft, rgba(148, 163, 184, 0.08))" }}
+                          >
+                            <td colSpan={2}>
+                              <strong>PDF #{spIdx + 1} Total</strong>
                             </td>
-                            <td>{formatDateKolkata(ex.expenseDate)}</td>
                             <td>
-                              <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
+                              <strong>₹{pdfTotal.toFixed(2)}</strong>
                             </td>
-                            <td>{ex.itemName || ex.categoryName || "Expense"}</td>
-                            <td>#{ex.id}</td>
-                          </tr>
-                        )),
-                      )}
+                            <td colSpan={2} className="muted">
+                              {(sp.expenses || []).length} expense(s)
+                            </td>
+                          </tr>,
+                        ];
+                      })}
                     </tbody>
+                    <tfoot>
+                      <tr>
+                        <th colSpan={2}>All Shared PDFs Total</th>
+                        <th>
+                          ₹
+                          {dedupeData.sharedProofs
+                            .reduce(
+                              (sum, sp) =>
+                                sum +
+                                (sp.expenses || []).reduce(
+                                  (s, ex) => s + Number(ex.amount || 0),
+                                  0,
+                                ),
+                              0,
+                            )
+                            .toFixed(2)}
+                        </th>
+                        <th colSpan={2} />
+                      </tr>
+                    </tfoot>
                   </table>
                 </div>
               </div>

@@ -186,3 +186,4 @@
 - **2026-12-11**: Restricted `Stock Out Reminder Times` (`StockOutReminderSettings.jsx`) to locations in the `locations` table only, auto-selecting the nearest location via GPS (`fetchLocationsWithGps` + `getCurrentGpsPosition` + `Use Nearest (GPS)` button).
 - **2026-12-11**: Replaced the wide horizontal table in `StockOutReminderSettings.jsx` with a responsive `.sors-meal-list` card-row layout in `styles.css` so time inputs and Active/Paused toggles fit cleanly on mobile screens without horizontal clipping.
 - **2026-12-11**: Replaced the `Active / Paused` checkboxes on `Stock Out Reminder Times` (`StockOutReminderSettings.jsx`) with accessible toggle switch sliders (`.sors-switch`).
+- **2026-12-11**: Added per-group / per-PDF subtotals and overall grand total rows alongside individual expense amounts in the `Duplicate PDF Proofs in S3` modal on `Add Expenses` (`Expense.jsx`).
