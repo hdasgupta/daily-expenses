@@ -78,7 +78,7 @@ export async function buildWeeklyFoodChartPdf({
         .fillColor("#0f172a")
         .font("Helvetica-Bold")
         .fontSize(15)
-        .text("Weekly Food Chart List (Sunday – Saturday)", margin, margin, {
+        .text("Weekly Diet Chart List (Sunday – Saturday)", margin, margin, {
           width: contentWidth * 0.68,
         });
 

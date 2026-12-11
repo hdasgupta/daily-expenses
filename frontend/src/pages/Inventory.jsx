@@ -100,7 +100,7 @@ function formatInventoryAmount(value, unitName = "") {
 const SOURCE_LABELS = {
   marketing_purchase: "Marketing List",
   direct_expense: "Add Expense",
-  food_chart: "Food Chart",
+  food_chart: "Diet Chart",
   manual: "Manual",
 };
 
@@ -940,7 +940,7 @@ export default function Inventory({ user }) {
         <div>
           <h1>Inventory Management</h1>
           <p>
-            Track stock on hand, auto-synced purchases, Food Chart deductions, and low-stock reorder
+            Track stock on hand, auto-synced purchases, Diet Chart deductions, and low-stock reorder
             alerts.
           </p>
         </div>

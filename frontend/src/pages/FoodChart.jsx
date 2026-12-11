@@ -1233,7 +1233,7 @@ export default function FoodChart() {
           }
         });
       } catch {
-        // Non-fatal: food chart entries still load by date even if locations fail
+        // Non-fatal: diet chart entries still load by date even if locations fail
       }
     })();
 
@@ -1274,7 +1274,7 @@ export default function FoodChart() {
         setError("");
       })
       .catch((e) => {
-        if (active) setError(e.message || "Unable to load food chart");
+        if (active) setError(e.message || "Unable to load diet chart");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -1692,11 +1692,11 @@ export default function FoodChart() {
       showToast(
         "success",
         deletedCount
-          ? `Removed ${deletedCount} ${deletedCount === 1 ? "recipe" : "recipes"} from the Food Chart.`
-          : "Food Chart is already empty for this date and location.",
+          ? `Removed ${deletedCount} ${deletedCount === 1 ? "recipe" : "recipes"} from the Diet Chart.`
+          : "Diet Chart is already empty for this date and location.",
       );
     } catch (e) {
-      setError(e.message || "Unable to reset food chart.");
+      setError(e.message || "Unable to reset diet chart.");
     } finally {
       setResetting(false);
     }
@@ -1732,7 +1732,7 @@ export default function FoodChart() {
     const locName = locationId
       ? locations.find((l) => String(l.id) === String(locationId))?.name || "Selected location"
       : "All locations";
-    const lines = [`*Food Chart — ${formatLongDateWithWeekday(date)}*`, `Location: ${locName}`, ""];
+    const lines = [`*Diet Chart — ${formatLongDateWithWeekday(date)}*`, `Location: ${locName}`, ""];
     for (const m of meals) {
       const mealEntries = entries.filter((e) => e.meal === m);
       if (!mealEntries.length) continue;
@@ -1880,7 +1880,7 @@ export default function FoodChart() {
     >
       <div className="diet-page-heading">
         <div>
-          <h1>Food Chart</h1>
+          <h1>Diet Chart</h1>
           <p>Plan meals independently for each date using your reusable recipe library.</p>
         </div>
         <div className="diet-heading-actions">
@@ -1989,21 +1989,21 @@ export default function FoodChart() {
               void downloadPdf(
                 "/food-chart/weekly-pdf",
                 { date, locationId },
-                "Generating weekly food chart PDF…",
+                "Generating weekly diet chart PDF…",
               )
             }
-            title={`Download Sunday–Saturday (${weekStatus.weekStart || ""} to ${weekStatus.weekEnd || ""}) Food Chart PDF`}
+            title={`Download Sunday–Saturday (${weekStatus.weekStart || ""} to ${weekStatus.weekEnd || ""}) Diet Chart PDF`}
             style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
           >
             <Download size={15} />
-            Weekly Food Chart PDF
+            Weekly Diet Chart PDF
           </button>
           <button
             type="button"
             className="diet-secondary whatsapp-share-btn"
             disabled={loading || !entries.length}
             onClick={handleShareMenuWhatsApp}
-            title="Share today's Food Chart menu on WhatsApp"
+            title="Share today's Diet Chart menu on WhatsApp"
           >
             <WhatsAppIcon size={15} />
             WhatsApp
@@ -2153,7 +2153,7 @@ export default function FoodChart() {
       )}
       <div ref={dietMealsRef}>
       {loading ? (
-        <p>Loading food chart…</p>
+        <p>Loading diet chart…</p>
       ) : (
         <div className="diet-meals">
           {meals.map((m) => {
@@ -2958,7 +2958,7 @@ export default function FoodChart() {
       />
       <ConfirmDialog
         open={confirmResetOpen}
-        title="Reset Food Chart"
+        title="Reset Diet Chart"
         message={`Remove all recipes in Breakfast, Lunch, Evening Snacks, and Dinner for ${date} (${selectedLocationName})?`}
         confirmLabel="Reset"
         onCancel={() => resetting || setConfirmResetOpen(false)}

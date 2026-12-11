@@ -235,10 +235,10 @@ function inferLoadingMessage(path, method = "GET") {
     return "Loading expenses for selected date…";
   }
   if (cleanPath.startsWith("/food-chart")) {
-    if (verb === "POST") return "Adding recipe to food chart…";
-    if (verb === "PUT") return "Updating food chart servings…";
-    if (verb === "DELETE") return "Clearing food chart entries…";
-    return "Loading planned meals for food chart…";
+    if (verb === "POST") return "Adding recipe to diet chart…";
+    if (verb === "PUT") return "Updating diet chart servings…";
+    if (verb === "DELETE") return "Clearing diet chart entries…";
+    return "Loading planned meals for diet chart…";
   }
   if (cleanPath.startsWith("/recipes")) {
     if (verb === "GET") return "Loading recipe catalogue…";

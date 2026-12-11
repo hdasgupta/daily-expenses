@@ -1265,7 +1265,7 @@ export async function deductFoodChartDayFromInventory({ date, locationId = "", u
         quantity: scaledQty,
         unitId: ingUnitId,
         txnDate: cleanDate,
-        notes: `Food Chart: ${recipe.name || "Recipe"}`,
+        notes: `Diet Chart: ${recipe.name || "Recipe"}`,
         sourceType: "food_chart",
         sourceId: entry.id,
         userId,
@@ -1942,7 +1942,7 @@ export async function getWeeklyRecipeStockProjection({
     ? String(locationId).trim()
     : "";
 
-  // 1. Load planned food chart entries in chronological order (date -> meal -> sort_order)
+  // 1. Load planned diet chart entries in chronological order (date -> meal -> sort_order)
   let chartRes = await q(
     `SELECT id,
             chart_date::text AS date,

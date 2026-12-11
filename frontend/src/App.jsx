@@ -1301,7 +1301,7 @@ export default function App() {
 
       <Modal
         open={Boolean(stockOutReminder)}
-        title="Today's Food Chart Stock Out Reminder"
+        title="Today's Diet Chart Stock Out Reminder"
         onClose={() => setStockOutReminder(null)}
         footer={
           <>
@@ -1320,7 +1320,7 @@ export default function App() {
                 navigate("/food-chart");
               }}
             >
-              Open Food Chart
+              Open Diet Chart
             </button>
           </>
         }
@@ -1328,7 +1328,7 @@ export default function App() {
         {stockOutReminder ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <p style={{ margin: 0 }}>
-              Today&apos;s stock-out data is not yet recorded in Food Chart for:
+              Today&apos;s stock-out data is not yet recorded in Diet Chart for:
             </p>
             <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
               {(stockOutReminder.missingMeals || []).map((item) => (

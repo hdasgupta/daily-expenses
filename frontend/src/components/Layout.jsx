@@ -59,7 +59,7 @@ const navItems = [
   {
     group: "Diet Chart",
     path: "/food-chart",
-    label: "Food Chart",
+    label: "Diet Chart",
     icon: Utensils,
     permission: "add-expense",
   },
@@ -73,7 +73,7 @@ const navItems = [
   {
     group: "Diet Chart",
     path: "/recipe-vs-stock",
-    label: "Recipe vs Stock",
+    label: "Diet & Stock",
     icon: Scale,
     permission: "add-expense",
   },
@@ -122,7 +122,7 @@ const navItems = [
   {
     group: "Manipulation",
     path: "/recipe-cost",
-    label: "Recipe Cost",
+    label: "Diet Cost",
     icon: IndianRupee,
     permission: "dashboard",
   },

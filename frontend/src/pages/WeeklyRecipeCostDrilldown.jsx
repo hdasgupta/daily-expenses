@@ -87,10 +87,10 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
     ? payload.period
     : "weekly";
   const periodTitleMap = {
-    daily: "Daily Recipe Cost",
-    weekly: "Weekly Recipe Cost",
-    monthly: "Monthly Recipe Cost",
-    yearly: "Yearly Recipe Cost",
+    daily: "Daily Diet Cost",
+    weekly: "Weekly Diet Cost",
+    monthly: "Monthly Diet Cost",
+    yearly: "Yearly Diet Cost",
   };
   const periodLabelMap = {
     daily: "Date",
@@ -333,10 +333,10 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
             onClick={() => navigate(`/recipe-cost/${period}`)}
           >
             <ArrowLeft size={17} />
-            Back to {periodTitleMap[period] || "Weekly Recipe Cost"}
+            Back to {periodTitleMap[period] || "Weekly Diet Cost"}
           </button>
 
-          <h1>{periodTitleMap[period] || "Weekly Recipe Cost"} Drilldown</h1>
+          <h1>{periodTitleMap[period] || "Weekly Diet Cost"} Drilldown</h1>
           <p>
             {week
               ? `Cost per recipe${mealFilter ? ` (${mealFilter})` : " and diet timing"} for ${formatDateKolkata(week.weekStart)} – ${formatDateKolkata(week.weekEnd)}.`
@@ -557,7 +557,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
         </>
       ) : (
         <div className="empty-card">
-          No week selected. Go back to Weekly Recipe Cost and click any average cost value.
+          No week selected. Go back to Weekly Diet Cost and click any average cost value.
         </div>
       )}
     </section>

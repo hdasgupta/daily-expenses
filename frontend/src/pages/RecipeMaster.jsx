@@ -152,14 +152,14 @@ function RecipeDetails({
                 padding: "6px 12px",
                 fontSize: "13px",
               }}
-              title={`Add ${recipe.name} to food chart`}
-              aria-label={`Add ${recipe.name} to food chart`}
+              title={`Add ${recipe.name} to diet chart`}
+              aria-label={`Add ${recipe.name} to diet chart`}
               onClick={() => {
                 onClose();
                 onAddToFoodChart(recipe);
               }}
             >
-              <CalendarClock size={15} /> Add to Food Chart
+              <CalendarClock size={15} /> Add to Diet Chart
             </button>
           </div>
         )}
@@ -365,9 +365,9 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
       >
         <header>
           <div>
-            <h2>Add recipe to Food Chart</h2>
+            <h2>Add recipe to Diet Chart</h2>
             <p className="diet-muted">
-              Add <strong>{recipe.name}</strong> to the food chart for the selected date, location,
+              Add <strong>{recipe.name}</strong> to the diet chart for the selected date, location,
               and meal time.
             </p>
           </div>
@@ -479,10 +479,10 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
               }}
             >
               <strong style={{ display: "block", marginBottom: 4 }}>
-                Already in Food Chart for {form.meal} ({mealRows.length})
+                Already in Diet Chart for {form.meal} ({mealRows.length})
               </strong>
               {checkingMeals ? (
-                <span className="diet-muted">Checking Food Chart…</span>
+                <span className="diet-muted">Checking Diet Chart…</span>
               ) : mealRows.length ? (
                 <ul style={{ margin: 0, paddingLeft: 18 }}>
                   {mealRows.map((row, idx) => {
@@ -535,7 +535,7 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
             }
           >
             <CalendarClock size={16} />
-            {saving ? "Adding to food chart…" : "Add to Food Chart"}
+            {saving ? "Adding to diet chart…" : "Add to Diet Chart"}
           </button>
         </footer>
       </form>
@@ -1102,7 +1102,7 @@ export default function RecipeMaster({ user }) {
   };
 
   const sortOptions = [
-    { value: "usageCount", label: "Most Used in Food Chart" },
+    { value: "usageCount", label: "Most Used in Diet Chart" },
     { value: "name", label: "Recipe Name (A–Z)" },
     { value: "totalTime", label: "Cook + Prep Time" },
     { value: "ingredientCount", label: "Ingredient Count" },
@@ -1252,7 +1252,7 @@ export default function RecipeMaster({ user }) {
       setChartError("");
       setChartRecipe(null);
     } catch (e) {
-      const msg = e.message || `Unable to add ${chartRecipe.name} to the food chart.`;
+      const msg = e.message || `Unable to add ${chartRecipe.name} to the diet chart.`;
       setChartError(msg);
       showToast("error", msg);
     } finally {
@@ -1568,7 +1568,7 @@ export default function RecipeMaster({ user }) {
                             ? "is-dislike"
                             : "is-none";
                       const fbTitle = neverChosen
-                        ? "Disabled: recipe has never been chosen in Food Chart"
+                        ? "Disabled: recipe has never been chosen in Diet Chart"
                         : fb === "like"
                           ? "Liked — click to dislike"
                           : fb === "dislike"
@@ -1590,8 +1590,8 @@ export default function RecipeMaster({ user }) {
                     <button
                       type="button"
                       className="icon-button diet-add-chart-btn"
-                      title={`Add ${recipe.name} to food chart`}
-                      aria-label={`Add ${recipe.name} to food chart`}
+                      title={`Add ${recipe.name} to diet chart`}
+                      aria-label={`Add ${recipe.name} to diet chart`}
                       onClick={() => openAddToFoodChart(recipe)}
                     >
                       <CalendarClock size={18} />

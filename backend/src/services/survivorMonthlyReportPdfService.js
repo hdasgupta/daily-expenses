@@ -163,7 +163,7 @@ export async function buildSurvivorMonthlyReportPdf(report) {
       .fillColor("#0f172a")
       .font("Helvetica-Bold")
       .fontSize(12)
-      .text("2. Monthly Food Chart Meal Summary", margin, y);
+      .text("2. Monthly Diet Chart Meal Summary", margin, y);
     y += 16;
 
     const mealEntries = Object.entries(report.meals?.byMeal || {});

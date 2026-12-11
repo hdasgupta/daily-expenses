@@ -15,7 +15,7 @@ const PERIOD_CARDS = [
   {
     key: "daily",
     path: "/recipe-cost/daily",
-    title: "Daily Recipe Cost",
+    title: "Daily Diet Cost",
     subtitle: "Last 7 days analysis",
     description:
       "Day-by-day average recipe cost across Breakfast, Lunch, Evening Snacks, and Dinner for the last 7 days.",
@@ -24,7 +24,7 @@ const PERIOD_CARDS = [
   {
     key: "weekly",
     path: "/recipe-cost/weekly",
-    title: "Weekly Recipe Cost",
+    title: "Weekly Diet Cost",
     subtitle: "Last 4 weeks analysis",
     description:
       "Sunday–Saturday weekly breakdown of diet-timing averages, stacked bar chart, and recipe drilldowns for the last 4 weeks.",
@@ -33,7 +33,7 @@ const PERIOD_CARDS = [
   {
     key: "monthly",
     path: "/recipe-cost/monthly",
-    title: "Monthly Recipe Cost",
+    title: "Monthly Diet Cost",
     subtitle: "Last 3 months analysis",
     description:
       "Month-by-month average daily recipe cost and meal-timing breakdown across the last 3 months.",
@@ -42,7 +42,7 @@ const PERIOD_CARDS = [
   {
     key: "yearly",
     path: "/recipe-cost/yearly",
-    title: "Yearly Recipe Cost",
+    title: "Yearly Diet Cost",
     subtitle: "Last 2 years analysis",
     description:
       "Year-over-year average daily recipe cost and diet-timing comparison across the last 2 years.",
@@ -150,7 +150,7 @@ export default function RecipeCostHub({ navigate }) {
         <div>
           <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <IndianRupee size={22} />
-            Recipe Cost
+            Diet Cost
           </h1>
           <p>
             Select a time range to view stacked diet-timing cost charts, period breakdowns, and

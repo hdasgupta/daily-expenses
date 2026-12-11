@@ -47,23 +47,23 @@ function consumeWeeklyRecipeCostReturnState() {
 
 const PERIOD_CONFIG = {
   daily: {
-    title: "Daily Recipe Cost",
+    title: "Daily Diet Cost",
     subtitle:
-      "Last 7 days analysis · Per-day recipe cost calculated from Food Chart meal plans, recipe preparation prices, and special meal expenses.",
-    chartTitle: "Daily Recipe Cost per Day",
+      "Last 7 days analysis · Per-day recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
+    chartTitle: "Daily Diet Cost per Day",
     tableTitle: "Daily Breakdown",
     periodColLabel: "Date",
     periodFilterLabel: "Date",
     latestCardLabel: "Latest Day Avg / Day",
     countCardLabel: "Days Analyzed",
     totalColLabel: "Total Day Cost",
-    avgColLabel: "Day Recipe Cost",
-    emptyText: "No Food Chart data for the selected range.",
+    avgColLabel: "Day Diet Cost",
+    emptyText: "No Diet Chart data for the selected range.",
   },
   weekly: {
-    title: "Weekly Recipe Cost",
+    title: "Weekly Diet Cost",
     subtitle:
-      "Last 4 weeks analysis · Per-week average daily recipe cost calculated from Food Chart meal plans, recipe preparation prices, and special meal expenses.",
+      "Last 4 weeks analysis · Per-week average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
     chartTitle: "{cfg.chartTitle}",
     tableTitle: "Weekly Breakdown",
     periodColLabel: "Week (Sun–Sat)",
@@ -71,36 +71,36 @@ const PERIOD_CONFIG = {
     latestCardLabel: "Latest Week Avg / Day",
     countCardLabel: "Weeks Analyzed",
     totalColLabel: "Total Week Cost",
-    avgColLabel: "Avg Daily Recipe Cost",
-    emptyText: "No Food Chart data for the selected range.",
+    avgColLabel: "Avg Daily Diet Cost",
+    emptyText: "No Diet Chart data for the selected range.",
   },
   monthly: {
-    title: "Monthly Recipe Cost",
+    title: "Monthly Diet Cost",
     subtitle:
-      "Last 3 months analysis · Per-month average daily recipe cost calculated from Food Chart meal plans, recipe preparation prices, and special meal expenses.",
-    chartTitle: "Average Daily Recipe Cost per Month",
+      "Last 3 months analysis · Per-month average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
+    chartTitle: "Average Daily Diet Cost per Month",
     tableTitle: "Monthly Breakdown",
     periodColLabel: "Month",
     periodFilterLabel: "Month",
     latestCardLabel: "Latest Month Avg / Day",
     countCardLabel: "Months Analyzed",
     totalColLabel: "Total Month Cost",
-    avgColLabel: "Avg Daily Recipe Cost",
-    emptyText: "No Food Chart data for the selected range.",
+    avgColLabel: "Avg Daily Diet Cost",
+    emptyText: "No Diet Chart data for the selected range.",
   },
   yearly: {
-    title: "Yearly Recipe Cost",
+    title: "Yearly Diet Cost",
     subtitle:
-      "Last 2 years analysis · Per-year average daily recipe cost calculated from Food Chart meal plans, recipe preparation prices, and special meal expenses.",
-    chartTitle: "Average Daily Recipe Cost per Year",
+      "Last 2 years analysis · Per-year average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
+    chartTitle: "Average Daily Diet Cost per Year",
     tableTitle: "Yearly Breakdown",
     periodColLabel: "Year",
     periodFilterLabel: "Year",
     latestCardLabel: "Latest Year Avg / Day",
     countCardLabel: "Years Analyzed",
     totalColLabel: "Total Year Cost",
-    avgColLabel: "Avg Daily Recipe Cost",
-    emptyText: "No Food Chart data for the selected range.",
+    avgColLabel: "Avg Daily Diet Cost",
+    emptyText: "No Diet Chart data for the selected range.",
   },
 };
 
@@ -459,7 +459,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
             onClick={() => navigate("/recipe-cost")}
           >
             <ArrowLeft size={17} />
-            Back to Recipe Cost
+            Back to Diet Cost
           </button>
           <h1>{cfg.title}</h1>
           <p>{cfg.subtitle}</p>
@@ -585,7 +585,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
           <strong>₹{Number(summary.latestWeekAvgDailyCost || 0).toFixed(2)}</strong>
         </div>
         <div>
-          <span>Total Recipe Cost</span>
+          <span>Total Diet Cost</span>
           <strong>₹{Number(summary.totalCost || 0).toFixed(2)}</strong>
         </div>
         <div>
@@ -598,7 +598,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="section-title">
             <IndianRupee size={17} />
-            Average Daily Recipe Cost per Week (Sun–Sat)
+            Average Daily Diet Cost per Week (Sun–Sat)
           </div>
           <div style={{ width: "100%", height: 280 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -813,7 +813,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
           </div>
         ) : (
           <div className="empty-card">
-            {loading ? "Loading weekly recipe costs…" : "No Food Chart data for the selected range."}
+            {loading ? "Loading weekly recipe costs…" : "No Diet Chart data for the selected range."}
           </div>
         )}
         <Pagination

@@ -115,7 +115,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
   const [interimText, setInterimText] = useState("");
   const [lastHeard, setLastHeard] = useState("");
   const [assistantMessage, setAssistantMessage] = useState(
-    'Tap the mic and say a command like "Add marketing list", "Add expense", "Add recipe to food chart", "Search recipe paneer", "Show report", or "Filter dashboard".',
+    'Tap the mic and say a command like "Add marketing list", "Add expense", "Add recipe to diet chart", "Search recipe paneer", "Show report", or "Filter dashboard".',
   );
   const [manualInput, setManualInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -481,7 +481,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
 
   const startFoodChartWizard = useCallback(async () => {
     if (!hasPermission("food-chart")) {
-      say("You do not have permission to edit the Food Chart.");
+      say("You do not have permission to edit the Diet Chart.");
       return;
     }
     setBusy(true);
@@ -492,7 +492,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
         {
           key: "date",
           label: "Date",
-          prompt: `Food Chart step 1: Which date? Say "today", "tomorrow", or a date.`,
+          prompt: `Diet Chart step 1: Which date? Say "today", "tomorrow", or a date.`,
         },
         {
           key: "location",
@@ -525,7 +525,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
       ];
       promptForWizardStep({
         type: "food_chart",
-        title: "Add Recipe to Food Chart",
+        title: "Add Recipe to Diet Chart",
         stepIndex: 0,
         steps,
         data: {
@@ -756,7 +756,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
           });
           setWizard(null);
           showToast("success", `Added "${data.recipeName}" to ${data.meal}.`);
-          say(`Added ${data.recipeName} to ${data.meal} on the food chart.`);
+          say(`Added ${data.recipeName} to ${data.meal} on the diet chart.`);
           if (path !== "/food-chart") {
             navigate("/food-chart");
           }
@@ -1499,7 +1499,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
             const today = todayKolkata();
             const entries = asArray(await api(`/food-chart?date=${today}`, { silent: true }));
             if (!entries.length) {
-              say("No recipes are planned on today's food chart yet.");
+              say("No recipes are planned on today's diet chart yet.");
             } else {
               const summary = MEAL_OPTIONS.map((m) => {
                 const names = entries
@@ -1509,10 +1509,10 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
               })
                 .filter(Boolean)
                 .join(". ");
-              say(`Today's food chart — ${summary}.`);
+              say(`Today's diet chart — ${summary}.`);
             }
           } catch {
-            say("Unable to fetch today's food chart right now.");
+            say("Unable to fetch today's diet chart right now.");
           } finally {
             setBusy(false);
           }
@@ -1520,7 +1520,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
         }
         default:
           say(
-            `I heard "${cleaned}". Try saying "Add marketing list", "Add expense", "Add recipe to food chart", "Search recipe paneer", "Show report", "Show dashboard", or "Filter dashboard".`,
+            `I heard "${cleaned}". Try saying "Add marketing list", "Add expense", "Add recipe to diet chart", "Search recipe paneer", "Show report", "Show dashboard", or "Filter dashboard".`,
           );
       }
     },
@@ -1865,7 +1865,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
       );
     }
 
-    // 6. Meal dropdown (Food Chart)
+    // 6. Meal dropdown (Diet Chart)
     if (key === "meal") {
       return (
         <div className="voice-step-control">
@@ -1887,7 +1887,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
       );
     }
 
-    // 7. Recipe searchable dropdown (Food Chart)
+    // 7. Recipe searchable dropdown (Diet Chart)
     if (key === "recipe") {
       const qLower = stepRecipeQuery.trim().toLowerCase();
       const filtered = qLower
@@ -2272,12 +2272,12 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
               <ul>
                 <li>“Add marketing list” (step-by-step)</li>
                 <li>“Add expense” (step-by-step)</li>
-                <li>“Add recipe to food chart” (step-by-step)</li>
+                <li>“Add recipe to diet chart” (step-by-step)</li>
                 <li>“Search recipe Mysore bonda”</li>
                 <li>“Show report” (step-by-step builder)</li>
                 <li>“Show dashboard” or “Open monthly report by category”</li>
                 <li>“Filter dashboard” (step-by-step categories & survivors)</li>
-                <li>“Today’s total expense” / “Today’s food chart” / “Next date”</li>
+                <li>“Today’s total expense” / “Today’s diet chart” / “Next date”</li>
               </ul>
             </div>
           ) : null}
@@ -2375,7 +2375,7 @@ export default function VoiceAssistant({ user, path, navigate, onSetDark }) {
               ) : null}
               {hasPermission("food-chart") ? (
                 <button type="button" className="voice-chip" onClick={startFoodChartWizard}>
-                  + Food Chart
+                  + Diet Chart
                 </button>
               ) : null}
               {hasPermission("report") ? (

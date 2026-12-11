@@ -292,7 +292,7 @@ export default function SurvivorMonthlyReport() {
         <div>
           <h1>Per-Survivor Monthly Cost &amp; Meal Report</h1>
           <p>
-            Monthly expense share breakdown per survivor combined with Food Chart meal activity.
+            Monthly expense share breakdown per survivor combined with Diet Chart meal activity.
           </p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
@@ -574,7 +574,7 @@ export default function SurvivorMonthlyReport() {
           </div>
         ) : (
           <p style={{ color: "var(--muted)", margin: 0 }}>
-            No meals planned in Food Chart for this month.
+            No meals planned in Diet Chart for this month.
           </p>
         )}
       </section>

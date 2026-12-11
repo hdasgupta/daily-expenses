@@ -458,7 +458,7 @@ export function parseGlobalVoiceIntent(transcript, currentPath = "") {
     return { type: "briefing_marketing_list" };
   }
   if (
-    /\b(today|todays|what).*(food chart|menu|breakfast|lunch|dinner|snacks)\b/.test(t) &&
+    /\b(today|todays|what).*(diet chart|food chart|menu|breakfast|lunch|dinner|snacks)\b/.test(t) &&
     !/\badd\b/.test(t)
   ) {
     return { type: "briefing_food_chart" };
@@ -472,10 +472,10 @@ export function parseGlobalVoiceIntent(transcript, currentPath = "") {
     return { type: "start_expense_wizard", raw };
   }
   if (
-    /\b(add|plan|put)\b.*\b(recipe|meal|breakfast|lunch|dinner|snack|snacks)\b.*\b(food chart|chart|today|tomorrow)?\b/.test(
+    /\b(add|plan|put)\b.*\b(recipe|meal|breakfast|lunch|dinner|snack|snacks)\b.*\b(diet chart|food chart|chart|today|tomorrow)?\b/.test(
       t,
     ) ||
-    /\badd\b.*\bfood chart\b/.test(t)
+    /\badd\b.*\b(?:diet|food) chart\b/.test(t)
   ) {
     return { type: "start_food_chart_wizard", raw };
   }
@@ -548,7 +548,7 @@ export function parseGlobalVoiceIntent(transcript, currentPath = "") {
     return { type: "navigate", path: "/marketing-list" };
   if (/\b(add expenses?|expenses? page)\b/.test(t))
     return { type: "navigate", path: "/add-expense" };
-  if (/\b(food chart|meal plan)\b/.test(t)) return { type: "navigate", path: "/food-chart" };
+  if (/\b(diet chart|food chart|meal plan)\b/.test(t)) return { type: "navigate", path: "/food-chart" };
   if (/\b(recipe master|recipes?)\b/.test(t)) return { type: "navigate", path: "/recipe-master" };
   if (/\b(job status|jobs|schedules?)\b/.test(t)) return { type: "navigate", path: "/job-status" };
   if (/\b(add items?|items?)\b/.test(t)) return { type: "navigate", path: "/add-item" };
