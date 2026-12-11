@@ -1846,8 +1846,22 @@
   box-shadow: 2px 0 6px rgba(0, 0, 0, 0.08);
 }
 
+.mvr-diet-table-wrap {
+  max-height: 68vh;
+  overflow: auto;
+}
+
+.mvr-diet-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--card, #ffffff);
+  box-shadow: 0 1px 0 var(--border, rgba(148, 163, 184, 0.25));
+}
+
 .mvr-diet-table thead th.mvr-diet-date-col {
-  z-index: 3;
+  left: 0;
+  z-index: 4;
 }
 
 .mvr-diet-table tbody td.mvr-diet-date-col strong {

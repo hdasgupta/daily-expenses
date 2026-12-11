@@ -761,7 +761,7 @@ export default function MarketingVsRecipe() {
               No diet chart recipes planned for {selectedLocationName} in this week.
             </p>
           ) : (
-            <div className="mvr-table-wrap" ref={dietTableWrapRef}>
+            <div className="mvr-table-wrap mvr-diet-table-wrap" ref={dietTableWrapRef}>
               <table className="mvr-table mvr-diet-table">
                 <thead>
                   <tr>
