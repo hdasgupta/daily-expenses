@@ -167,7 +167,7 @@ function RecipeDetails({
           {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
           {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}
           {recipe.approxRecipePrice != null
-            ? ` · Approx ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
+            ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
             : ""}
         </p>
         <h3>Ingredients</h3>
@@ -1519,7 +1519,7 @@ export default function RecipeMaster({ user }) {
                             color: "var(--primary, #1769aa)",
                           }}
                         >
-                          · Approx ₹{Number(recipe.approxRecipePrice).toFixed(2)}
+                          · ₹{Number(recipe.approxRecipePrice).toFixed(2)}
                         </span>
                       ) : null}
                     </strong>

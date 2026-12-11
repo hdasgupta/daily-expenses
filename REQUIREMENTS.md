@@ -179,3 +179,4 @@
 - **2026-12-11**: Froze the `Survivor` column (`position: sticky; left: 0`) in `.smr-matrix-table` and restored section spacing/padding (`.smr-month-content` `gap: 16px`, `.card` `padding: 18px 20px`) on `Survivor Monthly Report`.
 - **2026-12-11**: Rotated the `Survivor` column 90 degrees (`writing-mode: vertical-rl; transform: rotate(180deg)`) and froze it on the left in `Per-Survivor Cost Breakdown` (`.smr-breakdown-table`) on `Survivor Monthly Report`.
 - **2026-12-11**: Pinned modal headings and close (`X`) icon buttons at the top across all modals (`.modal-card` / `.modal-header` in `styles.css`, `.diet-modal > header` in `dietChart.css`, and `.marketing-expense-detail-header` / `.marketing-weekly-audit-header` in `marketing.css`) while keeping modal bodies scrollable.
+- **2026-12-11**: Removed the `Approx` label from the recipe price badge and detail metadata on `Recipe Master` (displaying `· ₹...`).
