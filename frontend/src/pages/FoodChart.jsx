@@ -450,6 +450,9 @@ export default function FoodChart() {
   const [batchItemsByCat, setBatchItemsByCat] = useState({});
   const [batchLiveStockByItemId, setBatchLiveStockByItemId] = useState({});
   const [stockWarningModal, setStockWarningModal] = useState(null);
+  const [editServingsTarget, setEditServingsTarget] = useState(null);
+  const [editServingsValue, setEditServingsValue] = useState("");
+  const [editServingsSaving, setEditServingsSaving] = useState(false);
 
 
   const resolveUnitIdForFoodChartItem = (targetItemId) => {
@@ -1448,26 +1451,38 @@ export default function FoodChart() {
     }
   };
 
-  const edit = async (entry) => {
-    const value = window.prompt(
-      "How many servings should this recipe make?",
-      String(entry.servings || 2),
-    );
-    if (value === null) return;
-    const servings = Number(value);
+  const edit = (entry) => {
+    const resolved = resolveEntryRecipe(entry, recipesMap);
+    setEditServingsTarget({
+      entry,
+      recipeName: resolved?.name || "Recipe",
+    });
+    setEditServingsValue(String(entry.servings || 2));
+  };
+
+  const submitEditServings = async (e) => {
+    if (e?.preventDefault) e.preventDefault();
+    if (!editServingsTarget?.entry || editServingsSaving) return;
+    const servings = Number(editServingsValue);
     if (!Number.isFinite(servings) || servings <= 0) {
       setError("Enter a serving quantity greater than zero.");
       return;
     }
+    setEditServingsSaving(true);
     try {
-      const updated = await api(`/food-chart/${entry.id}`, {
+      const updated = await api(`/food-chart/${editServingsTarget.entry.id}`, {
         method: "PUT",
         body: JSON.stringify({ servings }),
       });
-      setEntries((old) => old.map((x) => (String(x.id) === String(entry.id) ? updated : x)));
+      setEntries((old) =>
+        old.map((x) => (String(x.id) === String(editServingsTarget.entry.id) ? updated : x)),
+      );
       setError("");
-    } catch (e) {
-      setError(e.message || "Unable to update recipe");
+      setEditServingsTarget(null);
+    } catch (err) {
+      setError(err.message || "Unable to update recipe");
+    } finally {
+      setEditServingsSaving(false);
     }
   };
 
@@ -1807,6 +1822,7 @@ export default function FoodChart() {
       batchInvOpen ||
       stockOutModalOpen ||
       Boolean(stockWarningModal) ||
+      Boolean(editServingsTarget) ||
       Boolean(addIngredient)
     ) {
       touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
@@ -2348,10 +2364,12 @@ export default function FoodChart() {
                               title={
                                 isSelectedDateLocked
                                   ? "Locked: 1 week old or older"
-                                  : "Remove from this day's chart"
+                                  : hasRecipeStockOut
+                                    ? "Cannot remove: stock out already registered for this recipe"
+                                    : "Remove from this day's chart"
                               }
                               aria-label="Remove recipe"
-                              disabled={isSelectedDateLocked}
+                              disabled={isSelectedDateLocked || hasRecipeStockOut}
                               onClick={() => remove(entry)}
                             >
                               <Trash2 size={15} />
@@ -2965,6 +2983,52 @@ export default function FoodChart() {
         onConfirm={confirmResetFoodChart}
         busy={resetting}
       />
+      <Modal
+        open={Boolean(editServingsTarget)}
+        title="Edit Servings"
+        onClose={() => !editServingsSaving && setEditServingsTarget(null)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={editServingsSaving}
+              onClick={() => setEditServingsTarget(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="diet-edit-servings-form"
+              className="primary"
+              disabled={editServingsSaving}
+            >
+              {editServingsSaving ? "Saving…" : "Save"}
+            </button>
+          </>
+        }
+      >
+        <form id="diet-edit-servings-form" className="form-stack" onSubmit={submitEditServings}>
+          {editServingsTarget?.recipeName ? (
+            <p style={{ margin: 0 }}>
+              <strong>{editServingsTarget.recipeName}</strong>
+            </p>
+          ) : null}
+          <label>
+            <span>How many servings should this recipe make?</span>
+            <input
+              type="number"
+              min="0.5"
+              step="any"
+              required
+              autoFocus
+              value={editServingsValue}
+              disabled={editServingsSaving}
+              onChange={(e) => setEditServingsValue(e.target.value)}
+            />
+          </label>
+        </form>
+      </Modal>
       <Modal
         open={Boolean(stockWarningModal)}
         title={
