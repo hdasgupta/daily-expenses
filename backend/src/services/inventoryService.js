@@ -196,6 +196,20 @@ export async function ensureInventorySchema() {
         `ALTER TABLE public.items ADD COLUMN IF NOT EXISTS show_in_inventory BOOLEAN NOT NULL DEFAULT true`,
       );
       await q(`
+        CREATE TABLE IF NOT EXISTS public.stock_out_reminder_schedules (
+          id BIGSERIAL PRIMARY KEY,
+          location_id BIGINT NULL,
+          meal VARCHAR(32) NOT NULL,
+          reminder_time VARCHAR(5) NOT NULL,
+          enabled BOOLEAN NOT NULL DEFAULT TRUE,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+      await q(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_stock_out_reminder_loc_meal
+          ON public.stock_out_reminder_schedules ((COALESCE(location_id, 0)), meal)
+      `);
+      await q(`
         CREATE TABLE IF NOT EXISTS public.inventory_user_preferences (
           user_id BIGINT PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
           stock_tab VARCHAR(32) NOT NULL DEFAULT 'low_stock',
@@ -2345,6 +2359,97 @@ export async function getWeeklyRecipeStockProjection({
   return { byEntryId };
 }
 
+const DEFAULT_REMINDER_MEAL_TIMES = {
+  Breakfast: "11:00",
+  Lunch: "11:00",
+  "Evening Snacks": "21:00",
+  Dinner: "21:00",
+};
+const REMINDER_MEAL_ORDER = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
+
+function formatHm12h(hm) {
+  const m = /^(\d{2}):(\d{2})$/.exec(String(hm || ""));
+  if (!m) return hm || "";
+  const h = Number(m[1]);
+  const min = m[2];
+  const suffix = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${min} ${suffix}`;
+}
+
+export async function listStockOutReminderSchedules() {
+  await ensureInventorySchema();
+  const [locRes, schedRes] = await Promise.all([
+    q(`SELECT id, name FROM public.locations ORDER BY name ASC`),
+    q(
+      `SELECT id,
+              location_id AS "locationId",
+              meal,
+              reminder_time AS "reminderTime",
+              enabled,
+              updated_at AS "updatedAt"
+         FROM public.stock_out_reminder_schedules
+        ORDER BY COALESCE(location_id, 0) ASC, id ASC`,
+    ),
+  ]);
+  return {
+    locations: locRes.rows || [],
+    schedules: schedRes.rows || [],
+    defaults: DEFAULT_REMINDER_MEAL_TIMES,
+    meals: REMINDER_MEAL_ORDER,
+  };
+}
+
+export async function saveStockOutReminderSchedules({ locationId = "", schedules = [] } = {}) {
+  await ensureInventorySchema();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? Number(String(locationId).trim())
+    : null;
+  const list = Array.isArray(schedules) ? schedules : [];
+
+  for (const item of list) {
+    const meal = String(item?.meal || "").trim();
+    if (!REMINDER_MEAL_ORDER.includes(meal)) {
+      const err = new Error(`Invalid meal timing: ${meal}`);
+      err.status = 400;
+      throw err;
+    }
+    const reminderTime = String(item?.reminderTime || DEFAULT_REMINDER_MEAL_TIMES[meal]).trim();
+    if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(reminderTime)) {
+      const err = new Error(`Invalid time format for ${meal}. Use HH:MM (24-hour).`);
+      err.status = 400;
+      throw err;
+    }
+    const enabled = item?.enabled !== false;
+
+    const existing = await q(
+      `SELECT id
+         FROM public.stock_out_reminder_schedules
+        WHERE COALESCE(location_id, 0) = COALESCE($1::bigint, 0)
+          AND meal = $2`,
+      [cleanLoc, meal],
+    );
+    if (existing.rows.length > 0) {
+      await q(
+        `UPDATE public.stock_out_reminder_schedules
+            SET reminder_time = $2,
+                enabled = $3,
+                updated_at = NOW()
+          WHERE id = $1`,
+        [existing.rows[0].id, reminderTime, enabled],
+      );
+    } else {
+      await q(
+        `INSERT INTO public.stock_out_reminder_schedules (location_id, meal, reminder_time, enabled)
+         VALUES ($1, $2, $3, $4)`,
+        [cleanLoc, meal, reminderTime, enabled],
+      );
+    }
+  }
+
+  return listStockOutReminderSchedules();
+}
+
 export async function getTodayStockOutReminder({ locationId = "" } = {}) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
@@ -2369,13 +2474,45 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
   const todayStr = `${partMap.year}-${partMap.month}-${partMap.day}`;
   const rawHour = Number(partMap.hour);
   const hour = Number.isFinite(rawHour) ? (rawHour === 24 ? 0 : rawHour) : 0;
+  const minute = String(partMap.minute || "00").padStart(2, "0");
+  const currentHm = `${String(hour).padStart(2, "0")}:${minute}`;
 
-  const dueMeals = [];
-  if (hour >= 11) {
-    dueMeals.push("Breakfast", "Lunch");
+  const schedRes = await q(
+    `SELECT location_id AS "locationId",
+            meal,
+            reminder_time AS "reminderTime",
+            enabled
+       FROM public.stock_out_reminder_schedules
+      WHERE location_id IS NULL
+         OR ($1 <> '' AND location_id = NULLIF($1, '')::bigint)`,
+    [cleanLoc],
+  );
+
+  const globalByMeal = {};
+  const locByMeal = {};
+  for (const row of schedRes.rows || []) {
+    if (row.locationId == null) {
+      globalByMeal[row.meal] = row;
+    } else {
+      locByMeal[row.meal] = row;
+    }
   }
-  if (hour >= 21) {
-    dueMeals.push("Evening Snacks", "Dinner");
+
+  const effectiveByMeal = {};
+  const dueMeals = [];
+  for (const meal of REMINDER_MEAL_ORDER) {
+    const cfg = locByMeal[meal] || globalByMeal[meal] || null;
+    const reminderTime = cfg?.reminderTime || DEFAULT_REMINDER_MEAL_TIMES[meal];
+    const enabled = cfg ? cfg.enabled !== false : true;
+    effectiveByMeal[meal] = {
+      meal,
+      reminderTime,
+      reminderTimeLabel: formatHm12h(reminderTime),
+      enabled,
+    };
+    if (enabled && currentHm >= reminderTime) {
+      dueMeals.push(meal);
+    }
   }
 
   if (!dueMeals.length) {
@@ -2383,8 +2520,10 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
       due: false,
       today: todayStr,
       hour,
+      currentTime: currentHm,
       dueMeals: [],
       missingMeals: [],
+      mealSchedules: effectiveByMeal,
     };
   }
 
@@ -2436,6 +2575,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
   for (const meal of dueMeals) {
     const mealLower = meal.toLowerCase();
     const entries = entriesByMeal[meal] || [];
+    const sched = effectiveByMeal[meal];
     if (entries.length > 0) {
       const missingRecipes = [];
       for (const entry of entries) {
@@ -2453,6 +2593,8 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
       if (missingRecipes.length > 0) {
         missingMeals.push({
           meal,
+          reminderTime: sched.reminderTime,
+          reminderTimeLabel: sched.reminderTimeLabel,
           missingRecipes,
           plannedCount: entries.length,
           reason: "missing_stock_out",
@@ -2461,6 +2603,8 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     } else if (!deductedTimings.has(mealLower)) {
       missingMeals.push({
         meal,
+        reminderTime: sched.reminderTime,
+        reminderTimeLabel: sched.reminderTimeLabel,
         missingRecipes: [],
         plannedCount: 0,
         reason: "no_entries_or_stock_out",
@@ -2472,7 +2616,9 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     due: missingMeals.length > 0,
     today: todayStr,
     hour,
+    currentTime: currentHm,
     dueMeals,
     missingMeals,
+    mealSchedules: effectiveByMeal,
   };
 }

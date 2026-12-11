@@ -14,6 +14,8 @@ import {
   listFoodChartStockOuts,
   listInventoryTransactions,
   listRecipeCategories,
+  listStockOutReminderSchedules,
+  saveStockOutReminderSchedules,
   recordInventoryTransaction,
   listItemsVisibility,
   setCategoryInventoryVisibility,
@@ -30,6 +32,9 @@ export async function listBalances(req, res) {
   }
   if (req.query.mode === "recipe-last-stock-out") {
     return getRecipeLastStockOut(req, res);
+  }
+  if (req.query.mode === "stock-out-reminder-schedules") {
+    return res.json(await listStockOutReminderSchedules());
   }
   if (req.query.mode === "today-stock-out-reminder") {
     return res.json(
@@ -303,6 +308,14 @@ export async function handleInventoryAction(req, res) {
   const action = String(req.body?.action || "").trim();
   if (action === "recipe-stock-out-batch") {
     return batchRecipeStockOut(req, res);
+  }
+  if (action === "save-stock-out-reminder-schedules") {
+    return res.json(
+      await saveStockOutReminderSchedules({
+        locationId: req.body?.locationId,
+        schedules: req.body?.schedules,
+      }),
+    );
   }
   if (action === "transaction") {
     return addTransaction(req, res);

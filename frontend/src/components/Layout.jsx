@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  Clock,
   BarChart3,
   BookOpen,
   Utensils,
@@ -166,6 +167,13 @@ const navItems = [
     path: "/marketing-locations",
     label: "Add location",
     icon: MapPin,
+    permission: "add-expense",
+  },
+  {
+    group: "Metadata",
+    path: "/stock-out-reminder-times",
+    label: "Stock Out Reminder Times",
+    icon: Clock,
     permission: "add-expense",
   },
   {

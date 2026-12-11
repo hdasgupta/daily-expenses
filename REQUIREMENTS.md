@@ -182,3 +182,4 @@
 - **2026-12-11**: Removed the `Approx` label from the recipe price badge and detail metadata on `Recipe Master` (displaying `· ₹...`).
 - **2026-12-11**: Removed the `Used` label from the usage count badge on `Recipe Master` (displaying `{usageCount}x`).
 - **2026-12-11**: Added automatic app-open / every-page-refresh Food Chart stock-out reminder popup (`GET /inventory?mode=today-stock-out-reminder` + `<Modal>` in `App.jsx`): checks today's `Breakfast` & `Lunch` from 11:00 AM IST and `Evening Snacks` & `Dinner` from 9:00 PM IST.
+- **2026-12-11**: Added `Stock Out Reminder Times` page under `Metadata` (`/stock-out-reminder-times` -> `StockOutReminderSettings.jsx`) backed by `stock_out_reminder_schedules` (`GET /inventory?mode=stock-out-reminder-schedules`, `POST /inventory` `save-stock-out-reminder-schedules`) to configure location-wise popup check times and enable/pause toggles per diet timing (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`).

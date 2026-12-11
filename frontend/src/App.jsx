@@ -72,6 +72,8 @@ import Users from "./pages/Users";
 import JobStatus from "./pages/JobStatus";
 import MarketingList from "./pages/MarketingList";
 import MarketingLocations from "./pages/MarketingLocations";
+import StockOutReminderSettings from "./pages/StockOutReminderSettings";
+import { fetchLocationsWithGps } from "./lib/locationTracker";
 import FoodChart from "./pages/FoodChart";
 import MarketingVsRecipe from "./pages/MarketingVsRecipe";
 import RecipeMaster from "./pages/RecipeMaster";
@@ -205,6 +207,7 @@ const routes = {
   },
   "/marketing-list": { component: MarketingList, permission: "add-expense" },
   "/marketing-locations": { component: MarketingLocations, permission: "add-expense" },
+  "/stock-out-reminder-times": { component: StockOutReminderSettings, permission: "add-expense" },
   "/food-chart": { component: FoodChart, permission: "add-expense" },
   "/recipe-vs-stock": { component: MarketingVsRecipe, permission: "add-expense" },
   "/marketing-vs-recipe": { component: MarketingVsRecipe, permission: "add-expense" },
@@ -1137,13 +1140,19 @@ export default function App() {
     if (!user?.permissions?.["add-expense"]) return;
     stockOutReminderCheckedRef.current = true;
     let cancelled = false;
-    api("/inventory?mode=today-stock-out-reminder", { silent: true })
-      .then((res) => {
+    (async () => {
+      try {
+        const locBundle = await fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null);
+        const bestLocId = locBundle?.bestLocation?.id ? String(locBundle.bestLocation.id) : "";
+        const qs = bestLocId ? `&locationId=${encodeURIComponent(bestLocId)}` : "";
+        const res = await api(`/inventory?mode=today-stock-out-reminder${qs}`, { silent: true });
         if (!cancelled && res?.due && Array.isArray(res?.missingMeals) && res.missingMeals.length > 0) {
           setStockOutReminder(res);
         }
-      })
-      .catch(() => {});
+      } catch {
+        // ignore reminder check failures
+      }
+    })();
     return () => {
       cancelled = true;
     };
@@ -1324,7 +1333,10 @@ export default function App() {
             <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
               {(stockOutReminder.missingMeals || []).map((item) => (
                 <li key={item.meal}>
-                  <strong>{item.meal}:</strong>{" "}
+                  <strong>
+                    {item.meal}
+                    {item.reminderTimeLabel ? ` (from ${item.reminderTimeLabel})` : ""}:
+                  </strong>{" "}
                   {item.missingRecipes?.length
                     ? `Missing stock out for ${item.missingRecipes.join(", ")}`
                     : "No recipes or stock-out data recorded yet"}
@@ -1332,7 +1344,7 @@ export default function App() {
               ))}
             </ul>
             <p className="muted" style={{ margin: 0, fontSize: "0.84rem" }}>
-              Breakfast &amp; Lunch are checked from 11:00 AM, and Evening Snacks &amp; Dinner from 9:00 PM.
+              Reminder times can be customized per location under Metadata → Stock Out Reminder Times.
             </p>
           </div>
         ) : null}
