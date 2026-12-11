@@ -173,3 +173,4 @@
 - **2026-12-10**: Added short horizontal swipe (`50px` up to long-swipe threshold) in `Selected Week's Marketing List` on `Recipe vs Stock` to navigate previous/next week with `triggerWeekSwipe`, while preserving long-swipe pagination.
 - **2026-12-10**: Included planned (`pending`) recipe-category marketing list items for future dates (`purchase_date > today`) in `Selected Week's Marketing List` on `Recipe vs Stock` with a `Planned` badge.
 - **2026-12-11**: Configured Android App Links (`autoVerify="true"` for `https://daily-expenses-wbffmh.vercel.app` in `AndroidManifest.xml`), `frontend/public/.well-known/assetlinks.json` + `vercel.json` exception, and `MainActivity.kt` / `App.jsx` deep-link route forwarding.
+- **2026-12-11**: Rotated the `Date` column 90 degrees (`writing-mode: vertical-rl; transform: rotate(180deg)`) and froze it (`position: sticky; left: 0`) in `Selected Week's Diet Chart` on `Recipe vs Stock`.

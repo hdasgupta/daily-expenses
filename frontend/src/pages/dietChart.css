@@ -1819,7 +1819,9 @@
 }
 
 .mvr-diet-table {
-  min-width: 620px;
+  min-width: 560px;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .mvr-diet-table th,
@@ -1829,8 +1831,33 @@
 }
 
 .mvr-diet-date-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--card, #ffffff);
   white-space: nowrap;
-  width: 112px;
+  width: 38px;
+  min-width: 38px;
+  max-width: 38px;
+  padding: 6px 4px !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  border-right: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.08);
+}
+
+.mvr-diet-table thead th.mvr-diet-date-col {
+  z-index: 3;
+}
+
+.mvr-diet-table tbody td.mvr-diet-date-col strong {
+  display: inline-block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  line-height: 1.1;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
 }
 
 .mvr-diet-cell {
