@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, LocateFixed, Pencil, RotateCcw, Save, Trash2 } from "lucide-react";
+import Modal from "../components/Modal";
 import { api, showToast } from "../lib/api";
 import {
   describeAutoMatchReason,
@@ -43,6 +44,7 @@ export default function StockOutReminderSettings() {
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(null);
 
   const applyLocationToForm = useCallback((locId, schedulesList) => {
     const cleanLoc = locId ? String(locId) : "";
@@ -227,11 +229,14 @@ export default function StockOutReminderSettings() {
     }
   };
 
-  const handleRemoveSchedule = async (locKey, locName) => {
+  const handleRemoveSchedule = (locKey, locName) => {
     if (!locKey || saving) return;
-    if (!window.confirm(`Remove custom reminder times for ${locName || "this location"}?`)) {
-      return;
-    }
+    setConfirmRemove({ locKey: String(locKey), locName: locName || "this location" });
+  };
+
+  const confirmRemoveSchedule = async () => {
+    if (!confirmRemove?.locKey || saving) return;
+    const { locKey, locName } = confirmRemove;
     setSaving(true);
     try {
       const res = await api("/inventory", {
@@ -247,7 +252,8 @@ export default function StockOutReminderSettings() {
       if (String(selectedLocationId) === String(locKey)) {
         applyLocationToForm(locKey, updated);
       }
-      showToast("success", `Removed custom reminder times for ${locName || "location"}.`);
+      setConfirmRemove(null);
+      showToast("success", `Removed custom reminder times for ${locName}.`);
       window.dispatchEvent(new CustomEvent("app:reminder-schedules-updated"));
     } catch (err) {
       showToast("error", err?.message || "Failed to remove reminder schedule");
@@ -468,7 +474,7 @@ export default function StockOutReminderSettings() {
                           title={`Remove ${grp.locName}`}
                           aria-label={`Remove ${grp.locName}`}
                           disabled={saving}
-                          onClick={() => void handleRemoveSchedule(grp.locKey, grp.locName)}
+                          onClick={() => handleRemoveSchedule(grp.locKey, grp.locName)}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -481,6 +487,38 @@ export default function StockOutReminderSettings() {
           </div>
         )}
       </section>
+
+      <Modal
+        open={Boolean(confirmRemove)}
+        title="Remove Custom Reminder Times"
+        onClose={() => !saving && setConfirmRemove(null)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={saving}
+              onClick={() => setConfirmRemove(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="danger"
+              disabled={saving}
+              onClick={() => void confirmRemoveSchedule()}
+            >
+              {saving ? "Removing…" : "Remove"}
+            </button>
+          </>
+        }
+      >
+        <p style={{ margin: 0 }}>
+          Remove custom reminder times for{" "}
+          <strong>{confirmRemove?.locName || "this location"}</strong>? Default times (11:00 AM /
+          9:00 PM) will apply.
+        </p>
+      </Modal>
     </main>
   );
 }
