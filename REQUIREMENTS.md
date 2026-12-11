@@ -188,3 +188,4 @@
 - **2026-12-11**: Replaced the `Active / Paused` checkboxes on `Stock Out Reminder Times` (`StockOutReminderSettings.jsx`) with accessible toggle switch sliders (`.sors-switch`).
 - **2026-12-11**: Added per-group / per-PDF subtotals and overall grand total rows alongside individual expense amounts in the `Duplicate PDF Proofs in S3` modal on `Add Expenses` (`Expense.jsx`).
 - **2026-12-11**: Added two no-microwave, no-oven bun bread recipes to `backend/src/data/recipes.json`: `static-2085` (`Bakery-Style Soft Bun Bread (No-Microwave Pressure Cooker / Kadhai Baked)`) and `static-2086` (`Steam-Baked Soft Bun Bread (No-Microwave Steamer / Cooker Bun)`).
+- **2026-12-11**: Added 8 no-microwave burger recipes (`static-2087` to `static-2094`, excluding beef) to `backend/src/data/recipes.json` covering Aloo Tikki, Paneer Tikka, Egg Masala, Crispy Chicken, Kolkata Mutton Keema, Soya & Rajma, Crispy Fish Fillet, and Vegetable & Cheese Melt burgers.

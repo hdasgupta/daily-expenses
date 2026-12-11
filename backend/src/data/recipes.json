@@ -5375,6 +5375,95 @@
     "notes": "Starter recipe: adjust seasoning and quantities to taste."
   },
   {
+    "id": "static-2087",
+    "name": "Aloo Tikki Masala Burger (Crispy Spiced Potato Patty Burger)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Bun Bread",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Potato",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Green Peas",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Breadcrumbs",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Tomato",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chutney",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prepare Patty",
+        "minutes": 20,
+        "text": "Pressure-cook potatoes and green peas until soft, peel, and mash by hand. Mix in chaat masala, red chilli powder, salt, and breadcrumbs, then shape into 4 thick flat tikkis."
+      },
+      {
+        "section": "Pan-Fry & Toast",
+        "minutes": 15,
+        "text": "Shallow-fry the aloo tikkis in oil on a hot tawa or skillet for 4-5 minutes per side until crisp and golden. Slice the buns horizontally and toast them in butter on the tawa."
+      },
+      {
+        "section": "Assemble",
+        "minutes": 5,
+        "text": "Spread green chutney on the toasted bun halves, place the hot aloo tikki, top with sliced onion rings and tomato, and close the burger."
+      }
+    ],
+    "notes": "Classic Indian street-style crispy aloo tikki burger made on a gas tawa without a microwave."
+  },
+  {
     "id": "static-0025",
     "name": "Aloo Torkari",
     "category": "Vegetable",
@@ -38338,6 +38427,95 @@
     "notes": "Real stovetop custard pudding with deep cocoa depth, velvety texture, and no artificial pudding mixes."
   },
   {
+    "id": "static-2090",
+    "name": "Classic Crispy Chicken Burger (Pan-Fried Spiced Chicken Patty Burger)",
+    "category": "Snacks",
+    "region": "Continental",
+    "prepMinutes": 20,
+    "cookMinutes": 14,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Bun Bread",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Chicken Keema",
+        "quantity": "400",
+        "unit": "g"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Garlic",
+        "quantity": "4",
+        "unit": "cloves"
+      },
+      {
+        "name": "Breadcrumbs",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Black Pepper",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mayonnaise",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tomato Ketchup",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tomato",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Shape Patties",
+        "minutes": 20,
+        "text": "Manually grate onion and garlic using a hand grater and squeeze out excess moisture. Mix with chicken keema, breadcrumbs, black pepper, chilli powder, and salt, then shape into 4 firm patties."
+      },
+      {
+        "section": "Pan-Fry & Toast",
+        "minutes": 14,
+        "text": "Pan-fry the chicken patties in oil over medium heat for 5-6 minutes per side until cooked through and crisp outside. Toast sliced buns in a dry or lightly buttered skillet."
+      },
+      {
+        "section": "Assemble",
+        "minutes": 3,
+        "text": "Mix mayonnaise and tomato ketchup, spread on the toasted buns, and layer with the hot chicken patty, onion rings, and tomato slices."
+      }
+    ],
+    "notes": "Juicy pan-fried chicken burger prepared with a manual grater and stovetop skillet."
+  },
+  {
     "id": "static-1890",
     "name": "Classic Crispy Hashbrowns (Diner-Style Pan-Fried Shredded Potatoes)",
     "category": "Breakfast",
@@ -41197,6 +41375,95 @@
     "notes": "Crunchy outside and tender inside—great with dal-rice or as a rainy-day telebhaja."
   },
   {
+    "id": "static-2093",
+    "name": "Crispy Fish Fillet Burger (Bengali-Spiced Bhetki / Fish Fry Burger)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 20,
+    "cookMinutes": 12,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Bun Bread",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Fish Fillet",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Lemon Juice",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Black Pepper",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Breadcrumbs",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Egg",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Kasundi (Bengali Mustard Sauce)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Mayonnaise",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cabbage",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Marinate & Coat",
+        "minutes": 20,
+        "text": "Marinate boneless fish fillets with lemon juice, ginger-garlic paste, black pepper, and salt for 15 minutes. Dip each fillet in beaten egg and coat evenly with breadcrumbs."
+      },
+      {
+        "section": "Pan-Fry & Toast",
+        "minutes": 12,
+        "text": "Shallow-fry the coated fillets in hot oil on medium heat for 3-4 minutes per side until crisp golden and flaky inside. Toast the halved buns on a dry tawa."
+      },
+      {
+        "section": "Assemble",
+        "minutes": 3,
+        "text": "Mix kasundi with mayonnaise, spread generously on the buns, and top with shredded cabbage and the crispy fish fillet."
+      }
+    ],
+    "notes": "Crispy Kolkata-style fish fry burger with tangy kasundi mayo."
+  },
+  {
     "id": "static-1247",
     "name": "Crispy Fried Whole Prawn Heads (Salt & Pepper / Tempura Prawn Heads)",
     "category": "Prawns",
@@ -41269,6 +41536,95 @@
       }
     ],
     "notes": "Japanese izakaya-style crispy shrimp heads where the entire thin shell becomes edible and crunchy."
+  },
+  {
+    "id": "static-2088",
+    "name": "Crispy Paneer Tikka Burger (Spiced Cottage Cheese Patty Burger)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 12,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Bun Bread",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Paneer",
+        "quantity": "300",
+        "unit": "g"
+      },
+      {
+        "name": "Curd (Yogurt)",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Kashmiri Red Chilli Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Kasuri Methi",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cabbage",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Mayonnaise",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Marinate Paneer",
+        "minutes": 20,
+        "text": "Slice paneer into 4 thick burger-sized slabs. Whisk curd, ginger-garlic paste, Kashmiri chilli powder, garam masala, crushed kasuri methi, and salt; coat the paneer slabs and rest 15 minutes at room temperature."
+      },
+      {
+        "section": "Sear & Toast",
+        "minutes": 12,
+        "text": "Sear marinated paneer slabs on a greased hot tawa for 3-4 minutes per side until charred and golden. Toast halved buns in butter on the same tawa."
+      },
+      {
+        "section": "Assemble",
+        "minutes": 3,
+        "text": "Spread mayonnaise on the buns, layer finely shredded cabbage, hot paneer tikka slab, and onion rings, then serve immediately."
+      }
+    ],
+    "notes": "Smoky tawa-seared paneer tikka burger with zero oven or microwave required."
   },
   {
     "id": "static-1402",
@@ -45587,6 +45943,90 @@
       }
     ],
     "notes": "One-pan breakfast skillet ready straight from the stovetop."
+  },
+  {
+    "id": "static-2089",
+    "name": "Egg & Masala Omelette Bun Burger (Street-Style Anda Burger)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 10,
+    "cookMinutes": 10,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Bun Bread",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Egg",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cheese Slice",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Tomato",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Whisk Eggs",
+        "minutes": 10,
+        "text": "Finely chop onion, green chillies, and coriander leaves. Beat eggs with turmeric, black pepper, salt, and the chopped aromatics."
+      },
+      {
+        "section": "Cook & Toast",
+        "minutes": 10,
+        "text": "Pour half the egg mixture into a small greased pan on medium-low heat, fold into a thick bun-sized square, and top with a cheese slice while hot so it melts under a lid. Repeat for the second portion and butter-toast the buns on the tawa."
+      },
+      {
+        "section": "Assemble",
+        "minutes": 2,
+        "text": "Place the cheesy masala omelette inside the toasted bun with sliced tomato and extra black pepper."
+      }
+    ],
+    "notes": "Quick, protein-rich street-style egg burger cooked completely on a stovetop tawa."
   },
   {
     "id": "static-1981",
@@ -72753,6 +73193,90 @@
       }
     ],
     "notes": "The heart of Kolkata's evening adda—hot telebhaja with puffed rice (muri) and adrak chai."
+  },
+  {
+    "id": "static-2091",
+    "name": "Kolkata-Style Mutton Keema Burger (Spiced Minced Mutton Patty Burger)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 20,
+    "cookMinutes": 18,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Bun Bread",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Mutton Keema",
+        "quantity": "400",
+        "unit": "g"
+      },
+      {
+        "name": "Potato",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Roasted Cumin Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Butter",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cook & Bind Keema",
+        "minutes": 20,
+        "text": "Saute mutton keema with half the chopped onion, ginger-garlic paste, cumin powder, garam masala, green chilli, and salt in 1 tbsp oil until dry and tender. Cool slightly and mash together with 1 boiled potato to bind into 4 patties."
+      },
+      {
+        "section": "Shallow-Fry & Caramelize",
+        "minutes": 18,
+        "text": "Shallow-fry the mutton patties on a tawa until crisp brown on both sides. In the same pan, saute remaining sliced onions until sweet and golden, and toast the buns with butter."
+      },
+      {
+        "section": "Assemble",
+        "minutes": 3,
+        "text": "Layer the toasted bun with the spiced mutton patty and caramelized onions; serve hot."
+      }
+    ],
+    "notes": "Rich Bengali-spiced mutton keema burger inspired by Kolkata cabin-style cutlets."
   },
   {
     "id": "static-1053",
@@ -126763,6 +127287,90 @@
     "notes": "Crunchy roasted urad and chana dal inside the potato filling distinguish Tamil/Karnataka Aloo Bonda."
   },
   {
+    "id": "static-2092",
+    "name": "Soya & Rajma Protein Burger (Spiced Kidney Bean & Soya Patty Burger)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 25,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Bun Bread",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Rajma (Kidney Beans)",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Soya Granules",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Carrot",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Besan (Gram Flour)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger",
+        "quantity": "1",
+        "unit": "inch"
+      },
+      {
+        "name": "Cumin Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cabbage",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prepare Mixture",
+        "minutes": 25,
+        "text": "Pressure-cook soaked rajma until very soft and mash by hand. Soak soya granules in hot water, squeeze completely dry, and mix with mashed rajma, manually grated carrot and ginger, roasted besan, cumin, chaat masala, and salt; shape into 4 patties."
+      },
+      {
+        "section": "Pan-Sear & Toast",
+        "minutes": 15,
+        "text": "Pan-sear patties in oil over medium heat for 4-5 minutes per side until a crisp crust forms. Toast the buns lightly on the tawa."
+      },
+      {
+        "section": "Assemble",
+        "minutes": 3,
+        "text": "Place the hot rajma-soya patty in the toasted bun with shredded cabbage and your favorite chutney or sauce."
+      }
+    ],
+    "notes": "High-protein vegetarian burger prepared manually with a pressure cooker and hand grater."
+  },
+  {
     "id": "static-1452",
     "name": "Soya Chunk Masala Fried Rice (High-Protein Spiced Soya Chunk & Vegetable Fried Rice)",
     "category": "Rice",
@@ -136689,6 +137297,95 @@
       }
     ],
     "notes": "Classic Darjeeling-style veg momo; serve hot with clear vegetable soup and chilli-garlic dip."
+  },
+  {
+    "id": "static-2094",
+    "name": "Vegetable & Cheese Melt Burger (Mixed Veg & Grated Cheese Skillet Burger)",
+    "category": "Snacks",
+    "region": "Continental",
+    "prepMinutes": 20,
+    "cookMinutes": 14,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Bun Bread",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Potato",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Carrot",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Sweet Corn",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Cheese Slice",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Breadcrumbs",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Garlic",
+        "quantity": "3",
+        "unit": "cloves"
+      },
+      {
+        "name": "Oregano",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chilli Flakes",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prepare Veg Patty",
+        "minutes": 20,
+        "text": "Pressure-cook potatoes and sweet corn, then mash potatoes by hand. Fold in manually grated carrot and garlic, sweet corn, oregano, chilli flakes, salt, and breadcrumbs; shape into 4 patties."
+      },
+      {
+        "section": "Crisp & Melt Cheese",
+        "minutes": 14,
+        "text": "Pan-fry patties in oil until crisp on the bottom, flip, place a cheese slice on top of each patty, and cover the skillet with a lid for 2 minutes on low flame so the cheese melts without an oven or microwave. Toast buns in butter."
+      },
+      {
+        "section": "Assemble",
+        "minutes": 2,
+        "text": "Serve the cheesy veg patty inside the toasted bun with sliced onion, tomato, or ketchup."
+      }
+    ],
+    "notes": "Cheesy mixed-vegetable burger with skillet-lid melted cheese (no microwave needed)."
   },
   {
     "id": "static-1821",
