@@ -9001,6 +9001,80 @@
     "notes": "Classic Italian-American comfort baked pasta; letting it rest for 10 minutes after baking allows the layers to set cleanly for slicing."
   },
   {
+    "id": "static-2085",
+    "name": "Bakery-Style Soft Bun Bread (No-Microwave Pressure Cooker / Kadhai Baked)",
+    "category": "Bread",
+    "region": "Indian",
+    "prepMinutes": 90,
+    "cookMinutes": 25,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "2",
+        "unit": "cup"
+      },
+      {
+        "name": "Milk",
+        "quantity": "0.65",
+        "unit": "cup"
+      },
+      {
+        "name": "Instant Dry Yeast",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sesame Seeds",
+        "quantity": "1",
+        "unit": "tsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Activate Yeast & Mix",
+        "minutes": 10,
+        "text": "Warm milk on a gas stove until lukewarm (do not use a microwave). Stir in sugar and instant dry yeast, then mix with maida and salt to form a shaggy dough."
+      },
+      {
+        "section": "Knead & First Proof",
+        "minutes": 60,
+        "text": "Add cooking oil and knead manually on a clean surface for 8-10 minutes until smooth and elastic. Place in a lightly oiled bowl, cover tightly, and rest in a warm spot for 50-60 minutes until doubled."
+      },
+      {
+        "section": "Shape & Second Proof",
+        "minutes": 20,
+        "text": "Punch down the dough, divide into 6 equal balls, tuck edges underneath into smooth rounds, and arrange on a greased steel plate or tin. Brush lightly with milk, sprinkle sesame seeds, cover, and rest 20 minutes until puffy."
+      },
+      {
+        "section": "Cooker / Kadhai Bake",
+        "minutes": 25,
+        "text": "Remove the rubber gasket and whistle from a pressure cooker (or use a heavy deep kadhai), place a wire stand inside, cover, and preheat on medium-low flame for 8-10 minutes. Lower the bun plate onto the stand, cover, and bake on the lowest flame for 20-25 minutes until golden and hollow-sounding; brush hot tops with melted butter."
+      }
+    ],
+    "notes": "Soft, pillowy bakery-style bun bread prepared on a gas stovetop without a microwave or oven."
+  },
+  {
     "id": "static-1829",
     "name": "Balekai Bajji / Vazhakkai Bajji (South Indian Crispy Spiced Besan-Rice Batter Fried Raw Banana Fritters)",
     "category": "Fritters",
@@ -128620,6 +128694,75 @@
       }
     ],
     "notes": "Crisp monsoon Aloo Kakrol Fry with nutty poppy seeds."
+  },
+  {
+    "id": "static-2086",
+    "name": "Steam-Baked Soft Bun Bread (No-Microwave Steamer / Cooker Bun)",
+    "category": "Bread",
+    "region": "Indian",
+    "prepMinutes": 90,
+    "cookMinutes": 18,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "2",
+        "unit": "cup"
+      },
+      {
+        "name": "Milk",
+        "quantity": "0.65",
+        "unit": "cup"
+      },
+      {
+        "name": "Instant Dry Yeast",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Activate Yeast & Mix",
+        "minutes": 10,
+        "text": "Warm milk on a gas stove until lukewarm (no microwave). Dissolve sugar and instant dry yeast in the milk, then combine with maida and salt into a soft dough."
+      },
+      {
+        "section": "Knead & First Proof",
+        "minutes": 60,
+        "text": "Knead manually with cooking oil for 8-10 minutes until smooth and springy. Cover in a lightly oiled bowl and proof at room temperature for 50-60 minutes until doubled in volume."
+      },
+      {
+        "section": "Shape & Second Proof",
+        "minutes": 20,
+        "text": "Divide into 6 equal smooth rounds and arrange with spacing on a greased steel plate or perforated steamer dish. Cover loosely and proof for 20 minutes until puffed."
+      },
+      {
+        "section": "Steam-Bake & Rest",
+        "minutes": 18,
+        "text": "Bring 1.5 cups water to a gentle boil in a pressure cooker (whistle removed) or deep kadhai with a wire stand inside. Place the bun plate on the stand, cover (wrap a kadhai lid in a kitchen towel to catch drips), and steam on medium-low flame for 15-18 minutes until springy. Turn off heat and wait 3-4 minutes before opening so buns do not collapse; optionally brush with butter or pan-sear bottoms on a hot tawa."
+      }
+    ],
+    "notes": "Ultra-fluffy, moist steam-baked bun bread made without a microwave or oven, suitable for bao-style buns, stuffed sweet buns, or soft dinner rolls."
   },
   {
     "id": "static-0008",
