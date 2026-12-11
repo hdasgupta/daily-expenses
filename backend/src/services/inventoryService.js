@@ -2380,7 +2380,7 @@ function formatHm12h(hm) {
 export async function listStockOutReminderSchedules() {
   await ensureInventorySchema();
   const [locRes, schedRes] = await Promise.all([
-    q(`SELECT id, name FROM public.locations ORDER BY name ASC`),
+    q(`SELECT id, name FROM public.marketing_locations ORDER BY name ASC`),
     q(
       `SELECT id,
               location_id AS "locationId",
