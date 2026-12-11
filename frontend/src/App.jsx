@@ -1148,29 +1148,40 @@ export default function App() {
         .map((m) => `${m.meal}:${m.reason || ""}:${(m.missingRecipes || []).join(",")}`)
         .join("|");
 
+    const runReminderCheckForLocation = async (locId) => {
+      const qs = locId ? `&locationId=${encodeURIComponent(locId)}` : "";
+      const res = await api(`/inventory?mode=today-stock-out-reminder${qs}`, { silent: true });
+      if (cancelled) return;
+      if (res?.due && Array.isArray(res?.missingMeals) && res.missingMeals.length > 0) {
+        const sig = getReminderSignature(res);
+        if (sig && sig !== stockOutReminderDismissedSigRef.current) {
+          setStockOutReminder(res);
+        }
+      } else {
+        stockOutReminderDismissedSigRef.current = "";
+        setStockOutReminder(null);
+      }
+    };
+
     const checkStockOutReminder = async () => {
       try {
-        let locBundle = await fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null);
-        if (!locBundle?.coords) {
-          const liveBundle = await fetchLocationsWithGps({ silent: true, fastInitial: false }).catch(() => null);
-          if (liveBundle?.bestLocation?.id) locBundle = liveBundle;
-        }
+        const locBundle = await fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null);
         const bestLocId = locBundle?.bestLocation?.id
           ? String(locBundle.bestLocation.id)
           : locBundle?.locations?.[0]?.id
             ? String(locBundle.locations[0].id)
             : "";
-        const qs = bestLocId ? `&locationId=${encodeURIComponent(bestLocId)}` : "";
-        const res = await api(`/inventory?mode=today-stock-out-reminder${qs}`, { silent: true });
-        if (cancelled) return;
-        if (res?.due && Array.isArray(res?.missingMeals) && res.missingMeals.length > 0) {
-          const sig = getReminderSignature(res);
-          if (sig && sig !== stockOutReminderDismissedSigRef.current) {
-            setStockOutReminder(res);
-          }
-        } else {
-          stockOutReminderDismissedSigRef.current = "";
-          setStockOutReminder(null);
+        await runReminderCheckForLocation(bestLocId);
+        if (!cancelled && !locBundle?.coords) {
+          fetchLocationsWithGps({ silent: true, fastInitial: false })
+            .then((liveBundle) => {
+              const liveLocId = liveBundle?.bestLocation?.id ? String(liveBundle.bestLocation.id) : "";
+              if (!cancelled && liveLocId && liveLocId !== bestLocId) {
+                return runReminderCheckForLocation(liveLocId);
+              }
+              return undefined;
+            })
+            .catch(() => {});
         }
       } catch {
         // ignore reminder check failures

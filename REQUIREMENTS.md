@@ -202,3 +202,4 @@
 - **2026-12-11**: Fixed permission check in `App.jsx` for the Diet Chart stock-out reminder popup to use `normalizePermissions(user?.permissions).includes("add-expense")` instead of object-key lookup.
 - **2026-12-11**: Scoped `getTodayStockOutReminder` (`inventoryService.js`) strictly to today's planned Diet Chart recipes for the target location and due meal timings (removing warnings for unplanned meals) and displayed the location name in the `App.jsx` warning popup.
 - **2026-12-11**: Fixed per-meal stock-out matching in `getTodayStockOutReminder` (`inventoryService.js`) so timed stock-out entries only satisfy their own meal timing, and added live GPS fallback in `App.jsx` when cached GPS is unavailable.
+- **2026-12-11**: Made the `App.jsx` stock-out reminder check non-blocking on page refresh (checking immediately with cached/default location on any route and refining via live GPS in the background if needed).
