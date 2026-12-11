@@ -416,7 +416,7 @@ export default function SurvivorMonthlyReport() {
         ) : null}
       </div>
 
-      <div ref={smrContentRef}>
+      <div className="smr-month-content" ref={smrContentRef}>
       <div className="inventory-kpis">
         <div className="inventory-kpi-card">
           <Wallet size={22} />
@@ -509,7 +509,7 @@ export default function SurvivorMonthlyReport() {
         </h2>
         {report?.survivors?.length ? (
           <div className="inventory-table-wrap">
-            <table className="inventory-table smr-matrix-table">
+            <table className="inventory-table smr-matrix-table smr-breakdown-table">
               <thead>
                 <tr>
                   <th>Survivor</th>

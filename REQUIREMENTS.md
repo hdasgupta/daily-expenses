@@ -176,3 +176,5 @@
 - **2026-12-11**: Rotated the `Date` column 90 degrees (`writing-mode: vertical-rl; transform: rotate(180deg)`) and froze it (`position: sticky; left: 0`) in `Selected Week's Diet Chart` on `Recipe vs Stock`.
 - **2026-12-11**: Froze the heading row (`thead th` with `position: sticky; top: 0` inside `.mvr-diet-table-wrap`) in `Selected Week's Diet Chart` on `Recipe vs Stock`.
 - **2026-12-11**: Expanded `smrContentRef` on `Survivor Monthly Report` to wrap all month-dependent sections (KPI cards, Survivor vs Category Total Cost matrix, Per-Survivor Cost Breakdown, and Monthly Meal Summary) for unified swipe-out/swipe-in animations.
+- **2026-12-11**: Froze the `Survivor` column (`position: sticky; left: 0`) in `.smr-matrix-table` and restored section spacing/padding (`.smr-month-content` `gap: 16px`, `.card` `padding: 18px 20px`) on `Survivor Monthly Report`.
+- **2026-12-11**: Rotated the `Survivor` column 90 degrees (`writing-mode: vertical-rl; transform: rotate(180deg)`) and froze it on the left in `Per-Survivor Cost Breakdown` (`.smr-breakdown-table`) on `Survivor Monthly Report`.

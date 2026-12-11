@@ -256,8 +256,43 @@
   font-weight: 700;
 }
 
+.smr-month-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.smr-month-content > .card {
+  padding: 18px 20px;
+}
+
+.smr-matrix-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.smr-matrix-table th:first-child,
+.smr-matrix-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--card);
+  border-right: 1px solid var(--line);
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.08);
+}
+
+.smr-matrix-table thead th:first-child {
+  z-index: 3;
+}
+
+.smr-matrix-table tfoot th:first-child,
+.smr-matrix-table tfoot td:first-child {
+  background: color-mix(in srgb, var(--primary, #2563eb) 9%, var(--card));
+  z-index: 3;
+}
+
 .smr-matrix-table tbody tr:hover td {
-  background: color-mix(in srgb, var(--primary, #2563eb) 4%, transparent);
+  background: color-mix(in srgb, var(--primary, #2563eb) 4%, var(--card));
 }
 
 .smr-cat-chips {
@@ -525,4 +560,23 @@
 
 .dark .sliding-toggle.is-partial input:checked + .sliding-toggle-track {
   background: #f59e0b;
+}
+
+.smr-breakdown-table th:first-child,
+.smr-breakdown-table td:first-child {
+  width: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  padding: 8px 4px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.smr-breakdown-table tbody td:first-child strong {
+  display: inline-block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  line-height: 1.15;
+  font-size: 0.82rem;
 }
