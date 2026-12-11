@@ -1150,7 +1150,11 @@ export default function App() {
 
     const checkStockOutReminder = async () => {
       try {
-        const locBundle = await fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null);
+        let locBundle = await fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null);
+        if (!locBundle?.coords) {
+          const liveBundle = await fetchLocationsWithGps({ silent: true, fastInitial: false }).catch(() => null);
+          if (liveBundle?.bestLocation?.id) locBundle = liveBundle;
+        }
         const bestLocId = locBundle?.bestLocation?.id
           ? String(locBundle.bestLocation.id)
           : locBundle?.locations?.[0]?.id

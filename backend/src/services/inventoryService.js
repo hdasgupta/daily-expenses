@@ -2564,8 +2564,11 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     const timing = String(r.food_timing || "").trim().toLowerCase();
     const rec = String(r.recipe_name || "").trim().toLowerCase();
     if (rec) {
-      deductedKeys.add(`${timing}|${rec}`);
-      deductedKeys.add(`|${rec}`);
+      if (timing) {
+        deductedKeys.add(`${timing}|${rec}`);
+      } else {
+        deductedKeys.add(`|${rec}`);
+      }
     }
   }
 
