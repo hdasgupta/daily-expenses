@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -41,10 +42,20 @@ function resolveCommitTimestampVersion() {
   return formatIstCommitVersion(new Date());
 }
 
+
+function readRequirementsMarkdown() {
+  try {
+    return fs.readFileSync(path.resolve(process.cwd(), "..", "REQUIREMENTS.md"), "utf8");
+  } catch {
+    return "";
+  }
+}
+
 export default defineConfig({
   plugins: [react()],
   define: {
     __APP_VERSION__: JSON.stringify(resolveCommitTimestampVersion()),
+    __REQUIREMENTS_MD__: JSON.stringify(readRequirementsMarkdown()),
   },
   build: {
     target: "es2020",

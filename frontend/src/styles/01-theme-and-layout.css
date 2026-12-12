@@ -176,6 +176,17 @@ button:disabled {
   letter-spacing: 0.02em;
   line-height: 1.4;
 }
+.app-version-badge.app-version-button {
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.app-version-badge.app-version-button:hover,
+.app-version-badge.app-version-button:focus-visible {
+  background: var(--soft-strong);
+  border-color: var(--primary);
+  color: var(--primary);
+  outline: none;
+}
 .app-version-floating {
   position: fixed;
   top: 12px;

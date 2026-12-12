@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useAutoCollapsibleSections } from "../hooks/useAutoCollapsibleSections";
 import { APP_VERSION } from "../lib/appVersion";
+import RequirementsModal from "./RequirementsModal";
 
 import {
   ChevronDown,
@@ -315,6 +316,7 @@ export default function Layout({
   const mainContentRef = useRef(null);
   useAutoCollapsibleSections(mainContentRef, path);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [requirementsOpen, setRequirementsOpen] = useState(false);
   const [logoSrc, setLogoSrc] = useState(() =>
     resolveOrganizationLogoUrl(import.meta.env.VITE_ORGANIZATION_LOGO_URL),
   );
@@ -416,9 +418,14 @@ export default function Layout({
     <div className="app-shell">
       <header className="site-header">
         <div className="top-header">
-          <span className="app-version-badge" title={`App version ${APP_VERSION}`}>
+          <button
+            type="button"
+            className="app-version-badge app-version-button"
+            onClick={() => setRequirementsOpen(true)}
+            title={`App version ${APP_VERSION} · View REQUIREMENTS.md`}
+          >
             v{APP_VERSION}
-          </span>
+          </button>
           <div className="user-header">
             <div className="account-switcher">
               <button

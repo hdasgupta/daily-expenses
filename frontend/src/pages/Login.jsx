@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ArrowLeft, KeyRound, LogIn, Plus, RotateCcw, ShieldCheck, X } from "lucide-react";
 import { api } from "../lib/api";
 import { APP_VERSION } from "../lib/appVersion";
+import RequirementsModal from "../components/RequirementsModal";
 import PasswordField from "../components/PasswordField";
 import {
   getSavedCredential,
@@ -192,9 +193,14 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
 
   return (
     <div className="login-shell">
-      <span className="app-version-badge app-version-floating" title={`App version ${APP_VERSION}`}>
+      <button
+        type="button"
+        className="app-version-badge app-version-floating app-version-button"
+        onClick={() => setRequirementsOpen(true)}
+        title={`App version ${APP_VERSION} · View REQUIREMENTS.md`}
+      >
         v{APP_VERSION}
-      </span>
+      </button>
       <div className="login-card card">
         <div className="login-logo">
           <img src="/logo.png" width="64" height="64" />
@@ -397,6 +403,7 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
 
         {error ? <div className="notice error-notice">{error}</div> : null}
       </div>
+      <RequirementsModal open={requirementsOpen} onClose={() => setRequirementsOpen(false)} />
     </div>
   );
 }
