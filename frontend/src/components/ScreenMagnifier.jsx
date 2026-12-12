@@ -16,10 +16,7 @@ function buildClonedViewport() {
   const clone = rootEl.cloneNode(true);
   clone.removeAttribute("id");
 
-  // Remove any magnifier overlay elements inside the clone
-  clone.querySelectorAll("[data-magnifier-overlay='true']").forEach((el) => el.remove());
-
-  // Sync live form field values (value/checked/selected) since cloneNode doesn't copy runtime state
+  // Sync live form field values (value/checked/selected) BEFORE removing overlay nodes so indices match 1:1
   const origInputs = rootEl.querySelectorAll("input, textarea, select");
   const cloneInputs = clone.querySelectorAll("input, textarea, select");
   const len = Math.min(origInputs.length, cloneInputs.length);
@@ -44,6 +41,10 @@ function buildClonedViewport() {
   }
 
   // Preserve inner scroll offsets for scrollable containers (tables, modals, etc.)
+  if (rootEl.scrollTop > 0 || rootEl.scrollLeft > 0) {
+    clone.dataset.magScrollTop = String(rootEl.scrollTop);
+    clone.dataset.magScrollLeft = String(rootEl.scrollLeft);
+  }
   const origAll = rootEl.querySelectorAll("*");
   const cloneAll = clone.querySelectorAll("*");
   const allLen = Math.min(origAll.length, cloneAll.length);
@@ -55,6 +56,9 @@ function buildClonedViewport() {
       cloneAll[i].dataset.magScrollLeft = String(sLeft);
     }
   }
+
+  // Remove any magnifier overlay elements inside the clone after index-based syncing
+  clone.querySelectorAll("[data-magnifier-overlay='true']").forEach((el) => el.remove());
 
   return clone;
 }
@@ -349,15 +353,26 @@ export default function ScreenMagnifier() {
     const clone = buildClonedViewport();
     if (!clone) return;
     container.appendChild(clone);
-    container.querySelectorAll("[data-mag-scroll-top]").forEach((el) => {
-      el.scrollTop = Number(el.dataset.magScrollTop || 0);
-      el.scrollLeft = Number(el.dataset.magScrollLeft || 0);
-    });
+    const applyScrollOffsets = () => {
+      void container.offsetWidth;
+      container.querySelectorAll("[data-mag-scroll-top], [data-mag-scroll-left]").forEach((el) => {
+        el.scrollTop = Number(el.dataset.magScrollTop || 0);
+        el.scrollLeft = Number(el.dataset.magScrollLeft || 0);
+      });
+    };
+    applyScrollOffsets();
+    const rafId = window.requestAnimationFrame(applyScrollOffsets);
+    return () => window.cancelAnimationFrame(rafId);
   }, [Boolean(lensState)]); // rebuild snapshot once each time magnifier activates
 
   if (!lensState) return null;
 
-  const vw = typeof window !== "undefined" ? window.innerWidth : 360;
+  const vw =
+    typeof document !== "undefined" && document.documentElement?.clientWidth
+      ? document.documentElement.clientWidth
+      : typeof window !== "undefined"
+        ? window.innerWidth
+        : 360;
   const vh = typeof window !== "undefined" ? window.innerHeight : 640;
 
   // Position the circular lens slightly above the finger so the fingertip doesn't obscure the zoomed view,
