@@ -286,7 +286,7 @@ export default function ScreenMagnifier() {
         target,
         clientX,
         clientY,
-        time: now,
+        time: Date.now(),
         timer: window.setTimeout(() => {
           const pending = pendingTapRef.current;
           pendingTapRef.current = { timer: null, target: null, clientX: 0, clientY: 0, time: 0 };

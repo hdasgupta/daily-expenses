@@ -219,3 +219,4 @@
 - **2026-12-12**: Reduced `ScreenMagnifier.jsx` double-tap-and-hold activation duration from `3000ms` (3 seconds) to `2000ms` (2 seconds).
 - **2026-12-12**: Reduced `ScreenMagnifier.jsx` double-tap-and-hold activation duration from `2000ms` (2 seconds) to `1000ms` (1 second).
 - **2026-12-12**: Fixed single-tap suppression in `ScreenMagnifier.jsx` by ignoring browser-emulated mouse events within `800ms` of touch events and invoking `.click()` on the resolved interactive target after the `200ms` double-tap check.
+- **2026-12-12**: Fixed `ReferenceError: now is not defined` in `ScreenMagnifier.jsx` (`onCaptureClick` using `Date.now()`) so delayed single clicks/taps schedule and dispatch properly.
