@@ -252,6 +252,7 @@ export default function RecipeCostHub({ navigate }) {
             </button>
             <button
               type="button"
+              className="primary"
               disabled={mappingSaving || mappingLoading}
               onClick={handleSaveMapping}
             >
