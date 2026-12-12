@@ -156,8 +156,6 @@ function readCachedPrefs(userId, period) {
     return {
       locationId: String(parsed.locationId || ""),
       userChoseLocation: Boolean(parsed.userChoseLocation),
-      fromDate: String(parsed.fromDate || ""),
-      toDate: String(parsed.toDate || ""),
       page: Number(parsed.page) || 1,
     };
   } catch {
@@ -196,11 +194,13 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
       : initialCached?.locationId || "",
   );
   const [fromDate, setFromDate] = useState(
-    () => returnedState?.fromDate || initialCached?.fromDate || defaultFrom,
+    () => returnedState?.fromDate || defaultFrom,
   );
   const [toDate, setToDate] = useState(
-    () => returnedState?.toDate || initialCached?.toDate || defaultTo,
+    () => returnedState?.toDate || defaultTo,
   );
+  const lastAutoDayRef = useRef(defaultTo);
+  const prevPeriodRef = useRef(activePeriod);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
   const [autoLocationHint, setAutoLocationHint] = useState("");
@@ -224,11 +224,39 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
     writeCachedPrefs(user?.id, activePeriod, {
       locationId,
       userChoseLocation: userChoseLocationRef.current,
-      fromDate,
-      toDate,
       page,
     });
-  }, [user?.id, activePeriod, locationId, fromDate, toDate, page]);
+  }, [user?.id, activePeriod, locationId, page]);
+
+  useEffect(() => {
+    if (prevPeriodRef.current !== activePeriod) {
+      prevPeriodRef.current = activePeriod;
+      const nextTo = todayKolkata();
+      lastAutoDayRef.current = nextTo;
+      setFromDate(getDefaultFromForPeriod(nextTo, activePeriod));
+      setToDate(nextTo);
+      setPage(1);
+    }
+  }, [activePeriod]);
+
+  useEffect(() => {
+    const syncDayIfChanged = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const currentDay = todayKolkata();
+      if (currentDay !== lastAutoDayRef.current) {
+        lastAutoDayRef.current = currentDay;
+        setFromDate(getDefaultFromForPeriod(currentDay, activePeriod));
+        setToDate(currentDay);
+        setPage(1);
+      }
+    };
+    window.addEventListener("focus", syncDayIfChanged);
+    document.addEventListener("visibilitychange", syncDayIfChanged);
+    return () => {
+      window.removeEventListener("focus", syncDayIfChanged);
+      document.removeEventListener("visibilitychange", syncDayIfChanged);
+    };
+  }, [activePeriod]);
 
   useEffect(() => {
     let active = true;
