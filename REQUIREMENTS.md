@@ -225,3 +225,8 @@
 - **2026-12-12**: Auto-reset `fromDate` and `toDate` to the current Kolkata date's default range on **Diet Cost** Daily/Weekly/Monthly/Yearly pages (`WeeklyRecipeCost.jsx`) instead of restoring stale cached dates from `localStorage` (while still preserving dates when returning from drilldown), and auto-refresh the range when the app resumes on a new day.
 - **2026-12-12**: Replaced category filter checkboxes in **Reports** (`Reports.jsx` `MultiPicker` with `useSlider`, `styles.css` `.check-option.switch-option`) with toggle sliders beside each category option.
 - **2026-12-12**: Added `className="primary"` to the **Save Mapping** button in the **Special Meal Mapping** modal (`RecipeCostHub.jsx`) so it matches the app theme.
+- **2026-12-12**: Modularized large files (> 500 lines) into focused modules under 500 lines:
+  - `backend/src/routes/index.js` split into `authRoutes.js`, `dietChartRoutes.js`, `marketingInventoryRoutes.js`, `masterDataRoutes.js`, `expenseRoutes.js`, and `analyticsReportRoutes.js`.
+  - `frontend/src/styles.css` split into 8 partials under `frontend/src/styles/`; `dietChart.css`, `marketing.css`, and `inventory.css` split into partials under `frontend/src/pages/styles/`.
+  - `frontend/src/lib/api.js` split into `apiCache.js`, `apiLoadingMessages.js`, and `api.js`.
+  - `frontend/src/App.jsx` split into `config/routes.js`, `lib/permissions.js`, `lib/navigationHistory.js`, `components/StockOutReminderModal.jsx`, `hooks/useSchedulerHeartbeat.js`, `hooks/useAuthBootstrap.js`, and `hooks/useNavigationSync.js`.

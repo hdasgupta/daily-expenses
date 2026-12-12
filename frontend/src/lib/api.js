@@ -1,4 +1,13 @@
 import { reportClientError } from "./clientErrorReporter";
+import {
+  MAX_RESPONSE_CACHE_ENTRIES,
+  cloneCachedData,
+  getCacheTtlMs,
+  inFlightGetRequests,
+  invalidateCacheForMutation,
+  responseCache,
+} from "./apiCache";
+import { inferLoadingMessage } from "./apiLoadingMessages";
 const BACKEND_API_BASE_URL = "https://daily-expenses-8pbr.vercel.app/api";
 
 function isCapacitorNative() {
@@ -88,68 +97,6 @@ const TRANSIENT_STATUS_CODES = new Set([502, 503, 504]);
 
 const DEFAULT_RETRY_DELAYS_MS = [1000, 2000, 4000];
 
-// Deduplicate concurrent identical GET requests and cache static/semi-static metadata.
-const inFlightGetRequests = new Map();
-const responseCache = new Map();
-const MAX_RESPONSE_CACHE_ENTRIES = 40;
-
-function getCacheTtlMs(path, options) {
-  if (options.noCache || options.cache === false) return 0;
-  const cleanPath = String(path || "")
-    .split("?")[0]
-    .toLowerCase();
-  if (cleanPath === "/recipes") return 5 * 60 * 1000;
-  if (
-    cleanPath === "/meta/categories" ||
-    cleanPath === "/meta/units" ||
-    cleanPath === "/marketing-locations"
-  ) {
-    return 30 * 1000;
-  }
-  return 0;
-}
-
-function invalidateCacheForMutation(path) {
-  const cleanPath = String(path || "")
-    .split("?")[0]
-    .toLowerCase();
-  if (cleanPath.startsWith("/auth/")) {
-    responseCache.clear();
-    return;
-  }
-  if (cleanPath.startsWith("/food-chart") || cleanPath.startsWith("/recipes") || cleanPath.startsWith("/inventory")) {
-    for (const key of responseCache.keys()) {
-      if (key.includes(":/recipes")) responseCache.delete(key);
-    }
-  }
-  if (
-    cleanPath.startsWith("/meta") ||
-    cleanPath.startsWith("/categories") ||
-    cleanPath.startsWith("/units") ||
-    cleanPath.startsWith("/marketing-locations") ||
-    cleanPath.startsWith("/bulk-upload") ||
-    cleanPath.startsWith("/inventory/recipe-categories") ||
-    cleanPath.startsWith("/ingredient-mappings")
-  ) {
-    for (const key of responseCache.keys()) {
-      if (
-        key.includes(":/meta/categories") ||
-        key.includes(":/meta/units") ||
-        key.includes(":/marketing-locations")
-      ) {
-        responseCache.delete(key);
-      }
-    }
-  }
-}
-
-function cloneCachedData(data) {
-  if (data === null || typeof data !== "object") return data;
-  if (typeof structuredClone === "function") {
-    return structuredClone(data);
-  }
-  return JSON.parse(JSON.stringify(data));
-}
 
 export function showToast(type, message) {
   window.dispatchEvent(
@@ -208,74 +155,6 @@ async function fetchWithTransientRetry(url, fetchOptions, path, options) {
   }
 
   return lastResponse;
-}
-
-function inferLoadingMessage(path, method = "GET") {
-  const cleanPath = String(path || "")
-    .split("?")[0]
-    .toLowerCase();
-  const verb = String(method || "GET").toUpperCase();
-
-  if (cleanPath.startsWith("/auth/login")) return "Verifying credentials & signing in…";
-  if (cleanPath.startsWith("/auth/")) return "Updating authentication…";
-  if (cleanPath.startsWith("/marketing-list")) {
-    if (verb === "POST") return "Saving item to marketing list…";
-    if (verb === "PUT") return "Updating marketing list item…";
-    if (verb === "DELETE") return "Removing marketing list item…";
-    return "Fetching marketing list items…";
-  }
-  if (cleanPath.startsWith("/marketing-locations")) {
-    return verb === "GET" ? "Loading shopping locations…" : "Saving shopping location…";
-  }
-  if (cleanPath.startsWith("/expenses")) {
-    if (cleanPath.includes("/proof")) return "Uploading expense proof document…";
-    if (verb === "POST") return "Saving expense & survivor shares…";
-    if (verb === "PUT") return "Updating expense record…";
-    if (verb === "DELETE") return "Deleting expense record…";
-    return "Loading expenses for selected date…";
-  }
-  if (cleanPath.startsWith("/food-chart")) {
-    if (verb === "POST") return "Adding recipe to diet chart…";
-    if (verb === "PUT") return "Updating diet chart servings…";
-    if (verb === "DELETE") return "Clearing diet chart entries…";
-    return "Loading planned meals for diet chart…";
-  }
-  if (cleanPath.startsWith("/recipes")) {
-    if (verb === "GET") return "Loading recipe catalogue…";
-    return "Saving recipe changes…";
-  }
-  if (cleanPath.startsWith("/inventory")) {
-    return verb === "GET" ? "Loading inventory…" : "Updating inventory…";
-  }
-  if (cleanPath.startsWith("/price-trend")) {
-    return "Calculating 1-unit approximate price trend…";
-  }
-  if (cleanPath.startsWith("/order-frequency")) {
-    return "Calculating weekly order usage…";
-  }
-  if (cleanPath.startsWith("/recipe-frequency")) {
-    return "Calculating 4-week recipe ingredient usage…";
-  }
-  if (cleanPath.startsWith("/dashboard")) {
-    return "Aggregating dashboard totals & charts…";
-  }
-  if (cleanPath.startsWith("/reports/export-pdf")) return "Generating PDF report…";
-  if (cleanPath.startsWith("/reports/email-pdf")) return "Generating & emailing report PDF…";
-  if (cleanPath.startsWith("/reports")) {
-    return verb === "POST" ? "Running report query…" : "Loading saved report settings…";
-  }
-  if (cleanPath.startsWith("/scheduled-reports")) {
-    return verb === "GET" ? "Loading scheduled report jobs…" : "Updating scheduled report job…";
-  }
-  if (cleanPath.startsWith("/job-status")) return "Checking scheduled jobs & execution history…";
-  if (cleanPath.startsWith("/bulk-upload")) return "Processing bulk upload file…";
-  if (cleanPath.startsWith("/meta/categories")) return "Loading categories…";
-  if (cleanPath.startsWith("/meta/items")) return "Loading items for category…";
-  if (cleanPath.startsWith("/meta/units")) return "Loading measurement units…";
-  if (cleanPath.startsWith("/meta/survivors")) return "Loading survivors…";
-  if (cleanPath.startsWith("/users")) return "Managing user accounts…";
-  if (cleanPath.startsWith("/survivors")) return "Updating survivor records…";
-  return verb === "GET" ? "Fetching data from server…" : "Saving changes to server…";
 }
 
 export async function api(path, options = {}) {

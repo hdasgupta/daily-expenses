@@ -1,0 +1,56 @@
+import { Router } from "express";
+import * as expenseController from "../controllers/expenseController.js";
+import * as bulkUploadController from "../controllers/bulkUploadController.js";
+import { auth, permit, permitAny } from "../middleware/auth.js";
+
+export function createExpenseRouter(upload) {
+  const router = Router();
+
+  router.get("/expenses", auth, permit("add-expense"), expenseController.list);
+  router.post("/expenses", auth, permit("add-expense"), expenseController.create);
+  router.put("/expenses/:id", auth, permit("add-expense"), expenseController.update);
+  router.delete("/expenses/:id", auth, permit("add-expense"), expenseController.remove);
+  router.post(
+    "/expenses/:id/proof",
+    auth,
+    permit("add-expense"),
+    upload.single("proof"),
+    expenseController.uploadProof,
+  );
+  router.get(
+    "/expenses/proofs/duplicate-pdfs",
+    auth,
+    permit("add-expense"),
+    expenseController.listDuplicatePdfProofs,
+  );
+  router.post(
+    "/expenses/proofs/deduplicate-pdfs",
+    auth,
+    permit("add-expense"),
+    expenseController.removeDuplicatePdfProofs,
+  );
+  router.get("/expenses/:id/proof-url", auth, permit("add-expense"), expenseController.proofUrl);
+  router.get(
+    "/expenses/:id/proof-file",
+    auth,
+    permitAny(["add-expense", "report", "dashboard", "marketing-list"]),
+    expenseController.proofFile,
+  );
+
+  router.post(
+    "/bulk-upload/expenses",
+    auth,
+    permit("bulk-upload-expenses"),
+    upload.single("file"),
+    bulkUploadController.expenses,
+  );
+  router.post(
+    "/bulk-upload/categories-items",
+    auth,
+    permit("bulk-upload-categories-items"),
+    upload.single("file"),
+    bulkUploadController.categoriesItems,
+  );
+
+  return router;
+}
