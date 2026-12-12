@@ -192,8 +192,11 @@
   gap: 12px;
   margin: -22px -22px 0;
   padding: 18px 22px 14px;
-  background: var(--card, var(--surface, #fff));
-  border-bottom: 1px solid var(--line);
+  background: var(--aero-header-sheen, var(--card, #fff));
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border-bottom: 1px solid var(--aero-border, var(--line));
+  box-shadow: inset 0 1px 0 var(--aero-highlight, rgba(255, 255, 255, 0.6));
   border-radius: 16px 16px 0 0;
 }
 .marketing-list-page .marketing-expense-detail-title-group {

@@ -212,8 +212,11 @@
   gap: 12px;
   margin: -22px -22px 12px;
   padding: 18px 22px 12px;
-  background: var(--card, var(--surface, #fff));
-  border-bottom: 1px solid var(--line);
+  background: var(--aero-header-sheen, var(--card, #fff));
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border-bottom: 1px solid var(--aero-border, var(--line));
+  box-shadow: inset 0 1px 0 var(--aero-highlight, rgba(255, 255, 255, 0.6));
   border-radius: 16px 16px 0 0;
 }
 .marketing-list-page .marketing-weekly-audit-list {
@@ -324,11 +327,15 @@
   align-items: center;
   gap: 8px;
   padding: 9px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--aero-border, var(--line));
   border-radius: 0 0 10px 10px;
-  background: var(--card, #ffffff);
+  background: var(--aero-header-sheen, var(--card, #ffffff));
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
   color: var(--text, #19344d);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  box-shadow:
+    inset 0 1px 0 var(--aero-highlight, rgba(255, 255, 255, 0.6)),
+    0 8px 22px rgba(15, 23, 42, 0.14);
   font-weight: 600;
   font-size: 0.92rem;
 }

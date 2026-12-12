@@ -242,8 +242,12 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--card, #ffffff);
-  box-shadow: 0 1px 0 var(--border, rgba(148, 163, 184, 0.25));
+  background: var(--aero-header-sheen, var(--card, #ffffff));
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--aero-highlight, rgba(255, 255, 255, 0.6)),
+    0 1px 0 var(--aero-border, rgba(148, 163, 184, 0.25));
 }
 
 .mvr-diet-table thead th.mvr-diet-date-col {
