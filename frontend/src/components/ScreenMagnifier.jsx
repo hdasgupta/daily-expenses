@@ -4,6 +4,7 @@ const LENS_SIZE = 176;
 const LENS_RADIUS = LENS_SIZE / 2;
 const ZOOM_SCALE = 2.2;
 const DOUBLE_TAP_WINDOW_MS = 420;
+const SINGLE_TAP_DELAY_MS = 250;
 const DOUBLE_TAP_MAX_DIST = 52;
 const HOLD_DURATION_MS = 3000;
 const PRE_ACTIVATE_MOVE_TOLERANCE = 24;
@@ -65,8 +66,19 @@ export default function ScreenMagnifier() {
   const holdTimerRef = useRef(null);
   const holdStartPosRef = useRef({ x: 0, y: 0 });
   const activeRef = useRef(false);
+  const pendingTapRef = useRef({ timer: null, target: null, clientX: 0, clientY: 0, time: 0 });
+  const bypassClickRef = useRef(false);
+  const suppressNextClickRef = useRef(false);
 
   useEffect(() => {
+    const clearPendingTap = () => {
+      if (pendingTapRef.current.timer) {
+        window.clearTimeout(pendingTapRef.current.timer);
+        pendingTapRef.current.timer = null;
+      }
+      pendingTapRef.current.target = null;
+    };
+
     const clearHoldTimer = () => {
       if (holdTimerRef.current) {
         window.clearTimeout(holdTimerRef.current);
@@ -83,6 +95,7 @@ export default function ScreenMagnifier() {
     };
 
     const activateAt = (x, y) => {
+      clearPendingTap();
       activeRef.current = true;
       try {
         window.getSelection?.()?.removeAllRanges?.();
@@ -110,6 +123,8 @@ export default function ScreenMagnifier() {
       const prev = lastTapEndRef.current;
       const dist = Math.hypot(x - prev.x, y - prev.y);
       if (now - prev.time <= DOUBLE_TAP_WINDOW_MS && dist <= DOUBLE_TAP_MAX_DIST) {
+        clearPendingTap();
+        suppressNextClickRef.current = true;
         holdStartPosRef.current = { x, y };
         holdTimerRef.current = window.setTimeout(() => {
           holdTimerRef.current = null;
@@ -224,6 +239,71 @@ export default function ScreenMagnifier() {
       };
     };
 
+    const onCaptureClick = (e) => {
+      if (bypassClickRef.current) {
+        bypassClickRef.current = false;
+        return;
+      }
+      if (!e.isTrusted) return;
+      if (activeRef.current) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      const target = e.target;
+      if (
+        target &&
+        typeof target.closest === "function" &&
+        target.closest("input, select, textarea, option, label, [contenteditable='true']")
+      ) {
+        return;
+      }
+      if (suppressNextClickRef.current) {
+        suppressNextClickRef.current = false;
+        clearPendingTap();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (pendingTapRef.current.timer) {
+        clearPendingTap();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const clientX = e.clientX || 0;
+      const clientY = e.clientY || 0;
+      pendingTapRef.current = {
+        target,
+        clientX,
+        clientY,
+        time: now,
+        timer: window.setTimeout(() => {
+          const pending = pendingTapRef.current;
+          pendingTapRef.current = { timer: null, target: null, clientX: 0, clientY: 0, time: 0 };
+          if (activeRef.current || !pending.target || !pending.target.isConnected) return;
+          bypassClickRef.current = true;
+          try {
+            pending.target.dispatchEvent(
+              new MouseEvent("click", {
+                bubbles: true,
+                cancelable: true,
+                view: window,
+                clientX: pending.clientX,
+                clientY: pending.clientY,
+              }),
+            );
+          } finally {
+            bypassClickRef.current = false;
+          }
+        }, SINGLE_TAP_DELAY_MS),
+      };
+    };
+
+    document.addEventListener("click", onCaptureClick, true);
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchmove", onTouchMove, { passive: false });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
@@ -234,7 +314,9 @@ export default function ScreenMagnifier() {
     window.addEventListener("blur", deactivate);
 
     return () => {
+      clearPendingTap();
       clearHoldTimer();
+      document.removeEventListener("click", onCaptureClick, true);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
