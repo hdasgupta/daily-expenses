@@ -3,14 +3,14 @@
   background: var(--soft);
 }
 .marketing-list-page .marketing-item-remove-icon {
-  color: #dc2626;
-  background: rgba(220, 38, 38, 0.12);
-  border-color: rgba(220, 38, 38, 0.38);
-}
-.marketing-list-page .marketing-item-remove-icon:hover {
-  color: #fff;
+  color: #ffffff;
   background: #dc2626;
   border-color: #dc2626;
+}
+.marketing-list-page .marketing-item-remove-icon:hover {
+  color: #ffffff;
+  background: #b91c1c;
+  border-color: #b91c1c;
 }
 .marketing-list-page .marketing-item-edit-icon:focus-visible,
 .marketing-list-page .marketing-item-remove-icon:focus-visible {
