@@ -220,7 +220,7 @@ export function routeForPath(path) {
   return null;
 }
 
-function isAuthenticatedRoute(path) {
+export function isAuthenticatedRoute(path) {
   return Boolean(routeForPath(normalizePath(path)));
 }
 

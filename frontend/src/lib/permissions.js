@@ -101,7 +101,7 @@ export function normalizePermissions(value) {
   return [];
 }
 
-function normalizeUser(rawUser) {
+export function normalizeUser(rawUser) {
   if (!rawUser || typeof rawUser !== "object") {
     return null;
   }
