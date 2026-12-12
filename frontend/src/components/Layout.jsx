@@ -312,6 +312,8 @@ export default function Layout({
   children,
 }) {
   const [open, setOpen] = useState(false);
+  const mainContentRef = useRef(null);
+  useAutoCollapsibleSections(mainContentRef, path);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [logoSrc, setLogoSrc] = useState(() =>
     resolveOrganizationLogoUrl(import.meta.env.VITE_ORGANIZATION_LOGO_URL),
