@@ -179,14 +179,14 @@ const navItems = [
   {
     group: "Bulk upload",
     path: "/bulk-upload-categories-items",
-    label: "Bulk upload categories/items",
+    label: "Categories/Items",
     icon: FolderUp,
     permission: "bulk-upload-categories-items",
   },
   {
     group: "Bulk upload",
     path: "/bulk-upload-expenses",
-    label: "Bulk upload expenses",
+    label: "Expenses",
     icon: FileSpreadsheet,
     permission: "bulk-upload-expenses",
   },

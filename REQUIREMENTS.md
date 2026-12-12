@@ -211,3 +211,4 @@
 - **2026-12-11**: Replaced `window.prompt` in **Diet Chart** (`FoodChart.jsx` `edit` servings action) with an in-app `<Modal>` (`Edit Servings`) so editing recipe servings works reliably in mobile browsers and Capacitor Android WebView.
 - **2026-12-12**: Updated the page heading in `StockOutReminderSettings.jsx` to **Stock out Reminder Times** (keeping the sidebar label as **Reminder Times**).
 - **2026-12-12**: Replaced `window.confirm` in **Diet Chart** (`FoodChart.jsx` `remove` recipe action) with an in-app `<ConfirmDialog>` modal (`Remove Recipe`) so recipe removal confirmation works reliably on mobile browsers and Android WebView.
+- **2026-12-12**: Removed redundant `Bulk upload` prefix from the **Bulk upload** sidebar items in `Layout.jsx` (`Categories/Items` and `Expenses`), while keeping `Bulk upload` in the sidebar group heading and `BulkUpload.jsx` page headings (`Bulk Upload Expenses`, `Bulk Upload Categories & Items`).
