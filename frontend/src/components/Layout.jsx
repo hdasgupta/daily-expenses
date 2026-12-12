@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useAutoCollapsibleSections } from "../hooks/useAutoCollapsibleSections";
 import { APP_VERSION } from "../lib/appVersion";
 
 import {
@@ -620,7 +621,7 @@ export default function Layout({
         </div>
       </aside>
 
-      <main className="main-content">{children}</main>
+      <main className="main-content" ref={mainContentRef}>{children}</main>
     </div>
   );
 }

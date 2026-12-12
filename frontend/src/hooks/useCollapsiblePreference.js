@@ -147,3 +147,14 @@ export function useCollapsibleMap(mapKey) {
 
   return [mapState, toggleKey];
 }
+
+export function getCollapsiblePref(key, defaultValue = false) {
+  const accountId = getActiveAccountId();
+  const local = readLocalPrefs(accountId);
+  return typeof local[key] === "boolean" ? local[key] : defaultValue;
+}
+
+export function setCollapsiblePref(key, value) {
+  const accountId = getActiveAccountId();
+  persistPatch(accountId, { [key]: Boolean(value) });
+}
