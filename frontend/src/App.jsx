@@ -20,11 +20,11 @@ import {
   storeAuthenticatedPath,
   writeNavHistory,
 } from "./lib/navigationHistory";
-import {
-  clearAccounts,
 import { useSchedulerHeartbeat } from "./hooks/useSchedulerHeartbeat";
 import { useAuthBootstrap } from "./hooks/useAuthBootstrap";
 import { useNavigationSync } from "./hooks/useNavigationSync";
+import {
+  clearAccounts,
   getAccounts,
   getActiveAccountId,
   removeAccount,
