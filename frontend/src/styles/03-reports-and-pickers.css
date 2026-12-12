@@ -360,8 +360,9 @@ code {
   z-index: 1000;
   display: grid;
   place-items: center;
-  background: rgba(7, 24, 37, 0.28);
-  backdrop-filter: blur(3px);
+  background: rgba(5, 24, 38, 0.2);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 .loader-card {
   display: flex;
@@ -369,11 +370,15 @@ code {
   gap: 12px;
   max-width: min(420px, calc(100vw - 32px));
   padding: 15px 18px;
-  border: 1px solid var(--line);
-  background: var(--card);
+  border: 1px solid var(--aero-border);
+  background: var(--aero-surface);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
   color: var(--text);
-  border-radius: 13px;
-  box-shadow: 0 20px 50px rgba(5, 25, 40, 0.16);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 var(--aero-highlight),
+    0 20px 50px rgba(5, 25, 40, 0.22);
   font-weight: 600;
   font-size: 13px;
 }
@@ -392,7 +397,8 @@ code {
 .loader-count-pill {
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--soft);
+  border: 1px solid var(--aero-border);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
   color: var(--primary);
   font-size: 10.5px;
   font-weight: 700;
