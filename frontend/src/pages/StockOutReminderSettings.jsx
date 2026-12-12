@@ -289,7 +289,7 @@ export default function StockOutReminderSettings() {
     <main className="page-container">
       <div className="page-heading">
         <div>
-          <h1>Reminder Times</h1>
+          <h1>Stock out Reminder Times</h1>
           <p className="muted">
             Configure location-wise popup reminder times (IST) for each Diet Chart diet timing.
           </p>

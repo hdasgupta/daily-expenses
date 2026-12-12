@@ -209,3 +209,4 @@
 - **2026-12-11**: Replaced `window.confirm` with an in-app `<Modal>` confirmation dialog for removing custom location schedules in `StockOutReminderSettings.jsx` so deletion works reliably in mobile browsers and Capacitor Android WebView.
 - **2026-12-11**: Disabled the **Remove** (`Trash2`) button on **Diet Chart** (`FoodChart.jsx`) for any recipe entry that already has stock-out transactions recorded (`hasRecipeStockOut`).
 - **2026-12-11**: Replaced `window.prompt` in **Diet Chart** (`FoodChart.jsx` `edit` servings action) with an in-app `<Modal>` (`Edit Servings`) so editing recipe servings works reliably in mobile browsers and Capacitor Android WebView.
+- **2026-12-12**: Updated the page heading in `StockOutReminderSettings.jsx` to **Stock out Reminder Times** (keeping the sidebar label as **Reminder Times**).
