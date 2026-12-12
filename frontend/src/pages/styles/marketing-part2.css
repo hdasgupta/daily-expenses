@@ -2,12 +2,13 @@
   color: var(--primary, #2563eb);
   background: var(--soft);
 }
-.marketing-list-page .marketing-item-remove-icon {
+.marketing-page.marketing-list-page button.marketing-item-remove-icon {
   color: #ffffff;
   background: #dc2626;
   border-color: #dc2626;
+  padding: 0;
 }
-.marketing-list-page .marketing-item-remove-icon:hover {
+.marketing-page.marketing-list-page button.marketing-item-remove-icon:hover {
   color: #ffffff;
   background: #b91c1c;
   border-color: #b91c1c;

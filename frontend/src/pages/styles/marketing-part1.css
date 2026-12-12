@@ -28,7 +28,7 @@
   color: #b91c1c;
   background: #fef2f2;
 }
-.marketing-page button:not(.primary) {
+.marketing-page button:not(.primary):not(.marketing-item-remove-icon):not(.marketing-bulk-remove-btn) {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 10px;
