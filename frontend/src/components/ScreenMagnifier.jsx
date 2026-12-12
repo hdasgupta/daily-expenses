@@ -84,6 +84,11 @@ export default function ScreenMagnifier() {
 
     const activateAt = (x, y) => {
       activeRef.current = true;
+      try {
+        window.getSelection?.()?.removeAllRanges?.();
+      } catch {
+        // ignore selection clear errors
+      }
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
         try {
           navigator.vibrate(25);
