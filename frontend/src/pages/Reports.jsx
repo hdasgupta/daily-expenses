@@ -2554,6 +2554,7 @@ function FilterCard({
       {type === "categories" ? (
         <MultiPicker
           label="Category"
+          useSlider
           options={categoryOptions}
           selected={Array.isArray(config.filters.categories) ? config.filters.categories : []}
           onToggle={(value) =>
@@ -2581,6 +2582,7 @@ function FilterCard({
       {type === "categoryItems" ? (
         <MultiPicker
           label="Category / item (legacy saved filter)"
+          useSlider
           options={categoryItemOptions}
           selected={Array.isArray(config.filters.categoryItems) ? config.filters.categoryItems : []}
           onToggle={(value) =>
@@ -2686,7 +2688,7 @@ function GroupArea({ groupBy, onAdd, onRemove }) {
   );
 }
 
-function MultiPicker({ label, options = [], selected = [], onToggle }) {
+function MultiPicker({ label, options = [], selected = [], onToggle, useSlider = false }) {
   const safeOptions = Array.isArray(options) ? options : [];
   const safeSelected = Array.isArray(selected) ? selected : [];
 
@@ -2696,17 +2698,25 @@ function MultiPicker({ label, options = [], selected = [], onToggle }) {
 
       <div className="multi-options">
         {safeOptions.length ? (
-          safeOptions.map((option) => (
-            <label key={String(option.value)} className="check-option">
-              <input
-                type="checkbox"
-                checked={safeSelected.includes(String(option.value))}
-                onChange={() => onToggle(option.value)}
-              />
-
-              <span>{option.label}</span>
-            </label>
-          ))
+          safeOptions.map((option) => {
+            const isChecked = safeSelected.includes(String(option.value));
+            return (
+              <label
+                key={String(option.value)}
+                className={`check-option${useSlider ? " switch-option" : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  role={useSlider ? "switch" : undefined}
+                  aria-checked={useSlider ? isChecked : undefined}
+                  checked={isChecked}
+                  onChange={() => onToggle(option.value)}
+                />
+                {useSlider ? <span className="switch multi-switch" aria-hidden="true" /> : null}
+                <span>{option.label}</span>
+              </label>
+            );
+          })
         ) : (
           <span className="muted-inline">No options available.</span>
         )}

@@ -940,6 +940,38 @@ textarea:focus {
 .check-option input {
   width: auto;
 }
+.check-option.switch-option {
+  position: relative;
+  cursor: pointer;
+}
+.check-option.switch-option input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.check-option.switch-option .multi-switch {
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+}
+.check-option.switch-option .multi-switch::after {
+  width: 15px;
+  height: 15px;
+  top: 2.5px;
+  left: 2.5px;
+}
+.check-option.switch-option input:checked + .multi-switch {
+  background: var(--primary);
+}
+.check-option.switch-option input:checked + .multi-switch::after {
+  transform: translateX(16px);
+}
+.check-option.switch-option input:focus-visible + .multi-switch {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 .two-col {
   display: grid;
   grid-template-columns: 1fr 1fr;
