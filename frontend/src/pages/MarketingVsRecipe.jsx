@@ -912,6 +912,22 @@ export default function MarketingVsRecipe() {
             </p>
           ) : (
             <>
+              <Pagination
+                page={safeMktPage}
+                total={sortedFilteredMarketingItems.length}
+                pageSize={mktPagination.pageSize}
+                setPage={setMktPage}
+                setPageSize={mktPagination.setPageSize}
+                search={mktPagination.search}
+                setSearch={mktPagination.setSearch}
+                sortColumn={mktPagination.sortColumn}
+                sortDirection={mktPagination.sortDirection}
+                setSort={mktPagination.setSort}
+                sortOptions={[
+                  { value: "itemName", label: "Item Name" },
+                  { value: "stockQty", label: "Currently In Stock" },
+                ]}
+              />
               <div className="mvr-table-wrap" ref={mktTableWrapRef}>
                 <table className="mvr-table">
                   <thead>

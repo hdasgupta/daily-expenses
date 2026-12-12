@@ -231,3 +231,4 @@
   - `frontend/src/lib/api.js` split into `apiCache.js`, `apiLoadingMessages.js`, and `api.js`.
   - `frontend/src/App.jsx` split into `config/routes.js`, `lib/permissions.js`, `lib/navigationHistory.js`, `components/StockOutReminderModal.jsx`, `hooks/useSchedulerHeartbeat.js`, `hooks/useAuthBootstrap.js`, and `hooks/useNavigationSync.js`.
 - **2026-12-12**: Added theme button classes to **Schedule email** buttons across `DashboardDetail.jsx` (`className="secondary"` for Daily/Weekly/Monthly/Yearly report toolbars) and `ScheduledReportForm.jsx` (`className="primary"` for the modal/Job Status form submit button).
+- **2026-12-12**: Added top `<Pagination />` control above the **Selected Week's Marketing List** table in **Diet & Stock** (`MarketingVsRecipe.jsx`) so pagination, search, and sort controls appear on both top and bottom.
