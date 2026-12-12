@@ -1530,7 +1530,7 @@ export default function MarketingList({ navigate }) {
         if (approx !== null && Number.isFinite(approx) && approx > 0) {
           totalApproxCost += approx;
         }
-        const approxText = approx !== null && approx > 0 ? ` (Approx. ₹${approx.toFixed(2)})` : "";
+        const approxText = approx !== null && approx > 0 ? ` (₹${approx.toFixed(2)})` : "";
         return `• ${row.item_name}${quantity}${approxText}`;
       })
       .join("\n");
@@ -1677,7 +1677,7 @@ export default function MarketingList({ navigate }) {
         </label>
         {selectedPendingRows.length > 0 && (
           <div className="marketing-selection-count">
-            {selectedPendingRows.length} selected · Approx. ₹
+            {selectedPendingRows.length} selected · ₹
             {selectedCostSummary.totalCost.toFixed(2)}
           </div>
         )}
@@ -2310,7 +2310,7 @@ export default function MarketingList({ navigate }) {
               >
                 <Wallet size={16} />
                 <div className="marketing-total-cost-copy">
-                  <span>Total approx. (selected)</span>
+                  <span>Total cost (selected)</span>
                   <strong>₹{selectedCostSummary.totalCost.toFixed(2)}</strong>
                   <small>
                     {selectedCostSummary.costItemCount} of {selectedPendingRows.length} selected{" "}
@@ -2444,7 +2444,7 @@ export default function MarketingList({ navigate }) {
                             className="marketing-item-edit-icon"
                             onClick={() => openPurchasedEdit(row)}
                             aria-label={`Edit ${row.item_name || "purchased item"}`}
-                            title="Edit quantity, unit & approx price (same day)"
+                            title="Edit quantity, unit & price (same day)"
                           >
                             <Pencil size={16} />
                           </button>
@@ -2619,7 +2619,7 @@ export default function MarketingList({ navigate }) {
                 </div>
                 {Number(detailItem.approximate_cost) > 0 && (
                   <div className="marketing-expense-detail-cell">
-                    <span>Approximate Cost</span>
+                    <span>Item Cost</span>
                     <strong>₹{Number(detailItem.approximate_cost).toFixed(2)}</strong>
                   </div>
                 )}
@@ -3132,7 +3132,7 @@ export default function MarketingList({ navigate }) {
               </select>
             </label>
             <label style={{ gridColumn: "1 / -1" }}>
-              Approximate Price (₹)
+              Price (₹)
               <input
                 type="number"
                 step="0.01"
