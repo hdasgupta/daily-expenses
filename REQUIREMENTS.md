@@ -217,3 +217,4 @@
 - **2026-12-12**: Disabled screen text selection and touch callouts on `body` (`user-select: none; -webkit-user-select: none; -webkit-touch-callout: none` in `styles.css`) while keeping text selection enabled in `input`, `textarea`, `select`, and `[contenteditable="true"]` fields.
 - **2026-12-12**: Added a global `250ms` single-tap delay in `ScreenMagnifier.jsx` (`onCaptureClick` in capture phase, exempting `input`/`select`/`textarea`/`label`) so double-taps and 3-second double-tap-and-hold magnifier gestures cancel pending first-tap clicks instead of triggering accidental actions.
 - **2026-12-12**: Reduced `ScreenMagnifier.jsx` double-tap-and-hold activation duration from `3000ms` (3 seconds) to `2000ms` (2 seconds).
+- **2026-12-12**: Reduced `ScreenMagnifier.jsx` double-tap-and-hold activation duration from `2000ms` (2 seconds) to `1000ms` (1 second).

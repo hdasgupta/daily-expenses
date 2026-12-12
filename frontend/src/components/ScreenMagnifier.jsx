@@ -6,7 +6,7 @@ const ZOOM_SCALE = 2.2;
 const DOUBLE_TAP_WINDOW_MS = 420;
 const SINGLE_TAP_DELAY_MS = 250;
 const DOUBLE_TAP_MAX_DIST = 52;
-const HOLD_DURATION_MS = 2000;
+const HOLD_DURATION_MS = 1000;
 const PRE_ACTIVATE_MOVE_TOLERANCE = 24;
 
 function buildClonedViewport() {
