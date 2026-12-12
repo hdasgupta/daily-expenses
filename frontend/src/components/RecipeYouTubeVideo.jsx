@@ -49,7 +49,15 @@ export default function RecipeYouTubeVideo({ recipeName }) {
     };
   }, [recipeName]);
 
-  const currentVideo = activeVideo || ytResult?.video || null;
+  const defaultVideo = ytResult?.video || null;
+  const currentVideo = activeVideo || defaultVideo;
+  const isPlayingAlternative = Boolean(
+    activeVideo && defaultVideo && activeVideo.videoId !== defaultVideo.videoId,
+  );
+  const switchableVideos = [
+    ...(defaultVideo ? [{ ...defaultVideo, isDefault: true }] : []),
+    ...(Array.isArray(ytResult?.alternatives) ? ytResult.alternatives : []),
+  ].filter((v) => v && v.videoId && v.videoId !== currentVideo?.videoId);
 
   const handleMarkUnmatching = async () => {
     const cleanName = String(recipeName || "").trim();
@@ -179,21 +187,38 @@ export default function RecipeYouTubeVideo({ recipeName }) {
                 Open in YouTube
               </a>
             </div>
-            {Array.isArray(ytResult?.alternatives) && ytResult.alternatives.length > 0 ? (
+            {isPlayingAlternative ? (
+              <div className="diet-youtube-actions">
+                <button
+                  type="button"
+                  className="diet-secondary diet-youtube-unmatch-btn"
+                  onClick={() => {
+                    setActiveVideo(null);
+                    setPlayingInline(true);
+                  }}
+                >
+                  <Play size={14} />
+                  Back to default video ({defaultVideo.language})
+                </button>
+              </div>
+            ) : null}
+            {switchableVideos.length > 0 ? (
               <div className="diet-youtube-alts">
                 <span className="diet-muted">Other languages:</span>
-                {ytResult.alternatives.map((alt) => (
+                {switchableVideos.map((alt) => (
                   <button
                     key={alt.videoId}
                     type="button"
                     className="diet-youtube-alt-link"
                     title={`Play ${alt.title} inside app`}
                     onClick={() => {
-                      setActiveVideo(alt);
+                      setActiveVideo(alt.isDefault ? null : alt);
                       setPlayingInline(true);
                     }}
                   >
-                    <span className="diet-youtube-lang">{alt.language}</span>
+                    <span className="diet-youtube-lang">
+                      {alt.language}{alt.isDefault ? " (Default)" : ""}
+                    </span>
                     <span>{alt.title}</span>
                     <Play size={12} />
                   </button>
