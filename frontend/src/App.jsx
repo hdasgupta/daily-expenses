@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "rea
 import Layout, { getNavigationItems } from "./components/Layout";
 import Loader from "./components/Loader";
 import Toast from "./components/Toast";
+import ScreenMagnifier from "./components/ScreenMagnifier";
 import Modal from "./components/Modal";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import Login from "./pages/Login";
@@ -1209,6 +1210,7 @@ export default function App() {
       <>
         <Loader />
         <Toast />
+      <ScreenMagnifier />
 
         <div className="auth-loading">
           <div className="card">Checking your session…</div>
@@ -1222,6 +1224,7 @@ export default function App() {
       <>
         <Loader />
         <Toast />
+      <ScreenMagnifier />
 
         <Login
           onLogin={handleLogin}
@@ -1251,6 +1254,7 @@ export default function App() {
       <>
         <Loader />
         <Toast />
+      <ScreenMagnifier />
 
         <div className="auth-loading">
           <div
@@ -1344,6 +1348,7 @@ export default function App() {
     <>
       <Loader />
       <Toast />
+      <ScreenMagnifier />
 
       <Modal
         open={Boolean(stockOutReminder)}
