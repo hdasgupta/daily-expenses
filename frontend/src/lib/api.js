@@ -97,7 +97,6 @@ const TRANSIENT_STATUS_CODES = new Set([502, 503, 504]);
 
 const DEFAULT_RETRY_DELAYS_MS = [1000, 2000, 4000];
 
-
 export function showToast(type, message) {
   window.dispatchEvent(
     new CustomEvent("app:toast", {
@@ -178,7 +177,9 @@ export async function api(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const cleanApiPath = String(path || "").split("?")[0].toLowerCase();
+  const cleanApiPath = String(path || "")
+    .split("?")[0]
+    .toLowerCase();
   const isBackgroundRequest =
     Boolean(options.background) ||
     Boolean(options.hideLoader) ||

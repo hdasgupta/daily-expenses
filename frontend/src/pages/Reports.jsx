@@ -582,8 +582,18 @@ export default function Reports({ user, navigate }) {
     };
   }, []);
 
-  const filteredSelectionsCount = selections.filter((selection) => String(selection.name || "").toLocaleLowerCase().includes(selectionSearch.trim().toLocaleLowerCase())).length;
-  const selectionSwipeProps = useSwipePagination({ page: selectionPage, total: filteredSelectionsCount, pageSize: selectionsPageSize, setPage: setSelectionPage, disabled: !loadModal });
+  const filteredSelectionsCount = selections.filter((selection) =>
+    String(selection.name || "")
+      .toLocaleLowerCase()
+      .includes(selectionSearch.trim().toLocaleLowerCase()),
+  ).length;
+  const selectionSwipeProps = useSwipePagination({
+    page: selectionPage,
+    total: filteredSelectionsCount,
+    pageSize: selectionsPageSize,
+    setPage: setSelectionPage,
+    disabled: !loadModal,
+  });
 
   const [shareModal, setShareModal] = useState(false);
   const [shareSelectionTarget, setShareSelectionTarget] = useState(null);
@@ -978,17 +988,17 @@ export default function Reports({ user, navigate }) {
         else parts.push("Has proof: Any");
       } else if (type === "categories") {
         const catNames = (config.filters.categories || []).map(
-          (id) => categoryOptions.find((o) => String(o.value) === String(id))?.label || id
+          (id) => categoryOptions.find((o) => String(o.value) === String(id))?.label || id,
         );
         const itemNames = (config.filters.categoryItems || []).map(
-          (val) => categoryItemOptions.find((o) => String(o.value) === String(val))?.label || val
+          (val) => categoryItemOptions.find((o) => String(o.value) === String(val))?.label || val,
         );
         if (catNames.length) parts.push(`Category: ${catNames.join(", ")}`);
         if (itemNames.length) parts.push(`Items: ${itemNames.join(", ")}`);
         if (!catNames.length && !itemNames.length) parts.push("Category: None");
       } else if (type === "survivors") {
         const survNames = (config.filters.survivors || []).map(
-          (id) => survivors.find((s) => String(s.id) === String(id))?.full_name || id
+          (id) => survivors.find((s) => String(s.id) === String(id))?.full_name || id,
         );
         parts.push(survNames.length ? `Survivors: ${survNames.join(", ")}` : "Survivors: None");
       }
@@ -1486,10 +1496,7 @@ export default function Reports({ user, navigate }) {
   return (
     <section>
       {showFloatingFilters ? (
-        <div
-          className="report-sticky-filter-banner"
-          style={{ top: `${stickyHeaderOffset}px` }}
-        >
+        <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Filter size={15} />
           <span>{stickyFilterSummaryText}</span>
         </div>
@@ -1527,12 +1534,8 @@ export default function Reports({ user, navigate }) {
                     config.activeFilters.length
                       ? `${config.activeFilters.length} filter${config.activeFilters.length === 1 ? "" : "s"}`
                       : "All expenses",
-                    config.sortColumns.length
-                      ? `${config.sortColumns.length} sort`
-                      : null,
-                    config.groupBy.length
-                      ? `${config.groupBy.length} group`
-                      : null,
+                    config.sortColumns.length ? `${config.sortColumns.length} sort` : null,
+                    config.groupBy.length ? `${config.groupBy.length} group` : null,
                     config.summarise ? "Summarise" : null,
                   ]
                     .filter(Boolean)
@@ -1570,7 +1573,9 @@ export default function Reports({ user, navigate }) {
               </button>
 
               {!config.activeFilters.length ? (
-                <div className="muted-inline">No filters selected. The report uses all expenses.</div>
+                <div className="muted-inline">
+                  No filters selected. The report uses all expenses.
+                </div>
               ) : null}
             </>
           ) : null}
@@ -1665,95 +1670,95 @@ export default function Reports({ user, navigate }) {
         </button>
 
         {!actionsCollapsed ? (
-        <div className="report-action-groups">
-          <div className="report-action-group">
-            <span className="report-action-group-label">Report</span>
-            <div className="report-action-group-buttons">
-              <button className="primary" type="button" onClick={apply}>
-                <Play size={16} />
-                Run report
-              </button>
+          <div className="report-action-groups">
+            <div className="report-action-group">
+              <span className="report-action-group-label">Report</span>
+              <div className="report-action-group-buttons">
+                <button className="primary" type="button" onClick={apply}>
+                  <Play size={16} />
+                  Run report
+                </button>
 
-              <button
-                className="secondary"
-                type="button"
-                onClick={reset}
-                title="Reset all filters, sorting, grouping, summarise, and report results"
-              >
-                <RotateCcw size={16} />
-                Reset
-              </button>
-
-              {config.summarise && config.groupBy.length > 0 ? (
                 <button
                   className="secondary"
                   type="button"
-                  disabled={!result}
-                  onClick={() => setShowChart((value) => !value)}
+                  onClick={reset}
+                  title="Reset all filters, sorting, grouping, summarise, and report results"
                 >
-                  <BarChart3 size={16} />
-                  {showChart ? "Hide chart" : "Show chart"}
+                  <RotateCcw size={16} />
+                  Reset
                 </button>
-              ) : null}
+
+                {config.summarise && config.groupBy.length > 0 ? (
+                  <button
+                    className="secondary"
+                    type="button"
+                    disabled={!result}
+                    onClick={() => setShowChart((value) => !value)}
+                  >
+                    <BarChart3 size={16} />
+                    {showChart ? "Hide chart" : "Show chart"}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="report-action-group">
+              <span className="report-action-group-label">Selections</span>
+              <div className="report-action-group-buttons">
+                <button className="secondary" type="button" onClick={() => setSaveModal(true)}>
+                  <Save size={16} />
+                  Save selection
+                </button>
+
+                <button className="secondary" type="button" onClick={loadSelections}>
+                  <FolderOpen size={16} />
+                  Load selection
+                </button>
+              </div>
+            </div>
+
+            <div className="report-action-group">
+              <span className="report-action-group-label">Export & Email</span>
+              <div className="report-action-group-buttons">
+                <button
+                  className="secondary"
+                  type="button"
+                  disabled={!result?.rows?.length}
+                  onClick={exportPdf}
+                >
+                  <Download size={16} />
+                  Export PDF
+                </button>
+
+                <button
+                  className="secondary"
+                  type="button"
+                  disabled={!result?.rows?.length}
+                  onClick={emailReport}
+                >
+                  <Mail size={16} />
+                  Email me report PDF
+                </button>
+
+                <button className="secondary" type="button" onClick={openScheduleEmail}>
+                  <CalendarClock size={16} />
+                  Schedule email
+                </button>
+
+                <button
+                  className="secondary whatsapp-share-btn"
+                  type="button"
+                  disabled={!result?.rows?.length}
+                  onClick={shareReportWhatsApp}
+                  title="Share this report summary on WhatsApp"
+                >
+                  <WhatsAppIcon size={16} />
+                  Share WhatsApp
+                </button>
+              </div>
             </div>
           </div>
-
-          <div className="report-action-group">
-            <span className="report-action-group-label">Selections</span>
-            <div className="report-action-group-buttons">
-              <button className="secondary" type="button" onClick={() => setSaveModal(true)}>
-                <Save size={16} />
-                Save selection
-              </button>
-
-              <button className="secondary" type="button" onClick={loadSelections}>
-                <FolderOpen size={16} />
-                Load selection
-              </button>
-            </div>
-          </div>
-
-          <div className="report-action-group">
-            <span className="report-action-group-label">Export & Email</span>
-            <div className="report-action-group-buttons">
-              <button
-                className="secondary"
-                type="button"
-                disabled={!result?.rows?.length}
-                onClick={exportPdf}
-              >
-                <Download size={16} />
-                Export PDF
-              </button>
-
-              <button
-                className="secondary"
-                type="button"
-                disabled={!result?.rows?.length}
-                onClick={emailReport}
-              >
-                <Mail size={16} />
-                Email me report PDF
-              </button>
-
-              <button className="secondary" type="button" onClick={openScheduleEmail}>
-                <CalendarClock size={16} />
-                Schedule email
-              </button>
-
-              <button
-                className="secondary whatsapp-share-btn"
-                type="button"
-                disabled={!result?.rows?.length}
-                onClick={shareReportWhatsApp}
-                title="Share this report summary on WhatsApp"
-              >
-                <WhatsAppIcon size={16} />
-                Share WhatsApp
-              </button>
-            </div>
-          </div>
-        </div>
         ) : null}
       </div>
 
@@ -1850,7 +1855,9 @@ export default function Reports({ user, navigate }) {
                                 >
                                   {label}
                                 </div>
-                                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                                <div
+                                  style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+                                >
                                   {visibleItems.map((item, idx) => {
                                     const s = chartModel.series.find(
                                       (x) => x.dataKey === item?.dataKey,
@@ -2116,138 +2123,138 @@ export default function Reports({ user, navigate }) {
 
       <Modal open={loadModal} title="Load report selection" onClose={() => setLoadModal(false)}>
         <div {...selectionSwipeProps}>
-        {selections.length > 0 ? (
-          <Pagination
-            page={selectionPage}
-            total={
-              selections.filter((selection) =>
+          {selections.length > 0 ? (
+            <Pagination
+              page={selectionPage}
+              total={
+                selections.filter((selection) =>
+                  String(selection.name || "")
+                    .toLocaleLowerCase()
+                    .includes(selectionSearch.trim().toLocaleLowerCase()),
+                ).length
+              }
+              pageSize={selectionsPageSize}
+              setPage={setSelectionPage}
+              setPageSize={setSelectionsPageSize}
+              search={selectionSearch}
+              setSearch={(value) => {
+                setSelectionSearch(value);
+                setSelectionPage(1);
+              }}
+              sortColumn={null}
+              sortDirection="asc"
+              setSort={() => {}}
+              sortOptions={[]}
+            />
+          ) : null}
+
+          <div className="selection-list">
+            {selections
+              .filter((selection) =>
                 String(selection.name || "")
                   .toLocaleLowerCase()
                   .includes(selectionSearch.trim().toLocaleLowerCase()),
-              ).length
-            }
-            pageSize={selectionsPageSize}
-            setPage={setSelectionPage}
-            setPageSize={setSelectionsPageSize}
-            search={selectionSearch}
-            setSearch={(value) => {
-              setSelectionSearch(value);
-              setSelectionPage(1);
-            }}
-            sortColumn={null}
-            sortDirection="asc"
-            setSort={() => {}}
-            sortOptions={[]}
-          />
-        ) : null}
+              )
+              .slice((selectionPage - 1) * selectionsPageSize, selectionPage * selectionsPageSize)
+              .map((selection) => (
+                <div className="selection-row" key={selection.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfig(normalizeLoaded(selection.config));
 
-        <div className="selection-list">
-          {selections
-            .filter((selection) =>
+                      setShowChart(false);
+                      setLoadModal(false);
+                    }}
+                  >
+                    <span>{selection.name}</span>
+                    {!selection.is_owner ? (
+                      <span
+                        className="selection-shared-mark"
+                        title={`Shared by ${selection.owner_name || "another manager"}`}
+                      >
+                        <CheckCircle2 size={15} />
+                      </span>
+                    ) : null}
+                  </button>
+
+                  <div className="selection-actions">
+                    {selection.is_owner ? (
+                      <button
+                        type="button"
+                        className="icon-button"
+                        title="Share selection with managers"
+                        onClick={() => openShareSelection(selection)}
+                      >
+                        <Share2 size={16} />
+                      </button>
+                    ) : null}
+
+                    {selection.is_owner ? (
+                      <button
+                        type="button"
+                        className="icon-button danger-soft"
+                        title="Delete selection"
+                        onClick={async () => {
+                          await api(`/report-selections/${selection.id}`, {
+                            method: "DELETE",
+                            loadingMessage: "Deleting saved selection…",
+                          });
+                          await refreshSelections();
+                        }}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="icon-button danger-soft"
+                        title="Remove shared selection"
+                        onClick={() => unshareSelectionForMe(selection)}
+                      >
+                        <UserRoundX size={16} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+
+            {!selections.filter((selection) =>
               String(selection.name || "")
                 .toLocaleLowerCase()
                 .includes(selectionSearch.trim().toLocaleLowerCase()),
-            )
-            .slice((selectionPage - 1) * selectionsPageSize, selectionPage * selectionsPageSize)
-            .map((selection) => (
-              <div className="selection-row" key={selection.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfig(normalizeLoaded(selection.config));
-
-                    setShowChart(false);
-                    setLoadModal(false);
-                  }}
-                >
-                  <span>{selection.name}</span>
-                  {!selection.is_owner ? (
-                    <span
-                      className="selection-shared-mark"
-                      title={`Shared by ${selection.owner_name || "another manager"}`}
-                    >
-                      <CheckCircle2 size={15} />
-                    </span>
-                  ) : null}
-                </button>
-
-                <div className="selection-actions">
-                  {selection.is_owner ? (
-                    <button
-                      type="button"
-                      className="icon-button"
-                      title="Share selection with managers"
-                      onClick={() => openShareSelection(selection)}
-                    >
-                      <Share2 size={16} />
-                    </button>
-                  ) : null}
-
-                  {selection.is_owner ? (
-                    <button
-                      type="button"
-                      className="icon-button danger-soft"
-                      title="Delete selection"
-                      onClick={async () => {
-                        await api(`/report-selections/${selection.id}`, {
-                          method: "DELETE",
-                          loadingMessage: "Deleting saved selection…",
-                        });
-                        await refreshSelections();
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="icon-button danger-soft"
-                      title="Remove shared selection"
-                      onClick={() => unshareSelectionForMe(selection)}
-                    >
-                      <UserRoundX size={16} />
-                    </button>
-                  )}
-                </div>
+            ).length ? (
+              <div className="empty-card">
+                {selections.length
+                  ? "No saved selections match your search."
+                  : "No saved selections."}
               </div>
-            ))}
-
-          {!selections.filter((selection) =>
-            String(selection.name || "")
-              .toLocaleLowerCase()
-              .includes(selectionSearch.trim().toLocaleLowerCase()),
-          ).length ? (
-            <div className="empty-card">
-              {selections.length
-                ? "No saved selections match your search."
-                : "No saved selections."}
-            </div>
+            ) : null}
+          </div>
+          {selections.length > 0 ? (
+            <Pagination
+              page={selectionPage}
+              total={
+                selections.filter((selection) =>
+                  String(selection.name || "")
+                    .toLocaleLowerCase()
+                    .includes(selectionSearch.trim().toLocaleLowerCase()),
+                ).length
+              }
+              pageSize={selectionsPageSize}
+              setPage={setSelectionPage}
+              setPageSize={setSelectionsPageSize}
+              search={selectionSearch}
+              setSearch={(value) => {
+                setSelectionSearch(value);
+                setSelectionPage(1);
+              }}
+              sortColumn={null}
+              sortDirection="asc"
+              setSort={() => {}}
+              sortOptions={[]}
+            />
           ) : null}
-        </div>
-        {selections.length > 0 ? (
-          <Pagination
-            page={selectionPage}
-            total={
-              selections.filter((selection) =>
-                String(selection.name || "")
-                  .toLocaleLowerCase()
-                  .includes(selectionSearch.trim().toLocaleLowerCase()),
-              ).length
-            }
-            pageSize={selectionsPageSize}
-            setPage={setSelectionPage}
-            setPageSize={setSelectionsPageSize}
-            search={selectionSearch}
-            setSearch={(value) => {
-              setSelectionSearch(value);
-              setSelectionPage(1);
-            }}
-            sortColumn={null}
-            sortDirection="asc"
-            setSort={() => {}}
-            sortOptions={[]}
-          />
-        ) : null}
         </div>
       </Modal>
 
@@ -2771,9 +2778,7 @@ function ReportContent({
           <span>Rows</span>
 
           <strong>
-            {result.paginated
-              ? Number(result.totalRows ?? result.rows.length)
-              : result.rows.length}
+            {result.paginated ? Number(result.totalRows ?? result.rows.length) : result.rows.length}
           </strong>
         </div>
 
@@ -2909,9 +2914,7 @@ function GroupedRawContent({ result, renderCell }) {
                 type="button"
                 className="group-header group-header-toggle"
                 aria-expanded={!isCollapsed}
-                onClick={() =>
-                  setCollapsedGroups((prev) => ({ ...prev, [index]: !prev[index] }))
-                }
+                onClick={() => setCollapsedGroups((prev) => ({ ...prev, [index]: !prev[index] }))}
                 style={isCollapsed ? { marginBottom: 0 } : undefined}
               >
                 <span

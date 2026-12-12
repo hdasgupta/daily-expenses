@@ -1,9 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  indexRecipes,
-  extractCategories,
-  searchAndRankRecipes,
-} from "../lib/recipeSearch";
+import { indexRecipes, extractCategories, searchAndRankRecipes } from "../lib/recipeSearch";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
 import RecipeLastStockOutModal from "../components/RecipeLastStockOutModal";
@@ -598,15 +594,24 @@ export default function RecipeMaster({ user }) {
 
   const [category, setCategory] = useState("All");
   const [selectedIngredients, setSelectedIngredients] = useState([]);
-  const [skippedIngredientKeys, setSkippedIngredientKeys] = useState(Array.isArray(initialIngMeta?.skippedKeys) ? initialIngMeta.skippedKeys : []);
-  const [mappedItemsByIngredient, setMappedItemsByIngredient] = useState(initialIngMeta?.mappedItems || {});
-  const [ingredientMetaLoaded, setIngredientMetaLoaded] = useState(Boolean(initialIngMeta?.mappedItems));
+  const [skippedIngredientKeys, setSkippedIngredientKeys] = useState(
+    Array.isArray(initialIngMeta?.skippedKeys) ? initialIngMeta.skippedKeys : [],
+  );
+  const [mappedItemsByIngredient, setMappedItemsByIngredient] = useState(
+    initialIngMeta?.mappedItems || {},
+  );
+  const [ingredientMetaLoaded, setIngredientMetaLoaded] = useState(
+    Boolean(initialIngMeta?.mappedItems),
+  );
   const [inStockItemIds, setInStockItemIds] = useState([]);
   const [inStockItemNames, setInStockItemNames] = useState([]);
   const [stockStatusByItemId, setStockStatusByItemId] = useState({});
   const [stockStatusByItemName, setStockStatusByItemName] = useState({});
   const [recipeByInventory, setRecipeByInventory] = useState(false);
-  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("recipe-master-filters", false);
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState(
+    "recipe-master-filters",
+    false,
+  );
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingFilters, setShowFloatingFilters] = useState(false);
   const filterContainerRef = useRef(null);
@@ -804,7 +809,10 @@ export default function RecipeMaster({ user }) {
       setError("");
       try {
         const [recipesResult, locBundle] = await Promise.all([
-          api("/recipes", bypassCache ? { noCache: true } : { silent: initialCachedRecipes.length > 0 }),
+          api(
+            "/recipes",
+            bypassCache ? { noCache: true } : { silent: initialCachedRecipes.length > 0 },
+          ),
           fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null),
         ]);
         const nextRecipes = Array.isArray(recipesResult) ? recipesResult : [];
@@ -919,7 +927,9 @@ export default function RecipeMaster({ user }) {
       const fcUsage = getRecipeUsageCount(recipe);
       const seenItems = new Set();
       for (const ing of recipe?.ingredients || []) {
-        const ingKey = String(ing?.name || "").trim().toLowerCase();
+        const ingKey = String(ing?.name || "")
+          .trim()
+          .toLowerCase();
         if (!ingKey) continue;
         const itemLower = ingKeyToLower.get(ingKey);
         if (!itemLower || seenItems.has(itemLower)) continue;
@@ -1287,10 +1297,7 @@ export default function RecipeMaster({ user }) {
         </button>
       </div>
       {showFloatingFilters && stickyFilterSummaryText ? (
-        <div
-          className="recipe-sticky-filter-banner"
-          style={{ top: `${stickyHeaderOffset}px` }}
-        >
+        <div className="recipe-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Search size={15} />
           <span>{stickyFilterSummaryText}</span>
         </div>
@@ -1321,180 +1328,187 @@ export default function RecipeMaster({ user }) {
         </button>
         {!filtersCollapsed ? (
           <>
-        <label className="diet-search">
-          <Search size={17} />
-          <input
-            value={query}
-            onChange={(e) => handleQueryChange(e.target.value)}
-            placeholder="Search recipe, ingredient, category or region…"
-          />
-          {query && (
-            <button
-              type="button"
-              className="diet-search-clear"
-              onClick={() => handleQueryChange("")}
-              aria-label="Clear search"
-              title="Clear search"
-            >
-              <X size={16} />
-            </button>
-          )}
-          <span className="diet-search-badge">
-            {filtered.length} {filtered.length === 1 ? "recipe" : "recipes"}
-          </span>
-        </label>
-        <div className="diet-ingredient-picker" ref={ingredientPickerRef}>
-          <div className="diet-ingredient-input-row">
-            <ShoppingBasket size={16} />
-            <input
-              type="text"
-              value={ingredientSearch}
-              onFocus={() => setIngredientDropdownOpen(true)}
-              onChange={(e) => {
-                setIngredientSearch(e.target.value);
-                setIngredientDropdownOpen(true);
-              }}
-              placeholder="Choose ingredients (e.g., Potato, Onion, Sooji)…"
-              aria-label="Filter recipes by ingredients"
-            />
-            {selectedIngredients.length > 0 && (
-              <button
-                type="button"
-                className="diet-clear-filters-btn"
-                onClick={() => {
-                  setSelectedIngredients([]);
-                  setIngredientSearch("");
-                  setVisibleCount(30);
-                }}
-              >
-                Clear ({selectedIngredients.length})
-              </button>
-            )}
-          </div>
-          {selectedIngredients.length > 0 && (
-            <div className="diet-ingredient-chips">
-              {selectedIngredients.map((ing) => (
-                <span key={ing} className="diet-ingredient-chip">
-                  {ing}
-                  <button
-                    type="button"
-                    aria-label={`Remove ${ing}`}
-                    onClick={() => handleToggleIngredient(ing)}
-                  >
-                    <X size={13} />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-          {ingredientDropdownOpen && (
-            <div className="diet-ingredient-dropdown">
-              {filteredIngredientOptions.length > 0 ? (
-                filteredIngredientOptions.map((itemName) => (
-                  <button
-                    key={itemName}
-                    type="button"
-                    className="diet-ingredient-option"
-                    onClick={() => handleToggleIngredient(itemName)}
-                  >
-                    <Plus size={14} />
-                    <span>{itemName}</span>
-                  </button>
-                ))
-              ) : (
-                <span className="diet-muted" style={{ fontSize: "0.82rem", padding: "4px 6px" }}>
-                  No matching ingredients
-                </span>
+            <label className="diet-search">
+              <Search size={17} />
+              <input
+                value={query}
+                onChange={(e) => handleQueryChange(e.target.value)}
+                placeholder="Search recipe, ingredient, category or region…"
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="diet-search-clear"
+                  onClick={() => handleQueryChange("")}
+                  aria-label="Clear search"
+                  title="Clear search"
+                >
+                  <X size={16} />
+                </button>
               )}
-            </div>
-          )}
-        </div>
-        <div className="diet-category-chips">
-          {categoryList.map((cat) => (
-            <button
-              type="button"
-              key={cat}
-              className={`diet-category-chip${category === cat ? " active" : ""}`}
-              onClick={() => handleCategoryChange(cat)}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-        <div className="diet-search-meta">
-          <span>
-            Showing <strong>{visibleRecipes.length}</strong> of <strong>{filtered.length}</strong>{" "}
-            {filtered.length === 1 ? "recipe" : "recipes"}
-            {category !== "All" ? ` in ${category}` : ""}
-            {selectedIngredients.length > 0 ? ` with ${selectedIngredients.join(", ")}` : ""}
-            {query ? ` matching "${query}"` : ""}
-            {recipeByInventory ? " · Using inventory items" : ""}
-          </span>
-          <div className="diet-sort-bar">
-            <label
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                cursor: "pointer",
-                fontSize: "0.86rem",
-                fontWeight: 600,
-                whiteSpace: "nowrap",
-              }}
-              title="Show only recipes that can be prepared with items currently in Inventory"
-            >
-              <span>Recipe by Inventory</span>
-              <span className="sliding-toggle">
-                <input
-                  type="checkbox"
-                  checked={recipeByInventory}
-                  onChange={(e) => {
-                    setRecipeByInventory(e.target.checked);
-                    setVisibleCount(30);
-                  }}
-                />
-                <span className="sliding-toggle-track" aria-hidden="true" />
+              <span className="diet-search-badge">
+                {filtered.length} {filtered.length === 1 ? "recipe" : "recipes"}
               </span>
             </label>
-            {(query ||
-              category !== "All" ||
-              selectedIngredients.length > 0 ||
-              recipeByInventory) && (
-              <button type="button" className="diet-clear-filters-btn" onClick={handleClearFilters}>
-                Clear filters
-              </button>
-            )}
-            <label className="diet-sort-label">
-              <span>Sort:</span>
-              <select
-                value={sortColumn}
-                onChange={(e) => {
-                  const col = e.target.value;
-                  setSortColumn(col);
-                  setSortDirection(col === "usageCount" ? "desc" : "asc");
-                  setVisibleCount(30);
-                }}
-              >
-                {sortOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              className="diet-secondary diet-sort-dir-btn"
-              title={sortDirection === "asc" ? "Ascending order" : "Descending order"}
-              onClick={() => {
-                setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
-                setVisibleCount(30);
-              }}
-            >
-              {sortDirection === "asc" ? "↑ Asc" : "↓ Desc"}
-            </button>
-          </div>
-        </div>
+            <div className="diet-ingredient-picker" ref={ingredientPickerRef}>
+              <div className="diet-ingredient-input-row">
+                <ShoppingBasket size={16} />
+                <input
+                  type="text"
+                  value={ingredientSearch}
+                  onFocus={() => setIngredientDropdownOpen(true)}
+                  onChange={(e) => {
+                    setIngredientSearch(e.target.value);
+                    setIngredientDropdownOpen(true);
+                  }}
+                  placeholder="Choose ingredients (e.g., Potato, Onion, Sooji)…"
+                  aria-label="Filter recipes by ingredients"
+                />
+                {selectedIngredients.length > 0 && (
+                  <button
+                    type="button"
+                    className="diet-clear-filters-btn"
+                    onClick={() => {
+                      setSelectedIngredients([]);
+                      setIngredientSearch("");
+                      setVisibleCount(30);
+                    }}
+                  >
+                    Clear ({selectedIngredients.length})
+                  </button>
+                )}
+              </div>
+              {selectedIngredients.length > 0 && (
+                <div className="diet-ingredient-chips">
+                  {selectedIngredients.map((ing) => (
+                    <span key={ing} className="diet-ingredient-chip">
+                      {ing}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${ing}`}
+                        onClick={() => handleToggleIngredient(ing)}
+                      >
+                        <X size={13} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {ingredientDropdownOpen && (
+                <div className="diet-ingredient-dropdown">
+                  {filteredIngredientOptions.length > 0 ? (
+                    filteredIngredientOptions.map((itemName) => (
+                      <button
+                        key={itemName}
+                        type="button"
+                        className="diet-ingredient-option"
+                        onClick={() => handleToggleIngredient(itemName)}
+                      >
+                        <Plus size={14} />
+                        <span>{itemName}</span>
+                      </button>
+                    ))
+                  ) : (
+                    <span
+                      className="diet-muted"
+                      style={{ fontSize: "0.82rem", padding: "4px 6px" }}
+                    >
+                      No matching ingredients
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="diet-category-chips">
+              {categoryList.map((cat) => (
+                <button
+                  type="button"
+                  key={cat}
+                  className={`diet-category-chip${category === cat ? " active" : ""}`}
+                  onClick={() => handleCategoryChange(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <div className="diet-search-meta">
+              <span>
+                Showing <strong>{visibleRecipes.length}</strong> of{" "}
+                <strong>{filtered.length}</strong> {filtered.length === 1 ? "recipe" : "recipes"}
+                {category !== "All" ? ` in ${category}` : ""}
+                {selectedIngredients.length > 0 ? ` with ${selectedIngredients.join(", ")}` : ""}
+                {query ? ` matching "${query}"` : ""}
+                {recipeByInventory ? " · Using inventory items" : ""}
+              </span>
+              <div className="diet-sort-bar">
+                <label
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    cursor: "pointer",
+                    fontSize: "0.86rem",
+                    fontWeight: 600,
+                    whiteSpace: "nowrap",
+                  }}
+                  title="Show only recipes that can be prepared with items currently in Inventory"
+                >
+                  <span>Recipe by Inventory</span>
+                  <span className="sliding-toggle">
+                    <input
+                      type="checkbox"
+                      checked={recipeByInventory}
+                      onChange={(e) => {
+                        setRecipeByInventory(e.target.checked);
+                        setVisibleCount(30);
+                      }}
+                    />
+                    <span className="sliding-toggle-track" aria-hidden="true" />
+                  </span>
+                </label>
+                {(query ||
+                  category !== "All" ||
+                  selectedIngredients.length > 0 ||
+                  recipeByInventory) && (
+                  <button
+                    type="button"
+                    className="diet-clear-filters-btn"
+                    onClick={handleClearFilters}
+                  >
+                    Clear filters
+                  </button>
+                )}
+                <label className="diet-sort-label">
+                  <span>Sort:</span>
+                  <select
+                    value={sortColumn}
+                    onChange={(e) => {
+                      const col = e.target.value;
+                      setSortColumn(col);
+                      setSortDirection(col === "usageCount" ? "desc" : "asc");
+                      setVisibleCount(30);
+                    }}
+                  >
+                    {sortOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="diet-secondary diet-sort-dir-btn"
+                  title={sortDirection === "asc" ? "Ascending order" : "Descending order"}
+                  onClick={() => {
+                    setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
+                    setVisibleCount(30);
+                  }}
+                >
+                  {sortDirection === "asc" ? "↑ Asc" : "↓ Desc"}
+                </button>
+              </div>
+            </div>
           </>
         ) : null}
       </div>
@@ -1562,11 +1576,7 @@ export default function RecipeMaster({ user }) {
                         ? recipe.feedback
                         : "none";
                       const fbClass =
-                        fb === "like"
-                          ? "is-like"
-                          : fb === "dislike"
-                            ? "is-dislike"
-                            : "is-none";
+                        fb === "like" ? "is-like" : fb === "dislike" ? "is-dislike" : "is-none";
                       const fbTitle = neverChosen
                         ? "Disabled: recipe has never been chosen in Diet Chart"
                         : fb === "like"

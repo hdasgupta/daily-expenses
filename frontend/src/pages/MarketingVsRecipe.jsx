@@ -92,10 +92,9 @@ export default function MarketingVsRecipe() {
   const dietSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
   const mktWeekSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
   const triggerWeekSwipe = useSwipeTransition(anchorDate, mvrContentRef);
-  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(
-    filterCardRef,
-    [filtersCollapsed],
-  );
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
+    filtersCollapsed,
+  ]);
   const [mktPage, setMktPage] = useState(1);
   const mktPagination = usePagination("marketing_vs_recipe", "itemName", "asc");
   const [selectedRecipeModal, setSelectedRecipeModal] = useState(null);
@@ -231,23 +230,16 @@ export default function MarketingVsRecipe() {
           )
         : Promise.resolve(null);
 
-      const [
-        chartRows,
-        mktRows,
-        recipeCatRows,
-        globalInvRes,
-        skippedMetaRes,
-        projRes,
-        locInvRes,
-      ] = await Promise.all([
-        api(`/food-chart?${qs.toString()}`, { silent: true }),
-        api("/marketing-list", { silent: true }),
-        api("/inventory/recipe-categories", { silent: true }),
-        api(`/inventory?pageSize=100`, { silent: true }),
-        api(`/ingredient-mappings/skipped`, { silent: true }).catch(() => null),
-        api(`/inventory?${projQs.toString()}`, { silent: true }).catch(() => null),
-        locInvPromise,
-      ]);
+      const [chartRows, mktRows, recipeCatRows, globalInvRes, skippedMetaRes, projRes, locInvRes] =
+        await Promise.all([
+          api(`/food-chart?${qs.toString()}`, { silent: true }),
+          api("/marketing-list", { silent: true }),
+          api("/inventory/recipe-categories", { silent: true }),
+          api(`/inventory?pageSize=100`, { silent: true }),
+          api(`/ingredient-mappings/skipped`, { silent: true }).catch(() => null),
+          api(`/inventory?${projQs.toString()}`, { silent: true }).catch(() => null),
+          locInvPromise,
+        ]);
 
       setStockProjectionByEntryId(
         projRes?.byEntryId && typeof projRes.byEntryId === "object" ? projRes.byEntryId : {},
@@ -262,13 +254,17 @@ export default function MarketingVsRecipe() {
           ? globalInvRes.itemStockLookup
           : {}),
       };
-      if (skippedMetaRes?.stockStatusByItemId && typeof skippedMetaRes.stockStatusByItemId === "object") {
+      if (
+        skippedMetaRes?.stockStatusByItemId &&
+        typeof skippedMetaRes.stockStatusByItemId === "object"
+      ) {
         for (const [idKey, info] of Object.entries(skippedMetaRes.stockStatusByItemId)) {
           if (!globalLookup[idKey] && info) {
             globalLookup[idKey] = {
               qty: Number(info.totalQty || 0),
               unitName: info.unitName || "",
-              status: info.status || (Number(info.totalQty || 0) <= 0 ? "out_of_stock" : "in_stock"),
+              status:
+                info.status || (Number(info.totalQty || 0) <= 0 ? "out_of_stock" : "in_stock"),
             };
           }
         }
@@ -276,7 +272,9 @@ export default function MarketingVsRecipe() {
 
       const nameLookup = {};
       for (const r of Array.isArray(globalInvRes?.rows) ? globalInvRes.rows : []) {
-        const nKey = String(r?.item_name || "").trim().toLowerCase();
+        const nKey = String(r?.item_name || "")
+          .trim()
+          .toLowerCase();
         if (!nKey) continue;
         const qty = Number(r?.quantity_on_hand || 0);
         const reorder = Number(r?.reorder_level || 0);
@@ -287,7 +285,11 @@ export default function MarketingVsRecipe() {
             unitName: r?.unit_name || "",
             status:
               r?.status ||
-              (qty <= 0 ? "out_of_stock" : reorder > 0 && qty <= reorder ? "low_stock" : "in_stock"),
+              (qty <= 0
+                ? "out_of_stock"
+                : reorder > 0 && qty <= reorder
+                  ? "low_stock"
+                  : "in_stock"),
           };
         } else {
           nameLookup[nKey].qty += qty;
@@ -304,14 +306,20 @@ export default function MarketingVsRecipe() {
                 : "in_stock";
         }
       }
-      if (skippedMetaRes?.stockStatusByItemName && typeof skippedMetaRes.stockStatusByItemName === "object") {
+      if (
+        skippedMetaRes?.stockStatusByItemName &&
+        typeof skippedMetaRes.stockStatusByItemName === "object"
+      ) {
         for (const [rawName, info] of Object.entries(skippedMetaRes.stockStatusByItemName)) {
-          const nKey = String(rawName || "").trim().toLowerCase();
+          const nKey = String(rawName || "")
+            .trim()
+            .toLowerCase();
           if (nKey && !nameLookup[nKey] && info) {
             nameLookup[nKey] = {
               qty: Number(info.totalQty || 0),
               unitName: info.unitName || "",
-              status: info.status || (Number(info.totalQty || 0) <= 0 ? "out_of_stock" : "in_stock"),
+              status:
+                info.status || (Number(info.totalQty || 0) <= 0 ? "out_of_stock" : "in_stock"),
             };
           }
         }
@@ -364,9 +372,7 @@ export default function MarketingVsRecipe() {
 
   const recipeCategoryNames = useMemo(
     () =>
-      recipeCategories
-        .filter((cat) => cat?.is_recipe_category && cat?.name)
-        .map((cat) => cat.name),
+      recipeCategories.filter((cat) => cat?.is_recipe_category && cat?.name).map((cat) => cat.name),
     [recipeCategories],
   );
 
@@ -425,11 +431,11 @@ export default function MarketingVsRecipe() {
   ]);
 
   const sortedFilteredMarketingItems = useMemo(() => {
-    const term = String(mktPagination.search || "").trim().toLowerCase();
+    const term = String(mktPagination.search || "")
+      .trim()
+      .toLowerCase();
     const filtered = term
-      ? purchasedMarketingItems.filter((row) =>
-          row.itemName.toLowerCase().includes(term),
-        )
+      ? purchasedMarketingItems.filter((row) => row.itemName.toLowerCase().includes(term))
       : purchasedMarketingItems;
 
     const dir = mktPagination.sortDirection === "desc" ? -1 : 1;
@@ -453,7 +459,9 @@ export default function MarketingVsRecipe() {
 
   const mktTotalPages = Math.max(
     1,
-    Math.ceil(sortedFilteredMarketingItems.length / Math.max(1, Number(mktPagination.pageSize) || 10)),
+    Math.ceil(
+      sortedFilteredMarketingItems.length / Math.max(1, Number(mktPagination.pageSize) || 10),
+    ),
   );
   const safeMktPage = Math.min(Math.max(1, Number(mktPage) || 1), mktTotalPages);
 
@@ -587,7 +595,9 @@ export default function MarketingVsRecipe() {
     }
 
     // Left-to-right swipe (dx > 0) -> previous week; right-to-left (dx < 0) -> next week
-    triggerWeekSwipe(dx > 0 ? "prev" : "next", () => setAnchorDate((prev) => shiftIsoDate(prev, dx > 0 ? -7 : 7)));
+    triggerWeekSwipe(dx > 0 ? "prev" : "next", () =>
+      setAnchorDate((prev) => shiftIsoDate(prev, dx > 0 ? -7 : 7)),
+    );
   };
 
   const selectedLocationName =
@@ -644,87 +654,89 @@ export default function MarketingVsRecipe() {
             <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
           </div>
         ) : (
-        <div className="mvr-controls-grid">
-          <div className="mvr-control-group">
-            <label htmlFor="mvr-location-select">
-              <MapPin size={14} /> Location (Auto-selected by GPS)
-            </label>
-            <div className="mvr-location-row">
-              <select
-                id="mvr-location-select"
-                value={locationId}
-                onChange={(e) => handleLocationChange(e.target.value)}
-              >
-                <option value="">All locations</option>
-                {locations.map((loc) => (
-                  <option key={loc.id} value={String(loc.id)}>
-                    {formatLocationOptionLabel(loc)}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="icon-button"
-                onClick={() => void refreshGpsLocation()}
-                disabled={gpsDetecting}
-                title="Detect location via GPS"
-                aria-label="Detect location via GPS"
-              >
-                <LocateFixed size={16} className={gpsDetecting ? "spin" : ""} />
-              </button>
+          <div className="mvr-controls-grid">
+            <div className="mvr-control-group">
+              <label htmlFor="mvr-location-select">
+                <MapPin size={14} /> Location (Auto-selected by GPS)
+              </label>
+              <div className="mvr-location-row">
+                <select
+                  id="mvr-location-select"
+                  value={locationId}
+                  onChange={(e) => handleLocationChange(e.target.value)}
+                >
+                  <option value="">All locations</option>
+                  {locations.map((loc) => (
+                    <option key={loc.id} value={String(loc.id)}>
+                      {formatLocationOptionLabel(loc)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => void refreshGpsLocation()}
+                  disabled={gpsDetecting}
+                  title="Detect location via GPS"
+                  aria-label="Detect location via GPS"
+                >
+                  <LocateFixed size={16} className={gpsDetecting ? "spin" : ""} />
+                </button>
+              </div>
+              {autoLocationHint ? <span className="mvr-hint muted">{autoLocationHint}</span> : null}
             </div>
-            {autoLocationHint ? (
-              <span className="mvr-hint muted">{autoLocationHint}</span>
-            ) : null}
-          </div>
 
-          <div className="mvr-control-group">
-            <label htmlFor="mvr-week-date">
-              <Calendar size={14} /> Week Range (Sunday – Saturday)
-            </label>
-            <div className="mvr-week-nav">
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => triggerWeekSwipe("prev", () => setAnchorDate((prev) => shiftIsoDate(prev, -7)))}
-                title="Previous week"
-              >
-                <ChevronLeft size={16} />
-                <span>Prev</span>
-              </button>
-              <input
-                id="mvr-week-date"
-                type="date"
-                value={anchorDate}
-                onChange={(e) => {
-                  if (e.target.value) setAnchorDate(e.target.value);
-                }}
-                aria-label="Select date in week"
-              />
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setAnchorDate(todayKolkata())}
-                title="Jump to current week"
-              >
-                This Week
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => triggerWeekSwipe("next", () => setAnchorDate((prev) => shiftIsoDate(prev, 7)))}
-                title="Next week"
-              >
-                <span>Next</span>
-                <ChevronRight size={16} />
-              </button>
+            <div className="mvr-control-group">
+              <label htmlFor="mvr-week-date">
+                <Calendar size={14} /> Week Range (Sunday – Saturday)
+              </label>
+              <div className="mvr-week-nav">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    triggerWeekSwipe("prev", () => setAnchorDate((prev) => shiftIsoDate(prev, -7)))
+                  }
+                  title="Previous week"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Prev</span>
+                </button>
+                <input
+                  id="mvr-week-date"
+                  type="date"
+                  value={anchorDate}
+                  onChange={(e) => {
+                    if (e.target.value) setAnchorDate(e.target.value);
+                  }}
+                  aria-label="Select date in week"
+                />
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setAnchorDate(todayKolkata())}
+                  title="Jump to current week"
+                >
+                  This Week
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    triggerWeekSwipe("next", () => setAnchorDate((prev) => shiftIsoDate(prev, 7)))
+                  }
+                  title="Next week"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+              <span className="mvr-hint muted">
+                Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
+                <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
+              </span>
             </div>
-            <span className="mvr-hint muted">
-              Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
-              <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
-            </span>
           </div>
-        </div>
         )}
       </div>
 
@@ -790,7 +802,11 @@ export default function MarketingVsRecipe() {
                                 <div className="mvr-compact-recipes">
                                   {entries.map((entry) => {
                                     const proj = stockProjectionByEntryId[String(entry.id)];
-                                    if (isPastDay || proj?.status === "past" || proj?.alreadyDeducted) {
+                                    if (
+                                      isPastDay ||
+                                      proj?.status === "past" ||
+                                      proj?.alreadyDeducted
+                                    ) {
                                       return (
                                         <span
                                           key={entry.id}
@@ -836,9 +852,11 @@ export default function MarketingVsRecipe() {
                                     } else if (st === "green") {
                                       tip = `All ${proj.totalCount} probable stock-out items available`;
                                     } else if (st === "amber" || st === "red") {
-                                      const missing = Array.isArray(proj.insufficientItems) && proj.insufficientItems.length
-                                        ? ` (Low/Out: ${proj.insufficientItems.join(", ")})`
-                                        : "";
+                                      const missing =
+                                        Array.isArray(proj.insufficientItems) &&
+                                        proj.insufficientItems.length
+                                          ? ` (Low/Out: ${proj.insufficientItems.join(", ")})`
+                                          : "";
                                       tip = `${proj.enoughCount} of ${proj.totalCount} probable stock-out items available${missing}`;
                                     }
                                     return (
@@ -899,9 +917,7 @@ export default function MarketingVsRecipe() {
               Recipe Categories: {recipeCategoryNames.join(", ")}
             </div>
           ) : !loading ? (
-            <div className="mvr-hint muted">
-              No recipe categories selected in Inventory.
-            </div>
+            <div className="mvr-hint muted">No recipe categories selected in Inventory.</div>
           ) : null}
 
           {loading ? (
@@ -996,92 +1012,92 @@ export default function MarketingVsRecipe() {
         }
         onClose={() => setSelectedRecipeModal(null)}
         footer={
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => setSelectedRecipeModal(null)}
-          >
+          <button type="button" className="secondary" onClick={() => setSelectedRecipeModal(null)}>
             Close
           </button>
         }
       >
-        {selectedRecipeModal ? (
-          (() => {
-            const proj = selectedRecipeModal.projection;
-            const items = Array.isArray(proj?.items) ? proj.items : [];
-            if (!items.length) {
-              return (
-                <p className="muted" style={{ margin: 0 }}>
-                  No probable stock-out items found for this recipe yet.
-                </p>
-              );
-            }
-            return (
-              <div className="mvr-table-wrap">
-                {proj?.alreadyDeducted ? (
-                  <p className="muted" style={{ marginTop: 0, marginBottom: 10, fontSize: "0.85rem" }}>
-                    Stock out has already been deducted for this meal.
+        {selectedRecipeModal
+          ? (() => {
+              const proj = selectedRecipeModal.projection;
+              const items = Array.isArray(proj?.items) ? proj.items : [];
+              if (!items.length) {
+                return (
+                  <p className="muted" style={{ margin: 0 }}>
+                    No probable stock-out items found for this recipe yet.
                   </p>
-                ) : null}
-                <table className="mvr-table">
-                  <thead>
-                    <tr>
-                      <th>Item</th>
-                      <th>Stock Out Amount</th>
-                      <th>Total Amount in Stock</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((it) => {
-                      const outText =
-                        Number(it.stockOutAmount) > 0
-                          ? formatInventoryAmount(it.stockOutAmount, it.stockOutUnitName)
-                          : "—";
-                      const totalText = formatInventoryAmount(it.totalInStock, it.stockUnitName);
-                      const showProjected =
-                        !proj?.alreadyDeducted &&
-                        Math.abs(Number(it.projectedInStock || 0) - Number(it.totalInStock || 0)) >
-                          1e-6;
-                      return (
-                        <tr key={`${it.itemId}-${it.itemName}`}>
-                          <td>
-                            <strong
-                              style={{
-                                color: it.isEnough ? "#15803d" : "#b91c1c",
-                              }}
-                            >
-                              {it.itemName}
-                            </strong>
-                          </td>
-                          <td>{outText}</td>
-                          <td>
-                            <div>{totalText}</div>
-                            {showProjected ? (
-                              <div className="muted" style={{ fontSize: "0.75rem" }}>
-                                Projected at meal:{" "}
-                                {formatInventoryAmount(it.projectedInStock, it.stockUnitName)}
-                              </div>
-                            ) : null}
-                          </td>
-                          <td>
-                            <span
-                              className={`mvr-status-pill ${
-                                it.isEnough ? "is-purchased" : "is-insufficient"
-                              }`}
-                            >
-                              {it.isEnough ? "Enough" : "Insufficient"}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            );
-          })()
-        ) : null}
+                );
+              }
+              return (
+                <div className="mvr-table-wrap">
+                  {proj?.alreadyDeducted ? (
+                    <p
+                      className="muted"
+                      style={{ marginTop: 0, marginBottom: 10, fontSize: "0.85rem" }}
+                    >
+                      Stock out has already been deducted for this meal.
+                    </p>
+                  ) : null}
+                  <table className="mvr-table">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Stock Out Amount</th>
+                        <th>Total Amount in Stock</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((it) => {
+                        const outText =
+                          Number(it.stockOutAmount) > 0
+                            ? formatInventoryAmount(it.stockOutAmount, it.stockOutUnitName)
+                            : "—";
+                        const totalText = formatInventoryAmount(it.totalInStock, it.stockUnitName);
+                        const showProjected =
+                          !proj?.alreadyDeducted &&
+                          Math.abs(
+                            Number(it.projectedInStock || 0) - Number(it.totalInStock || 0),
+                          ) > 1e-6;
+                        return (
+                          <tr key={`${it.itemId}-${it.itemName}`}>
+                            <td>
+                              <strong
+                                style={{
+                                  color: it.isEnough ? "#15803d" : "#b91c1c",
+                                }}
+                              >
+                                {it.itemName}
+                              </strong>
+                            </td>
+                            <td>{outText}</td>
+                            <td>
+                              <div>{totalText}</div>
+                              {showProjected ? (
+                                <div className="muted" style={{ fontSize: "0.75rem" }}>
+                                  Projected at meal:{" "}
+                                  {formatInventoryAmount(it.projectedInStock, it.stockUnitName)}
+                                </div>
+                              ) : null}
+                            </td>
+                            <td>
+                              <span
+                                className={`mvr-status-pill ${
+                                  it.isEnough ? "is-purchased" : "is-insufficient"
+                                }`}
+                              >
+                                {it.isEnough ? "Enough" : "Insufficient"}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()
+          : null}
       </Modal>
     </div>
   );

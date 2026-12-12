@@ -109,9 +109,16 @@ export default function ReportDrilldown({ navigate }) {
     const filterChips = Array.isArray(payload?.filterChips) ? payload.filterChips : [];
 
     const classifyChip = (chip, isGroup) => {
-      const labelLower = String(chip?.label || "").trim().toLowerCase();
+      const labelLower = String(chip?.label || "")
+        .trim()
+        .toLowerCase();
       const valStr = String(chip?.value || "").trim();
-      const itemCount = valStr ? valStr.split(",").map((s) => s.trim()).filter(Boolean).length : 1;
+      const itemCount = valStr
+        ? valStr
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean).length
+        : 1;
 
       if (labelLower === "date") {
         return { dimension: "time", rank: 4, count: 1, isGroup };
@@ -284,9 +291,7 @@ export default function ReportDrilldown({ navigate }) {
                       <td>{row.unit || "—"}</td>
                       <td>{row.survivor || "—"}</td>
                       <td>{formatExpenseType(row.expense_type ?? row.expenseType)}</td>
-                      <td className="number-cell">
-                        {money(row.expense_amount ?? row.total_cost)}
-                      </td>
+                      <td className="number-cell">{money(row.expense_amount ?? row.total_cost)}</td>
                       <td style={{ whiteSpace: "pre-line" }}>
                         {row.comment
                           ? String(row.comment)

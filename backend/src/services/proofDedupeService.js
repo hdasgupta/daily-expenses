@@ -118,7 +118,12 @@ async function resolvePdfHashForKey(key) {
   const looksLikePdfKey = lower.endsWith(".pdf") || lower.includes(".pdf?");
   if (!looksLikePdfKey) {
     const meta = await headObjectMeta(key);
-    if (!meta || !String(meta.contentType || "").toLowerCase().includes("pdf")) {
+    if (
+      !meta ||
+      !String(meta.contentType || "")
+        .toLowerCase()
+        .includes("pdf")
+    ) {
       return null;
     }
   }
@@ -268,9 +273,7 @@ export async function deduplicatePdfProofs({ hashes = null } = {}) {
       ? new Set(hashes.map((h) => String(h || "").trim()).filter(Boolean))
       : null;
 
-  const targetGroups = filterSet
-    ? scan.groups.filter((g) => filterSet.has(g.sha256))
-    : scan.groups;
+  const targetGroups = filterSet ? scan.groups.filter((g) => filterSet.has(g.sha256)) : scan.groups;
 
   let remappedExpenses = 0;
   let deletedFiles = 0;
@@ -301,10 +304,9 @@ export async function deduplicatePdfProofs({ hashes = null } = {}) {
     remappedExpenses += Number(upd.rowCount || 0);
 
     for (const dupKey of verifiedDupKeys) {
-      const stillUsed = await q(
-        `SELECT 1 FROM public.expenses WHERE proof_key = $1 LIMIT 1`,
-        [dupKey],
-      );
+      const stillUsed = await q(`SELECT 1 FROM public.expenses WHERE proof_key = $1 LIMIT 1`, [
+        dupKey,
+      ]);
       if (stillUsed.rowCount === 0) {
         await deleteObject(dupKey);
         deletedFiles += 1;

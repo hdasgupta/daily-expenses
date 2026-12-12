@@ -9,7 +9,17 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, Filter, IndianRupee, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  Filter,
+  IndianRupee,
+  LocateFixed,
+  RefreshCw,
+  RotateCcw,
+} from "lucide-react";
 import { api } from "../lib/api";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../utils/dates";
 import Pagination from "../components/Pagination";
@@ -193,12 +203,8 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
       ? String(returnedState.locationId)
       : initialCached?.locationId || "",
   );
-  const [fromDate, setFromDate] = useState(
-    () => returnedState?.fromDate || defaultFrom,
-  );
-  const [toDate, setToDate] = useState(
-    () => returnedState?.toDate || defaultTo,
-  );
+  const [fromDate, setFromDate] = useState(() => returnedState?.fromDate || defaultFrom);
+  const [toDate, setToDate] = useState(() => returnedState?.toDate || defaultTo);
   const lastAutoDayRef = useRef(defaultTo);
   const prevPeriodRef = useRef(activePeriod);
   const [currentCoords, setCurrentCoords] = useState(null);
@@ -212,13 +218,13 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
   const [loading, setLoading] = useState(true);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("weekly-recipe-cost", false);
   const filterCardRef = useRef(null);
-  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
+    filtersCollapsed,
+  ]);
   const [error, setError] = useState("");
 
   const pagination = usePagination(`recipe-cost-${activePeriod}-v1`, "weekStart", "desc");
-  const [page, setPage] = useState(
-    () => Number(returnedState?.page || initialCached?.page) || 1,
-  );
+  const [page, setPage] = useState(() => Number(returnedState?.page || initialCached?.page) || 1);
 
   useEffect(() => {
     writeCachedPrefs(user?.id, activePeriod, {
@@ -340,12 +346,16 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
   };
 
   const filteredAndSortedWeeks = useMemo(() => {
-    const search = String(pagination.search || "").trim().toLowerCase();
+    const search = String(pagination.search || "")
+      .trim()
+      .toLowerCase();
     const list = (data.weeks || []).filter((w) => {
       if (!search) return true;
       return (
         formatPeriodDisplay(w, activePeriod).toLowerCase().includes(search) ||
-        String(w.weekLabel || "").toLowerCase().includes(search) ||
+        String(w.weekLabel || "")
+          .toLowerCase()
+          .includes(search) ||
         formatDateKolkata(w.weekStart).toLowerCase().includes(search) ||
         formatDateKolkata(w.weekEnd).toLowerCase().includes(search)
       );
@@ -354,9 +364,11 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
     const dir = pagination.sortDirection === "asc" ? 1 : -1;
     return [...list].sort((a, b) => {
       if (col === "avgDailyCost") return (a.avgDailyCost - b.avgDailyCost) * dir;
-      if (col === "avgBreakfastCost") return ((a.avgBreakfastCost || 0) - (b.avgBreakfastCost || 0)) * dir;
+      if (col === "avgBreakfastCost")
+        return ((a.avgBreakfastCost || 0) - (b.avgBreakfastCost || 0)) * dir;
       if (col === "avgLunchCost") return ((a.avgLunchCost || 0) - (b.avgLunchCost || 0)) * dir;
-      if (col === "avgEveningSnacksCost") return ((a.avgEveningSnacksCost || 0) - (b.avgEveningSnacksCost || 0)) * dir;
+      if (col === "avgEveningSnacksCost")
+        return ((a.avgEveningSnacksCost || 0) - (b.avgEveningSnacksCost || 0)) * dir;
       if (col === "avgDinnerCost") return ((a.avgDinnerCost || 0) - (b.avgDinnerCost || 0)) * dir;
       if (col === "totalWeekCost") return (a.totalWeekCost - b.totalWeekCost) * dir;
       if (col === "pricedDays") return (a.pricedDays - b.pricedDays) * dir;
@@ -404,7 +416,10 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
       dailyPage: 1,
     });
     try {
-      localStorage.setItem(`${WEEKLY_RECIPE_COST_DRILLDOWN_KEY}:${user?.id || "anon"}`, drilldownPayload);
+      localStorage.setItem(
+        `${WEEKLY_RECIPE_COST_DRILLDOWN_KEY}:${user?.id || "anon"}`,
+        drilldownPayload,
+      );
       localStorage.setItem(WEEKLY_RECIPE_COST_DRILLDOWN_KEY, drilldownPayload);
       localStorage.setItem(`weekly_recipe_cost_drilldown_ui_v1:${user?.id || "anon"}`, uiReset);
       sessionStorage.setItem(WEEKLY_RECIPE_COST_DRILLDOWN_KEY, drilldownPayload);
@@ -442,26 +457,27 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
       [...(data.weeks || [])]
         .sort((a, b) => String(b.weekStart || "").localeCompare(String(a.weekStart || "")))
         .map((w) => ({
-        weekStart: w.weekStart,
-        label: formatChartAxisLabel(w, activePeriod),
-        weekLabel: formatPeriodDisplay(w, activePeriod),
-        avgDailyCost: w.avgDailyCost,
-        avgBreakfastCost: Number(w.avgBreakfastCost || 0),
-        avgLunchCost: Number(w.avgLunchCost || 0),
-        avgEveningSnacksCost: Number(w.avgEveningSnacksCost || 0),
-        avgDinnerCost: Number(w.avgDinnerCost || 0),
-        weekDayDivisor: Number(w.weekDayDivisor || 7),
-        totalWeekCost: w.totalWeekCost,
-        pricedDays: w.pricedDays,
-        activeDays: w.activeDays,
-      })),
+          weekStart: w.weekStart,
+          label: formatChartAxisLabel(w, activePeriod),
+          weekLabel: formatPeriodDisplay(w, activePeriod),
+          avgDailyCost: w.avgDailyCost,
+          avgBreakfastCost: Number(w.avgBreakfastCost || 0),
+          avgLunchCost: Number(w.avgLunchCost || 0),
+          avgEveningSnacksCost: Number(w.avgEveningSnacksCost || 0),
+          avgDinnerCost: Number(w.avgDinnerCost || 0),
+          weekDayDivisor: Number(w.weekDayDivisor || 7),
+          totalWeekCost: w.totalWeekCost,
+          pricedDays: w.pricedDays,
+          activeDays: w.activeDays,
+        })),
     [data.weeks, activePeriod],
   );
 
   const summary = data.summary || {};
 
   const stickyFilterSummaryText = useMemo(() => {
-    const locName = locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
+    const locName =
+      locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
     const fromLabel = fromDate ? formatDateKolkata(fromDate) : "Any";
     const toLabel = toDate ? formatDateKolkata(toDate) : "Any";
     const parts = [`Location: ${locName}`, `Range: ${fromLabel} – ${toLabel}`];
@@ -513,7 +529,11 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
           className="collapsible-form-toggle"
           aria-expanded={!filtersCollapsed}
           onClick={() => setFiltersCollapsed((v) => !v)}
-          style={!filtersCollapsed ? { marginBottom: 10, gridColumn: "1 / -1" } : { gridColumn: "1 / -1" }}
+          style={
+            !filtersCollapsed
+              ? { marginBottom: 10, gridColumn: "1 / -1" }
+              : { gridColumn: "1 / -1" }
+          }
         >
           <span className="collapsible-form-toggle-left">
             <span>Filters</span>
@@ -522,86 +542,89 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
         </button>
         {!filtersCollapsed ? (
           <>
-        <div className="two-col">
-          <label>
-            <span
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 8,
-              }}
-            >
-              <span>Location</span>
-              <button
-                type="button"
-                className="secondary"
-                style={{ padding: "2px 8px", fontSize: 11.5 }}
-                onClick={handleAutoDetectLocation}
-                disabled={detectingGps || !locations.length}
-              >
-                <LocateFixed size={13} />
-                {detectingGps ? "Locating…" : "Auto GPS"}
-              </button>
-            </span>
-            <select
-              value={locationId}
-              onChange={(e) => {
-                const val = e.target.value;
-                userChoseLocationRef.current = Boolean(val);
-                setAutoLocationHint("");
-                setLocationId(val);
-                setPage(1);
-                if (val) {
-                  void recordLocationSelection(val, {
-                    coords: currentCoords,
-                    source: "weekly_recipe_cost_select",
-                  });
-                }
-              }}
-            >
-              <option value="">All locations</option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={loc.id}>
-                  {formatLocationOptionLabel(loc)}
-                </option>
-              ))}
-            </select>
-            {autoLocationHint ? (
-              <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
-            ) : null}
-          </label>
-          <div className="two-col">
-            <label>
-              From date
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => {
-                  setFromDate(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <label>
-              To date
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => {
-                  setToDate(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-          </div>
-        </div>
-
+            <div className="two-col">
+              <label>
+                <span
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
+                  }}
+                >
+                  <span>Location</span>
+                  <button
+                    type="button"
+                    className="secondary"
+                    style={{ padding: "2px 8px", fontSize: 11.5 }}
+                    onClick={handleAutoDetectLocation}
+                    disabled={detectingGps || !locations.length}
+                  >
+                    <LocateFixed size={13} />
+                    {detectingGps ? "Locating…" : "Auto GPS"}
+                  </button>
+                </span>
+                <select
+                  value={locationId}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    userChoseLocationRef.current = Boolean(val);
+                    setAutoLocationHint("");
+                    setLocationId(val);
+                    setPage(1);
+                    if (val) {
+                      void recordLocationSelection(val, {
+                        coords: currentCoords,
+                        source: "weekly_recipe_cost_select",
+                      });
+                    }
+                  }}
+                >
+                  <option value="">All locations</option>
+                  {locations.map((loc) => (
+                    <option key={loc.id} value={loc.id}>
+                      {formatLocationOptionLabel(loc)}
+                    </option>
+                  ))}
+                </select>
+                {autoLocationHint ? (
+                  <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
+                ) : null}
+              </label>
+              <div className="two-col">
+                <label>
+                  From date
+                  <input
+                    type="date"
+                    value={fromDate}
+                    onChange={(e) => {
+                      setFromDate(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </label>
+                <label>
+                  To date
+                  <input
+                    type="date"
+                    value={toDate}
+                    onChange={(e) => {
+                      setToDate(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
           </>
         ) : null}
       </div>
 
-      {error ? <div className="error-notice" style={{ marginBottom: 14 }}>{error}</div> : null}
+      {error ? (
+        <div className="error-notice" style={{ marginBottom: 14 }}>
+          {error}
+        </div>
+      ) : null}
 
       <div className="summary-card" style={{ marginBottom: 14 }}>
         <div>
@@ -672,7 +695,9 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                                 gap: "12px",
                               }}
                             >
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <span
+                                style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                              >
                                 <span
                                   style={{
                                     width: "8px",
@@ -697,9 +722,13 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                               borderTop: "1px solid var(--line)",
                             }}
                           >
-                            <span>Stacked Total (÷ {wk.weekDayDivisor || 7} {(wk.weekDayDivisor || 7) === 1 ? "day" : "days"})</span>
+                            <span>
+                              Stacked Total (÷ {wk.weekDayDivisor || 7}{" "}
+                              {(wk.weekDayDivisor || 7) === 1 ? "day" : "days"})
+                            </span>
                             <strong>
-                              ₹{(
+                              ₹
+                              {(
                                 Number(wk.avgBreakfastCost || 0) +
                                 Number(wk.avgLunchCost || 0) +
                                 Number(wk.avgEveningSnacksCost || 0) +
@@ -713,10 +742,31 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                   }}
                 />
                 <Legend />
-                <Bar dataKey="avgBreakfastCost" name="Breakfast" stackId="dietTiming" fill="var(--dashboard-series-1, #2563eb)" />
-                <Bar dataKey="avgLunchCost" name="Lunch" stackId="dietTiming" fill="var(--dashboard-series-2, #16a34a)" />
-                <Bar dataKey="avgEveningSnacksCost" name="Evening Snacks" stackId="dietTiming" fill="var(--dashboard-series-3, #d97706)" />
-                <Bar dataKey="avgDinnerCost" name="Dinner" stackId="dietTiming" fill="var(--dashboard-series-4, #9333ea)" radius={[6, 6, 0, 0]} />
+                <Bar
+                  dataKey="avgBreakfastCost"
+                  name="Breakfast"
+                  stackId="dietTiming"
+                  fill="var(--dashboard-series-1, #2563eb)"
+                />
+                <Bar
+                  dataKey="avgLunchCost"
+                  name="Lunch"
+                  stackId="dietTiming"
+                  fill="var(--dashboard-series-2, #16a34a)"
+                />
+                <Bar
+                  dataKey="avgEveningSnacksCost"
+                  name="Evening Snacks"
+                  stackId="dietTiming"
+                  fill="var(--dashboard-series-3, #d97706)"
+                />
+                <Bar
+                  dataKey="avgDinnerCost"
+                  name="Dinner"
+                  stackId="dietTiming"
+                  fill="var(--dashboard-series-4, #9333ea)"
+                  radius={[6, 6, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -745,7 +795,10 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
           ]}
         />
         {visibleWeeks.length ? (
-          <div className="table-scroll" style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+          <div
+            className="table-scroll"
+            style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}
+          >
             <table className="data-table weekly-recipe-cost-table">
               <thead>
                 <tr>
@@ -764,9 +817,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                 {visibleWeeks.map((wk) => (
                   <tr key={wk.weekStart}>
                     <td>
-                      <strong>
-                        {formatPeriodDisplay(wk, activePeriod)}
-                      </strong>
+                      <strong>{formatPeriodDisplay(wk, activePeriod)}</strong>
                     </td>
                     <td>
                       {wk.pricedDays} / {wk.activeDays}
@@ -841,7 +892,9 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
           </div>
         ) : (
           <div className="empty-card">
-            {loading ? "Loading weekly recipe costs…" : "No Diet Chart data for the selected range."}
+            {loading
+              ? "Loading weekly recipe costs…"
+              : "No Diet Chart data for the selected range."}
           </div>
         )}
         <Pagination
@@ -861,7 +914,6 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
           ]}
         />
       </div>
-
     </section>
   );
 }

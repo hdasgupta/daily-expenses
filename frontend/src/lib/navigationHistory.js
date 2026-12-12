@@ -5,9 +5,7 @@ export function readNavHistory() {
     const raw = localStorage.getItem(NAV_HISTORY_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.map((p) => String(p || "").trim()).filter(Boolean)
-      : [];
+    return Array.isArray(parsed) ? parsed.map((p) => String(p || "").trim()).filter(Boolean) : [];
   } catch {
     return [];
   }

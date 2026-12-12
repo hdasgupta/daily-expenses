@@ -102,71 +102,71 @@ export default function Users() {
         </button>
         {!formCollapsed ? (
           <>
-        <label>
-          Full name
-          <input
-            required
-            value={form.fullName}
-            onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-          />
-        </label>
-        <label>
-          Email / login ID
-          <input
-            required
-            type="email"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
-        </label>
-        <label>
-          Role
-          <select
-            required
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
-          >
-            {roles.map((role) => (
-              <option key={role.id} value={role.name}>
-                {role.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <PasswordField
-          value={form.password}
-          onChange={(value) => setForm({ ...form, password: value })}
-          confirmValue={form.confirmPassword}
-          onConfirmChange={(value) => setForm({ ...form, confirmPassword: value })}
-          confirm={true}
-          required={!editingId}
-          confirmRequired={Boolean(form.password) || !editingId}
-          label={editingId ? "New password (optional)" : "Password"}
-        />
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={form.isDisabled}
-            onChange={(e) => setForm({ ...form, isDisabled: e.target.checked })}
-          />{" "}
-          Disable account
-        </label>
-        <div className="form-actions">
-          <button className="primary" type="submit">
-            <Plus size={18} />
-            {editingId ? "Update user" : "Add user"}
-          </button>
-          <button
-            className="secondary"
-            type="button"
-            onClick={() => {
-              setEditingId(null);
-              setForm(emptyForm);
-            }}
-          >
-            <RotateCcw size={17} /> Reset
-          </button>
-        </div>
+            <label>
+              Full name
+              <input
+                required
+                value={form.fullName}
+                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              />
+            </label>
+            <label>
+              Email / login ID
+              <input
+                required
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </label>
+            <label>
+              Role
+              <select
+                required
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+              >
+                {roles.map((role) => (
+                  <option key={role.id} value={role.name}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <PasswordField
+              value={form.password}
+              onChange={(value) => setForm({ ...form, password: value })}
+              confirmValue={form.confirmPassword}
+              onConfirmChange={(value) => setForm({ ...form, confirmPassword: value })}
+              confirm={true}
+              required={!editingId}
+              confirmRequired={Boolean(form.password) || !editingId}
+              label={editingId ? "New password (optional)" : "Password"}
+            />
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={form.isDisabled}
+                onChange={(e) => setForm({ ...form, isDisabled: e.target.checked })}
+              />{" "}
+              Disable account
+            </label>
+            <div className="form-actions">
+              <button className="primary" type="submit">
+                <Plus size={18} />
+                {editingId ? "Update user" : "Add user"}
+              </button>
+              <button
+                className="secondary"
+                type="button"
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(emptyForm);
+                }}
+              >
+                <RotateCcw size={17} /> Reset
+              </button>
+            </div>
           </>
         ) : null}
       </form>

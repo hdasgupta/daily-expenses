@@ -1,4 +1,3 @@
-
 .smr-matrix-table tbody tr:hover td {
   background: color-mix(in srgb, var(--primary, #2563eb) 4%, var(--card));
 }

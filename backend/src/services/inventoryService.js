@@ -84,9 +84,10 @@ function resolveMovementUnitAndQty(quantity, unitId, unitName = "", allUnits = [
       unitName: rawUnit,
     };
   }
-  const targetNorm = fmt.unitName === "g"
-    ? new Set(["g", "gm", "gms", "gram", "grams"])
-    : new Set(["ml", "milliliter", "millilitre", "milliliters", "millilitres"]);
+  const targetNorm =
+    fmt.unitName === "g"
+      ? new Set(["g", "gm", "gms", "gram", "grams"])
+      : new Set(["ml", "milliliter", "millilitre", "milliliters", "millilitres"]);
   const matched = (allUnits || []).find((u) => targetNorm.has(normalizeUnitName(u.name)));
   if (matched) {
     return {
@@ -107,9 +108,15 @@ function resolveUnitMeta(unitName) {
   if (norm && UNIT_FAMILY[norm]) {
     return UNIT_FAMILY[norm];
   }
-  const lower = String(unitName || "").trim().toLowerCase();
+  const lower = String(unitName || "")
+    .trim()
+    .toLowerCase();
   if (!lower) return null;
-  if (/\b(kg|kgs|kgm|kgms|kilo|kilos|kilo\s*gram|kilo\s*grams|kilo\s*grm|kilo\s*grms|kilogram|kilograms)\b/i.test(lower)) {
+  if (
+    /\b(kg|kgs|kgm|kgms|kilo|kilos|kilo\s*gram|kilo\s*grams|kilo\s*grm|kilo\s*grms|kilogram|kilograms)\b/i.test(
+      lower,
+    )
+  ) {
     return { family: "mass", toBase: 1000 };
   }
   if (/\b(mg|milli\s*gram|milli\s*grams|milligram|milligrams)\b/i.test(lower)) {
@@ -118,7 +125,11 @@ function resolveUnitMeta(unitName) {
   if (/\b(g|gm|gms|grm|grms|gram|grams)\b/i.test(lower) && !/kilo|milli/i.test(lower)) {
     return { family: "mass", toBase: 1 };
   }
-  if (/\b(ml|milli\s*liter|milli\s*litre|milliliter|millilitre|milliliters|millilitres)\b/i.test(lower)) {
+  if (
+    /\b(ml|milli\s*liter|milli\s*litre|milliliter|millilitre|milliliters|millilitres)\b/i.test(
+      lower,
+    )
+  ) {
     return { family: "volume", toBase: 1 };
   }
   if (/\b(l|ltr|ltrs|liter|liters|litre|litres)\b/i.test(lower) && !/milli/i.test(lower)) {
@@ -602,9 +613,10 @@ export async function listInventoryTransactions({
         AND ($5 = '' OR i.category_id = NULLIF($5, '')::bigint)
         AND ($6 = '' OR t.txn_date = $6::date)`;
 
-  const [rowsRes, countRes, typeCountsRes, stockOutRowsRes, approxRes, expApproxRes] = await Promise.all([
-    q(
-      `SELECT t.id,
+  const [rowsRes, countRes, typeCountsRes, stockOutRowsRes, approxRes, expApproxRes] =
+    await Promise.all([
+      q(
+        `SELECT t.id,
               t.location_id,
               ml.name AS location_name,
               t.item_id,
@@ -632,38 +644,46 @@ export async function listInventoryTransactions({
           AND ($7 = '' OR t.txn_type = $7)
         ORDER BY ${orderSql}
         LIMIT $8 OFFSET $9`,
-      [
-        cleanLoc,
-        cleanItem,
-        Boolean(includeGlobal),
-        searchPattern,
-        cleanCat,
-        cleanDate,
-        cleanType,
-        safePageSize,
-        offset,
-      ],
-    ),
-    q(
-      `SELECT COUNT(*)::int AS total
+        [
+          cleanLoc,
+          cleanItem,
+          Boolean(includeGlobal),
+          searchPattern,
+          cleanCat,
+          cleanDate,
+          cleanType,
+          safePageSize,
+          offset,
+        ],
+      ),
+      q(
+        `SELECT COUNT(*)::int AS total
          FROM public.inventory_transactions t
          JOIN public.items i ON i.id = t.item_id
          JOIN public.categories c ON c.id = i.category_id
         ${baseWhere}
           AND ($7 = '' OR t.txn_type = $7)`,
-      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanDate, cleanType],
-    ),
-    q(
-      `SELECT t.txn_type, COUNT(*)::int AS cnt
+        [
+          cleanLoc,
+          cleanItem,
+          Boolean(includeGlobal),
+          searchPattern,
+          cleanCat,
+          cleanDate,
+          cleanType,
+        ],
+      ),
+      q(
+        `SELECT t.txn_type, COUNT(*)::int AS cnt
          FROM public.inventory_transactions t
          JOIN public.items i ON i.id = t.item_id
          JOIN public.categories c ON c.id = i.category_id
         ${baseWhere}
         GROUP BY t.txn_type`,
-      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanDate],
-    ),
-    q(
-      `SELECT t.item_id,
+        [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanDate],
+      ),
+      q(
+        `SELECT t.item_id,
               t.quantity::float8 AS quantity,
               t.unit_id,
               u.name AS unit_name
@@ -673,10 +693,10 @@ export async function listInventoryTransactions({
          LEFT JOIN public.units u ON u.id = t.unit_id
         ${baseWhere}
           AND t.txn_type = 'stock_out'`,
-      [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanDate],
-    ),
-    q(
-      `SELECT DISTINCT ON (m.item_id)
+        [cleanLoc, cleanItem, Boolean(includeGlobal), searchPattern, cleanCat, cleanDate],
+      ),
+      q(
+        `SELECT DISTINCT ON (m.item_id)
               m.item_id,
               COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
               COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
@@ -695,9 +715,9 @@ export async function listInventoryTransactions({
                  m.purchase_date DESC,
                  m.updated_at DESC,
                  m.id DESC`,
-    ).catch(() => ({ rows: [] })),
-    q(
-      `SELECT DISTINCT ON (e.item_id)
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT DISTINCT ON (e.item_id)
               e.item_id,
               e.total_cost::float8 AS approx_cost,
               e.quantity::float8 AS qty,
@@ -709,8 +729,8 @@ export async function listInventoryTransactions({
           AND COALESCE(e.total_cost, 0) > 0
           AND COALESCE(e.quantity, 0) > 0
         ORDER BY e.item_id, e.expense_date DESC, e.id DESC`,
-    ).catch(() => ({ rows: [] })),
-  ]);
+      ).catch(() => ({ rows: [] })),
+    ]);
 
   const counts = { stock_in: 0, stock_out: 0, adjustment: 0 };
   for (const r of typeCountsRes.rows || []) {
@@ -752,7 +772,13 @@ export async function listInventoryTransactions({
   for (const row of stockOutRows) {
     const pInfo = approxByItemId.get(String(row.item_id || ""));
     if (!pInfo) continue;
-    const converted = convertQty(row.quantity, row.unit_id, row.unit_name, pInfo.unitId, pInfo.unitName);
+    const converted = convertQty(
+      row.quantity,
+      row.unit_id,
+      row.unit_name,
+      pInfo.unitId,
+      pInfo.unitName,
+    );
     if (converted === null) continue;
     stockOutTotalCost += converted * pInfo.unitPrice;
     stockOutPricedCount += 1;
@@ -903,9 +929,7 @@ export async function recordInventoryTransaction({
 
     nextQty = Math.round(nextQty * 1000) / 1000;
     actualDeductedQty =
-      cleanType === "stock_out"
-        ? Math.round(Math.max(0, prevQty - nextQty) * 1000) / 1000
-        : null;
+      cleanType === "stock_out" ? Math.round(Math.max(0, prevQty - nextQty) * 1000) / 1000 : null;
 
     const becameOutOfStock = prevQty > 0 && nextQty <= 0;
     const updated = await q(
@@ -1515,7 +1539,10 @@ export async function getInventoryUserPreferences(userId) {
     stockCategoryId: /^\d+$/.test(String(row.stock_category_id || "").trim())
       ? String(row.stock_category_id).trim()
       : "",
-    txnLocationScope: (row.txn_location_scope === "selected" || /^\d+$/.test(String(row.txn_location_scope || ""))) ? String(row.txn_location_scope) : "all",
+    txnLocationScope:
+      row.txn_location_scope === "selected" || /^\d+$/.test(String(row.txn_location_scope || ""))
+        ? String(row.txn_location_scope)
+        : "all",
   };
 }
 
@@ -1551,7 +1578,10 @@ export async function saveInventoryUserPreferences(
   const cleanStockCat = /^\d+$/.test(String(stockCategoryId || "").trim())
     ? String(stockCategoryId).trim()
     : "";
-  const cleanTxnScope = (txnLocationScope === "selected" || /^\d+$/.test(String(txnLocationScope || ""))) ? String(txnLocationScope) : "all";
+  const cleanTxnScope =
+    txnLocationScope === "selected" || /^\d+$/.test(String(txnLocationScope || ""))
+      ? String(txnLocationScope)
+      : "all";
 
   await q(
     `INSERT INTO public.inventory_user_preferences
@@ -1746,7 +1776,7 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
 
   const [itemsRes, unitsRes, approxRes, expApproxRes] = await Promise.all([
     q(
-    `SELECT t.id,
+      `SELECT t.id,
             t.item_id,
             i.name AS item_name,
             i.category_id,
@@ -1767,7 +1797,7 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
         AND t.txn_date = $2::date
         AND COALESCE(t.food_timing, '') = COALESCE($3, '')
       ORDER BY t.id DESC`,
-    [cleanName, latest.txn_date, latest.food_timing || ""],
+      [cleanName, latest.txn_date, latest.food_timing || ""],
     ),
     q(`SELECT id, name FROM public.units ORDER BY id ASC`),
     q(
@@ -1808,7 +1838,7 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
   ]);
   const allUnits = unitsRes.rows || [];
   const approxByItemId = new Map();
-  for (const row of (approxRes?.rows || [])) {
+  for (const row of approxRes?.rows || []) {
     const itemId = String(row.item_id || "");
     const approxCost = Number(row.approx_cost || 0);
     const qty = Number(row.qty || 0);
@@ -1820,7 +1850,7 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
       });
     }
   }
-  for (const row of (expApproxRes?.rows || [])) {
+  for (const row of expApproxRes?.rows || []) {
     const itemId = String(row.item_id || "");
     if (!itemId || approxByItemId.has(itemId)) continue;
     const approxCost = Number(row.approx_cost || 0);
@@ -1839,7 +1869,12 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
     date: latest.txn_date,
     foodTiming: latest.food_timing || null,
     items: (itemsRes.rows || []).map((row) => {
-      const resolved = resolveMovementUnitAndQty(row.quantity, row.unit_id, row.unit_name, allUnits);
+      const resolved = resolveMovementUnitAndQty(
+        row.quantity,
+        row.unit_id,
+        row.unit_name,
+        allUnits,
+      );
       const pInfo = approxByItemId.get(String(row.item_id || ""));
       let approxPrice = null;
       if (pInfo) {
@@ -1881,7 +1916,7 @@ export async function listFoodChartStockOuts({ date, locationId = "" } = {}) {
 
   const [res, unitsRes] = await Promise.all([
     q(
-    `SELECT t.id,
+      `SELECT t.id,
             t.item_id,
             i.name AS item_name,
             i.category_id,
@@ -1901,7 +1936,7 @@ export async function listFoodChartStockOuts({ date, locationId = "" } = {}) {
         AND NULLIF(TRIM(COALESCE(t.recipe_name, '')), '') IS NOT NULL
         AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)
       ORDER BY t.id DESC`,
-    [cleanDate, cleanLoc],
+      [cleanDate, cleanLoc],
     ),
     q(`SELECT id, name FROM public.units ORDER BY id ASC`),
   ]);
@@ -1925,11 +1960,7 @@ export async function listFoodChartStockOuts({ date, locationId = "" } = {}) {
   });
 }
 
-export async function getWeeklyRecipeStockProjection({
-  startDate,
-  endDate,
-  locationId = "",
-} = {}) {
+export async function getWeeklyRecipeStockProjection({ startDate, endDate, locationId = "" } = {}) {
   await ensureInventorySchema();
   const cleanStart = String(startDate || "").slice(0, 10);
   const cleanEnd = String(endDate || "").slice(0, 10);
@@ -1938,9 +1969,7 @@ export async function getWeeklyRecipeStockProjection({
     err.status = 400;
     throw err;
   }
-  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
-    ? String(locationId).trim()
-    : "";
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
 
   // 1. Load planned diet chart entries in chronological order (date -> meal -> sort_order)
   let chartRes = await q(
@@ -2069,9 +2098,7 @@ export async function getWeeklyRecipeStockProjection({
     [cleanStart, cleanEnd, cleanLoc],
   );
   const alreadyDeductedKeys = new Set(
-    (regRes.rows || []).map(
-      (r) => `${r.txn_date}|${r.food_timing}|${r.recipe_name}`,
-    ),
+    (regRes.rows || []).map((r) => `${r.txn_date}|${r.food_timing}|${r.recipe_name}`),
   );
 
   // 4. Load historical last stock-out items per recipe name
@@ -2132,9 +2159,7 @@ export async function getWeeklyRecipeStockProjection({
     for (const r of histRes.rows || []) {
       const k = r.rec_key;
       if (!lastStockOutByRecipe[k]) lastStockOutByRecipe[k] = [];
-      const existingItem = lastStockOutByRecipe[k].find(
-        (x) => x.itemId === String(r.item_id),
-      );
+      const existingItem = lastStockOutByRecipe[k].find((x) => x.itemId === String(r.item_id));
       if (!existingItem) {
         lastStockOutByRecipe[k].push({
           itemId: String(r.item_id),
@@ -2168,7 +2193,10 @@ export async function getWeeklyRecipeStockProjection({
         WHERE m.mapping_status = 'mapped'`,
     );
     for (const r of mapRes.rows || []) {
-      const k = String(r.ingredient_key || "").trim().toLowerCase().replace(/\s+/g, " ");
+      const k = String(r.ingredient_key || "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
       if (k && r.item_id) {
         mappedByIngKey[k] = {
           itemId: String(r.item_id),
@@ -2187,7 +2215,9 @@ export async function getWeeklyRecipeStockProjection({
     const recipe = entry?.recipe && typeof entry.recipe === "object" ? entry.recipe : {};
     const recName = String(recipe?.name || "").trim();
     const recKey = recName.toLowerCase();
-    const mealLower = String(entry?.meal || "").trim().toLowerCase();
+    const mealLower = String(entry?.meal || "")
+      .trim()
+      .toLowerCase();
     const dateStr = String(entry?.date || "").slice(0, 10);
 
     if (dateStr && dateStr < todayStr) {
@@ -2224,7 +2254,7 @@ export async function getWeeklyRecipeStockProjection({
         if (!mapped || seenFallback.has(mapped.itemId)) continue;
         seenFallback.add(mapped.itemId);
 
-        const rawQty = typeof ing === "object" ? ing?.quantity ?? ing?.qty : null;
+        const rawQty = typeof ing === "object" ? (ing?.quantity ?? ing?.qty) : null;
         const numQty = parseNumericQty(rawQty);
         const scaledQty = Number.isFinite(numQty) && numQty > 0 ? numQty * ratio : 0;
         const rawUnit = typeof ing === "object" ? String(ing?.unit || "").trim() : "";
@@ -2300,10 +2330,7 @@ export async function getWeeklyRecipeStockProjection({
         }
       }
 
-      const isEnough =
-        neededQty > 0
-          ? availableQty + 1e-6 >= neededQty
-          : availableQty > 0;
+      const isEnough = neededQty > 0 ? availableQty + 1e-6 >= neededQty : availableQty > 0;
 
       if (isEnough) {
         enoughCount += 1;
@@ -2339,12 +2366,7 @@ export async function getWeeklyRecipeStockProjection({
     }
 
     const totalCount = probableItems.length;
-    const status =
-      enoughCount === totalCount
-        ? "green"
-        : enoughCount === 0
-          ? "red"
-          : "amber";
+    const status = enoughCount === totalCount ? "green" : enoughCount === 0 ? "red" : "amber";
 
     byEntryId[String(entry.id)] = {
       status,
@@ -2460,18 +2482,15 @@ export async function deleteStockOutReminderSchedules({ locationId = "" } = {}) 
     err.status = 400;
     throw err;
   }
-  await q(
-    `DELETE FROM public.stock_out_reminder_schedules WHERE location_id = $1::bigint`,
-    [cleanLoc],
-  );
+  await q(`DELETE FROM public.stock_out_reminder_schedules WHERE location_id = $1::bigint`, [
+    cleanLoc,
+  ]);
   return listStockOutReminderSchedules();
 }
 
 export async function getTodayStockOutReminder({ locationId = "" } = {}) {
   await ensureInventorySchema();
-  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
-    ? String(locationId).trim()
-    : "";
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
 
   const now = new Date();
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -2578,8 +2597,12 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
 
   const deductedKeys = new Set();
   for (const r of regRes.rows || []) {
-    const timing = String(r.food_timing || "").trim().toLowerCase();
-    const rec = String(r.recipe_name || "").trim().toLowerCase();
+    const timing = String(r.food_timing || "")
+      .trim()
+      .toLowerCase();
+    const rec = String(r.recipe_name || "")
+      .trim()
+      .toLowerCase();
     if (rec) {
       if (timing) {
         deductedKeys.add(`${timing}|${rec}`);
@@ -2613,8 +2636,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
         ).trim();
         const recKey = recName.toLowerCase();
         const hasStockOut =
-          deductedKeys.has(`${mealLower}|${recKey}`) ||
-          deductedKeys.has(`|${recKey}`);
+          deductedKeys.has(`${mealLower}|${recKey}`) || deductedKeys.has(`|${recKey}`);
         if (!hasStockOut) {
           missingRecipes.push(recName);
         }

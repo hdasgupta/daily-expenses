@@ -145,106 +145,112 @@ export default function Survivors() {
         </button>
         {!formCollapsed ? (
           <>
-        <label>
-          Full name
-          <input
-            required
-            value={form.fullName}
-            onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-          />
-        </label>
-        <label>
-          Father's full name
-          <input
-            value={form.fatherName}
-            onChange={(e) => setForm({ ...form, fatherName: e.target.value })}
-          />
-        </label>
-        <label>
-          Mother's full name
-          <input
-            value={form.motherName}
-            onChange={(e) => setForm({ ...form, motherName: e.target.value })}
-          />
-        </label>
-        <label>
-          Nickname
-          <input
-            value={form.nickname}
-            onChange={(e) => setForm({ ...form, nickname: e.target.value })}
-          />
-        </label>
-        <div className="section-label">Address</div>
-        <label>
-          House number
-          <input
-            value={form.houseNo}
-            onChange={(e) => setForm({ ...form, houseNo: e.target.value })}
-          />
-        </label>
-        <label>
-          Street name
-          <input
-            value={form.street}
-            onChange={(e) => setForm({ ...form, street: e.target.value })}
-          />
-        </label>
-        <label>
-          Area
-          <input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} />
-        </label>
-        <label>
-          Village / city
-          <input
-            value={form.villageCity}
-            onChange={(e) => setForm({ ...form, villageCity: e.target.value })}
-          />
-        </label>
-        <label>
-          Pincode
-          <input
-            inputMode="numeric"
-            maxLength={6}
-            value={form.pincode}
-            onChange={(e) =>
-              setForm({ ...form, pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })
-            }
-          />
-          {pincodeMessage ? (
-            <small className="field-note">
-              <MapPin size={13} />
-              {pincodeMessage}
-            </small>
-          ) : null}
-        </label>
-        <label>
-          District
-          <input
-            value={form.district}
-            onChange={(e) => setForm({ ...form, district: e.target.value })}
-          />
-        </label>
-        <label>
-          State
-          <input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
-        </label>
-        <div className="form-actions">
-          <button className="primary" type="submit">
-            <Plus size={18} />
-            {editingId ? "Update survivor" : "Add survivor"}
-          </button>
-          <button
-            className="secondary"
-            type="button"
-            onClick={() => {
-              setEditingId(null);
-              setForm(emptyForm);
-              setPincodeMessage("");
-            }}
-          >
-            <RotateCcw size={17} /> Reset
-          </button>
-        </div>
+            <label>
+              Full name
+              <input
+                required
+                value={form.fullName}
+                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              />
+            </label>
+            <label>
+              Father's full name
+              <input
+                value={form.fatherName}
+                onChange={(e) => setForm({ ...form, fatherName: e.target.value })}
+              />
+            </label>
+            <label>
+              Mother's full name
+              <input
+                value={form.motherName}
+                onChange={(e) => setForm({ ...form, motherName: e.target.value })}
+              />
+            </label>
+            <label>
+              Nickname
+              <input
+                value={form.nickname}
+                onChange={(e) => setForm({ ...form, nickname: e.target.value })}
+              />
+            </label>
+            <div className="section-label">Address</div>
+            <label>
+              House number
+              <input
+                value={form.houseNo}
+                onChange={(e) => setForm({ ...form, houseNo: e.target.value })}
+              />
+            </label>
+            <label>
+              Street name
+              <input
+                value={form.street}
+                onChange={(e) => setForm({ ...form, street: e.target.value })}
+              />
+            </label>
+            <label>
+              Area
+              <input
+                value={form.area}
+                onChange={(e) => setForm({ ...form, area: e.target.value })}
+              />
+            </label>
+            <label>
+              Village / city
+              <input
+                value={form.villageCity}
+                onChange={(e) => setForm({ ...form, villageCity: e.target.value })}
+              />
+            </label>
+            <label>
+              Pincode
+              <input
+                inputMode="numeric"
+                maxLength={6}
+                value={form.pincode}
+                onChange={(e) =>
+                  setForm({ ...form, pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })
+                }
+              />
+              {pincodeMessage ? (
+                <small className="field-note">
+                  <MapPin size={13} />
+                  {pincodeMessage}
+                </small>
+              ) : null}
+            </label>
+            <label>
+              District
+              <input
+                value={form.district}
+                onChange={(e) => setForm({ ...form, district: e.target.value })}
+              />
+            </label>
+            <label>
+              State
+              <input
+                value={form.state}
+                onChange={(e) => setForm({ ...form, state: e.target.value })}
+              />
+            </label>
+            <div className="form-actions">
+              <button className="primary" type="submit">
+                <Plus size={18} />
+                {editingId ? "Update survivor" : "Add survivor"}
+              </button>
+              <button
+                className="secondary"
+                type="button"
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(emptyForm);
+                  setPincodeMessage("");
+                }}
+              >
+                <RotateCcw size={17} /> Reset
+              </button>
+            </div>
           </>
         ) : null}
       </form>

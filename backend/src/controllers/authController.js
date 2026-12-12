@@ -59,17 +59,18 @@ async function ensureUserUiPrefsTable() {
 
 export async function getUiPreferencesController(req, res) {
   await ensureUserUiPrefsTable();
-  const resRows = await q(
-    `SELECT preferences FROM public.user_ui_preferences WHERE user_id = $1`,
-    [req.user.id],
-  );
+  const resRows = await q(`SELECT preferences FROM public.user_ui_preferences WHERE user_id = $1`, [
+    req.user.id,
+  ]);
   return res.json({ preferences: resRows.rows?.[0]?.preferences || {} });
 }
 
 export async function updateUiPreferencesController(req, res) {
   await ensureUserUiPrefsTable();
   const incoming =
-    req.body?.preferences && typeof req.body.preferences === "object" && !Array.isArray(req.body.preferences)
+    req.body?.preferences &&
+    typeof req.body.preferences === "object" &&
+    !Array.isArray(req.body.preferences)
       ? req.body.preferences
       : null;
   if (!incoming) {
