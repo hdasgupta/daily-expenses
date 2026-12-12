@@ -453,6 +453,8 @@ export default function FoodChart() {
   const [editServingsTarget, setEditServingsTarget] = useState(null);
   const [editServingsValue, setEditServingsValue] = useState("");
   const [editServingsSaving, setEditServingsSaving] = useState(false);
+  const [removeEntryTarget, setRemoveEntryTarget] = useState(null);
+  const [removeEntryBusy, setRemoveEntryBusy] = useState(false);
 
 
   const resolveUnitIdForFoodChartItem = (targetItemId) => {
@@ -1486,19 +1488,28 @@ export default function FoodChart() {
     }
   };
 
-  const remove = async (entry) => {
+  const remove = (entry) => {
     const resolved = resolveEntryRecipe(entry, recipesMap);
-    if (
-      !window.confirm(
-        `Remove ${resolved.name || "this recipe"} from ${mealFor(entry)} on ${date}? It will remain in Recipe Master.`,
-      )
-    )
-      return;
+    setRemoveEntryTarget({
+      entry,
+      recipeName: resolved?.name || "this recipe",
+      mealName: mealFor(entry),
+    });
+  };
+
+  const confirmRemoveEntry = async () => {
+    if (!removeEntryTarget?.entry || removeEntryBusy) return;
+    setRemoveEntryBusy(true);
     try {
-      await api(`/food-chart/${entry.id}`, { method: "DELETE" });
-      setEntries((old) => old.filter((x) => String(x.id) !== String(entry.id)));
+      await api(`/food-chart/${removeEntryTarget.entry.id}`, { method: "DELETE" });
+      setEntries((old) =>
+        old.filter((x) => String(x.id) !== String(removeEntryTarget.entry.id)),
+      );
+      setRemoveEntryTarget(null);
     } catch (e) {
       setError(e.message || "Unable to remove recipe");
+    } finally {
+      setRemoveEntryBusy(false);
     }
   };
 
@@ -1823,6 +1834,7 @@ export default function FoodChart() {
       stockOutModalOpen ||
       Boolean(stockWarningModal) ||
       Boolean(editServingsTarget) ||
+      Boolean(removeEntryTarget) ||
       Boolean(addIngredient)
     ) {
       touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
@@ -2973,6 +2985,15 @@ export default function FoodChart() {
         onClose={() => setAddIngredient(null)}
         onSubmit={addIngredientToMarketing}
         saving={addingToMarketing}
+      />
+      <ConfirmDialog
+        open={Boolean(removeEntryTarget)}
+        title="Remove Recipe"
+        message={`Remove ${removeEntryTarget?.recipeName || "this recipe"} from ${removeEntryTarget?.mealName || "this meal"} on ${date}? It will remain in Recipe Master.`}
+        confirmLabel="Remove"
+        onCancel={() => !removeEntryBusy && setRemoveEntryTarget(null)}
+        onConfirm={confirmRemoveEntry}
+        busy={removeEntryBusy}
       />
       <ConfirmDialog
         open={confirmResetOpen}
