@@ -212,3 +212,4 @@
 - **2026-12-12**: Updated the page heading in `StockOutReminderSettings.jsx` to **Stock out Reminder Times** (keeping the sidebar label as **Reminder Times**).
 - **2026-12-12**: Replaced `window.confirm` in **Diet Chart** (`FoodChart.jsx` `remove` recipe action) with an in-app `<ConfirmDialog>` modal (`Remove Recipe`) so recipe removal confirmation works reliably on mobile browsers and Android WebView.
 - **2026-12-12**: Removed redundant `Bulk upload` prefix from the **Bulk upload** sidebar items in `Layout.jsx` (`Categories/Items` and `Expenses`), while keeping `Bulk upload` in the sidebar group heading and `BulkUpload.jsx` page headings (`Bulk Upload Expenses`, `Bulk Upload Categories & Items`).
+- **2026-12-12**: Disabled the **Reset** button on **Diet Chart** (`FoodChart.jsx`) whenever at least one recipe for the selected date and location already has stock-out data registered (`hasAnyRecipeStockOut`).

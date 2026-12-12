@@ -1824,6 +1824,21 @@ export default function FoodChart() {
     jumpToToday();
   };
 
+  const hasAnyRecipeStockOut = useMemo(() => {
+    if (!entries.length || !foodChartStockOuts.length) return false;
+    return entries.some((entry) => {
+      const resolved = resolveEntryRecipe(entry, recipesMap);
+      const recLower = String(resolved?.name || "").trim().toLowerCase();
+      const mealLower = String(entry?.meal || "").trim().toLowerCase();
+      return foodChartStockOuts.some(
+        (s) =>
+          String(s.recipeName || "").trim().toLowerCase() === recLower &&
+          (!s.foodTiming ||
+            String(s.foodTiming).trim().toLowerCase() === mealLower),
+      );
+    });
+  }, [entries, recipesMap, foodChartStockOuts]);
+
   const handleTouchStart = (e) => {
     if (
       e.touches.length !== 1 ||
@@ -1946,8 +1961,18 @@ export default function FoodChart() {
             type="button"
             className="diet-secondary"
             onClick={() => setConfirmResetOpen(true)}
-            disabled={isSelectedDateLocked || resetting || loading || !entries.length}
-            title="Remove all recipes in Breakfast, Lunch, Evening Snacks, and Dinner for the selected date and location"
+            disabled={
+              isSelectedDateLocked ||
+              resetting ||
+              loading ||
+              !entries.length ||
+              hasAnyRecipeStockOut
+            }
+            title={
+              hasAnyRecipeStockOut
+                ? "Cannot reset: at least one recipe on this day/location already has stock out registered"
+                : "Remove all recipes in Breakfast, Lunch, Evening Snacks, and Dinner for the selected date and location"
+            }
           >
             <RotateCcw size={16} /> {resetting ? "Resetting…" : "Reset"}
           </button>
