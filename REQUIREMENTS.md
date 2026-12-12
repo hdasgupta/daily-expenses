@@ -218,3 +218,4 @@
 - **2026-12-12**: Added a global `250ms` single-tap delay in `ScreenMagnifier.jsx` (`onCaptureClick` in capture phase, exempting `input`/`select`/`textarea`/`label`) so double-taps and 3-second double-tap-and-hold magnifier gestures cancel pending first-tap clicks instead of triggering accidental actions.
 - **2026-12-12**: Reduced `ScreenMagnifier.jsx` double-tap-and-hold activation duration from `3000ms` (3 seconds) to `2000ms` (2 seconds).
 - **2026-12-12**: Reduced `ScreenMagnifier.jsx` double-tap-and-hold activation duration from `2000ms` (2 seconds) to `1000ms` (1 second).
+- **2026-12-12**: Fixed single-tap suppression in `ScreenMagnifier.jsx` by ignoring browser-emulated mouse events within `800ms` of touch events and invoking `.click()` on the resolved interactive target after the `200ms` double-tap check.

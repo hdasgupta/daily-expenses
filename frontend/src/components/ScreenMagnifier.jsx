@@ -4,7 +4,7 @@ const LENS_SIZE = 176;
 const LENS_RADIUS = LENS_SIZE / 2;
 const ZOOM_SCALE = 2.2;
 const DOUBLE_TAP_WINDOW_MS = 420;
-const SINGLE_TAP_DELAY_MS = 250;
+const SINGLE_TAP_DELAY_MS = 200;
 const DOUBLE_TAP_MAX_DIST = 52;
 const HOLD_DURATION_MS = 1000;
 const PRE_ACTIVATE_MOVE_TOLERANCE = 24;
@@ -69,6 +69,7 @@ export default function ScreenMagnifier() {
   const pendingTapRef = useRef({ timer: null, target: null, clientX: 0, clientY: 0, time: 0 });
   const bypassClickRef = useRef(false);
   const suppressNextClickRef = useRef(false);
+  const lastTouchTimeRef = useRef(0);
 
   useEffect(() => {
     const clearPendingTap = () => {
@@ -134,6 +135,7 @@ export default function ScreenMagnifier() {
     };
 
     const onTouchStart = (e) => {
+      lastTouchTimeRef.current = Date.now();
       if (e.touches.length !== 1) {
         deactivate();
         return;
@@ -176,6 +178,7 @@ export default function ScreenMagnifier() {
     };
 
     const onTouchEnd = (e) => {
+      lastTouchTimeRef.current = Date.now();
       const touch = e.changedTouches?.[0];
       if (activeRef.current) {
         deactivate();
@@ -194,10 +197,12 @@ export default function ScreenMagnifier() {
 
     const onMouseDown = (e) => {
       if (e.button !== 0) return;
+      if (Date.now() - lastTouchTimeRef.current < 800) return;
       startDoubleTapHoldCheck(e.clientX, e.clientY);
     };
 
     const onMouseMove = (e) => {
+      if (Date.now() - lastTouchTimeRef.current < 800) return;
       if (activeRef.current) {
         e.preventDefault();
         setLensState((prev) =>
@@ -226,6 +231,7 @@ export default function ScreenMagnifier() {
     };
 
     const onMouseUp = (e) => {
+      if (Date.now() - lastTouchTimeRef.current < 800) return;
       if (activeRef.current) {
         deactivate();
         lastTapEndRef.current = { time: 0, x: 0, y: 0 };
@@ -285,17 +291,25 @@ export default function ScreenMagnifier() {
           const pending = pendingTapRef.current;
           pendingTapRef.current = { timer: null, target: null, clientX: 0, clientY: 0, time: 0 };
           if (activeRef.current || !pending.target || !pending.target.isConnected) return;
+          const clickTarget =
+            (typeof pending.target.closest === "function" &&
+              pending.target.closest("button, a, [role='button']")) ||
+            pending.target;
           bypassClickRef.current = true;
           try {
-            pending.target.dispatchEvent(
-              new MouseEvent("click", {
-                bubbles: true,
-                cancelable: true,
-                view: window,
-                clientX: pending.clientX,
-                clientY: pending.clientY,
-              }),
-            );
+            if (typeof clickTarget.click === "function") {
+              clickTarget.click();
+            } else {
+              clickTarget.dispatchEvent(
+                new MouseEvent("click", {
+                  bubbles: true,
+                  cancelable: true,
+                  view: window,
+                  clientX: pending.clientX,
+                  clientY: pending.clientY,
+                }),
+              );
+            }
           } finally {
             bypassClickRef.current = false;
           }
