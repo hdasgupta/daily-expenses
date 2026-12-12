@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { ExternalLink, Play, RefreshCw } from "lucide-react";
+import { ExternalLink, Play, RefreshCw, X } from "lucide-react";
 import { api, showToast } from "../lib/api";
 
 export default function RecipeYouTubeVideo({ recipeName }) {
   const [ytLoading, setYtLoading] = useState(false);
   const [ytUnmatching, setYtUnmatching] = useState(false);
   const [ytResult, setYtResult] = useState(null);
+  const [activeVideo, setActiveVideo] = useState(null);
+  const [playingInline, setPlayingInline] = useState(false);
 
   useEffect(() => {
     const cleanName = String(recipeName || "").trim();
+    setActiveVideo(null);
+    setPlayingInline(false);
     if (!cleanName) {
       setYtResult(null);
       setYtLoading(false);
@@ -45,9 +49,11 @@ export default function RecipeYouTubeVideo({ recipeName }) {
     };
   }, [recipeName]);
 
+  const currentVideo = activeVideo || ytResult?.video || null;
+
   const handleMarkUnmatching = async () => {
     const cleanName = String(recipeName || "").trim();
-    const videoId = String(ytResult?.video?.videoId || "").trim();
+    const videoId = String(currentVideo?.videoId || "").trim();
     if (!cleanName || !videoId || ytUnmatching) return;
 
     setYtUnmatching(true);
@@ -57,6 +63,8 @@ export default function RecipeYouTubeVideo({ recipeName }) {
         body: JSON.stringify({ recipeName: cleanName, videoId }),
         loadingMessage: "Finding a different YouTube video…",
       });
+      setActiveVideo(null);
+      setPlayingInline(false);
       setYtResult(next || null);
       if (!next?.video) {
         showToast("No more matching videos found. Use the YouTube search link below.", "info");
@@ -81,38 +89,72 @@ export default function RecipeYouTubeVideo({ recipeName }) {
           <p className="diet-muted">
             Searching YouTube (Bengali → Hindi → English)…
           </p>
-        ) : ytResult?.video ? (
+        ) : currentVideo ? (
           <>
-            <a
-              className="diet-youtube-card"
-              href={ytResult.video.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {ytResult.video.thumbnail ? (
-                <div className="diet-youtube-thumb">
-                  <img
-                    src={ytResult.video.thumbnail}
-                    alt={ytResult.video.title}
-                    loading="lazy"
+            {playingInline && currentVideo.videoId ? (
+              <div className="diet-youtube-player-box">
+                <div className="diet-youtube-player-wrap">
+                  <iframe
+                    key={currentVideo.videoId}
+                    className="diet-youtube-iframe"
+                    src={`https://www.youtube.com/embed/${encodeURIComponent(currentVideo.videoId)}?autoplay=1&playsinline=1&rel=0`}
+                    title={currentVideo.title || recipeName}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
                   />
-                  <span className="diet-youtube-play" aria-hidden="true">
-                    <Play size={18} fill="currentColor" />
+                </div>
+                <div className="diet-youtube-player-meta">
+                  <div className="diet-youtube-info">
+                    <strong>{currentVideo.title}</strong>
+                    <div className="diet-youtube-meta">
+                      <span className="diet-youtube-lang">{currentVideo.language}</span>
+                      {currentVideo.channel ? <span>{currentVideo.channel}</span> : null}
+                      {currentVideo.duration ? <span>· {currentVideo.duration}</span> : null}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary diet-youtube-unmatch-btn"
+                    onClick={() => setPlayingInline(false)}
+                    title="Close inline video player"
+                  >
+                    <X size={14} />
+                    Close player
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="diet-youtube-card"
+                onClick={() => setPlayingInline(true)}
+                title="Play video inside app"
+              >
+                {currentVideo.thumbnail ? (
+                  <div className="diet-youtube-thumb">
+                    <img
+                      src={currentVideo.thumbnail}
+                      alt={currentVideo.title}
+                      loading="lazy"
+                    />
+                    <span className="diet-youtube-play" aria-hidden="true">
+                      <Play size={18} fill="currentColor" />
+                    </span>
+                  </div>
+                ) : null}
+                <div className="diet-youtube-info">
+                  <strong>{currentVideo.title}</strong>
+                  <div className="diet-youtube-meta">
+                    <span className="diet-youtube-lang">{currentVideo.language}</span>
+                    {currentVideo.channel ? <span>{currentVideo.channel}</span> : null}
+                    {currentVideo.duration ? <span>· {currentVideo.duration}</span> : null}
+                  </div>
+                  <span className="diet-youtube-link-text">
+                    Tap to play inside app
                   </span>
                 </div>
-              ) : null}
-              <div className="diet-youtube-info">
-                <strong>{ytResult.video.title}</strong>
-                <div className="diet-youtube-meta">
-                  <span className="diet-youtube-lang">{ytResult.video.language}</span>
-                  {ytResult.video.channel ? <span>{ytResult.video.channel}</span> : null}
-                  {ytResult.video.duration ? <span>· {ytResult.video.duration}</span> : null}
-                </div>
-                <span className="diet-youtube-link-text">
-                  {ytResult.video.url} <ExternalLink size={13} />
-                </span>
-              </div>
-            </a>
+              </button>
+            )}
             <div className="diet-youtube-actions">
               <button
                 type="button"
@@ -126,23 +168,35 @@ export default function RecipeYouTubeVideo({ recipeName }) {
                   ? "Searching for a new video…"
                   : "Not matching? Search new video"}
               </button>
+              <a
+                className="diet-secondary diet-youtube-unmatch-btn"
+                href={currentVideo.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ textDecoration: "none" }}
+              >
+                <ExternalLink size={14} />
+                Open in YouTube
+              </a>
             </div>
-            {Array.isArray(ytResult.alternatives) && ytResult.alternatives.length > 0 ? (
+            {Array.isArray(ytResult?.alternatives) && ytResult.alternatives.length > 0 ? (
               <div className="diet-youtube-alts">
                 <span className="diet-muted">Other languages:</span>
                 {ytResult.alternatives.map((alt) => (
-                  <a
+                  <button
                     key={alt.videoId}
-                    href={alt.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    type="button"
                     className="diet-youtube-alt-link"
-                    title={alt.title}
+                    title={`Play ${alt.title} inside app`}
+                    onClick={() => {
+                      setActiveVideo(alt);
+                      setPlayingInline(true);
+                    }}
                   >
                     <span className="diet-youtube-lang">{alt.language}</span>
                     <span>{alt.title}</span>
-                    <ExternalLink size={12} />
-                  </a>
+                    <Play size={12} />
+                  </button>
                 ))}
               </div>
             ) : null}
