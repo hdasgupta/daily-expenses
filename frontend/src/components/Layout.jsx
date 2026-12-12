@@ -633,6 +633,8 @@ export default function Layout({
       <main className="main-content" ref={mainContentRef}>
         {children}
       </main>
+
+      <RequirementsModal open={requirementsOpen} onClose={() => setRequirementsOpen(false)} />
     </div>
   );
 }

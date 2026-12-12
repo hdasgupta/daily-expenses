@@ -284,7 +284,7 @@ export default function ScreenMagnifier() {
         target &&
         typeof target.closest === "function" &&
         target.closest(
-          "input, select, textarea, option, label, [contenteditable='true'], .pdf-viewer-btn",
+          "input, select, textarea, option, label, [contenteditable='true'], .pdf-viewer-btn, .app-version-button",
         )
       ) {
         return;
