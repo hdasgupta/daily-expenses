@@ -1,4 +1,3 @@
-
 .mvr-week-nav input[type="date"] {
   flex: 1;
   min-width: 140px;
@@ -324,7 +323,9 @@ button.mvr-compact-recipe-chip {
   cursor: pointer;
   border: 1px solid transparent;
   font-family: inherit;
-  transition: filter 0.15s ease, transform 0.1s ease;
+  transition:
+    filter 0.15s ease,
+    transform 0.1s ease;
 }
 
 button.mvr-compact-recipe-chip:hover {

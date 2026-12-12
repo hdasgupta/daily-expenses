@@ -94,9 +94,7 @@ export default function RecipeYouTubeVideo({ recipeName }) {
           Disclaimer: The written recipe above may not match the YouTube video.
         </p>
         {ytLoading ? (
-          <p className="diet-muted">
-            Searching YouTube (Bengali → Hindi → English)…
-          </p>
+          <p className="diet-muted">Searching YouTube (Bengali → Hindi → English)…</p>
         ) : currentVideo ? (
           <>
             {playingInline && currentVideo.videoId ? (
@@ -140,11 +138,7 @@ export default function RecipeYouTubeVideo({ recipeName }) {
               >
                 {currentVideo.thumbnail ? (
                   <div className="diet-youtube-thumb">
-                    <img
-                      src={currentVideo.thumbnail}
-                      alt={currentVideo.title}
-                      loading="lazy"
-                    />
+                    <img src={currentVideo.thumbnail} alt={currentVideo.title} loading="lazy" />
                     <span className="diet-youtube-play" aria-hidden="true">
                       <Play size={18} fill="currentColor" />
                     </span>
@@ -157,9 +151,7 @@ export default function RecipeYouTubeVideo({ recipeName }) {
                     {currentVideo.channel ? <span>{currentVideo.channel}</span> : null}
                     {currentVideo.duration ? <span>· {currentVideo.duration}</span> : null}
                   </div>
-                  <span className="diet-youtube-link-text">
-                    Tap to play inside app
-                  </span>
+                  <span className="diet-youtube-link-text">Tap to play inside app</span>
                 </div>
               </button>
             )}
@@ -172,9 +164,7 @@ export default function RecipeYouTubeVideo({ recipeName }) {
                 title="Mark this video as not matching the recipe and search for another video"
               >
                 <RefreshCw size={14} />
-                {ytUnmatching
-                  ? "Searching for a new video…"
-                  : "Not matching? Search new video"}
+                {ytUnmatching ? "Searching for a new video…" : "Not matching? Search new video"}
               </button>
               <a
                 className="diet-secondary diet-youtube-unmatch-btn"
@@ -217,7 +207,8 @@ export default function RecipeYouTubeVideo({ recipeName }) {
                     }}
                   >
                     <span className="diet-youtube-lang">
-                      {alt.language}{alt.isDefault ? " (Default)" : ""}
+                      {alt.language}
+                      {alt.isDefault ? " (Default)" : ""}
                     </span>
                     <span>{alt.title}</span>
                     <Play size={12} />

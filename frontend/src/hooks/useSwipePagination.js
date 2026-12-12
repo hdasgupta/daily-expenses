@@ -22,8 +22,8 @@ export function useSwipePagination({
     const target = e.target;
     const isInsideModal = Boolean(
       e.currentTarget &&
-        typeof e.currentTarget.closest === "function" &&
-        e.currentTarget.closest(".modal-backdrop")
+      typeof e.currentTarget.closest === "function" &&
+      e.currentTarget.closest(".modal-backdrop"),
     );
     if (
       target &&
@@ -55,7 +55,7 @@ export function useSwipePagination({
     const dt = Date.now() - start.t;
     const longSwipeThreshold = Math.min(
       180,
-      Math.max(135, Math.round((typeof window !== "undefined" ? window.innerWidth : 390) * 0.35))
+      Math.max(135, Math.round((typeof window !== "undefined" ? window.innerWidth : 390) * 0.35)),
     );
 
     if (dt > 900 || Math.abs(dx) < longSwipeThreshold || Math.abs(dx) <= Math.abs(dy) * 1.6) {

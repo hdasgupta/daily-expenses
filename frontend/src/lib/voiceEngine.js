@@ -548,7 +548,8 @@ export function parseGlobalVoiceIntent(transcript, currentPath = "") {
     return { type: "navigate", path: "/marketing-list" };
   if (/\b(add expenses?|expenses? page)\b/.test(t))
     return { type: "navigate", path: "/add-expense" };
-  if (/\b(diet chart|food chart|meal plan)\b/.test(t)) return { type: "navigate", path: "/food-chart" };
+  if (/\b(diet chart|food chart|meal plan)\b/.test(t))
+    return { type: "navigate", path: "/food-chart" };
   if (/\b(recipe master|recipes?)\b/.test(t)) return { type: "navigate", path: "/recipe-master" };
   if (/\b(job status|jobs|schedules?)\b/.test(t)) return { type: "navigate", path: "/job-status" };
   if (/\b(add items?|items?)\b/.test(t)) return { type: "navigate", path: "/add-item" };

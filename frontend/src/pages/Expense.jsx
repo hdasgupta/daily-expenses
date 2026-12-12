@@ -803,7 +803,13 @@ export default function Expense() {
   const [dateTotalAmount, setDateTotalAmount] = useState(0);
   const expenseListRef = useRef(null);
   const triggerExpenseDateSwipe = useSwipeTransition(form.expenseDate, expenseListRef);
-  const listSwipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, stopPropagationOnSwipe: true });
+  const listSwipeProps = useSwipePagination({
+    page,
+    total,
+    pageSize: pagination.pageSize,
+    setPage,
+    stopPropagationOnSwipe: true,
+  });
 
   const [proofExpense, setProofExpense] = useState(null);
   const isSelectedDateLocked = isOneWeekOldOrOlder(form.expenseDate || date);
@@ -833,7 +839,10 @@ export default function Expense() {
   useEffect(() => {
     try {
       const prefill = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
-      if (prefill?.marketingItemId || (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length)) {
+      if (
+        prefill?.marketingItemId ||
+        (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length)
+      ) {
         setFormCollapsed(false);
       }
     } catch {
@@ -929,13 +938,11 @@ export default function Expense() {
     const dt = Date.now() - start.t;
     if (dt < 300 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
       const target = e.target;
-      if (
-        !(
-          target &&
-          typeof target.closest === "function" &&
-          target.closest("button, a, input, select, textarea, label, .modal-backdrop")
-        )
-      ) {
+      if (!(
+        target &&
+        typeof target.closest === "function" &&
+        target.closest("button, a, input, select, textarea, label, .modal-backdrop")
+      )) {
         const now = Date.now();
         const prev = lastTapRef.current;
         if (now - prev.t < 320 && Math.hypot(touch.clientX - prev.x, touch.clientY - prev.y) < 40) {
@@ -1556,10 +1563,7 @@ export default function Expense() {
       onDoubleClick={handleDoubleClick}
     >
       {showFloatingDate && (form.expenseDate || form.locationId) ? (
-        <div
-          className="expense-sticky-date-banner"
-          style={{ top: `${stickyHeaderOffset}px` }}
-        >
+        <div className="expense-sticky-date-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Calendar size={16} />
           <span>
             {[
@@ -1612,437 +1616,441 @@ export default function Expense() {
         </button>
         {!formCollapsed ? (
           <>
-        <label ref={dateFieldRef}>
-          Date of expense
-          <input
-            type="date"
-            max={today()}
-            value={form.expenseDate}
-            onChange={(e) => {
-              setDate(e.target.value);
-              updateField("expenseDate", e.target.value);
-            }}
-            required
-          />
-          {form.expenseDate ? (
-            <span className="date-long-preview">{formatLongDateWithWeekday(form.expenseDate)}</span>
-          ) : null}
-          <div className="date-nav-row">
-            <button
-              type="button"
-              className="secondary date-nav-btn"
-              onClick={() => {
-                triggerExpenseDateSwipe("prev", () => {
-                  const target = shiftIsoDate(form.expenseDate || today(), -1);
-                  setDate(target);
-                  updateField("expenseDate", target);
-                });
-              }}
-            >
-              <ChevronLeft size={14} />
-              <span>Previous date</span>
-            </button>
-            <button
-              type="button"
-              className="secondary date-nav-btn"
-              disabled={form.expenseDate === today()}
-              onClick={() => {
-                const target = today();
-                setDate(target);
-                updateField("expenseDate", target);
-              }}
-              title="Reset date to today"
-            >
-              <span>Today</span>
-            </button>
-            <button
-              type="button"
-              className="secondary date-nav-btn"
-              disabled={!form.expenseDate || form.expenseDate >= today()}
-              onClick={() => {
-                triggerExpenseDateSwipe("next", () => {
-                  const candidate = shiftIsoDate(form.expenseDate || today(), 1);
-                  const maxDate = today();
-                  const target = candidate > maxDate ? maxDate : candidate;
-                  setDate(target);
-                  updateField("expenseDate", target);
-                });
-              }}
-            >
-              <span>Next date</span>
-              <ChevronRight size={14} />
-            </button>
-          </div>
-        </label>
-
-        <label>
-          <span
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-            }}
-          >
-            <span>Location</span>
-            <button
-              type="button"
-              className="secondary"
-              style={{ padding: "2px 8px", fontSize: 11.5 }}
-              onClick={handleAutoDetectLocation}
-              disabled={detectingGps || !locations.length}
-              title="Auto-select nearest location using GPS"
-            >
-              <LocateFixed size={13} />
-              {detectingGps ? "Locating…" : "Auto GPS"}
-            </button>
-          </span>
-          <select
-            value={form.locationId}
-            onChange={(e) => {
-              const val = e.target.value;
-              userChoseLocationRef.current = Boolean(val);
-              setAutoLocationHint("");
-              updateField("locationId", val);
-              if (val) {
-                void recordLocationSelection(val, {
-                  coords: currentCoords,
-                  source: "expense_select",
-                });
-              }
-            }}
-          >
-            <option value="">Choose location (optional)</option>
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {formatLocationOptionLabel(loc)}
-              </option>
-            ))}
-          </select>
-          {autoLocationHint ? (
-            <small className="field-note" style={{ color: "var(--primary)" }}>
-              {autoLocationHint}
-            </small>
-          ) : null}
-        </label>
-
-        <label>
-          Category
-          <select
-            value={form.categoryId}
-            required
-            onChange={(e) => {
-              updateField("categoryId", e.target.value);
-              updateField("itemId", TOTAL_ITEM);
-              updateField("otherItem", "");
-            }}
-          >
-            <option value="">Select category</option>
-
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          Item
-          <select
-            value={form.itemId}
-            onChange={(e) => {
-              updateField("itemId", e.target.value);
-
-              if (e.target.value !== OTHER_ITEM) {
-                updateField("otherItem", "");
-              }
-            }}
-            disabled={!form.categoryId}
-          >
-            <option value={TOTAL_ITEM}>Total</option>
-
-            {items.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-
-            <option value={OTHER_ITEM}>Other</option>
-          </select>
-        </label>
-
-        {form.itemId === OTHER_ITEM ? (
-          <label>
-            Other item
-            <input
-              required
-              value={form.otherItem}
-              onChange={(e) => updateField("otherItem", e.target.value)}
-            />
-          </label>
-        ) : null}
-
-        <label>
-          Quantity
-          <input
-            type="number"
-            min="0"
-            step="0.0001"
-            value={form.quantity}
-            onChange={(e) => updateField("quantity", e.target.value)}
-          />
-        </label>
-
-        <label>
-          Unit
-          <select value={form.unitId} onChange={(e) => updateField("unitId", e.target.value)}>
-            <option value="">No unit</option>
-
-            {units.map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {unit.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          Attach proof (optional — choosing a Google Pay / UPI screenshot auto-fills Total cost &
-          Online mode)
-          <input
-            key={proofInputKey}
-            ref={proofInputRef}
-            type="file"
-            accept="application/pdf,image/png,image/jpeg"
-            onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
-          />
-          {scanFeedback ? (
-            <small
-              className="field-note"
-              style={{
-                color: scanningProof ? "#2563eb" : "#15803d",
-                fontWeight: 600,
-              }}
-            >
-              {scanFeedback}
-            </small>
-          ) : null}
-          <small className="field-note">
-            Images are converted to PDF before S3-compatible storage upload.
-          </small>
-        </label>
-
-        <label>
-          Total cost
-          <input
-            required
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.totalCost}
-            placeholder={scanningProof ? "Scanning screenshot amount…" : ""}
-            onChange={(e) => updateField("totalCost", e.target.value)}
-          />
-        </label>
-
-        <label>
-          Expense type
-          <select
-            value={form.expenseType}
-            onChange={(e) => updateField("expenseType", e.target.value)}
-          >
-            <option value="cash">Cash</option>
-            <option value="online">Online</option>
-          </select>
-        </label>
-
-        <label>
-          Comment
-          <textarea
-            rows="3"
-            value={form.comment}
-            onChange={(e) => updateField("comment", e.target.value)}
-          />
-        </label>
-
-        <div className="shares-panel">
-          <div className="shares-heading">
-            <div>
-              <strong>Share of expense — mandatory</strong>
-
-              <span>Fixed, average and remaining shares are resolved against total cost.</span>
-            </div>
-
-            <button
-              className="secondary"
-              type="button"
-              onClick={addShare}
-              disabled={!survivors.length || form.shares.length >= survivors.length}
-            >
-              <Plus size={17} /> Add survivor
-            </button>
-          </div>
-
-          {form.shares.map((share, index) => (
-            <div className="share-row" key={`${share.survivorId}-${index}`}>
-              <label>
-                Survivor
-                <select
-                  required
-                  value={share.survivorId}
-                  onChange={(e) => editShare(index, "survivorId", e.target.value)}
-                >
-                  {survivors.map((survivor) => (
-                    <option
-                      key={survivor.id}
-                      value={survivor.id}
-                      disabled={form.shares.some(
-                        (other, otherIndex) =>
-                          otherIndex !== index && String(other.survivorId) === String(survivor.id),
-                      )}
-                    >
-                      {survivor.full_name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label>
-                Share type
-                <div
-                  role="group"
-                  aria-label="Share type"
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                    gap: "0.5rem",
+            <label ref={dateFieldRef}>
+              Date of expense
+              <input
+                type="date"
+                max={today()}
+                value={form.expenseDate}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  updateField("expenseDate", e.target.value);
+                }}
+                required
+              />
+              {form.expenseDate ? (
+                <span className="date-long-preview">
+                  {formatLongDateWithWeekday(form.expenseDate)}
+                </span>
+              ) : null}
+              <div className="date-nav-row">
+                <button
+                  type="button"
+                  className="secondary date-nav-btn"
+                  onClick={() => {
+                    triggerExpenseDateSwipe("prev", () => {
+                      const target = shiftIsoDate(form.expenseDate || today(), -1);
+                      setDate(target);
+                      updateField("expenseDate", target);
+                    });
                   }}
                 >
-                  {[
-                    ["fixed", "Fixed amount"],
-                    ["average", "Average amount"],
-                    ["remaining", "Remaining amount"],
-                  ].map(([value, label]) => {
-                    const selected = share.shareType === value;
-                    const isAverageDisabled = value === "average" && form.shares.length < 2;
+                  <ChevronLeft size={14} />
+                  <span>Previous date</span>
+                </button>
+                <button
+                  type="button"
+                  className="secondary date-nav-btn"
+                  disabled={form.expenseDate === today()}
+                  onClick={() => {
+                    const target = today();
+                    setDate(target);
+                    updateField("expenseDate", target);
+                  }}
+                  title="Reset date to today"
+                >
+                  <span>Today</span>
+                </button>
+                <button
+                  type="button"
+                  className="secondary date-nav-btn"
+                  disabled={!form.expenseDate || form.expenseDate >= today()}
+                  onClick={() => {
+                    triggerExpenseDateSwipe("next", () => {
+                      const candidate = shiftIsoDate(form.expenseDate || today(), 1);
+                      const maxDate = today();
+                      const target = candidate > maxDate ? maxDate : candidate;
+                      setDate(target);
+                      updateField("expenseDate", target);
+                    });
+                  }}
+                >
+                  <span>Next date</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </label>
 
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={selected}
-                        disabled={isAverageDisabled}
-                        title={
-                          isAverageDisabled
-                            ? "Add at least 2 survivors to use Average amount"
-                            : label
-                        }
-                        className={selected ? "primary" : "secondary"}
-                        onClick={() => editShare(index, "shareType", value)}
-                        style={{
-                          minHeight: "42px",
-                          justifyContent: "center",
-                        }}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </label>
+            <label>
+              <span
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                }}
+              >
+                <span>Location</span>
+                <button
+                  type="button"
+                  className="secondary"
+                  style={{ padding: "2px 8px", fontSize: 11.5 }}
+                  onClick={handleAutoDetectLocation}
+                  disabled={detectingGps || !locations.length}
+                  title="Auto-select nearest location using GPS"
+                >
+                  <LocateFixed size={13} />
+                  {detectingGps ? "Locating…" : "Auto GPS"}
+                </button>
+              </span>
+              <select
+                value={form.locationId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  userChoseLocationRef.current = Boolean(val);
+                  setAutoLocationHint("");
+                  updateField("locationId", val);
+                  if (val) {
+                    void recordLocationSelection(val, {
+                      coords: currentCoords,
+                      source: "expense_select",
+                    });
+                  }
+                }}
+              >
+                <option value="">Choose location (optional)</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {formatLocationOptionLabel(loc)}
+                  </option>
+                ))}
+              </select>
+              {autoLocationHint ? (
+                <small className="field-note" style={{ color: "var(--primary)" }}>
+                  {autoLocationHint}
+                </small>
+              ) : null}
+            </label>
 
+            <label>
+              Category
+              <select
+                value={form.categoryId}
+                required
+                onChange={(e) => {
+                  updateField("categoryId", e.target.value);
+                  updateField("itemId", TOTAL_ITEM);
+                  updateField("otherItem", "");
+                }}
+              >
+                <option value="">Select category</option>
+
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              Item
+              <select
+                value={form.itemId}
+                onChange={(e) => {
+                  updateField("itemId", e.target.value);
+
+                  if (e.target.value !== OTHER_ITEM) {
+                    updateField("otherItem", "");
+                  }
+                }}
+                disabled={!form.categoryId}
+              >
+                <option value={TOTAL_ITEM}>Total</option>
+
+                {items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+
+                <option value={OTHER_ITEM}>Other</option>
+              </select>
+            </label>
+
+            {form.itemId === OTHER_ITEM ? (
               <label>
-                Share price
+                Other item
                 <input
-                  type="number"
-                  min={share.shareType === "fixed" ? "0.01" : "0"}
-                  step="0.01"
-                  required={share.shareType === "fixed"}
-                  placeholder={
-                    share.shareType === "fixed" ? "Enter amount (> 0)" : "Auto-calculated"
-                  }
-                  value={
-                    share.shareType === "fixed"
-                      ? share.amount
-                      : shareCalculation.values[share.survivorId] !== undefined && form.totalCost
-                        ? shareCalculation.values[share.survivorId]
-                        : ""
-                  }
-                  onChange={(e) => editShare(index, "amount", e.target.value)}
-                  readOnly={share.shareType === "average" || share.shareType === "remaining"}
+                  required
+                  value={form.otherItem}
+                  onChange={(e) => updateField("otherItem", e.target.value)}
                 />
               </label>
+            ) : null}
+
+            <label>
+              Quantity
+              <input
+                type="number"
+                min="0"
+                step="0.0001"
+                value={form.quantity}
+                onChange={(e) => updateField("quantity", e.target.value)}
+              />
+            </label>
+
+            <label>
+              Unit
+              <select value={form.unitId} onChange={(e) => updateField("unitId", e.target.value)}>
+                <option value="">No unit</option>
+
+                {units.map((unit) => (
+                  <option key={unit.id} value={unit.id}>
+                    {unit.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              Attach proof (optional — choosing a Google Pay / UPI screenshot auto-fills Total cost
+              & Online mode)
+              <input
+                key={proofInputKey}
+                ref={proofInputRef}
+                type="file"
+                accept="application/pdf,image/png,image/jpeg"
+                onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
+              />
+              {scanFeedback ? (
+                <small
+                  className="field-note"
+                  style={{
+                    color: scanningProof ? "#2563eb" : "#15803d",
+                    fontWeight: 600,
+                  }}
+                >
+                  {scanFeedback}
+                </small>
+              ) : null}
+              <small className="field-note">
+                Images are converted to PDF before S3-compatible storage upload.
+              </small>
+            </label>
+
+            <label>
+              Total cost
+              <input
+                required
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.totalCost}
+                placeholder={scanningProof ? "Scanning screenshot amount…" : ""}
+                onChange={(e) => updateField("totalCost", e.target.value)}
+              />
+            </label>
+
+            <label>
+              Expense type
+              <select
+                value={form.expenseType}
+                onChange={(e) => updateField("expenseType", e.target.value)}
+              >
+                <option value="cash">Cash</option>
+                <option value="online">Online</option>
+              </select>
+            </label>
+
+            <label>
+              Comment
+              <textarea
+                rows="3"
+                value={form.comment}
+                onChange={(e) => updateField("comment", e.target.value)}
+              />
+            </label>
+
+            <div className="shares-panel">
+              <div className="shares-heading">
+                <div>
+                  <strong>Share of expense — mandatory</strong>
+
+                  <span>Fixed, average and remaining shares are resolved against total cost.</span>
+                </div>
+
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={addShare}
+                  disabled={!survivors.length || form.shares.length >= survivors.length}
+                >
+                  <Plus size={17} /> Add survivor
+                </button>
+              </div>
+
+              {form.shares.map((share, index) => (
+                <div className="share-row" key={`${share.survivorId}-${index}`}>
+                  <label>
+                    Survivor
+                    <select
+                      required
+                      value={share.survivorId}
+                      onChange={(e) => editShare(index, "survivorId", e.target.value)}
+                    >
+                      {survivors.map((survivor) => (
+                        <option
+                          key={survivor.id}
+                          value={survivor.id}
+                          disabled={form.shares.some(
+                            (other, otherIndex) =>
+                              otherIndex !== index &&
+                              String(other.survivorId) === String(survivor.id),
+                          )}
+                        >
+                          {survivor.full_name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label>
+                    Share type
+                    <div
+                      role="group"
+                      aria-label="Share type"
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                        gap: "0.5rem",
+                      }}
+                    >
+                      {[
+                        ["fixed", "Fixed amount"],
+                        ["average", "Average amount"],
+                        ["remaining", "Remaining amount"],
+                      ].map(([value, label]) => {
+                        const selected = share.shareType === value;
+                        const isAverageDisabled = value === "average" && form.shares.length < 2;
+
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={selected}
+                            disabled={isAverageDisabled}
+                            title={
+                              isAverageDisabled
+                                ? "Add at least 2 survivors to use Average amount"
+                                : label
+                            }
+                            className={selected ? "primary" : "secondary"}
+                            onClick={() => editShare(index, "shareType", value)}
+                            style={{
+                              minHeight: "42px",
+                              justifyContent: "center",
+                            }}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </label>
+
+                  <label>
+                    Share price
+                    <input
+                      type="number"
+                      min={share.shareType === "fixed" ? "0.01" : "0"}
+                      step="0.01"
+                      required={share.shareType === "fixed"}
+                      placeholder={
+                        share.shareType === "fixed" ? "Enter amount (> 0)" : "Auto-calculated"
+                      }
+                      value={
+                        share.shareType === "fixed"
+                          ? share.amount
+                          : shareCalculation.values[share.survivorId] !== undefined &&
+                              form.totalCost
+                            ? shareCalculation.values[share.survivorId]
+                            : ""
+                      }
+                      onChange={(e) => editShare(index, "amount", e.target.value)}
+                      readOnly={share.shareType === "average" || share.shareType === "remaining"}
+                    />
+                  </label>
+
+                  <button
+                    className="icon-button danger-soft"
+                    type="button"
+                    title="Remove survivor share"
+                    onClick={() => removeShare(index)}
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </div>
+              ))}
+
+              {!form.shares.length ? (
+                <div className="notice">
+                  <X size={16} /> Add at least one survivor share.
+                </div>
+              ) : null}
+
+              {form.shares.length && (form.totalCost || !shareCalculation.valid) ? (
+                <div className={`share-result ${shareCalculation.valid ? "valid" : "invalid"}`}>
+                  <span>{shareCalculation.valid ? <Check size={16} /> : <X size={16} />}</span>
+
+                  {shareCalculation.valid
+                    ? "Share allocation matches total cost."
+                    : shareCalculation.reason}
+                </div>
+              ) : null}
+            </div>
+
+            {formError ? (
+              <div className="notice error-notice">
+                <X size={16} /> {formError}
+              </div>
+            ) : null}
+
+            <div className="form-actions">
+              <button
+                className="primary"
+                type="submit"
+                disabled={isSelectedDateLocked}
+                title={
+                  isSelectedDateLocked
+                    ? "Expenses that are 1 week old or older cannot be edited"
+                    : undefined
+                }
+              >
+                <UploadCloud size={18} />
+
+                {editingId ? "Update expense" : "Add expense"}
+              </button>
 
               <button
-                className="icon-button danger-soft"
+                className="secondary"
                 type="button"
-                title="Remove survivor share"
-                onClick={() => removeShare(index)}
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(emptyForm(date));
+                  setFormError("");
+                  resetProofInput();
+                }}
               >
-                <Trash2 size={17} />
+                <RotateCcw size={17} /> Reset
               </button>
             </div>
-          ))}
-
-          {!form.shares.length ? (
-            <div className="notice">
-              <X size={16} /> Add at least one survivor share.
-            </div>
-          ) : null}
-
-          {form.shares.length && (form.totalCost || !shareCalculation.valid) ? (
-            <div className={`share-result ${shareCalculation.valid ? "valid" : "invalid"}`}>
-              <span>{shareCalculation.valid ? <Check size={16} /> : <X size={16} />}</span>
-
-              {shareCalculation.valid
-                ? "Share allocation matches total cost."
-                : shareCalculation.reason}
-            </div>
-          ) : null}
-        </div>
-
-        {formError ? (
-          <div className="notice error-notice">
-            <X size={16} /> {formError}
-          </div>
-        ) : null}
-
-        <div className="form-actions">
-          <button
-            className="primary"
-            type="submit"
-            disabled={isSelectedDateLocked}
-            title={
-              isSelectedDateLocked
-                ? "Expenses that are 1 week old or older cannot be edited"
-                : undefined
-            }
-          >
-            <UploadCloud size={18} />
-
-            {editingId ? "Update expense" : "Add expense"}
-          </button>
-
-          <button
-            className="secondary"
-            type="button"
-            onClick={() => {
-              setEditingId(null);
-              setForm(emptyForm(date));
-              setFormError("");
-              resetProofInput();
-            }}
-          >
-            <RotateCcw size={17} /> Reset
-          </button>
-        </div>
-        {isSelectedDateLocked && (
-          <div className="error-banner" style={{ marginTop: "8px" }}>
-            This date is 1 week old or older and is read-only. Adding, editing, uploading proof, or
-            removing expenses is disabled.
-          </div>
-        )}
+            {isSelectedDateLocked && (
+              <div className="error-banner" style={{ marginTop: "8px" }}>
+                This date is 1 week old or older and is read-only. Adding, editing, uploading proof,
+                or removing expenses is disabled.
+              </div>
+            )}
           </>
         ) : null}
       </form>
@@ -2070,169 +2078,169 @@ export default function Expense() {
       </div>
 
       <div {...listSwipeProps} ref={expenseListRef}>
-      <Pagination
-        page={page}
-        setPage={setPage}
-        total={total}
-        {...pagination}
-        sortOptions={[
-          {
-            value: "expense_date",
-            label: "Date",
-          },
-          {
-            value: "category",
-            label: "Category",
-          },
-          {
-            value: "item",
-            label: "Item",
-          },
-          {
-            value: "total_cost",
-            label: "Cost",
-          },
-          {
-            value: "expense_type",
-            label: "Type",
-          },
-        ]}
-      />
+        <Pagination
+          page={page}
+          setPage={setPage}
+          total={total}
+          {...pagination}
+          sortOptions={[
+            {
+              value: "expense_date",
+              label: "Date",
+            },
+            {
+              value: "category",
+              label: "Category",
+            },
+            {
+              value: "item",
+              label: "Item",
+            },
+            {
+              value: "total_cost",
+              label: "Cost",
+            },
+            {
+              value: "expense_type",
+              label: "Type",
+            },
+          ]}
+        />
 
-      <div className="list-stack">
-        {rows.map((row) => (
-          <article className="list-card expense-card" key={row.id}>
-            <div className="list-main">
-              <strong>
-                {formatExpenseDate(row.expense_date)} · ₹{Number(row.total_cost).toFixed(2)} ·{" "}
-                {row.category} · {row.item || row.other_item || "Total"}
-                {row.location_name ? ` · ${row.location_name}` : ""}
-              </strong>
+        <div className="list-stack">
+          {rows.map((row) => (
+            <article className="list-card expense-card" key={row.id}>
+              <div className="list-main">
+                <strong>
+                  {formatExpenseDate(row.expense_date)} · ₹{Number(row.total_cost).toFixed(2)} ·{" "}
+                  {row.category} · {row.item || row.other_item || "Total"}
+                  {row.location_name ? ` · ${row.location_name}` : ""}
+                </strong>
 
-              {row.quantity !== null && row.quantity !== undefined && row.quantity !== "" ? (
-                <span>
-                  {row.quantity}
-                  {row.unit ? ` ${row.unit}` : ""}
+                {row.quantity !== null && row.quantity !== undefined && row.quantity !== "" ? (
+                  <span>
+                    {row.quantity}
+                    {row.unit ? ` ${row.unit}` : ""}
+                  </span>
+                ) : null}
+
+                <span style={{ whiteSpace: "pre-line" }}>
+                  {row.comment
+                    ? String(row.comment)
+                        .split(/\r?\n/)
+                        .map((line, idx, arr) => (
+                          <span key={idx}>
+                            {line}
+                            {idx < arr.length - 1 ? <br /> : null}
+                          </span>
+                        ))
+                    : "No comment"}
                 </span>
-              ) : null}
 
-              <span style={{ whiteSpace: "pre-line" }}>
-                {row.comment
-                  ? String(row.comment)
-                      .split(/\r?\n/)
-                      .map((line, idx, arr) => (
-                        <span key={idx}>
-                          {line}
-                          {idx < arr.length - 1 ? <br /> : null}
+                <span style={{ whiteSpace: "pre-line" }}>
+                  Shares:
+                  {(Array.isArray(row.shares) ? row.shares : []).length
+                    ? (Array.isArray(row.shares) ? row.shares : []).map((share, idx) => (
+                        <span key={share.survivorId || idx}>
+                          <br />
+                          {`${share.survivorName} ₹${Number(share.amount).toFixed(
+                            2,
+                          )} (${share.shareType})`}
                         </span>
                       ))
-                  : "No comment"}
-              </span>
+                    : " —"}
+                </span>
+              </div>
 
-              <span style={{ whiteSpace: "pre-line" }}>
-                Shares:
-                {(Array.isArray(row.shares) ? row.shares : []).length
-                  ? (Array.isArray(row.shares) ? row.shares : []).map((share, idx) => (
-                      <span key={share.survivorId || idx}>
-                        <br />
-                        {`${share.survivorName} ₹${Number(share.amount).toFixed(
-                          2,
-                        )} (${share.shareType})`}
-                      </span>
-                    ))
-                  : " —"}
-              </span>
-            </div>
-
-            <div className="row-actions">
-              <button
-                className="icon-button soft"
-                title={
-                  isOneWeekOldOrOlder(row.expense_date)
-                    ? "Locked: 1 week old or older"
-                    : "Update expense"
-                }
-                disabled={isOneWeekOldOrOlder(row.expense_date)}
-                onClick={() => beginEdit(row)}
-              >
-                <Edit3Icon />
-              </button>
-
-              <button
-                className="icon-button soft"
-                title={
-                  isOneWeekOldOrOlder(row.expense_date)
-                    ? "Locked: 1 week old or older"
-                    : "Upload proof"
-                }
-                disabled={isOneWeekOldOrOlder(row.expense_date)}
-                onClick={() => {
-                  setProofExpense(row);
-                  setProofFile(null);
-                }}
-              >
-                <FileUp size={17} />
-              </button>
-
-              {row.proof_key ? (
+              <div className="row-actions">
                 <button
                   className="icon-button soft"
-                  title="Open proof"
-                  onClick={() => openProof(row)}
+                  title={
+                    isOneWeekOldOrOlder(row.expense_date)
+                      ? "Locked: 1 week old or older"
+                      : "Update expense"
+                  }
+                  disabled={isOneWeekOldOrOlder(row.expense_date)}
+                  onClick={() => beginEdit(row)}
                 >
-                  <Eye size={17} />
+                  <Edit3Icon />
                 </button>
-              ) : null}
 
-              <button
-                className="icon-button danger-soft"
-                title={
-                  isOneWeekOldOrOlder(row.expense_date)
-                    ? "Locked: 1 week old or older"
-                    : "Remove expense"
-                }
-                disabled={isOneWeekOldOrOlder(row.expense_date)}
-                onClick={() => setDeleteId(row.id)}
-              >
-                <Trash2 size={17} />
-              </button>
-            </div>
-          </article>
-        ))}
+                <button
+                  className="icon-button soft"
+                  title={
+                    isOneWeekOldOrOlder(row.expense_date)
+                      ? "Locked: 1 week old or older"
+                      : "Upload proof"
+                  }
+                  disabled={isOneWeekOldOrOlder(row.expense_date)}
+                  onClick={() => {
+                    setProofExpense(row);
+                    setProofFile(null);
+                  }}
+                >
+                  <FileUp size={17} />
+                </button>
 
-        {!rows.length ? (
-          <div className="empty-card">No expenses recorded for this date.</div>
-        ) : null}
-      </div>
+                {row.proof_key ? (
+                  <button
+                    className="icon-button soft"
+                    title="Open proof"
+                    onClick={() => openProof(row)}
+                  >
+                    <Eye size={17} />
+                  </button>
+                ) : null}
 
-      <Pagination
-        page={page}
-        setPage={setPage}
-        total={total}
-        {...pagination}
-        sortOptions={[
-          {
-            value: "expense_date",
-            label: "Date",
-          },
-          {
-            value: "category",
-            label: "Category",
-          },
-          {
-            value: "item",
-            label: "Item",
-          },
-          {
-            value: "total_cost",
-            label: "Cost",
-          },
-          {
-            value: "expense_type",
-            label: "Type",
-          },
-        ]}
-      />
+                <button
+                  className="icon-button danger-soft"
+                  title={
+                    isOneWeekOldOrOlder(row.expense_date)
+                      ? "Locked: 1 week old or older"
+                      : "Remove expense"
+                  }
+                  disabled={isOneWeekOldOrOlder(row.expense_date)}
+                  onClick={() => setDeleteId(row.id)}
+                >
+                  <Trash2 size={17} />
+                </button>
+              </div>
+            </article>
+          ))}
+
+          {!rows.length ? (
+            <div className="empty-card">No expenses recorded for this date.</div>
+          ) : null}
+        </div>
+
+        <Pagination
+          page={page}
+          setPage={setPage}
+          total={total}
+          {...pagination}
+          sortOptions={[
+            {
+              value: "expense_date",
+              label: "Date",
+            },
+            {
+              value: "category",
+              label: "Category",
+            },
+            {
+              value: "item",
+              label: "Item",
+            },
+            {
+              value: "total_cost",
+              label: "Cost",
+            },
+            {
+              value: "expense_type",
+              label: "Type",
+            },
+          ]}
+        />
       </div>
 
       <Modal
@@ -2347,11 +2355,15 @@ export default function Expense() {
                               <td>{ex.itemName || ex.categoryName || "Expense"}</td>
                               <td>
                                 {ex.willKeep ? (
-                                  <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
+                                  <span
+                                    style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}
+                                  >
                                     Keep PDF
                                   </span>
                                 ) : (
-                                  <span style={{ color: "var(--danger, #dc2626)", fontWeight: 600 }}>
+                                  <span
+                                    style={{ color: "var(--danger, #dc2626)", fontWeight: 600 }}
+                                  >
                                     Remap &amp; Remove
                                   </span>
                                 )}
@@ -2384,10 +2396,7 @@ export default function Expense() {
                             .reduce(
                               (sum, g) =>
                                 sum +
-                                (g.expenses || []).reduce(
-                                  (s, ex) => s + Number(ex.amount || 0),
-                                  0,
-                                ),
+                                (g.expenses || []).reduce((s, ex) => s + Number(ex.amount || 0), 0),
                               0,
                             )
                             .toFixed(2)}
@@ -2511,7 +2520,9 @@ export default function Expense() {
         expenseId={proofViewerExpenseId}
         url={proofViewerUrl}
         title={proofViewerExpenseId ? `Expense #${proofViewerExpenseId} Proof` : "Expense proof"}
-        fileName={proofViewerExpenseId ? `expense-proof-${proofViewerExpenseId}.pdf` : "expense-proof.pdf"}
+        fileName={
+          proofViewerExpenseId ? `expense-proof-${proofViewerExpenseId}.pdf` : "expense-proof.pdf"
+        }
         onClose={() => {
           setProofViewerExpenseId(null);
           setProofViewerUrl("");

@@ -337,7 +337,12 @@ export default function ProofViewer({
       const dist = Math.hypot(dx, dy) || 1;
       const nextScale = Math.min(
         3,
-        Math.max(0.4, Number((pinchStateRef.current.baseScale * (dist / pinchStateRef.current.dist)).toFixed(2))),
+        Math.max(
+          0.4,
+          Number(
+            (pinchStateRef.current.baseScale * (dist / pinchStateRef.current.dist)).toFixed(2),
+          ),
+        ),
       );
       setFitWidthMode(false);
       setScale(nextScale);
@@ -378,7 +383,8 @@ export default function ProofViewer({
   };
 
   const handleDownload = async () => {
-    const safeName = fileName || (expenseId ? `expense-proof-${expenseId}.pdf` : "expense-proof.pdf");
+    const safeName =
+      fileName || (expenseId ? `expense-proof-${expenseId}.pdf` : "expense-proof.pdf");
     if (blobCache) {
       if (isCapacitorNative()) {
         try {
@@ -427,7 +433,15 @@ export default function ProofViewer({
       onClose={onClose}
       cardClassName="modal-card--wide"
       footer={
-        <div style={{ display: "flex", gap: 8, width: "100%", justifyContent: "space-between", flexWrap: "wrap" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 8,
+            width: "100%",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+          }}
+        >
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {blobCache || url ? (
               <button className="secondary" type="button" onClick={() => void handleDownload()}>

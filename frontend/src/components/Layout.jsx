@@ -623,7 +623,9 @@ export default function Layout({
         </div>
       </aside>
 
-      <main className="main-content" ref={mainContentRef}>{children}</main>
+      <main className="main-content" ref={mainContentRef}>
+        {children}
+      </main>
     </div>
   );
 }

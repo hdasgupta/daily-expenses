@@ -11,7 +11,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ChevronDown, ChevronRight, Filter, LocateFixed, RefreshCw, RotateCcw, TrendingUp } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Filter,
+  LocateFixed,
+  RefreshCw,
+  RotateCcw,
+  TrendingUp,
+} from "lucide-react";
 import { api } from "../lib/api";
 import {
   describeAutoMatchReason,
@@ -90,7 +98,9 @@ export default function PriceTrend({ user }) {
   const [loading, setLoading] = useState(false);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("price-trend", false);
   const filterCardRef = useRef(null);
-  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
+    filtersCollapsed,
+  ]);
   const [error, setError] = useState("");
 
   const prefsHydratedRef = useRef(false);
@@ -389,7 +399,8 @@ export default function PriceTrend({ user }) {
   }, [chartData]);
 
   const stickyFilterSummaryText = useMemo(() => {
-    const locName = locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
+    const locName =
+      locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
     const catName = categories.find((c) => String(c.id) === String(categoryId))?.name;
     const itemName = items.find((i) => String(i.id) === String(itemId))?.name;
     const unitName = units.find((u) => String(u.id) === String(unitId))?.name;
@@ -447,7 +458,11 @@ export default function PriceTrend({ user }) {
           className="collapsible-form-toggle"
           aria-expanded={!filtersCollapsed}
           onClick={() => setFiltersCollapsed((v) => !v)}
-          style={!filtersCollapsed ? { marginBottom: 10, gridColumn: "1 / -1" } : { gridColumn: "1 / -1" }}
+          style={
+            !filtersCollapsed
+              ? { marginBottom: 10, gridColumn: "1 / -1" }
+              : { gridColumn: "1 / -1" }
+          }
         >
           <span className="collapsible-form-toggle-left">
             <span>Filters</span>
@@ -456,91 +471,90 @@ export default function PriceTrend({ user }) {
         </button>
         {!filtersCollapsed ? (
           <>
-        <label>
-          <span
-            className="location-label-row"
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            <span>Location</span>
-            <button
-              type="button"
-              className="secondary"
-              style={{ padding: "2px 7px", fontSize: 11 }}
-              onClick={handleAutoDetectLocation}
-              disabled={detectingGps || !locations.length}
-              title="Auto-select nearest GPS location"
-            >
-              <LocateFixed size={12} />
-              {detectingGps ? "Locating…" : "Auto GPS"}
-            </button>
-          </span>
-          <select
-            value={locationId}
-            onChange={(e) => {
-              userChoseLocationRef.current = Boolean(e.target.value);
-              setAutoLocationHint("");
-              setLocationId(e.target.value);
-            }}
-          >
-            <option value="">All locations</option>
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {formatLocationOptionLabel(loc)}
-              </option>
-            ))}
-          </select>
-          {autoLocationHint ? (
-            <small className="field-note" style={{ color: "var(--primary)" }}>
-              {autoLocationHint}
-            </small>
-          ) : null}
-        </label>
+            <label>
+              <span
+                className="location-label-row"
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <span>Location</span>
+                <button
+                  type="button"
+                  className="secondary"
+                  style={{ padding: "2px 7px", fontSize: 11 }}
+                  onClick={handleAutoDetectLocation}
+                  disabled={detectingGps || !locations.length}
+                  title="Auto-select nearest GPS location"
+                >
+                  <LocateFixed size={12} />
+                  {detectingGps ? "Locating…" : "Auto GPS"}
+                </button>
+              </span>
+              <select
+                value={locationId}
+                onChange={(e) => {
+                  userChoseLocationRef.current = Boolean(e.target.value);
+                  setAutoLocationHint("");
+                  setLocationId(e.target.value);
+                }}
+              >
+                <option value="">All locations</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {formatLocationOptionLabel(loc)}
+                  </option>
+                ))}
+              </select>
+              {autoLocationHint ? (
+                <small className="field-note" style={{ color: "var(--primary)" }}>
+                  {autoLocationHint}
+                </small>
+              ) : null}
+            </label>
 
-        <label>
-          Category
-          <select value={categoryId} onChange={(e) => handleCategoryChange(e.target.value)}>
-            <option value="">Choose category</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            <label>
+              Category
+              <select value={categoryId} onChange={(e) => handleCategoryChange(e.target.value)}>
+                <option value="">Choose category</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <label>
-          Item
-          <select
-            value={itemId}
-            onChange={(e) => handleItemChange(e.target.value)}
-            disabled={!categoryId}
-          >
-            <option value="">{categoryId ? "Choose item" : "Select category first"}</option>
-            {items.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            <label>
+              Item
+              <select
+                value={itemId}
+                onChange={(e) => handleItemChange(e.target.value)}
+                disabled={!categoryId}
+              >
+                <option value="">{categoryId ? "Choose item" : "Select category first"}</option>
+                {items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <label>
-          Unit (1 unit price)
-          <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
-            <option value="">Choose unit</option>
-            {units.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
+            <label>
+              Unit (1 unit price)
+              <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+                <option value="">Choose unit</option>
+                {units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </label>
           </>
         ) : null}
       </div>

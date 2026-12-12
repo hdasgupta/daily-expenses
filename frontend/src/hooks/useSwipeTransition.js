@@ -28,8 +28,7 @@ export function useSwipeTransition(value, targetRef) {
     if (value === prev) return;
 
     const dir =
-      pendingDirRef.current ||
-      (String(value || "") > String(prev || "") ? "next" : "prev");
+      pendingDirRef.current || (String(value || "") > String(prev || "") ? "next" : "prev");
     prevValueRef.current = value;
     pendingDirRef.current = null;
 

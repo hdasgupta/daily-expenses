@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Compass, LocateFixed, MapPin, Pencil, Star, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Compass,
+  LocateFixed,
+  MapPin,
+  Pencil,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { api, showToast } from "../lib/api";
 import {
   fetchLocationsWithGps,
@@ -73,11 +82,20 @@ export default function MarketingLocations() {
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void load();
-    }, pagination.search?.trim() ? 250 : 0);
+    const timer = setTimeout(
+      () => {
+        void load();
+      },
+      pagination.search?.trim() ? 250 : 0,
+    );
     return () => clearTimeout(timer);
-  }, [page, pagination.pageSize, pagination.search, pagination.sortColumn, pagination.sortDirection]);
+  }, [
+    page,
+    pagination.pageSize,
+    pagination.search,
+    pagination.sortColumn,
+    pagination.sortDirection,
+  ]);
 
   const captureCurrentGpsForForm = async () => {
     setDetectingGps(true);
@@ -239,79 +257,79 @@ export default function MarketingLocations() {
         </button>
         {!formCollapsed ? (
           <>
-        <label>
-          Location name
-          <input
-            required
-            maxLength={120}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Local market"
-          />
-        </label>
-        <label>
-          Address / notes
-          <input
-            maxLength={500}
-            value={address}
-            onChange={(event) => setAddress(event.target.value)}
-            placeholder="Optional address or notes"
-          />
-        </label>
-        <label>
-          Latitude (optional GPS)
-          <input
-            type="number"
-            step="any"
-            min="-90"
-            max="90"
-            value={latitude}
-            onChange={(event) => setLatitude(event.target.value)}
-            placeholder="e.g. 22.572645"
-          />
-        </label>
-        <label>
-          Longitude (optional GPS)
-          <input
-            type="number"
-            step="any"
-            min="-180"
-            max="180"
-            value={longitude}
-            onChange={(event) => setLongitude(event.target.value)}
-            placeholder="e.g. 88.363892"
-          />
-        </label>
-        <div className="location-form-actions" style={{ gridColumn: "1 / -1" }}>
-          <button className="primary" type="submit">
-            {editing ? "Update location" : "Add location"}
-          </button>
-          <button
-            type="button"
-            onClick={captureCurrentGpsForForm}
-            disabled={detectingGps}
-            title="Fill latitude and longitude from your current GPS position"
-          >
-            <LocateFixed size={15} />{" "}
-            <span>{detectingGps ? "Detecting GPS…" : "Use current GPS"}</span>
-          </button>
-          {(latitude !== "" || longitude !== "") && (
-            <button
-              type="button"
-              onClick={() => {
-                setLatitude("");
-                setLongitude("");
-              }}
-            >
-              Clear GPS
-            </button>
-          )}
-          {editing ? (
-            <button type="button" onClick={resetForm}>
-              Cancel
-            </button>
-          ) : null}
-        </div>
+            <label>
+              Location name
+              <input
+                required
+                maxLength={120}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="e.g. Local market"
+              />
+            </label>
+            <label>
+              Address / notes
+              <input
+                maxLength={500}
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                placeholder="Optional address or notes"
+              />
+            </label>
+            <label>
+              Latitude (optional GPS)
+              <input
+                type="number"
+                step="any"
+                min="-90"
+                max="90"
+                value={latitude}
+                onChange={(event) => setLatitude(event.target.value)}
+                placeholder="e.g. 22.572645"
+              />
+            </label>
+            <label>
+              Longitude (optional GPS)
+              <input
+                type="number"
+                step="any"
+                min="-180"
+                max="180"
+                value={longitude}
+                onChange={(event) => setLongitude(event.target.value)}
+                placeholder="e.g. 88.363892"
+              />
+            </label>
+            <div className="location-form-actions" style={{ gridColumn: "1 / -1" }}>
+              <button className="primary" type="submit">
+                {editing ? "Update location" : "Add location"}
+              </button>
+              <button
+                type="button"
+                onClick={captureCurrentGpsForForm}
+                disabled={detectingGps}
+                title="Fill latitude and longitude from your current GPS position"
+              >
+                <LocateFixed size={15} />{" "}
+                <span>{detectingGps ? "Detecting GPS…" : "Use current GPS"}</span>
+              </button>
+              {(latitude !== "" || longitude !== "") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLatitude("");
+                    setLongitude("");
+                  }}
+                >
+                  Clear GPS
+                </button>
+              )}
+              {editing ? (
+                <button type="button" onClick={resetForm}>
+                  Cancel
+                </button>
+              ) : null}
+            </div>
           </>
         ) : null}
       </form>

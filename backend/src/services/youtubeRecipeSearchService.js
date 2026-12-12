@@ -49,7 +49,9 @@ const LANGUAGE_PREFERENCES = [
     matchScore: (title = "", channel = "") => {
       const combined = `${title} ${channel}`;
       if (/[\u0900-\u097F]/.test(combined)) return 10;
-      if (/\b(hindi|rasoi|tadke|tadka|dhaba|kabita|nishamadhulika|ranveer|sanjeev)\b/i.test(combined)) {
+      if (
+        /\b(hindi|rasoi|tadke|tadka|dhaba|kabita|nishamadhulika|ranveer|sanjeev)\b/i.test(combined)
+      ) {
         return 7;
       }
       return 1;
@@ -87,11 +89,7 @@ function buildSearchQuery(recipeName, langPref) {
 
 function extractYtInitialData(html) {
   if (!html || typeof html !== "string") return null;
-  const markers = [
-    "var ytInitialData = ",
-    'window["ytInitialData"] = ',
-    "ytInitialData = ",
-  ];
+  const markers = ["var ytInitialData = ", 'window["ytInitialData"] = ', "ytInitialData = "];
 
   for (const marker of markers) {
     const idx = html.indexOf(marker);
@@ -166,7 +164,9 @@ function readText(field) {
 }
 
 function isIndiaCountry(country) {
-  const norm = String(country || "").trim().toLowerCase();
+  const norm = String(country || "")
+    .trim()
+    .toLowerCase();
   return norm === "in" || norm === "india";
 }
 
@@ -228,9 +228,10 @@ async function fetchChannelCountryFromHtml(channelId) {
 }
 
 async function annotateAndFilterIndiaCandidates(candidates) {
-  const uniqueChannelIds = [
-    ...new Set(candidates.map((c) => c.channelId).filter(Boolean)),
-  ].slice(0, 6);
+  const uniqueChannelIds = [...new Set(candidates.map((c) => c.channelId).filter(Boolean))].slice(
+    0,
+    6,
+  );
 
   await Promise.allSettled(uniqueChannelIds.map((id) => fetchChannelCountryFromHtml(id)));
 
@@ -242,8 +243,7 @@ async function annotateAndFilterIndiaCandidates(candidates) {
       ...c,
       country: isIndiaCountry(country) ? "India" : country,
       _isIndia: isIndiaCountry(country) && !textBlocked,
-      _isNonIndia:
-        textBlocked || (Boolean(country) && !isIndiaCountry(country)),
+      _isNonIndia: textBlocked || (Boolean(country) && !isIndiaCountry(country)),
     };
   });
 
@@ -482,11 +482,7 @@ export async function searchRecipeOnYouTube(recipeName, extraExcludeIds = []) {
   };
 }
 
-export async function markRecipeYouTubeVideoUnmatching({
-  recipeName,
-  videoId,
-  userId = null,
-}) {
+export async function markRecipeYouTubeVideoUnmatching({ recipeName, videoId, userId = null }) {
   const cleanName = String(recipeName || "").trim();
   const cleanVideoId = String(videoId || "").trim();
   if (!cleanName || !cleanVideoId) {

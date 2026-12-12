@@ -1,10 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import { indiaTimezoneOnly } from "../middleware/auth.js";
-import {
-  createAuthAndAccountRouter,
-  createPublicHealthAndSchedulerRouter,
-} from "./authRoutes.js";
+import { createAuthAndAccountRouter, createPublicHealthAndSchedulerRouter } from "./authRoutes.js";
 import { createDietChartRouter } from "./dietChartRoutes.js";
 import { createMarketingInventoryRouter } from "./marketingInventoryRoutes.js";
 import { createMasterDataRouter } from "./masterDataRoutes.js";

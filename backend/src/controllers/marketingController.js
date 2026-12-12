@@ -901,9 +901,13 @@ export async function listLocations(req, res) {
     ? [...filtered].sort((a, b) => {
         if (sortCol === "distance_km") {
           const leftDist =
-            a.distance_km === null || a.distance_km === undefined ? Infinity : Number(a.distance_km);
+            a.distance_km === null || a.distance_km === undefined
+              ? Infinity
+              : Number(a.distance_km);
           const rightDist =
-            b.distance_km === null || b.distance_km === undefined ? Infinity : Number(b.distance_km);
+            b.distance_km === null || b.distance_km === undefined
+              ? Infinity
+              : Number(b.distance_km);
           return (leftDist - rightDist) * sortDir;
         }
         if (sortCol === "usage_count") {

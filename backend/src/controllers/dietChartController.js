@@ -89,8 +89,14 @@ const RECIPE_UNIT_FAMILY = {
 function convertRecipeUnitQty(qty, fromUnitName, toUnitName) {
   const n = Number(qty);
   if (!Number.isFinite(n) || n <= 0) return null;
-  const fNorm = String(fromUnitName || "").trim().toLowerCase().replace(/[^a-z]/g, "");
-  const tNorm = String(toUnitName || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+  const fNorm = String(fromUnitName || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+  const tNorm = String(toUnitName || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
   if (!fNorm && !tNorm) return n;
   if (fNorm === tNorm) return n;
   const fMeta = RECIPE_UNIT_FAMILY[fNorm];
@@ -129,28 +135,28 @@ export async function listRecipes(req, res) {
       purchasedApproxRes,
       expenseApproxRes,
     ] = await Promise.all([
-        q(
-          `SELECT COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
+      q(
+        `SELECT COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
                   LOWER(COALESCE(recipe_snapshot->>'name', '')) AS recipe_name,
                   COUNT(*)::int AS total_count,
                   COUNT(*) FILTER (WHERE user_id = $1)::int AS user_count
              FROM public.food_chart_entries
             GROUP BY COALESCE(recipe_snapshot->>'id', ''), LOWER(COALESCE(recipe_snapshot->>'name', ''))`,
-          [userId],
-        ),
-        q(
-          `SELECT DISTINCT LOWER(TRIM(recipe_name)) AS recipe_name
+        [userId],
+      ),
+      q(
+        `SELECT DISTINCT LOWER(TRIM(recipe_name)) AS recipe_name
              FROM public.inventory_transactions
             WHERE txn_type = 'stock_out'
               AND recipe_name IS NOT NULL
               AND TRIM(recipe_name) <> ''`,
-        ).catch(() => ({ rows: [] })),
-        q(
-          `SELECT recipe_id, LOWER(TRIM(recipe_name)) AS recipe_name, status
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT recipe_id, LOWER(TRIM(recipe_name)) AS recipe_name, status
              FROM public.recipe_feedback`,
-        ).catch(() => ({ rows: [] })),
-        q(
-          `WITH latest_batch AS (
+      ).catch(() => ({ rows: [] })),
+      q(
+        `WITH latest_batch AS (
              SELECT DISTINCT ON (LOWER(TRIM(recipe_name)))
                     LOWER(TRIM(recipe_name)) AS recipe_key,
                     txn_date,
@@ -173,9 +179,9 @@ export async function listRecipes(req, res) {
               AND COALESCE(t.food_timing, '') = lb.food_timing
              LEFT JOIN public.units u ON u.id = t.unit_id
             GROUP BY lb.recipe_key, t.item_id, u.name`,
-        ).catch(() => ({ rows: [] })),
-        q(
-          `SELECT DISTINCT ON (m.item_id)
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT DISTINCT ON (m.item_id)
                   m.item_id,
                   COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
                   COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
@@ -193,9 +199,9 @@ export async function listRecipes(req, res) {
                      m.purchase_date DESC,
                      m.updated_at DESC,
                      m.id DESC`,
-        ).catch(() => ({ rows: [] })),
-        q(
-          `SELECT DISTINCT ON (e.item_id)
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT DISTINCT ON (e.item_id)
                   e.item_id,
                   e.total_cost::float8 AS approx_cost,
                   e.quantity::float8 AS qty,
@@ -206,12 +212,16 @@ export async function listRecipes(req, res) {
               AND COALESCE(e.total_cost, 0) > 0
               AND COALESCE(e.quantity, 0) > 0
             ORDER BY e.item_id, e.expense_date DESC, e.id DESC`,
-        ).catch(() => ({ rows: [] })),
-      ]);
+      ).catch(() => ({ rows: [] })),
+    ]);
 
     const stockOutRecipeSet = new Set(
       (stockOutResult?.rows || [])
-        .map((r) => String(r.recipe_name || "").trim().toLowerCase())
+        .map((r) =>
+          String(r.recipe_name || "")
+            .trim()
+            .toLowerCase(),
+        )
         .filter(Boolean),
     );
 
@@ -243,7 +253,9 @@ export async function listRecipes(req, res) {
     const approxRecipePriceByKey = new Map();
     const recipeMatchedCount = new Map();
     for (const row of stockOutBatchItemsRes?.rows || []) {
-      const rKey = String(row.recipe_key || "").trim().toLowerCase();
+      const rKey = String(row.recipe_key || "")
+        .trim()
+        .toLowerCase();
       const pInfo = approxPriceByItemId.get(String(row.item_id || ""));
       if (!rKey || !pInfo) continue;
       const converted = convertRecipeUnitQty(row.qty, row.unit_name, pInfo.unitName);
@@ -376,9 +388,7 @@ export async function listFoodChart(req, res) {
                sort_order,
                id`;
 
-  const dateWhere = hasRange
-    ? "chart_date BETWEEN $1::date AND $2::date"
-    : "chart_date = $1::date";
+  const dateWhere = hasRange ? "chart_date BETWEEN $1::date AND $2::date" : "chart_date = $1::date";
   const locationParamIdx = hasRange ? "$3" : "$2";
   const baseParams = hasRange ? [startDate, endDate, locationId] : [date, locationId];
 
@@ -1160,9 +1170,13 @@ export async function unmatchRecipeYouTube(req, res) {
 export async function updateRecipeFeedback(req, res) {
   const recipeId = String(req.body?.recipeId || "").trim();
   const recipeName = String(req.body?.recipeName || "").trim();
-  const status = String(req.body?.status || "").trim().toLowerCase();
+  const status = String(req.body?.status || "")
+    .trim()
+    .toLowerCase();
   if (!recipeId || !["none", "like", "dislike"].includes(status)) {
-    return res.status(400).json({ error: "Valid recipeId and status (none, like, dislike) are required" });
+    return res
+      .status(400)
+      .json({ error: "Valid recipeId and status (none, like, dislike) are required" });
   }
   await ensureRecipeFeedbackTable();
   if (status === "none") {
