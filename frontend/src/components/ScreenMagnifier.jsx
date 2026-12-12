@@ -57,6 +57,25 @@ function buildClonedViewport() {
     }
   }
 
+  // Copy <canvas> pixel buffers (e.g. PDF viewer pages) since cloneNode(true) leaves canvases blank
+  const origCanvases = rootEl.querySelectorAll("canvas");
+  const cloneCanvases = clone.querySelectorAll("canvas");
+  const canvasLen = Math.min(origCanvases.length, cloneCanvases.length);
+  for (let i = 0; i < canvasLen; i += 1) {
+    const srcCanvas = origCanvases[i];
+    const dstCanvas = cloneCanvases[i];
+    try {
+      if (srcCanvas.width > 0 && srcCanvas.height > 0) {
+        dstCanvas.width = srcCanvas.width;
+        dstCanvas.height = srcCanvas.height;
+        const ctx = dstCanvas.getContext("2d");
+        if (ctx) ctx.drawImage(srcCanvas, 0, 0);
+      }
+    } catch {
+      // Ignore tainted canvas errors
+    }
+  }
+
   // Remove any magnifier overlay elements inside the clone after index-based syncing
   clone.querySelectorAll("[data-magnifier-overlay='true']").forEach((el) => el.remove());
 
@@ -264,7 +283,7 @@ export default function ScreenMagnifier() {
       if (
         target &&
         typeof target.closest === "function" &&
-        target.closest("input, select, textarea, option, label, [contenteditable='true']")
+        target.closest("input, select, textarea, option, label, [contenteditable='true'], .pdf-viewer-btn")
       ) {
         return;
       }

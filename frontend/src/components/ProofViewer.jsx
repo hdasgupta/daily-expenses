@@ -144,6 +144,7 @@ export default function ProofViewer({
 
   const viewportRef = useRef(null);
   const pageRefs = useRef(new Map());
+  const pinchStateRef = useRef(null);
 
   const registerPageRef = useCallback((pageNum, el) => {
     if (el) {
@@ -316,6 +317,38 @@ export default function ProofViewer({
     ro.observe(el);
     return () => ro.disconnect();
   }, [open, fitWidthMode, pdfDoc, rotation, computeFitScale]);
+
+  const handleViewportTouchStart = (e) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchStateRef.current = {
+        dist: Math.hypot(dx, dy) || 1,
+        baseScale: scale,
+      };
+    }
+  };
+
+  const handleViewportTouchMove = (e) => {
+    if (e.touches.length === 2 && pinchStateRef.current) {
+      e.preventDefault();
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nextScale = Math.min(
+        3,
+        Math.max(0.4, Number((pinchStateRef.current.baseScale * (dist / pinchStateRef.current.dist)).toFixed(2))),
+      );
+      setFitWidthMode(false);
+      setScale(nextScale);
+    }
+  };
+
+  const handleViewportTouchEnd = (e) => {
+    if (e.touches.length < 2) {
+      pinchStateRef.current = null;
+    }
+  };
 
   const handleScroll = () => {
     const container = viewportRef.current;
@@ -498,7 +531,14 @@ export default function ProofViewer({
           </div>
         ) : null}
 
-        <div className="pdf-viewer-viewport" ref={viewportRef} onScroll={handleScroll}>
+        <div
+          className="pdf-viewer-viewport"
+          ref={viewportRef}
+          onScroll={handleScroll}
+          onTouchStart={handleViewportTouchStart}
+          onTouchMove={handleViewportTouchMove}
+          onTouchEnd={handleViewportTouchEnd}
+        >
           {loading ? <div className="empty-card">Loading proof PDF…</div> : null}
 
           {!loading && error ? (

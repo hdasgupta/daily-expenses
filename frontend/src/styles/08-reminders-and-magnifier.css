@@ -87,8 +87,9 @@
   overflow: auto;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
+  touch-action: pan-x pan-y;
   padding: 12px 8px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -102,7 +103,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  max-width: 100%;
+  margin: 0 auto;
 }
 
 .pdf-viewer-canvas {
