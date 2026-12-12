@@ -2,16 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useSwipeTransition } from "../hooks/useSwipeTransition";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
-import {
-  ChevronDown,
-  ChevronRight,
-  Download,
-  Filter,
-  LocateFixed,
-  Users,
-  Utensils,
-  Wallet,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, Download, Filter, LocateFixed, Users, Utensils, Wallet } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import { downloadPdf } from "../lib/download";
 import {
@@ -53,14 +44,9 @@ export default function SurvivorMonthlyReport() {
 
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState(
-    "survivor-monthly-report",
-    false,
-  );
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("survivor-monthly-report", false);
   const filterCardRef = useRef(null);
-  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
-    filtersCollapsed,
-  ]);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
 
   useEffect(() => {
     let cancelled = false;
@@ -178,8 +164,7 @@ export default function SurvivorMonthlyReport() {
   };
 
   const stickyFilterSummaryText = useMemo(() => {
-    const locName =
-      locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
+    const locName = locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
     const monthLabel = report?.monthLabel || month;
     return `Location: ${locName} · Month: ${monthLabel}`;
   }, [locations, locationId, report?.monthLabel, month]);
@@ -187,19 +172,14 @@ export default function SurvivorMonthlyReport() {
   const matrixCategories = report?.matrix?.categories || [];
   const matrixColumnTotals = report?.matrix?.columnTotals || {};
   const currentMonthYm = todayKolkata().slice(0, 7);
-  const touchSwipeRef = useRef({
-    x: 0,
-    y: 0,
-    t: 0,
-    tableEl: null,
-    startScrollLeft: 0,
-    ignore: true,
-  });
+  const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, tableEl: null, startScrollLeft: 0, ignore: true });
   const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
 
   const jumpToCurrentMonth = () => {
     if (month !== currentMonthYm) {
-      triggerMonthSwipe(currentMonthYm > month ? "next" : "prev", () => setMonth(currentMonthYm));
+      triggerMonthSwipe(currentMonthYm > month ? "next" : "prev", () =>
+        setMonth(currentMonthYm),
+      );
     }
   };
 
@@ -229,10 +209,7 @@ export default function SurvivorMonthlyReport() {
       touchSwipeRef.current = { x: 0, y: 0, t: 0, tableEl: null, startScrollLeft: 0, ignore: true };
       return;
     }
-    const tableEl =
-      target && typeof target.closest === "function"
-        ? target.closest(".inventory-table-wrap")
-        : null;
+    const tableEl = target && typeof target.closest === "function" ? target.closest(".inventory-table-wrap") : null;
     const touch = e.touches[0];
     touchSwipeRef.current = {
       x: touch.clientX,
@@ -254,11 +231,13 @@ export default function SurvivorMonthlyReport() {
     const dt = Date.now() - start.t;
     if (dt < 300 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
       const target = e.target;
-      if (!(
-        target &&
-        typeof target.closest === "function" &&
-        target.closest("button, a, input, select, textarea, label, .modal-backdrop")
-      )) {
+      if (
+        !(
+          target &&
+          typeof target.closest === "function" &&
+          target.closest("button, a, input, select, textarea, label, .modal-backdrop")
+        )
+      ) {
         const now = Date.now();
         const prev = lastTapRef.current;
         if (now - prev.t < 320 && Math.hypot(touch.clientX - prev.x, touch.clientY - prev.y) < 40) {
@@ -350,11 +329,7 @@ export default function SurvivorMonthlyReport() {
           className="collapsible-form-toggle"
           aria-expanded={!filtersCollapsed}
           onClick={() => setFiltersCollapsed((v) => !v)}
-          style={
-            !filtersCollapsed
-              ? { marginBottom: 10, gridColumn: "1 / -1" }
-              : { gridColumn: "1 / -1" }
-          }
+          style={!filtersCollapsed ? { marginBottom: 10, gridColumn: "1 / -1" } : { gridColumn: "1 / -1" }}
         >
           <span className="collapsible-form-toggle-left">
             <span>Filters</span>
@@ -363,249 +338,246 @@ export default function SurvivorMonthlyReport() {
         </button>
         {!filtersCollapsed ? (
           <>
-            <label>
-              <span
-                style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
-              >
-                <span>Location</span>
-                <button
-                  type="button"
-                  className="secondary"
-                  style={{ padding: "2px 7px", fontSize: "11px" }}
-                  disabled={detectingGps || !locations.length}
-                  onClick={() => void handleUseGps()}
-                >
-                  <LocateFixed size={12} /> {detectingGps ? "…" : "GPS"}
-                </button>
-              </span>
-              <select
-                value={locationId}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  userChoseLocationRef.current = Boolean(val);
-                  setAutoLocationHint("");
-                  setLocationId(val);
-                  if (val) {
-                    void recordLocationSelection(val, {
-                      coords: currentCoords,
-                      source: "survivor_monthly_report_select",
-                    });
-                  }
-                }}
-              >
-                <option value="">All locations</option>
-                {locations.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
-                    {formatLocationOptionLabel(loc)}
-                  </option>
-                ))}
-              </select>
-              {autoLocationHint ? (
-                <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
-              ) : null}
-            </label>
+        <label>
+          <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span>Location</span>
+            <button
+              type="button"
+              className="secondary"
+              style={{ padding: "2px 7px", fontSize: "11px" }}
+              disabled={detectingGps || !locations.length}
+              onClick={() => void handleUseGps()}
+            >
+              <LocateFixed size={12} /> {detectingGps ? "…" : "GPS"}
+            </button>
+          </span>
+          <select
+            value={locationId}
+            onChange={(e) => {
+              const val = e.target.value;
+              userChoseLocationRef.current = Boolean(val);
+              setAutoLocationHint("");
+              setLocationId(val);
+              if (val) {
+                void recordLocationSelection(val, {
+                  coords: currentCoords,
+                  source: "survivor_monthly_report_select",
+                });
+              }
+            }}
+          >
+            <option value="">All locations</option>
+            {locations.map((loc) => (
+              <option key={loc.id} value={loc.id}>
+                {formatLocationOptionLabel(loc)}
+              </option>
+            ))}
+          </select>
+          {autoLocationHint ? (
+            <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
+          ) : null}
+        </label>
 
-            <label>
-              <span>Select Month</span>
-              <input
-                type="month"
-                value={month}
-                max={todayKolkata().slice(0, 7)}
-                onChange={(e) => setMonth(e.target.value || todayKolkata().slice(0, 7))}
-              />
-            </label>
+        <label>
+          <span>Select Month</span>
+          <input
+            type="month"
+            value={month}
+            max={todayKolkata().slice(0, 7)}
+            onChange={(e) => setMonth(e.target.value || todayKolkata().slice(0, 7))}
+          />
+        </label>
 
-            <div className="date-nav-row smr-toolbar-nav" style={{ marginTop: 0 }}>
-              <button
-                type="button"
-                className="secondary date-nav-btn"
-                onClick={() => triggerMonthSwipe("prev", () => setMonth((m) => shiftMonth(m, -1)))}
-              >
-                Previous month
-              </button>
-              <button
-                type="button"
-                className="secondary date-nav-btn"
-                disabled={month === currentMonthYm}
-                onClick={() => {
-                  if (month !== currentMonthYm) {
-                    triggerMonthSwipe(currentMonthYm > month ? "next" : "prev", () =>
-                      setMonth(currentMonthYm),
-                    );
-                  }
-                }}
-              >
-                This month
-              </button>
-            </div>
+        <div className="date-nav-row smr-toolbar-nav" style={{ marginTop: 0 }}>
+          <button
+            type="button"
+            className="secondary date-nav-btn"
+            onClick={() => triggerMonthSwipe("prev", () => setMonth((m) => shiftMonth(m, -1)))}
+          >
+            Previous month
+          </button>
+          <button
+            type="button"
+            className="secondary date-nav-btn"
+            disabled={month === currentMonthYm}
+            onClick={() => {
+              if (month !== currentMonthYm) {
+                triggerMonthSwipe(currentMonthYm > month ? "next" : "prev", () =>
+                  setMonth(currentMonthYm),
+                );
+              }
+            }}
+          >
+            This month
+          </button>
+        </div>
+
           </>
         ) : null}
       </div>
 
       <div className="smr-month-content" ref={smrContentRef}>
-        <div className="inventory-kpis">
-          <div className="inventory-kpi-card">
-            <Wallet size={22} />
-            <div>
-              <strong>{money(report?.totalSpend || 0)}</strong>
-              <span>Total monthly spend</span>
-            </div>
-          </div>
-          <div className="inventory-kpi-card">
-            <Users size={22} />
-            <div>
-              <strong>{report?.survivorCount || 0}</strong>
-              <span>Survivors with expenses</span>
-            </div>
-          </div>
-          <div className="inventory-kpi-card">
-            <Utensils size={22} />
-            <div>
-              <strong>{report?.meals?.plannedDays || 0} days</strong>
-              <span>{report?.meals?.totalEntries || 0} planned recipes</span>
-            </div>
+      <div className="inventory-kpis">
+        <div className="inventory-kpi-card">
+          <Wallet size={22} />
+          <div>
+            <strong>{money(report?.totalSpend || 0)}</strong>
+            <span>Total monthly spend</span>
           </div>
         </div>
+        <div className="inventory-kpi-card">
+          <Users size={22} />
+          <div>
+            <strong>{report?.survivorCount || 0}</strong>
+            <span>Survivors with expenses</span>
+          </div>
+        </div>
+        <div className="inventory-kpi-card">
+          <Utensils size={22} />
+          <div>
+            <strong>{report?.meals?.plannedDays || 0} days</strong>
+            <span>{report?.meals?.totalEntries || 0} planned recipes</span>
+          </div>
+        </div>
+      </div>
 
-        <section className="card">
-          <h2 style={{ marginTop: 0 }}>
-            Survivor vs Category Total Cost ({report?.monthLabel || month})
-          </h2>
-          {report?.survivors?.length && matrixCategories.length ? (
-            <div className="inventory-table-wrap">
-              <table className="inventory-table smr-matrix-table">
-                <thead>
-                  <tr>
-                    <th>Survivor</th>
-                    {matrixCategories.map((cat) => (
-                      <th key={cat} className="num">
-                        {cat}
-                      </th>
-                    ))}
-                    <th className="num">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.survivors.map((s) => (
-                    <tr key={s.survivorId}>
-                      <td>
-                        <strong>{s.survivorName}</strong>
-                      </td>
-                      {matrixCategories.map((cat) => {
-                        const val = Number(s.categoryMap?.[cat] || 0);
-                        return (
-                          <td
-                            key={cat}
-                            className="num"
-                            style={{ color: val > 0 ? "inherit" : "var(--muted)" }}
-                          >
-                            {val > 0 ? money(val) : "—"}
-                          </td>
-                        );
-                      })}
-                      <td className="num">
-                        <strong>{money(s.totalAmount)}</strong>
-                      </td>
-                    </tr>
+      <section className="card">
+        <h2 style={{ marginTop: 0 }}>
+          Survivor vs Category Total Cost ({report?.monthLabel || month})
+        </h2>
+        {report?.survivors?.length && matrixCategories.length ? (
+          <div className="inventory-table-wrap">
+            <table className="inventory-table smr-matrix-table">
+              <thead>
+                <tr>
+                  <th>Survivor</th>
+                  {matrixCategories.map((cat) => (
+                    <th key={cat} className="num">
+                      {cat}
+                    </th>
                   ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th>Total</th>
-                    {matrixCategories.map((cat) => (
-                      <th key={cat} className="num">
-                        {money(matrixColumnTotals[cat] || 0)}
-                      </th>
-                    ))}
-                    <th className="num">{money(report?.totalSpend || 0)}</th>
+                  <th className="num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.survivors.map((s) => (
+                  <tr key={s.survivorId}>
+                    <td>
+                      <strong>{s.survivorName}</strong>
+                    </td>
+                    {matrixCategories.map((cat) => {
+                      const val = Number(s.categoryMap?.[cat] || 0);
+                      return (
+                        <td
+                          key={cat}
+                          className="num"
+                          style={{ color: val > 0 ? "inherit" : "var(--muted)" }}
+                        >
+                          {val > 0 ? money(val) : "—"}
+                        </td>
+                      );
+                    })}
+                    <td className="num">
+                      <strong>{money(s.totalAmount)}</strong>
+                    </td>
                   </tr>
-                </tfoot>
-              </table>
-            </div>
-          ) : (
-            <p style={{ color: "var(--muted)", margin: 0 }}>
-              {loading
-                ? "Loading…"
-                : "No survivor vs category expenses recorded for this selection."}
-            </p>
-          )}
-        </section>
-
-        <section className="card">
-          <h2 style={{ marginTop: 0 }}>
-            Per-Survivor Cost Breakdown ({report?.monthLabel || month})
-          </h2>
-          {report?.survivors?.length ? (
-            <div className="inventory-table-wrap">
-              <table className="inventory-table smr-matrix-table smr-breakdown-table">
-                <thead>
-                  <tr>
-                    <th>Survivor</th>
-                    <th className="num">Total Share</th>
-                    <th className="num">% Share</th>
-                    <th className="num">Expenses</th>
-                    <th>Top Category</th>
-                    <th>Category Breakdown</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.survivors.map((s) => (
-                    <tr key={s.survivorId}>
-                      <td>
-                        <strong>{s.survivorName}</strong>
-                      </td>
-                      <td className="num">
-                        <strong>{money(s.totalAmount)}</strong>
-                      </td>
-                      <td className="num">{s.sharePct}%</td>
-                      <td className="num">{s.expenseCount}</td>
-                      <td>{s.topCategory}</td>
-                      <td>
-                        <div className="smr-cat-chips">
-                          {s.categories.map((c) => (
-                            <span className="smr-cat-chip" key={c.categoryName}>
-                              <span>{c.categoryName}:</span>
-                              <strong>{money(c.amount)}</strong>
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Total</th>
+                  {matrixCategories.map((cat) => (
+                    <th key={cat} className="num">
+                      {money(matrixColumnTotals[cat] || 0)}
+                    </th>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p style={{ color: "var(--muted)", margin: 0 }}>
-              {loading ? "Loading…" : "No survivor expenses recorded for this month."}
-            </p>
-          )}
-        </section>
+                  <th className="num">{money(report?.totalSpend || 0)}</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <p style={{ color: "var(--muted)", margin: 0 }}>
+            {loading ? "Loading…" : "No survivor vs category expenses recorded for this selection."}
+          </p>
+        )}
+      </section>
 
-        <section className="card">
-          <h2 style={{ marginTop: 0 }}>Monthly Meal Summary</h2>
-          <div className="smr-meal-grid">
-            {Object.entries(report?.meals?.byMeal || {}).map(([meal, cnt]) => (
-              <div className="smr-meal-stat" key={meal}>
-                <span>{meal}</span>
-                <strong>{cnt} recipes</strong>
-              </div>
+      <section className="card">
+        <h2 style={{ marginTop: 0 }}>
+          Per-Survivor Cost Breakdown ({report?.monthLabel || month})
+        </h2>
+        {report?.survivors?.length ? (
+          <div className="inventory-table-wrap">
+            <table className="inventory-table smr-matrix-table smr-breakdown-table">
+              <thead>
+                <tr>
+                  <th>Survivor</th>
+                  <th className="num">Total Share</th>
+                  <th className="num">% Share</th>
+                  <th className="num">Expenses</th>
+                  <th>Top Category</th>
+                  <th>Category Breakdown</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.survivors.map((s) => (
+                  <tr key={s.survivorId}>
+                    <td>
+                      <strong>{s.survivorName}</strong>
+                    </td>
+                    <td className="num">
+                      <strong>{money(s.totalAmount)}</strong>
+                    </td>
+                    <td className="num">{s.sharePct}%</td>
+                    <td className="num">{s.expenseCount}</td>
+                    <td>{s.topCategory}</td>
+                    <td>
+                      <div className="smr-cat-chips">
+                        {s.categories.map((c) => (
+                          <span className="smr-cat-chip" key={c.categoryName}>
+                            <span>{c.categoryName}:</span>
+                            <strong>{money(c.amount)}</strong>
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p style={{ color: "var(--muted)", margin: 0 }}>
+            {loading ? "Loading…" : "No survivor expenses recorded for this month."}
+          </p>
+        )}
+      </section>
+
+      <section className="card">
+        <h2 style={{ marginTop: 0 }}>Monthly Meal Summary</h2>
+        <div className="smr-meal-grid">
+          {Object.entries(report?.meals?.byMeal || {}).map(([meal, cnt]) => (
+            <div className="smr-meal-stat" key={meal}>
+              <span>{meal}</span>
+              <strong>{cnt} recipes</strong>
+            </div>
+          ))}
+        </div>
+        {report?.meals?.topRecipes?.length ? (
+          <div className="smr-recipe-pills">
+            {report.meals.topRecipes.map((r) => (
+              <span className="smr-recipe-pill" key={r.name}>
+                {r.name} ({r.count}x)
+              </span>
             ))}
           </div>
-          {report?.meals?.topRecipes?.length ? (
-            <div className="smr-recipe-pills">
-              {report.meals.topRecipes.map((r) => (
-                <span className="smr-recipe-pill" key={r.name}>
-                  {r.name} ({r.count}x)
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p style={{ color: "var(--muted)", margin: 0 }}>
-              No meals planned in Diet Chart for this month.
-            </p>
-          )}
-        </section>
+        ) : (
+          <p style={{ color: "var(--muted)", margin: 0 }}>
+            No meals planned in Diet Chart for this month.
+          </p>
+        )}
+      </section>
       </div>
     </section>
   );

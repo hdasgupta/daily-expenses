@@ -230,3 +230,4 @@
   - `frontend/src/styles.css` split into 8 partials under `frontend/src/styles/`; `dietChart.css`, `marketing.css`, and `inventory.css` split into partials under `frontend/src/pages/styles/`.
   - `frontend/src/lib/api.js` split into `apiCache.js`, `apiLoadingMessages.js`, and `api.js`.
   - `frontend/src/App.jsx` split into `config/routes.js`, `lib/permissions.js`, `lib/navigationHistory.js`, `components/StockOutReminderModal.jsx`, `hooks/useSchedulerHeartbeat.js`, `hooks/useAuthBootstrap.js`, and `hooks/useNavigationSync.js`.
+- **2026-12-12**: Added theme button classes to **Schedule email** buttons across `DashboardDetail.jsx` (`className="secondary"` for Daily/Weekly/Monthly/Yearly report toolbars) and `ScheduledReportForm.jsx` (`className="primary"` for the modal/Job Status form submit button).

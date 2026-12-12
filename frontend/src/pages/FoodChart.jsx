@@ -259,28 +259,15 @@ function RecipeViewer({
               .toLowerCase()
               .replace(/\s+/g, " ");
             const mapped = mappedItemsByIngredient?.[ingKey];
-            const recipeLower = String(recipe.name || "")
-              .trim()
-              .toLowerCase();
-            const mealLower = String(entry.meal || "")
-              .trim()
-              .toLowerCase();
+            const recipeLower = String(recipe.name || "").trim().toLowerCase();
+            const mealLower = String(entry.meal || "").trim().toLowerCase();
             const mappedNameLower = String(mapped?.itemName || "")
               .trim()
               .toLowerCase()
               .replace(/\s+/g, " ");
             const matchedStockOuts = foodChartStockOuts.filter((s) => {
-              if (
-                String(s.recipeName || "")
-                  .trim()
-                  .toLowerCase() !== recipeLower
-              )
-                return false;
-              if (
-                s.foodTiming &&
-                mealLower &&
-                String(s.foodTiming).trim().toLowerCase() !== mealLower
-              ) {
+              if (String(s.recipeName || "").trim().toLowerCase() !== recipeLower) return false;
+              if (s.foodTiming && mealLower && String(s.foodTiming).trim().toLowerCase() !== mealLower) {
                 return false;
               }
               if (mapped?.itemId && Number(s.itemId) === Number(mapped.itemId)) return true;
@@ -306,10 +293,7 @@ function RecipeViewer({
                         → {mapped.itemName}
                       </span>
                     ) : (
-                      <span
-                        className="diet-mapped-item-tag is-unmapped"
-                        title="No mapped inventory item"
-                      >
+                      <span className="diet-mapped-item-tag is-unmapped" title="No mapped inventory item">
                         Unmapped
                       </span>
                     )}
@@ -324,17 +308,11 @@ function RecipeViewer({
                       servingsRatio: ratio,
                     })}
                     {matchedStockOuts.length > 0 ? (
-                      <span
-                        className="diet-stock-out-badge"
-                        title="Stock Out registered for this recipe"
-                      >
+                      <span className="diet-stock-out-badge" title="Stock Out registered for this recipe">
                         Stock Out: {formatInventoryAmount(totalStockOutQty, stockOutUnit)}
                       </span>
                     ) : (
-                      <span
-                        className="diet-stock-out-badge is-none"
-                        title="No stock out registered yet for this recipe"
-                      >
+                      <span className="diet-stock-out-badge is-none" title="No stock out registered yet for this recipe">
                         No Stock Out
                       </span>
                     )}
@@ -435,10 +413,7 @@ export default function FoodChart() {
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
   const [collapsedMeals, toggleMealCollapse] = useCollapsibleMap("food-chart-meals");
-  const [controlsCollapsed, setControlsCollapsed] = useCollapsibleState(
-    "food-chart-controls",
-    false,
-  );
+  const [controlsCollapsed, setControlsCollapsed] = useCollapsibleState("food-chart-controls", false);
   const [pickerLimit, setPickerLimit] = useState(INITIAL_PICKER_LIMIT);
   const [meal, setMeal] = useState("Breakfast");
   const [query, setQuery] = useState("");
@@ -481,6 +456,7 @@ export default function FoodChart() {
   const [removeEntryTarget, setRemoveEntryTarget] = useState(null);
   const [removeEntryBusy, setRemoveEntryBusy] = useState(false);
 
+
   const resolveUnitIdForFoodChartItem = (targetItemId) => {
     const idKey = String(targetItemId || "").trim();
     if (!idKey) return "";
@@ -488,15 +464,10 @@ export default function FoodChart() {
       if (unitId && marketingUnits.some((u) => String(u.id) === String(unitId))) {
         return String(unitId);
       }
-      const norm = String(unitName || "")
-        .trim()
-        .toLowerCase();
+      const norm = String(unitName || "").trim().toLowerCase();
       if (norm) {
         const found = marketingUnits.find(
-          (u) =>
-            String(u.name || "")
-              .trim()
-              .toLowerCase() === norm,
+          (u) => String(u.name || "").trim().toLowerCase() === norm,
         );
         if (found) return String(found.id);
       }
@@ -525,14 +496,13 @@ export default function FoodChart() {
     if (!key || batchItemsByCat[key]) return;
     try {
       const list = await api(`/meta/items/${key}`, { silent: true });
-      const visible = Array.isArray(list)
-        ? list.filter((it) => it.show_in_inventory !== false)
-        : [];
+      const visible = Array.isArray(list) ? list.filter((it) => it.show_in_inventory !== false) : [];
       setBatchItemsByCat((prev) => ({ ...prev, [key]: visible }));
     } catch {
       setBatchItemsByCat((prev) => ({ ...prev, [key]: [] }));
     }
   };
+
 
   const openBatchUpdateInventory = async (entryObj, recipeObj) => {
     const recName = String(recipeObj?.name || entryObj?.recipeName || "").trim();
@@ -597,15 +567,10 @@ export default function FoodChart() {
         if (rowUnitId && availableUnits.some((u) => String(u.id) === String(rowUnitId))) {
           return String(rowUnitId);
         }
-        const targetNorm = String(rowUnitName || "")
-          .trim()
-          .toLowerCase();
+        const targetNorm = String(rowUnitName || "").trim().toLowerCase();
         if (targetNorm) {
           const matched = availableUnits.find(
-            (u) =>
-              String(u.name || "")
-                .trim()
-                .toLowerCase() === targetNorm,
+            (u) => String(u.name || "").trim().toLowerCase() === targetNorm,
           );
           if (matched) return String(matched.id);
         }
@@ -622,9 +587,7 @@ export default function FoodChart() {
       const mealLower = mealName.toLowerCase();
       const registeredForRecipe = foodChartStockOuts.filter(
         (s) =>
-          String(s.recipeName || "")
-            .trim()
-            .toLowerCase() === recLower &&
+          String(s.recipeName || "").trim().toLowerCase() === recLower &&
           (!s.foodTiming || !mealLower || String(s.foodTiming).trim().toLowerCase() === mealLower),
       );
       const registeredItemIds = new Set(
@@ -848,7 +811,9 @@ export default function FoodChart() {
         }
         return num;
       };
-      const unitNameById = new Map((marketingUnits || []).map((u) => [String(u.id), u.name || ""]));
+      const unitNameById = new Map(
+        (marketingUnits || []).map((u) => [String(u.id), u.name || ""]),
+      );
       const itemNameById = new Map();
       for (const list of Object.values(batchItemsByCat || {})) {
         for (const it of list || []) {
@@ -871,13 +836,7 @@ export default function FoodChart() {
           bal?.unitName || (inStockUnitId ? unitNameById.get(inStockUnitId) || "" : "");
         const reqUnitId = entry?.unitId ? String(entry.unitId) : "";
         const reqUnitName = reqUnitId ? unitNameById.get(reqUnitId) || "" : inStockUnitName;
-        const convertedReq = convertQty(
-          qty,
-          reqUnitId,
-          reqUnitName,
-          inStockUnitId,
-          inStockUnitName,
-        );
+        const convertedReq = convertQty(qty, reqUnitId, reqUnitName, inStockUnitId, inStockUnitName);
         const existing = grouped.get(idKey);
         if (existing) {
           existing.totalConvertedReq += convertedReq;
@@ -890,7 +849,9 @@ export default function FoodChart() {
           grouped.set(idKey, {
             itemId: idKey,
             itemName:
-              itemNameById.get(idKey) || String(entry?.itemName || "").trim() || `Item #${idKey}`,
+              itemNameById.get(idKey) ||
+              String(entry?.itemName || "").trim() ||
+              `Item #${idKey}`,
             inStockQty,
             inStockUnitName,
             totalConvertedReq: convertedReq,
@@ -923,13 +884,7 @@ export default function FoodChart() {
       }
       return warnings;
     },
-    [
-      batchItemsByCat,
-      batchLiveStockByItemId,
-      ingStockOutItems,
-      marketingUnits,
-      stockStatusByItemId,
-    ],
+    [batchItemsByCat, batchLiveStockByItemId, ingStockOutItems, marketingUnits, stockStatusByItemId],
   );
   const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);
   const [addIngredient, setAddIngredient] = useState(null);
@@ -985,7 +940,9 @@ export default function FoodChart() {
     const recName = String(recipeObj?.name || "").trim();
     const rawQty = Number(ingredient?.quantity);
     const scaled =
-      Number.isFinite(rawQty) && rawQty > 0 ? String(Math.round(rawQty * ratio * 1000) / 1000) : "";
+      Number.isFinite(rawQty) && rawQty > 0
+        ? String(Math.round(rawQty * ratio * 1000) / 1000)
+        : "";
 
     let unitsList = marketingUnits;
     let lastStockOutRes = null;
@@ -1004,9 +961,9 @@ export default function FoodChart() {
           ? Promise.resolve(unitsList)
           : api("/meta/units", { silent: true }).catch(() => []),
         recName
-          ? api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, {
-              silent: true,
-            }).catch(() => null)
+          ? api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, { silent: true }).catch(
+              () => null,
+            )
           : Promise.resolve(null),
         api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
       ]);
@@ -1069,21 +1026,19 @@ export default function FoodChart() {
       return unitsList.find((u) => candidates.includes(normUnit(u.name))) || null;
     };
     const matchedUnit = matchByAliases(ingNorm) || matchByAliases(stockUnitNorm) || null;
-    const ingLower = String(ingredient?.name || "")
-      .trim()
-      .toLowerCase();
+    const ingLower = String(ingredient?.name || "").trim().toLowerCase();
     const lastItems = Array.isArray(lastStockOutRes?.items) ? lastStockOutRes.items : [];
     const matchedLast =
       lastItems.find((it) =>
         mapped?.itemId
           ? Number(it.itemId) === Number(mapped.itemId)
-          : String(it.itemName || "")
-              .trim()
-              .toLowerCase() === ingLower,
+          : String(it.itemName || "").trim().toLowerCase() === ingLower,
       ) || null;
 
     const finalQuantity =
-      matchedLast && Number(matchedLast.quantity) > 0 ? String(matchedLast.quantity) : scaled;
+      matchedLast && Number(matchedLast.quantity) > 0
+        ? String(matchedLast.quantity)
+        : scaled;
     const finalUnitId = matchedLast?.unitId
       ? String(matchedLast.unitId)
       : matchedLast?.unitName
@@ -1547,7 +1502,9 @@ export default function FoodChart() {
     setRemoveEntryBusy(true);
     try {
       await api(`/food-chart/${removeEntryTarget.entry.id}`, { method: "DELETE" });
-      setEntries((old) => old.filter((x) => String(x.id) !== String(removeEntryTarget.entry.id)));
+      setEntries((old) =>
+        old.filter((x) => String(x.id) !== String(removeEntryTarget.entry.id)),
+      );
       setRemoveEntryTarget(null);
     } catch (e) {
       setError(e.message || "Unable to remove recipe");
@@ -1780,10 +1737,8 @@ export default function FoodChart() {
         void load();
       } else if (detail.type === "date-step") {
         if (detail.direction === "today") jumpToToday();
-        else if (detail.direction === "prev")
-          triggerDateSwipe("prev", () => setDate((c) => shiftIsoDate(c || todayKolkata(), -1)));
-        else if (detail.direction === "next")
-          triggerDateSwipe("next", () => setDate((c) => shiftIsoDate(c || todayKolkata(), 1)));
+        else if (detail.direction === "prev") triggerDateSwipe("prev", () => setDate((c) => shiftIsoDate(c || todayKolkata(), -1)));
+        else if (detail.direction === "next") triggerDateSwipe("next", () => setDate((c) => shiftIsoDate(c || todayKolkata(), 1)));
       }
     };
     window.addEventListener("app:voice-action", onVoice);
@@ -1862,9 +1817,7 @@ export default function FoodChart() {
     if (
       target &&
       typeof target.closest === "function" &&
-      target.closest(
-        "button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop",
-      )
+      target.closest("button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop")
     ) {
       return;
     }
@@ -1875,18 +1828,13 @@ export default function FoodChart() {
     if (!entries.length || !foodChartStockOuts.length) return false;
     return entries.some((entry) => {
       const resolved = resolveEntryRecipe(entry, recipesMap);
-      const recLower = String(resolved?.name || "")
-        .trim()
-        .toLowerCase();
-      const mealLower = String(entry?.meal || "")
-        .trim()
-        .toLowerCase();
+      const recLower = String(resolved?.name || "").trim().toLowerCase();
+      const mealLower = String(entry?.meal || "").trim().toLowerCase();
       return foodChartStockOuts.some(
         (s) =>
-          String(s.recipeName || "")
-            .trim()
-            .toLowerCase() === recLower &&
-          (!s.foodTiming || String(s.foodTiming).trim().toLowerCase() === mealLower),
+          String(s.recipeName || "").trim().toLowerCase() === recLower &&
+          (!s.foodTiming ||
+            String(s.foodTiming).trim().toLowerCase() === mealLower),
       );
     });
   }, [entries, recipesMap, foodChartStockOuts]);
@@ -1911,9 +1859,7 @@ export default function FoodChart() {
     if (
       target &&
       typeof target.closest === "function" &&
-      target.closest(
-        "input, select, textarea, .table-scroll, .diet-modal-backdrop, .modal-backdrop",
-      )
+      target.closest("input, select, textarea, .table-scroll, .diet-modal-backdrop, .modal-backdrop")
     ) {
       touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
       return;
@@ -1937,13 +1883,13 @@ export default function FoodChart() {
     const dt = Date.now() - start.t;
     if (dt < 300 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
       const target = e.target;
-      if (!(
-        target &&
-        typeof target.closest === "function" &&
-        target.closest(
-          "button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop",
+      if (
+        !(
+          target &&
+          typeof target.closest === "function" &&
+          target.closest("button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop")
         )
-      )) {
+      ) {
         const now = Date.now();
         const prev = lastTapRef.current;
         if (now - prev.t < 320 && Math.hypot(touch.clientX - prev.x, touch.clientY - prev.y) < 40) {
@@ -2055,166 +2001,156 @@ export default function FoodChart() {
         </button>
         {!controlsCollapsed ? (
           <>
-            <div
-              className="diet-weekly-auto-bar"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: "8px",
-                marginBottom: "8px",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-                <button
-                  type="button"
-                  className="diet-secondary"
-                  disabled={
-                    isSelectedDateLocked ||
-                    weeklyAutoAdding ||
-                    weekStatus.loading ||
-                    loading ||
-                    !weekStatus.isEmpty
-                  }
-                  onClick={() => void handleWeeklyAutoAddRecipes()}
-                  title={
-                    weekStatus.isEmpty
-                      ? `Fill Sunday–Saturday (${weekStatus.weekStart} to ${weekStatus.weekEnd}) from history & Marketing List ingredients`
-                      : `Disabled: ${weekStatus.weekStart || "This week"} – ${weekStatus.weekEnd || ""} already has recipes`
-                  }
-                  style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                >
-                  <Sparkles size={15} />
-                  {weeklyAutoAdding ? "Adding week…" : "Weekly Auto Add Recipe"}
-                </button>
-                <button
-                  type="button"
-                  className="diet-secondary"
-                  disabled={weekStatus.loading || loading}
-                  onClick={() =>
-                    void downloadPdf(
-                      "/food-chart/weekly-pdf",
-                      { date, locationId },
-                      "Generating weekly diet chart PDF…",
-                    )
-                  }
-                  title={`Download Sunday–Saturday (${weekStatus.weekStart || ""} to ${weekStatus.weekEnd || ""}) Diet Chart PDF`}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                >
-                  <Download size={15} />
-                  Weekly Diet Chart PDF
-                </button>
-                <button
-                  type="button"
-                  className="diet-secondary whatsapp-share-btn"
-                  disabled={loading || !entries.length}
-                  onClick={handleShareMenuWhatsApp}
-                  title="Share today's Diet Chart menu on WhatsApp"
-                >
-                  <WhatsAppIcon size={15} />
-                  WhatsApp
-                </button>
-              </div>
-              {weekStatus.weekStart && weekStatus.weekEnd ? (
-                <span className="diet-muted" style={{ fontSize: "0.82rem" }}>
-                  Week (Sun–Sat): {weekStatus.weekStart} to {weekStatus.weekEnd}
-                  {weekStatus.isEmpty ? " · Empty" : " · Has recipes"}
-                </span>
-              ) : null}
-            </div>
-            <div className="diet-date-bar" ref={dateBarRef}>
-              <CalendarDays size={18} />
-              <label htmlFor="food-chart-date">Selected date</label>
-              <input
-                id="food-chart-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-              <span className="date-long-preview">{formatLongDateWithWeekday(date)}</span>
-              <div className="date-nav-row">
-                <button
-                  type="button"
-                  className="diet-secondary date-nav-btn"
-                  onClick={() =>
-                    triggerDateSwipe("prev", () =>
-                      setDate((current) => shiftIsoDate(current || todayKolkata(), -1)),
-                    )
-                  }
-                >
-                  <ChevronLeft size={14} />
-                  <span>Previous date</span>
-                </button>
-                <button
-                  type="button"
-                  className="diet-secondary date-nav-btn"
-                  disabled={date === todayKolkata()}
-                  onClick={() => {
-                    const target = todayKolkata();
-                    if (date !== target) {
-                      triggerDateSwipe(target > date ? "next" : "prev", () => setDate(target));
-                    }
-                  }}
-                  title="Reset date to today"
-                >
-                  <span>Today</span>
-                </button>
-                <button
-                  type="button"
-                  className="diet-secondary date-nav-btn"
-                  onClick={() =>
-                    triggerDateSwipe("next", () =>
-                      setDate((current) => shiftIsoDate(current || todayKolkata(), 1)),
-                    )
-                  }
-                >
-                  <span>Next date</span>
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
-            <div className="diet-date-bar">
-              <MapPin size={18} />
-              <label htmlFor="food-chart-location">Location</label>
-              <select
-                id="food-chart-location"
-                value={locationId}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  userChoseLocationRef.current = Boolean(val);
-                  setAutoLocationHint("");
-                  setLocationId(val);
-                  setAdding(false);
-                  if (val) {
-                    void recordLocationSelection(val, {
-                      coords: currentCoords,
-                      source: "food_chart_select",
-                    });
-                  }
-                }}
-              >
-                <option value="">All locations</option>
-                {locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {formatLocationOptionLabel(location)}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="diet-secondary diet-gps-btn"
-                onClick={handleAutoDetectLocation}
-                disabled={detectingGps || !locations.length}
-                title="Auto-select nearest & most frequent location from current GPS"
-              >
-                <LocateFixed size={15} />
-                <span>{detectingGps ? "Locating…" : "Auto GPS"}</span>
-              </button>
-              {autoLocationHint && (
-                <span className="diet-auto-location-hint">{autoLocationHint}</span>
-              )}
-            </div>
+      <div
+        className="diet-weekly-auto-bar"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "8px",
+          marginBottom: "8px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+          <button
+            type="button"
+            className="diet-secondary"
+            disabled={
+              isSelectedDateLocked ||
+              weeklyAutoAdding ||
+              weekStatus.loading ||
+              loading ||
+              !weekStatus.isEmpty
+            }
+            onClick={() => void handleWeeklyAutoAddRecipes()}
+            title={
+              weekStatus.isEmpty
+                ? `Fill Sunday–Saturday (${weekStatus.weekStart} to ${weekStatus.weekEnd}) from history & Marketing List ingredients`
+                : `Disabled: ${weekStatus.weekStart || "This week"} – ${weekStatus.weekEnd || ""} already has recipes`
+            }
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Sparkles size={15} />
+            {weeklyAutoAdding ? "Adding week…" : "Weekly Auto Add Recipe"}
+          </button>
+          <button
+            type="button"
+            className="diet-secondary"
+            disabled={weekStatus.loading || loading}
+            onClick={() =>
+              void downloadPdf(
+                "/food-chart/weekly-pdf",
+                { date, locationId },
+                "Generating weekly diet chart PDF…",
+              )
+            }
+            title={`Download Sunday–Saturday (${weekStatus.weekStart || ""} to ${weekStatus.weekEnd || ""}) Diet Chart PDF`}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Download size={15} />
+            Weekly Diet Chart PDF
+          </button>
+          <button
+            type="button"
+            className="diet-secondary whatsapp-share-btn"
+            disabled={loading || !entries.length}
+            onClick={handleShareMenuWhatsApp}
+            title="Share today's Diet Chart menu on WhatsApp"
+          >
+            <WhatsAppIcon size={15} />
+            WhatsApp
+          </button>
+        </div>
+        {weekStatus.weekStart && weekStatus.weekEnd ? (
+          <span className="diet-muted" style={{ fontSize: "0.82rem" }}>
+            Week (Sun–Sat): {weekStatus.weekStart} to {weekStatus.weekEnd}
+            {weekStatus.isEmpty ? " · Empty" : " · Has recipes"}
+          </span>
+        ) : null}
+      </div>
+      <div className="diet-date-bar" ref={dateBarRef}>
+        <CalendarDays size={18} />
+        <label htmlFor="food-chart-date">Selected date</label>
+        <input
+          id="food-chart-date"
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+        <span className="date-long-preview">{formatLongDateWithWeekday(date)}</span>
+        <div className="date-nav-row">
+          <button
+            type="button"
+            className="diet-secondary date-nav-btn"
+            onClick={() => triggerDateSwipe("prev", () => setDate((current) => shiftIsoDate(current || todayKolkata(), -1)))}
+          >
+            <ChevronLeft size={14} />
+            <span>Previous date</span>
+          </button>
+          <button
+            type="button"
+            className="diet-secondary date-nav-btn"
+            disabled={date === todayKolkata()}
+            onClick={() => {
+              const target = todayKolkata();
+              if (date !== target) {
+                triggerDateSwipe(target > date ? "next" : "prev", () => setDate(target));
+              }
+            }}
+            title="Reset date to today"
+          >
+            <span>Today</span>
+          </button>
+          <button
+            type="button"
+            className="diet-secondary date-nav-btn"
+            onClick={() => triggerDateSwipe("next", () => setDate((current) => shiftIsoDate(current || todayKolkata(), 1)))}
+          >
+            <span>Next date</span>
+            <ChevronRight size={14} />
+          </button>
+        </div>
+      </div>
+      <div className="diet-date-bar">
+        <MapPin size={18} />
+        <label htmlFor="food-chart-location">Location</label>
+        <select
+          id="food-chart-location"
+          value={locationId}
+          onChange={(e) => {
+            const val = e.target.value;
+            userChoseLocationRef.current = Boolean(val);
+            setAutoLocationHint("");
+            setLocationId(val);
+            setAdding(false);
+            if (val) {
+              void recordLocationSelection(val, {
+                coords: currentCoords,
+                source: "food_chart_select",
+              });
+            }
+          }}
+        >
+          <option value="">All locations</option>
+          {locations.map((location) => (
+            <option key={location.id} value={location.id}>
+              {formatLocationOptionLabel(location)}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="diet-secondary diet-gps-btn"
+          onClick={handleAutoDetectLocation}
+          disabled={detectingGps || !locations.length}
+          title="Auto-select nearest & most frequent location from current GPS"
+        >
+          <LocateFixed size={15} />
+          <span>{detectingGps ? "Locating…" : "Auto GPS"}</span>
+        </button>
+        {autoLocationHint && <span className="diet-auto-location-hint">{autoLocationHint}</span>}
+      </div>
           </>
         ) : null}
       </section>
@@ -2240,7 +2176,10 @@ export default function FoodChart() {
         ) : null}
       </div>
       {showFloatingDate ? (
-        <div className="diet-sticky-date-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+        <div
+          className="diet-sticky-date-banner"
+          style={{ top: `${stickyHeaderOffset}px` }}
+        >
           <CalendarDays size={16} />
           <span>
             {[
@@ -2262,238 +2201,229 @@ export default function FoodChart() {
             borderColor: "var(--line, #cbd5e1)",
           }}
         >
-          Locked: Food chart entries that are 1 week old or older are read-only and cannot be
-          edited.
+          Locked: Food chart entries that are 1 week old or older are read-only and cannot be edited.
         </div>
       )}
       <div ref={dietMealsRef}>
-        {loading ? (
-          <p>Loading diet chart…</p>
-        ) : (
-          <div className="diet-meals">
-            {meals.map((m) => {
-              const list = entries
-                .filter((x) => x.meal === m)
-                .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-              let mealApproxTotal = 0;
-              let hasMealApproxPrice = false;
-              for (const entry of list) {
-                const resolved = resolveEntryRecipe(entry, recipesMap);
-                const price = Number(resolved?.approxRecipePrice);
-                if (resolved?.approxRecipePrice != null && Number.isFinite(price)) {
-                  mealApproxTotal += price;
-                  hasMealApproxPrice = true;
-                }
+      {loading ? (
+        <p>Loading diet chart…</p>
+      ) : (
+        <div className="diet-meals">
+          {meals.map((m) => {
+            const list = entries
+              .filter((x) => x.meal === m)
+              .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+            let mealApproxTotal = 0;
+            let hasMealApproxPrice = false;
+            for (const entry of list) {
+              const resolved = resolveEntryRecipe(entry, recipesMap);
+              const price = Number(resolved?.approxRecipePrice);
+              if (resolved?.approxRecipePrice != null && Number.isFinite(price)) {
+                mealApproxTotal += price;
+                hasMealApproxPrice = true;
               }
-              const isCollapsed = Boolean(collapsedMeals[m]);
-              return (
-                <section className="diet-meal-card" key={m}>
-                  <header
-                    style={{ cursor: "pointer" }}
-                    onClick={() => toggleMealCollapse(m)}
-                    aria-expanded={!isCollapsed}
+            }
+            const isCollapsed = Boolean(collapsedMeals[m]);
+            return (
+              <section className="diet-meal-card" key={m}>
+                <header
+                  style={{ cursor: "pointer" }}
+                  onClick={() => toggleMealCollapse(m)}
+                  aria-expanded={!isCollapsed}
+                >
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      color: "var(--muted)",
+                      flexShrink: 0,
+                    }}
+                    aria-hidden="true"
                   >
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        color: "var(--muted)",
-                        flexShrink: 0,
-                      }}
-                      aria-hidden="true"
-                    >
-                      {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
-                    </span>
-                    <h2>
-                      {m}
-                      {hasMealApproxPrice ? (
-                        <span
-                          style={{
-                            marginLeft: 8,
-                            fontSize: "0.84rem",
-                            fontWeight: 600,
-                            color: "var(--primary, #1769aa)",
-                          }}
-                        >
-                          · ₹{mealApproxTotal.toFixed(2)}
-                        </span>
-                      ) : null}
-                    </h2>
-                    <span>
-                      {list.length} {list.length === 1 ? "recipe" : "recipes"}
-                    </span>
-                    <button
-                      type="button"
-                      className="diet-secondary diet-add-meal"
-                      disabled={isSelectedDateLocked}
-                      title={
-                        isSelectedDateLocked ? "Locked: 1 week old or older" : `Add recipe to ${m}`
-                      }
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (isSelectedDateLocked) return;
-                        setMeal(m);
-                        setPickerLimit(INITIAL_PICKER_LIMIT);
-                        setPickerCategory("All");
-                        setAdding(true);
-                        setQuery("");
-                      }}
-                    >
-                      <Plus size={15} /> Add
-                    </button>
-                  </header>
-                  {isCollapsed ? null : list.length ? (
-                    <div className="diet-meal-entries">
-                      {list.map((entry) => {
-                        const resolved = resolveEntryRecipe(entry, recipesMap);
-                        const recLower = String(resolved.name || "")
-                          .trim()
-                          .toLowerCase();
-                        const mealLower = String(entry.meal || m || "")
-                          .trim()
-                          .toLowerCase();
-                        const hasRecipeStockOut = foodChartStockOuts.some(
-                          (s) =>
-                            String(s.recipeName || "")
-                              .trim()
-                              .toLowerCase() === recLower &&
-                            (!s.foodTiming ||
-                              String(s.foodTiming).trim().toLowerCase() === mealLower),
-                        );
-                        return (
-                          <article className="diet-recipe-row" key={entry.id}>
-                            <div className="diet-recipe-main">
-                              <strong>
-                                {resolved.name}
-                                {resolved.approxRecipePrice != null ? (
-                                  <span
-                                    style={{
-                                      marginLeft: 8,
-                                      fontSize: "0.82rem",
-                                      fontWeight: 600,
-                                      color: "var(--primary, #1769aa)",
-                                    }}
-                                  >
-                                    · ₹{Number(resolved.approxRecipePrice).toFixed(2)}
-                                  </span>
-                                ) : null}
-                              </strong>
-                              <span>
-                                {resolved.category} · Serves {entry.servings}
-                              </span>
-                            </div>
-                            <div className="diet-actions diet-actions-compact">
-                              {(() => {
-                                const fb = ["like", "dislike"].includes(resolved?.feedback)
-                                  ? resolved.feedback
-                                  : "none";
-                                const fbClass =
-                                  fb === "like"
-                                    ? "is-like"
-                                    : fb === "dislike"
-                                      ? "is-dislike"
-                                      : "is-none";
-                                const fbTitle =
-                                  fb === "like"
-                                    ? "Liked"
-                                    : fb === "dislike"
-                                      ? "Disliked"
-                                      : "No feedback";
-                                return (
-                                  <button
-                                    type="button"
-                                    className={`icon-button diet-recipe-feedback-btn is-food-chart-readonly ${fbClass}`}
-                                    disabled
-                                    title={fbTitle}
-                                    aria-label={fbTitle}
-                                  >
-                                    {fb === "dislike" ? (
-                                      <ThumbsDown size={16} strokeWidth={2.4} />
-                                    ) : (
-                                      <ThumbsUp size={16} strokeWidth={2.4} />
-                                    )}
-                                  </button>
-                                );
-                              })()}
-                              <button
-                                className="icon-button"
-                                title={
-                                  isSelectedDateLocked
-                                    ? "Locked: 1 week old or older"
-                                    : "Edit servings"
-                                }
-                                aria-label="Edit servings"
-                                disabled={isSelectedDateLocked}
-                                onClick={() => edit(entry)}
-                              >
-                                <Pencil size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                className={`icon-button diet-stock-out-btn${hasRecipeStockOut ? " is-registered" : ""}`}
-                                disabled={!hasRecipeStockOut}
-                                title={
-                                  hasRecipeStockOut
-                                    ? "Stock out registered — click to view items"
-                                    : "No stock out registered for this recipe"
-                                }
-                                aria-label="View last stock out items"
-                                onClick={() => void openLastStockOut(entry)}
-                              >
-                                <ClipboardList size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                className="icon-button diet-update-inventory-btn"
-                                disabled={isSelectedDateLocked || !canRegisterIngredientStockOut}
-                                title={
-                                  isSelectedDateLocked
-                                    ? "Locked: 1 week old or older"
-                                    : !canRegisterIngredientStockOut
-                                      ? "Update Inventory is only available for the last 7 days"
-                                      : "Add / update inventory from last stock out of this recipe"
-                                }
-                                aria-label="Add or update inventory"
-                                onClick={() => void openBatchUpdateInventory(entry, resolved)}
-                              >
-                                <Package size={15} />
-                              </button>
-                              <button
-                                className="icon-button"
-                                title="View recipe"
-                                aria-label="View recipe"
-                                onClick={() => setViewer(entry)}
-                              >
-                                <BookOpen size={15} />
-                              </button>
-                              <button
-                                className="icon-button danger"
-                                title={
-                                  isSelectedDateLocked
-                                    ? "Locked: 1 week old or older"
-                                    : hasRecipeStockOut
-                                      ? "Cannot remove: stock out already registered for this recipe"
-                                      : "Remove from this day's chart"
-                                }
-                                aria-label="Remove recipe"
-                                disabled={isSelectedDateLocked || hasRecipeStockOut}
-                                onClick={() => remove(entry)}
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="diet-empty">No recipes planned for {m.toLowerCase()}.</p>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        )}
+                    {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                  </span>
+                  <h2>
+                    {m}
+                    {hasMealApproxPrice ? (
+                      <span
+                        style={{
+                          marginLeft: 8,
+                          fontSize: "0.84rem",
+                          fontWeight: 600,
+                          color: "var(--primary, #1769aa)",
+                        }}
+                      >
+                        · ₹{mealApproxTotal.toFixed(2)}
+                      </span>
+                    ) : null}
+                  </h2>
+                  <span>
+                    {list.length} {list.length === 1 ? "recipe" : "recipes"}
+                  </span>
+                  <button
+                    type="button"
+                    className="diet-secondary diet-add-meal"
+                    disabled={isSelectedDateLocked}
+                    title={isSelectedDateLocked ? "Locked: 1 week old or older" : `Add recipe to ${m}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (isSelectedDateLocked) return;
+                      setMeal(m);
+                      setPickerLimit(INITIAL_PICKER_LIMIT);
+                      setPickerCategory("All");
+                      setAdding(true);
+                      setQuery("");
+                    }}
+                  >
+                    <Plus size={15} /> Add
+                  </button>
+                </header>
+                {isCollapsed ? null : list.length ? (
+                  <div className="diet-meal-entries">
+                    {list.map((entry) => {
+                      const resolved = resolveEntryRecipe(entry, recipesMap);
+                      const recLower = String(resolved.name || "").trim().toLowerCase();
+                      const mealLower = String(entry.meal || m || "").trim().toLowerCase();
+                      const hasRecipeStockOut = foodChartStockOuts.some(
+                        (s) =>
+                          String(s.recipeName || "").trim().toLowerCase() === recLower &&
+                          (!s.foodTiming ||
+                            String(s.foodTiming).trim().toLowerCase() === mealLower),
+                      );
+                      return (
+                        <article className="diet-recipe-row" key={entry.id}>
+                          <div className="diet-recipe-main">
+                            <strong>
+                              {resolved.name}
+                              {resolved.approxRecipePrice != null ? (
+                                <span
+                                  style={{
+                                    marginLeft: 8,
+                                    fontSize: "0.82rem",
+                                    fontWeight: 600,
+                                    color: "var(--primary, #1769aa)",
+                                  }}
+                                >
+                                  · ₹{Number(resolved.approxRecipePrice).toFixed(2)}
+                                </span>
+                              ) : null}
+                            </strong>
+                            <span>
+                              {resolved.category} · Serves {entry.servings}
+                            </span>
+                          </div>
+                          <div className="diet-actions diet-actions-compact">
+                            {(() => {
+                              const fb = ["like", "dislike"].includes(resolved?.feedback)
+                                ? resolved.feedback
+                                : "none";
+                              const fbClass =
+                                fb === "like"
+                                  ? "is-like"
+                                  : fb === "dislike"
+                                    ? "is-dislike"
+                                    : "is-none";
+                              const fbTitle =
+                                fb === "like"
+                                  ? "Liked"
+                                  : fb === "dislike"
+                                    ? "Disliked"
+                                    : "No feedback";
+                              return (
+                                <button
+                                  type="button"
+                                  className={`icon-button diet-recipe-feedback-btn is-food-chart-readonly ${fbClass}`}
+                                  disabled
+                                  title={fbTitle}
+                                  aria-label={fbTitle}
+                                >
+                                  {fb === "dislike" ? (
+                                    <ThumbsDown size={16} strokeWidth={2.4} />
+                                  ) : (
+                                    <ThumbsUp size={16} strokeWidth={2.4} />
+                                  )}
+                                </button>
+                              );
+                            })()}
+                            <button
+                              className="icon-button"
+                              title={
+                                isSelectedDateLocked
+                                  ? "Locked: 1 week old or older"
+                                  : "Edit servings"
+                              }
+                              aria-label="Edit servings"
+                              disabled={isSelectedDateLocked}
+                              onClick={() => edit(entry)}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className={`icon-button diet-stock-out-btn${hasRecipeStockOut ? " is-registered" : ""}`}
+                              disabled={!hasRecipeStockOut}
+                              title={
+                                hasRecipeStockOut
+                                  ? "Stock out registered — click to view items"
+                                  : "No stock out registered for this recipe"
+                              }
+                              aria-label="View last stock out items"
+                              onClick={() => void openLastStockOut(entry)}
+                            >
+                              <ClipboardList size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-button diet-update-inventory-btn"
+                              disabled={isSelectedDateLocked || !canRegisterIngredientStockOut}
+                              title={
+                                isSelectedDateLocked
+                                  ? "Locked: 1 week old or older"
+                                  : !canRegisterIngredientStockOut
+                                    ? "Update Inventory is only available for the last 7 days"
+                                    : "Add / update inventory from last stock out of this recipe"
+                              }
+                              aria-label="Add or update inventory"
+                              onClick={() => void openBatchUpdateInventory(entry, resolved)}
+                            >
+                              <Package size={15} />
+                            </button>
+                            <button
+                              className="icon-button"
+                              title="View recipe"
+                              aria-label="View recipe"
+                              onClick={() => setViewer(entry)}
+                            >
+                              <BookOpen size={15} />
+                            </button>
+                            <button
+                              className="icon-button danger"
+                              title={
+                                isSelectedDateLocked
+                                  ? "Locked: 1 week old or older"
+                                  : hasRecipeStockOut
+                                    ? "Cannot remove: stock out already registered for this recipe"
+                                    : "Remove from this day's chart"
+                              }
+                              aria-label="Remove recipe"
+                              disabled={isSelectedDateLocked || hasRecipeStockOut}
+                              onClick={() => remove(entry)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="diet-empty">No recipes planned for {m.toLowerCase()}.</p>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
       </div>
       {adding && (
         <div
@@ -2757,7 +2687,11 @@ export default function FoodChart() {
         onClose={() => setIngStockOutOpen(false)}
         footer={
           <>
-            <button type="button" className="secondary" onClick={() => setIngStockOutOpen(false)}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setIngStockOutOpen(false)}
+            >
               Cancel
             </button>
             <button
@@ -2859,7 +2793,11 @@ export default function FoodChart() {
         onClose={() => setBatchInvOpen(false)}
         footer={
           <>
-            <button type="button" className="secondary" onClick={() => setBatchInvOpen(false)}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setBatchInvOpen(false)}
+            >
               Cancel
             </button>
             <button
@@ -2880,25 +2818,15 @@ export default function FoodChart() {
             Loading last stock out items…
           </p>
         ) : (
-          <form
-            id="fc-batch-inv-form"
-            className="fc-batch-inv-form"
-            onSubmit={submitBatchUpdateInventory}
-          >
+          <form id="fc-batch-inv-form" className="fc-batch-inv-form" onSubmit={submitBatchUpdateInventory}>
             {batchInvMeta.lastDate ? (
-              <p
-                className="muted"
-                style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
-              >
+              <p className="muted" style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}>
                 Pre-filled from last Stock Out on{" "}
                 <strong>{formatDateKolkata(batchInvMeta.lastDate)}</strong>. Edit, add, or remove
                 items below.
               </p>
             ) : (
-              <p
-                className="muted"
-                style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
-              >
+              <p className="muted" style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}>
                 No previous Stock Out found for this recipe. Add items below to register Stock Out.
               </p>
             )}
@@ -3039,16 +2967,7 @@ export default function FoodChart() {
                 </tbody>
               </table>
             </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "6px",
-                marginTop: "6px",
-                flexWrap: "wrap",
-              }}
-            >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", marginTop: "6px", flexWrap: "wrap" }}>
               <button
                 type="button"
                 className="secondary"
@@ -3068,14 +2987,14 @@ export default function FoodChart() {
                 <Plus size={14} /> Add Item
               </button>
             </div>
-            <label
-              style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "6px" }}
-            >
+            <label style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "6px" }}>
               Notes
               <input
                 type="text"
                 value={batchInvMeta.notes}
-                onChange={(e) => setBatchInvMeta((prev) => ({ ...prev, notes: e.target.value }))}
+                onChange={(e) =>
+                  setBatchInvMeta((prev) => ({ ...prev, notes: e.target.value }))
+                }
               />
             </label>
           </form>
@@ -3159,29 +3078,30 @@ export default function FoodChart() {
       <Modal
         open={Boolean(stockWarningModal)}
         title={
-          <span
-            style={{ display: "inline-flex", alignItems: "center", gap: "8px", color: "#d97706" }}
-          >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", color: "#d97706" }}>
             <AlertTriangle size={18} />
             {stockWarningModal?.title || "Insufficient Stock"}
           </span>
         }
         onClose={() => setStockWarningModal(null)}
         footer={
-          <button type="button" className="primary" onClick={() => setStockWarningModal(null)}>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setStockWarningModal(null)}
+          >
             OK
           </button>
         }
       >
         <p style={{ marginTop: 0 }}>
-          Stock out cannot be submitted because the requested quantity is greater than the current
-          in-stock amount:
+          Stock out cannot be submitted because the requested quantity is greater than the current in-stock amount:
         </p>
         <ul style={{ margin: "8px 0 0", paddingLeft: "18px", display: "grid", gap: "6px" }}>
           {(stockWarningModal?.items || []).map((w) => (
             <li key={w.itemId}>
-              <strong>{w.itemName}</strong>: Stock Out <strong>{w.requestedLabel}</strong> (In
-              Stock: <strong>{w.availableLabel}</strong>)
+              <strong>{w.itemName}</strong>: Stock Out{" "}
+              <strong>{w.requestedLabel}</strong> (In Stock: <strong>{w.availableLabel}</strong>)
             </li>
           ))}
         </ul>

@@ -78,7 +78,9 @@ export default function RecipeYouTubeVideo({ recipeName }) {
           Disclaimer: The written recipe above may not match the YouTube video.
         </p>
         {ytLoading ? (
-          <p className="diet-muted">Searching YouTube (Bengali → Hindi → English)…</p>
+          <p className="diet-muted">
+            Searching YouTube (Bengali → Hindi → English)…
+          </p>
         ) : ytResult?.video ? (
           <>
             <a
@@ -89,7 +91,11 @@ export default function RecipeYouTubeVideo({ recipeName }) {
             >
               {ytResult.video.thumbnail ? (
                 <div className="diet-youtube-thumb">
-                  <img src={ytResult.video.thumbnail} alt={ytResult.video.title} loading="lazy" />
+                  <img
+                    src={ytResult.video.thumbnail}
+                    alt={ytResult.video.title}
+                    loading="lazy"
+                  />
                   <span className="diet-youtube-play" aria-hidden="true">
                     <Play size={18} fill="currentColor" />
                   </span>
@@ -116,7 +122,9 @@ export default function RecipeYouTubeVideo({ recipeName }) {
                 title="Mark this video as not matching the recipe and search for another video"
               >
                 <RefreshCw size={14} />
-                {ytUnmatching ? "Searching for a new video…" : "Not matching? Search new video"}
+                {ytUnmatching
+                  ? "Searching for a new video…"
+                  : "Not matching? Search new video"}
               </button>
             </div>
             {Array.isArray(ytResult.alternatives) && ytResult.alternatives.length > 0 ? (

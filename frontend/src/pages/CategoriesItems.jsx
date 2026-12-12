@@ -14,13 +14,7 @@ export default function CategoriesItems() {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const swipeProps = useSwipePagination({
-    page,
-    total,
-    pageSize: pagination.pageSize,
-    setPage,
-    disabled: !categoryId,
-  });
+  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, disabled: !categoryId });
   const [categoryModal, setCategoryModal] = useState(null);
   const [categoryName, setCategoryName] = useState("");
   const [categoryShowInInventory, setCategoryShowInInventory] = useState(true);
@@ -204,47 +198,47 @@ export default function CategoriesItems() {
                   ? `Approx ₹${unitPrice.toFixed(2)} / ${item.latest_unit_name || "unit"}`
                   : "";
               return (
-                <article className="list-card" key={item.id}>
-                  <div className="list-main">
-                    <strong>
-                      {item.name}
-                      {item.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
-                      {priceLabel ? (
-                        <span
-                          style={{
-                            marginLeft: "8px",
-                            fontSize: "0.82rem",
-                            fontWeight: 600,
-                            color: "var(--primary, #1769aa)",
-                          }}
-                        >
-                          · {priceLabel}
-                        </span>
-                      ) : null}
-                    </strong>
-                    <span>{item.category}</span>
-                  </div>
-                  <div className="row-actions">
-                    <button
-                      className="icon-button soft"
-                      title="Update item"
-                      onClick={() => {
-                        setItemName(item.name);
-                        setItemCategoryId(item.category_id);
-                        setItemModal({ mode: "edit", id: item.id });
-                      }}
-                    >
-                      <Edit3 size={17} />
-                    </button>
-                    <button
-                      className="icon-button danger-soft"
-                      title="Remove item"
-                      onClick={() => setDeleteItemId(item.id)}
-                    >
-                      <Trash2 size={17} />
-                    </button>
-                  </div>
-                </article>
+              <article className="list-card" key={item.id}>
+                <div className="list-main">
+                  <strong>
+                    {item.name}
+                    {item.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
+                    {priceLabel ? (
+                      <span
+                        style={{
+                          marginLeft: "8px",
+                          fontSize: "0.82rem",
+                          fontWeight: 600,
+                          color: "var(--primary, #1769aa)",
+                        }}
+                      >
+                        · {priceLabel}
+                      </span>
+                    ) : null}
+                  </strong>
+                  <span>{item.category}</span>
+                </div>
+                <div className="row-actions">
+                  <button
+                    className="icon-button soft"
+                    title="Update item"
+                    onClick={() => {
+                      setItemName(item.name);
+                      setItemCategoryId(item.category_id);
+                      setItemModal({ mode: "edit", id: item.id });
+                    }}
+                  >
+                    <Edit3 size={17} />
+                  </button>
+                  <button
+                    className="icon-button danger-soft"
+                    title="Remove item"
+                    onClick={() => setDeleteItemId(item.id)}
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </div>
+              </article>
               );
             })}
             {!items.length ? <div className="empty-card">No items in this category.</div> : null}

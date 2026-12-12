@@ -90,42 +90,12 @@ export function createMarketingInventoryRouter() {
     inventoryController.updatePreferences,
   );
   router.put("/inventory/pin", auth, permit("add-expense"), inventoryController.togglePin);
-  router.get(
-    "/inventory/recipe-categories",
-    auth,
-    permit("add-expense"),
-    inventoryController.getRecipeCategories,
-  );
-  router.put(
-    "/inventory/recipe-categories",
-    auth,
-    permit("add-expense"),
-    inventoryController.updateRecipeCategoryFlag,
-  );
-  router.get(
-    "/inventory/today-recipes",
-    auth,
-    permit("add-expense"),
-    inventoryController.getTodayFoodChartRecipes,
-  );
-  router.get(
-    "/inventory/recipe-last-stock-out",
-    auth,
-    permit("add-expense"),
-    inventoryController.getRecipeLastStockOut,
-  );
-  router.get(
-    "/inventory/food-chart-stock-outs",
-    auth,
-    permit("add-expense"),
-    inventoryController.getFoodChartStockOuts,
-  );
-  router.post(
-    "/inventory/recipe-stock-out-batch",
-    auth,
-    permit("add-expense"),
-    inventoryController.batchRecipeStockOut,
-  );
+  router.get("/inventory/recipe-categories", auth, permit("add-expense"), inventoryController.getRecipeCategories);
+  router.put("/inventory/recipe-categories", auth, permit("add-expense"), inventoryController.updateRecipeCategoryFlag);
+  router.get("/inventory/today-recipes", auth, permit("add-expense"), inventoryController.getTodayFoodChartRecipes);
+  router.get("/inventory/recipe-last-stock-out", auth, permit("add-expense"), inventoryController.getRecipeLastStockOut);
+  router.get("/inventory/food-chart-stock-outs", auth, permit("add-expense"), inventoryController.getFoodChartStockOuts);
+  router.post("/inventory/recipe-stock-out-batch", auth, permit("add-expense"), inventoryController.batchRecipeStockOut);
   router.get("/marketing-locations", auth, marketingController.listLocations);
   router.post("/marketing-locations", auth, marketingController.createLocation);
   router.post(

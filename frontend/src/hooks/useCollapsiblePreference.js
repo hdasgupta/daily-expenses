@@ -41,7 +41,8 @@ async function fetchServerPrefs(accountId) {
   }
   const p = api("/me/ui-preferences", { silent: true })
     .then((res) => {
-      const prefs = res?.preferences && typeof res.preferences === "object" ? res.preferences : {};
+      const prefs =
+        res?.preferences && typeof res.preferences === "object" ? res.preferences : {};
       const merged = { ...readLocalPrefs(accountId), ...prefs };
       serverCacheByAccount.set(accountId, merged);
       writeLocalPrefs(accountId, merged);
@@ -102,9 +103,7 @@ export function useCollapsibleState(key, defaultValue = false) {
       touchedRef.current = true;
       setValue((prev) => {
         const next =
-          typeof nextOrUpdater === "function"
-            ? Boolean(nextOrUpdater(prev))
-            : Boolean(nextOrUpdater);
+          typeof nextOrUpdater === "function" ? Boolean(nextOrUpdater(prev)) : Boolean(nextOrUpdater);
         persistPatch(accountId, { [key]: next });
         return next;
       });

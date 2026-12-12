@@ -36,12 +36,7 @@ import { usePagination } from "../hooks/usePagination";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useSwipePagination } from "../hooks/useSwipePagination";
 import { useSwipeTransition } from "../hooks/useSwipeTransition";
-import {
-  formatLongDateWithWeekday,
-  isOneWeekOldOrOlder,
-  shiftIsoDate,
-  todayKolkata,
-} from "../utils/dates.js";
+import { formatLongDateWithWeekday, isOneWeekOldOrOlder, shiftIsoDate, todayKolkata } from "../utils/dates.js";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 
@@ -560,9 +555,7 @@ export default function MarketingList({ navigate }) {
       if (row.item_id != null && row.item_id !== "") {
         ids.add(String(row.item_id));
       }
-      const cleanName = String(row.item_name || "")
-        .trim()
-        .toLowerCase();
+      const cleanName = String(row.item_name || "").trim().toLowerCase();
       if (cleanName) {
         names.add(cleanName);
       }
@@ -588,8 +581,7 @@ export default function MarketingList({ navigate }) {
           ? row.purchased_quantity
           : "";
     const unitVal = row.unit_id || row.purchased_unit_id || "";
-    const approxVal =
-      row.approximate_cost != null ? formatCostInputValue(row.approximate_cost) : "";
+    const approxVal = row.approximate_cost != null ? formatCostInputValue(row.approximate_cost) : "";
     setPurchasedEditRow(row);
     setPurchasedEditForm({
       quantity: formatQuantityInputValue(qtyVal),
@@ -1408,9 +1400,7 @@ export default function MarketingList({ navigate }) {
       return;
     }
     if (!editing) {
-      const cleanTypedName = String(form.itemName || "")
-        .trim()
-        .toLowerCase();
+      const cleanTypedName = String(form.itemName || "").trim().toLowerCase();
       const dupById = form.itemId && addedItemsForDateLocation.ids.has(String(form.itemId));
       const dupByName = cleanTypedName && addedItemsForDateLocation.names.has(cleanTypedName);
       if (dupById || dupByName) {
@@ -1687,7 +1677,8 @@ export default function MarketingList({ navigate }) {
         </label>
         {selectedPendingRows.length > 0 && (
           <div className="marketing-selection-count">
-            {selectedPendingRows.length} selected · ₹{selectedCostSummary.totalCost.toFixed(2)}
+            {selectedPendingRows.length} selected · ₹
+            {selectedCostSummary.totalCost.toFixed(2)}
           </div>
         )}
         {selectedPendingRows.length > 0 && (
@@ -1808,13 +1799,7 @@ export default function MarketingList({ navigate }) {
   useEffect(() => {
     if (editing) setFormCollapsed(false);
   }, [editing]);
-  const listSwipeProps = useSwipePagination({
-    page: safePage,
-    total: filteredRows.length,
-    pageSize: pagination.pageSize,
-    setPage,
-    stopPropagationOnSwipe: true,
-  });
+  const listSwipeProps = useSwipePagination({ page: safePage, total: filteredRows.length, pageSize: pagination.pageSize, setPage, stopPropagationOnSwipe: true });
   const dateFieldRef = useRef(null);
   const formCardRef = useRef(null);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
@@ -1828,9 +1813,7 @@ export default function MarketingList({ navigate }) {
     if (
       target &&
       typeof target.closest === "function" &&
-      target.closest(
-        "button, a, input, select, textarea, label, .modal-backdrop, .marketing-confirm-overlay",
-      )
+      target.closest("button, a, input, select, textarea, label, .modal-backdrop, .marketing-confirm-overlay")
     ) {
       return;
     }
@@ -1882,9 +1865,7 @@ export default function MarketingList({ navigate }) {
     if (
       target &&
       typeof target.closest === "function" &&
-      target.closest(
-        "input, select, textarea, .table-scroll, .modal-backdrop, .marketing-confirm-overlay",
-      )
+      target.closest("input, select, textarea, .table-scroll, .modal-backdrop, .marketing-confirm-overlay")
     ) {
       touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
       return;
@@ -1908,13 +1889,13 @@ export default function MarketingList({ navigate }) {
     const dt = Date.now() - start.t;
     if (dt < 300 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
       const target = e.target;
-      if (!(
-        target &&
-        typeof target.closest === "function" &&
-        target.closest(
-          "button, a, input, select, textarea, label, .modal-backdrop, .marketing-confirm-overlay",
+      if (
+        !(
+          target &&
+          typeof target.closest === "function" &&
+          target.closest("button, a, input, select, textarea, label, .modal-backdrop, .marketing-confirm-overlay")
         )
-      )) {
+      ) {
         const now = Date.now();
         const prev = lastTapRef.current;
         if (now - prev.t < 320 && Math.hypot(touch.clientX - prev.x, touch.clientY - prev.y) < 40) {
@@ -1946,7 +1927,10 @@ export default function MarketingList({ navigate }) {
       onDoubleClick={handleDoubleClick}
     >
       {showFloatingDate && (form.purchaseDate || form.locationId || form.categoryId) ? (
-        <div className="marketing-sticky-date-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+        <div
+          className="marketing-sticky-date-banner"
+          style={{ top: `${stickyHeaderOffset}px` }}
+        >
           <Calendar size={16} />
           <span>
             {[
@@ -1980,11 +1964,7 @@ export default function MarketingList({ navigate }) {
         </div>
       )}
 
-      <form
-        ref={formCardRef}
-        className="card marketing-form-grid marketing-list-form"
-        onSubmit={save}
-      >
+      <form ref={formCardRef} className="card marketing-form-grid marketing-list-form" onSubmit={save}>
         <button
           type="button"
           className="collapsible-form-toggle marketing-form-title"
@@ -2006,296 +1986,278 @@ export default function MarketingList({ navigate }) {
         </button>
         {!formCollapsed ? (
           <>
-            <label className="marketing-date-field" ref={dateFieldRef}>
-              Date
-              <input
-                required
-                type="date"
-                value={form.purchaseDate}
-                onChange={(event) => {
-                  change("purchaseDate", event.target.value);
-                  setPage(1);
-                }}
-              />
-              {form.purchaseDate ? (
-                <span className="date-long-preview">
-                  {formatLongDateWithWeekday(form.purchaseDate)}
-                </span>
-              ) : null}
-              <div className="date-nav-row">
-                <button
-                  type="button"
-                  className="secondary date-nav-btn"
-                  onClick={() =>
-                    triggerMktDateSwipe("prev", () => goToMarketingDate(previousMarketingDate))
-                  }
-                  disabled={!previousMarketingDate}
-                  title={
-                    previousMarketingDate
-                      ? `Go to ${displayDate(previousMarketingDate)}`
-                      : "No previous date with marketing list items"
-                  }
-                >
-                  <ChevronLeft size={14} />
-                  <span>Previous date</span>
-                </button>
-                <button
-                  type="button"
-                  className="secondary date-nav-btn"
-                  disabled={form.purchaseDate === todayKolkata()}
-                  onClick={() => goToMarketingDate(todayKolkata())}
-                  title="Reset date to today"
-                >
-                  <span>Today</span>
-                </button>
-                <button
-                  type="button"
-                  className="secondary date-nav-btn"
-                  onClick={() =>
-                    triggerMktDateSwipe("next", () => goToMarketingDate(nextMarketingDate))
-                  }
-                  disabled={!nextMarketingDate}
-                  title={
-                    nextMarketingDate
-                      ? `Go to ${displayDate(nextMarketingDate)}`
-                      : "No next date with marketing list items"
-                  }
-                >
-                  <span>Next date</span>
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </label>
-            <label>
-              <span className="location-label-row">
-                <span>Shopping location</span>
-                <button
-                  type="button"
-                  className="gps-auto-button"
-                  onClick={handleAutoDetectNearestLocation}
-                  disabled={detectingGps || !locations.length}
-                  title="Automatically select nearest & most frequent location from current GPS"
-                >
-                  <LocateFixed size={13} />
-                  <span>{detectingGps ? "Locating…" : "Auto GPS"}</span>
-                </button>
-              </span>
-              <select
-                required
-                value={form.locationId}
-                onChange={(event) => {
-                  change("locationId", event.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">Choose location</option>
-                {locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {formatLocationOptionLabel(location)}
+        <label className="marketing-date-field" ref={dateFieldRef}>
+          Date
+          <input
+            required
+            type="date"
+            value={form.purchaseDate}
+            onChange={(event) => {
+              change("purchaseDate", event.target.value);
+              setPage(1);
+            }}
+          />
+          {form.purchaseDate ? (
+            <span className="date-long-preview">
+              {formatLongDateWithWeekday(form.purchaseDate)}
+            </span>
+          ) : null}
+          <div className="date-nav-row">
+            <button
+              type="button"
+              className="secondary date-nav-btn"
+              onClick={() => triggerMktDateSwipe("prev", () => goToMarketingDate(previousMarketingDate))}
+              disabled={!previousMarketingDate}
+              title={
+                previousMarketingDate
+                  ? `Go to ${displayDate(previousMarketingDate)}`
+                  : "No previous date with marketing list items"
+              }
+            >
+              <ChevronLeft size={14} />
+              <span>Previous date</span>
+            </button>
+            <button
+              type="button"
+              className="secondary date-nav-btn"
+              disabled={form.purchaseDate === todayKolkata()}
+              onClick={() => goToMarketingDate(todayKolkata())}
+              title="Reset date to today"
+            >
+              <span>Today</span>
+            </button>
+            <button
+              type="button"
+              className="secondary date-nav-btn"
+              onClick={() => triggerMktDateSwipe("next", () => goToMarketingDate(nextMarketingDate))}
+              disabled={!nextMarketingDate}
+              title={
+                nextMarketingDate
+                  ? `Go to ${displayDate(nextMarketingDate)}`
+                  : "No next date with marketing list items"
+              }
+            >
+              <span>Next date</span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        </label>
+        <label>
+          <span className="location-label-row">
+            <span>Shopping location</span>
+            <button
+              type="button"
+              className="gps-auto-button"
+              onClick={handleAutoDetectNearestLocation}
+              disabled={detectingGps || !locations.length}
+              title="Automatically select nearest & most frequent location from current GPS"
+            >
+              <LocateFixed size={13} />
+              <span>{detectingGps ? "Locating…" : "Auto GPS"}</span>
+            </button>
+          </span>
+          <select
+            required
+            value={form.locationId}
+            onChange={(event) => {
+              change("locationId", event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Choose location</option>
+            {locations.map((location) => (
+              <option key={location.id} value={location.id}>
+                {formatLocationOptionLabel(location)}
+              </option>
+            ))}
+          </select>
+          {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
+        </label>
+        <label>
+          Category
+          <div className="marketing-category-row">
+            <select
+              value={form.categoryId}
+              onChange={(event) => {
+                change("categoryId", event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">
+                Choose category{dateLocationCount > 0 ? ` (${dateLocationCount})` : ""}
+              </option>
+              {categories.map((category) => {
+                const catCount = dateLocationCategoryCounts.get(String(category.id)) || 0;
+                return (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                    {catCount > 0 ? ` (${catCount})` : ""}
                   </option>
-                ))}
-              </select>
-              {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
-            </label>
-            <label>
-              Category
-              <div className="marketing-category-row">
-                <select
-                  value={form.categoryId}
-                  onChange={(event) => {
-                    change("categoryId", event.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">
-                    Choose category{dateLocationCount > 0 ? ` (${dateLocationCount})` : ""}
+                );
+              })}
+            </select>
+            <button
+              type="button"
+              className="secondary marketing-category-reset-btn"
+              disabled={
+                !form.categoryId &&
+                !form.itemId &&
+                !form.itemName &&
+                !form.quantity &&
+                !form.unitId &&
+                !form.approximateCost
+              }
+              onClick={() => {
+                userEditedCostRef.current = false;
+                setAutoCostHint("");
+                setForm((current) => ({
+                  ...current,
+                  categoryId: "",
+                  itemId: "",
+                  itemName: "",
+                  quantity: "",
+                  unitId: "",
+                  approximateCost: "",
+                }));
+                setPage(1);
+              }}
+              title="Reset category, item, quantity, unit and approx. price"
+              aria-label="Reset category, item, quantity, unit and approx. price"
+            >
+              <RotateCcw size={14} /> Reset
+            </button>
+          </div>
+        </label>
+        <label>
+          Known item
+          <select value={form.itemId} onChange={(event) => change("itemId", event.target.value)}>
+            <option value="">Custom / type item name</option>
+            {[...items]
+              .sort((a, b) => {
+                const countDiff = itemOrderMeta(b).count - itemOrderMeta(a).count;
+                if (countDiff !== 0) return countDiff;
+                const serverDiff = Number(b.order_count || 0) - Number(a.order_count || 0);
+                if (serverDiff !== 0) return serverDiff;
+                return String(a.name || "").localeCompare(String(b.name || ""));
+              })
+              .map((item) => {
+                const meta = itemOrderMeta(item);
+                const isAlreadyAdded =
+                  addedItemsForDateLocation.ids.has(String(item.id)) ||
+                  addedItemsForDateLocation.names.has(String(item.name || "").trim().toLowerCase());
+                return (
+                  <option key={item.id} value={item.id} disabled={isAlreadyAdded}>
+                    {item.name}
+                    {meta.count > 0 ? ` (${meta.count})` : ""}
+                    {meta.priceLabel ? ` · ${meta.priceLabel}` : ""}
+                    {isAlreadyAdded ? " (Already added)" : ""}
                   </option>
-                  {categories.map((category) => {
-                    const catCount = dateLocationCategoryCounts.get(String(category.id)) || 0;
-                    return (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                        {catCount > 0 ? ` (${catCount})` : ""}
-                      </option>
-                    );
-                  })}
-                </select>
-                <button
-                  type="button"
-                  className="secondary marketing-category-reset-btn"
-                  disabled={
-                    !form.categoryId &&
-                    !form.itemId &&
-                    !form.itemName &&
-                    !form.quantity &&
-                    !form.unitId &&
-                    !form.approximateCost
-                  }
-                  onClick={() => {
-                    userEditedCostRef.current = false;
-                    setAutoCostHint("");
-                    setForm((current) => ({
-                      ...current,
-                      categoryId: "",
-                      itemId: "",
-                      itemName: "",
-                      quantity: "",
-                      unitId: "",
-                      approximateCost: "",
-                    }));
-                    setPage(1);
-                  }}
-                  title="Reset category, item, quantity, unit and approx. price"
-                  aria-label="Reset category, item, quantity, unit and approx. price"
-                >
-                  <RotateCcw size={14} /> Reset
-                </button>
-              </div>
-            </label>
-            <label>
-              Known item
-              <select
-                value={form.itemId}
-                onChange={(event) => change("itemId", event.target.value)}
-              >
-                <option value="">Custom / type item name</option>
-                {[...items]
-                  .sort((a, b) => {
-                    const countDiff = itemOrderMeta(b).count - itemOrderMeta(a).count;
-                    if (countDiff !== 0) return countDiff;
-                    const serverDiff = Number(b.order_count || 0) - Number(a.order_count || 0);
-                    if (serverDiff !== 0) return serverDiff;
-                    return String(a.name || "").localeCompare(String(b.name || ""));
-                  })
-                  .map((item) => {
-                    const meta = itemOrderMeta(item);
-                    const isAlreadyAdded =
-                      addedItemsForDateLocation.ids.has(String(item.id)) ||
-                      addedItemsForDateLocation.names.has(
-                        String(item.name || "")
-                          .trim()
-                          .toLowerCase(),
-                      );
-                    return (
-                      <option key={item.id} value={item.id} disabled={isAlreadyAdded}>
-                        {item.name}
-                        {meta.count > 0 ? ` (${meta.count})` : ""}
-                        {meta.priceLabel ? ` · ${meta.priceLabel}` : ""}
-                        {isAlreadyAdded ? " (Already added)" : ""}
-                      </option>
-                    );
-                  })}
-              </select>
-            </label>
-            <label>
-              Item name
-              <input
-                required
-                value={form.itemName}
-                onChange={(event) => change("itemName", event.target.value)}
-                placeholder="e.g. Potatoes"
-              />
-            </label>
-            <label>
-              Quantity
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={form.quantity}
-                onChange={(event) => change("quantity", event.target.value)}
-                placeholder="Quantity"
-              />
-            </label>
-            <label>
-              Unit
-              <select
-                value={form.unitId}
-                onChange={(event) => change("unitId", event.target.value)}
-              >
-                <option value="">Choose unit</option>
-                {units.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Approximate cost (₹, optional)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.approximateCost}
-                onChange={(event) => change("approximateCost", event.target.value)}
-                placeholder="Auto-calculated if past data exists"
-              />
-              {autoCostHint && <small className="location-auto-hint">{autoCostHint}</small>}
-            </label>
-            <div className="marketing-list-form-actions">
-              <button
-                className="primary"
-                type="submit"
-                disabled={isSelectedDateLocked}
-                title={
-                  isSelectedDateLocked
-                    ? "Marketing list items that are 1 week old or older cannot be edited"
-                    : undefined
+                );
+              })}
+          </select>
+        </label>
+        <label>
+          Item name
+          <input
+            required
+            value={form.itemName}
+            onChange={(event) => change("itemName", event.target.value)}
+            placeholder="e.g. Potatoes"
+          />
+        </label>
+        <label>
+          Quantity
+          <input
+            type="number"
+            min="0"
+            step="any"
+            value={form.quantity}
+            onChange={(event) => change("quantity", event.target.value)}
+            placeholder="Quantity"
+          />
+        </label>
+        <label>
+          Unit
+          <select value={form.unitId} onChange={(event) => change("unitId", event.target.value)}>
+            <option value="">Choose unit</option>
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Approximate cost (₹, optional)
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.approximateCost}
+            onChange={(event) => change("approximateCost", event.target.value)}
+            placeholder="Auto-calculated if past data exists"
+          />
+          {autoCostHint && <small className="location-auto-hint">{autoCostHint}</small>}
+        </label>
+        <div className="marketing-list-form-actions">
+          <button
+            className="primary"
+            type="submit"
+            disabled={isSelectedDateLocked}
+            title={
+              isSelectedDateLocked
+                ? "Marketing list items that are 1 week old or older cannot be edited"
+                : undefined
+            }
+          >
+            {editing ? "Save changes" : "Add to marketing list"}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={handleResetToDefault}
+            disabled={detectingGps}
+            title="Reset date to today, select nearest GPS location, and clear other fields"
+          >
+            <RotateCcw size={15} />
+            {detectingGps ? "Resetting…" : "Reset"}
+          </button>
+          <button
+            type="button"
+            className={`secondary marketing-weekly-check-btn${weeklyAudit.alerts.length > 0 ? " has-alerts" : ""}`}
+            onClick={() => {
+              const initEdits = {};
+              for (const alert of weeklyAudit.alerts) {
+                for (const entry of alert.entries) {
+                  initEdits[String(entry.id)] = formatQuantityInputValue(entry.quantity);
                 }
-              >
-                {editing ? "Save changes" : "Add to marketing list"}
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={handleResetToDefault}
-                disabled={detectingGps}
-                title="Reset date to today, select nearest GPS location, and clear other fields"
-              >
-                <RotateCcw size={15} />
-                {detectingGps ? "Resetting…" : "Reset"}
-              </button>
-              <button
-                type="button"
-                className={`secondary marketing-weekly-check-btn${weeklyAudit.alerts.length > 0 ? " has-alerts" : ""}`}
-                onClick={() => {
-                  const initEdits = {};
-                  for (const alert of weeklyAudit.alerts) {
-                    for (const entry of alert.entries) {
-                      initEdits[String(entry.id)] = formatQuantityInputValue(entry.quantity);
-                    }
-                  }
-                  setWeeklyQtyEdits(initEdits);
-                  setWeeklyAuditOpen(true);
-                }}
-                title={`Check duplicates & over-orders for ${weeklyAudit.weekStart} to ${weeklyAudit.weekEnd}`}
-              >
-                <AlertTriangle size={15} />
-                Weekly Check
-                {weeklyAudit.alerts.length > 0 ? ` (${weeklyAudit.alerts.length})` : ""}
-              </button>
-              {editing && (
-                <button type="button" onClick={resetForm}>
-                  Cancel
-                </button>
-              )}
-            </div>
-            {isSelectedDateLocked && (
-              <div className="marketing-selection-hint" role="status" style={{ marginTop: "8px" }}>
-                This date is 1 week old or older and is read-only. You cannot add, edit, remove, or
-                purchase items for this date.
-              </div>
-            )}
+              }
+              setWeeklyQtyEdits(initEdits);
+              setWeeklyAuditOpen(true);
+            }}
+            title={`Check duplicates & over-orders for ${weeklyAudit.weekStart} to ${weeklyAudit.weekEnd}`}
+          >
+            <AlertTriangle size={15} />
+            Weekly Check
+            {weeklyAudit.alerts.length > 0 ? ` (${weeklyAudit.alerts.length})` : ""}
+          </button>
+          {editing && (
+            <button type="button" onClick={resetForm}>
+              Cancel
+            </button>
+          )}
+        </div>
+        {isSelectedDateLocked && (
+          <div className="marketing-selection-hint" role="status" style={{ marginTop: "8px" }}>
+            This date is 1 week old or older and is read-only. You cannot add, edit, remove, or
+            purchase items for this date.
+          </div>
+        )}
           </>
         ) : null}
       </form>
 
-      <section
-        className="marketing-items-section"
-        aria-labelledby="marketing-items-heading"
-        {...listSwipeProps}
-      >
+      <section className="marketing-items-section" aria-labelledby="marketing-items-heading" {...listSwipeProps}>
         <div className="marketing-items-heading">
           <div>
             <h2 id="marketing-items-heading">Shopping items ({dateLocationCount})</h2>
@@ -2393,190 +2355,190 @@ export default function MarketingList({ navigate }) {
         />
 
         <div ref={mktListRef}>
-          {loading ? (
-            <div className="marketing-list-empty">
-              <span className="marketing-loading-mark" />
-              Loading marketing list…
-            </div>
-          ) : visibleRows.length ? (
-            <div className="marketing-item-grid">
-              {visibleRows.map((row) => {
-                const status =
-                  row.status === "pending"
-                    ? "pending"
-                    : row.status === "removed"
-                      ? "removed"
-                      : "purchased";
-                const quantity =
-                  status === "purchased"
-                    ? (row.purchased_quantity ?? row.quantity ?? "—")
-                    : (row.quantity ?? "—");
-                const unit =
-                  status === "purchased"
-                    ? row.purchased_unit_name || row.unit_name || ""
-                    : row.unit_name || "";
-                const approxCost = getEffectiveRowApproximateCost(row, rows, units);
-                const hasApproxCost = approxCost !== null && approxCost > 0;
-                const rowLocked = isOneWeekOldOrOlder(row.purchase_date);
-                const isSelected = selectedIds.includes(String(row.id));
-                return (
-                  <article
-                    className={`marketing-item-card status-${status}${isSelected ? " is-selected" : ""}`}
-                    key={row.id}
-                  >
-                    <div className="marketing-item-card-top">
-                      {status === "pending" && !rowLocked && canSelectMarketingItems && (
-                        <label
-                          className="marketing-item-checkbox"
-                          aria-label={`Select ${row.item_name}`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.includes(String(row.id))}
-                            onChange={() => toggleOne(row.id)}
-                          />
-                          <span>Select</span>
-                        </label>
-                      )}
+        {loading ? (
+          <div className="marketing-list-empty">
+            <span className="marketing-loading-mark" />
+            Loading marketing list…
+          </div>
+        ) : visibleRows.length ? (
+          <div className="marketing-item-grid">
+            {visibleRows.map((row) => {
+              const status =
+                row.status === "pending"
+                  ? "pending"
+                  : row.status === "removed"
+                    ? "removed"
+                    : "purchased";
+              const quantity =
+                status === "purchased"
+                  ? (row.purchased_quantity ?? row.quantity ?? "—")
+                  : (row.quantity ?? "—");
+              const unit =
+                status === "purchased"
+                  ? row.purchased_unit_name || row.unit_name || ""
+                  : row.unit_name || "";
+              const approxCost = getEffectiveRowApproximateCost(row, rows, units);
+              const hasApproxCost = approxCost !== null && approxCost > 0;
+              const rowLocked = isOneWeekOldOrOlder(row.purchase_date);
+              const isSelected = selectedIds.includes(String(row.id));
+              return (
+                <article
+                  className={`marketing-item-card status-${status}${isSelected ? " is-selected" : ""}`}
+                  key={row.id}
+                >
+                  <div className="marketing-item-card-top">
+                    {status === "pending" && !rowLocked && canSelectMarketingItems && (
+                      <label
+                        className="marketing-item-checkbox"
+                        aria-label={`Select ${row.item_name}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(String(row.id))}
+                          onChange={() => toggleOne(row.id)}
+                        />
+                        <span>Select</span>
+                      </label>
+                    )}
+                  </div>
+                  <div className="marketing-item-main">
+                    <div className="marketing-item-icon">
+                      <ShoppingBasket size={21} />
                     </div>
-                    <div className="marketing-item-main">
-                      <div className="marketing-item-icon">
-                        <ShoppingBasket size={21} />
-                      </div>
-                      <div className="marketing-item-name">
-                        <h3>{row.item_name || "Unnamed item"}</h3>
-                        <p>{row.category_name || "Uncategorized"}</p>
-                      </div>
-                      {status === "pending" && !rowLocked && (
-                        <div className="marketing-item-icon-actions">
-                          <button
-                            type="button"
-                            className="marketing-item-edit-icon"
-                            onClick={() => edit(row)}
-                            aria-label={`Edit ${row.item_name || "marketing item"}`}
-                            title="Edit item"
-                          >
-                            <Pencil size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            className="marketing-item-remove-icon"
-                            onClick={() => setPendingRemoval(row)}
-                            aria-label={`Remove ${row.item_name || "marketing item"}`}
-                            title="Remove item"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      )}
-                      {status === "pending" && rowLocked && (
-                        <span className="marketing-readonly-label" title="1 week old or older">
-                          Read-only (1+ wk)
-                        </span>
-                      )}
-                      {status === "purchased" && (
-                        <div className="marketing-item-icon-actions">
-                          {isSameDayPurchased(row) && !rowLocked && (
-                            <button
-                              type="button"
-                              className="marketing-item-edit-icon"
-                              onClick={() => openPurchasedEdit(row)}
-                              aria-label={`Edit ${row.item_name || "purchased item"}`}
-                              title="Edit quantity, unit & price (same day)"
-                            >
-                              <Pencil size={16} />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="marketing-item-detail-icon"
-                            onClick={() => openExpenseDetails(row)}
-                            aria-label={`View purchase and expense details for ${row.item_name || "purchased item"}`}
-                            title="View purchase & expense details"
-                          >
-                            <Eye size={16} />
-                          </button>
-                        </div>
-                      )}
+                    <div className="marketing-item-name">
+                      <h3>{row.item_name || "Unnamed item"}</h3>
+                      <p>{row.category_name || "Uncategorized"}</p>
                     </div>
-                    <div className="marketing-item-details marketing-item-quantity-status">
-                      <div>
-                        <span>Quantity</span>
-                        <strong>
-                          {quantity} {unit}
-                        </strong>
-                      </div>
-                      {hasApproxCost && (
-                        <div className="marketing-item-approx-cost">
-                          <span>Approx. cost</span>
-                          <strong>₹{approxCost.toFixed(2)}</strong>
-                        </div>
-                      )}
-                      <span className={`marketing-status-pill ${status}`}>
-                        {status === "pending" ? (
-                          <>
-                            <Clock3 size={13} /> Pending
-                          </>
-                        ) : status === "removed" ? (
-                          "Removed"
-                        ) : (
-                          <>
-                            <CheckCircle2 size={13} /> Purchased
-                          </>
-                        )}
-                      </span>
-                    </div>
-                    {status === "purchased" && (
-                      <div className="marketing-purchase-price">
-                        <Wallet size={16} />
-                        <span>Expense price</span>
-                        <strong>₹{Number(row.expense_price || 0).toFixed(2)}</strong>
+                    {status === "pending" && !rowLocked && (
+                      <div className="marketing-item-icon-actions">
                         <button
                           type="button"
-                          className="marketing-item-detail-icon marketing-price-detail-icon"
-                          onClick={() => openExpenseDetails(row)}
-                          aria-label={`Expense details for ${row.item_name || "purchased item"}`}
-                          title="Show purchase & expense details"
+                          className="marketing-item-edit-icon"
+                          onClick={() => edit(row)}
+                          aria-label={`Edit ${row.item_name || "marketing item"}`}
+                          title="Edit item"
                         >
-                          <FileText size={14} />
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="marketing-item-remove-icon"
+                          onClick={() => setPendingRemoval(row)}
+                          aria-label={`Remove ${row.item_name || "marketing item"}`}
+                          title="Remove item"
+                        >
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     )}
-                    {status === "removed" && (
-                      <div className="marketing-removed-note">The linked expense was removed.</div>
+                    {status === "pending" && rowLocked && (
+                      <span className="marketing-readonly-label" title="1 week old or older">
+                        Read-only (1+ wk)
+                      </span>
                     )}
-                    {status !== "pending" && (
-                      <div className="marketing-item-actions">
-                        <span className="marketing-readonly-label">
-                          {status === "purchased" ? (
-                            <>
-                              <CheckCircle2 size={15} /> Purchased · Read-only
-                            </>
-                          ) : (
-                            "Removed · Read-only"
-                          )}
-                        </span>
+                    {status === "purchased" && (
+                      <div className="marketing-item-icon-actions">
+                        {isSameDayPurchased(row) && !rowLocked && (
+                          <button
+                            type="button"
+                            className="marketing-item-edit-icon"
+                            onClick={() => openPurchasedEdit(row)}
+                            aria-label={`Edit ${row.item_name || "purchased item"}`}
+                            title="Edit quantity, unit & price (same day)"
+                          >
+                            <Pencil size={16} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="marketing-item-detail-icon"
+                          onClick={() => openExpenseDetails(row)}
+                          aria-label={`View purchase and expense details for ${row.item_name || "purchased item"}`}
+                          title="View purchase & expense details"
+                        >
+                          <Eye size={16} />
+                        </button>
                       </div>
                     )}
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="marketing-list-empty">
-              <ShoppingBasket size={28} />
-              <strong>
-                {pagination.search || form.locationId || form.categoryId
-                  ? "No matching items"
-                  : `No items for ${displayDate(form.purchaseDate)}`}
-              </strong>
-              <span>
-                {pagination.search || form.locationId || form.categoryId
-                  ? "Try changing the date, shopping location, category, or search term above."
-                  : "Choose another date or add a shopping item using the form above."}
-              </span>
-            </div>
-          )}
+                  </div>
+                  <div className="marketing-item-details marketing-item-quantity-status">
+                    <div>
+                      <span>Quantity</span>
+                      <strong>
+                        {quantity} {unit}
+                      </strong>
+                    </div>
+                    {hasApproxCost && (
+                      <div className="marketing-item-approx-cost">
+                        <span>Approx. cost</span>
+                        <strong>₹{approxCost.toFixed(2)}</strong>
+                      </div>
+                    )}
+                    <span className={`marketing-status-pill ${status}`}>
+                      {status === "pending" ? (
+                        <>
+                          <Clock3 size={13} /> Pending
+                        </>
+                      ) : status === "removed" ? (
+                        "Removed"
+                      ) : (
+                        <>
+                          <CheckCircle2 size={13} /> Purchased
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  {status === "purchased" && (
+                    <div className="marketing-purchase-price">
+                      <Wallet size={16} />
+                      <span>Expense price</span>
+                      <strong>₹{Number(row.expense_price || 0).toFixed(2)}</strong>
+                      <button
+                        type="button"
+                        className="marketing-item-detail-icon marketing-price-detail-icon"
+                        onClick={() => openExpenseDetails(row)}
+                        aria-label={`Expense details for ${row.item_name || "purchased item"}`}
+                        title="Show purchase & expense details"
+                      >
+                        <FileText size={14} />
+                      </button>
+                    </div>
+                  )}
+                  {status === "removed" && (
+                    <div className="marketing-removed-note">The linked expense was removed.</div>
+                  )}
+                  {status !== "pending" && (
+                    <div className="marketing-item-actions">
+                      <span className="marketing-readonly-label">
+                        {status === "purchased" ? (
+                          <>
+                            <CheckCircle2 size={15} /> Purchased · Read-only
+                          </>
+                        ) : (
+                          "Removed · Read-only"
+                        )}
+                      </span>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="marketing-list-empty">
+            <ShoppingBasket size={28} />
+            <strong>
+              {pagination.search || form.locationId || form.categoryId
+                ? "No matching items"
+                : `No items for ${displayDate(form.purchaseDate)}`}
+            </strong>
+            <span>
+              {pagination.search || form.locationId || form.categoryId
+                ? "Try changing the date, shopping location, category, or search term above."
+                : "Choose another date or add a shopping item using the form above."}
+            </span>
+          </div>
+        )}
         </div>
         {selectionControls("bottom")}
         <Pagination
@@ -3146,7 +3108,9 @@ export default function MarketingList({ navigate }) {
                 step="0.001"
                 min="0"
                 value={purchasedEditForm.quantity}
-                onChange={(e) => setPurchasedEditForm((f) => ({ ...f, quantity: e.target.value }))}
+                onChange={(e) =>
+                  setPurchasedEditForm((f) => ({ ...f, quantity: e.target.value }))
+                }
                 disabled={savingPurchasedEdit}
               />
             </label>
@@ -3154,7 +3118,9 @@ export default function MarketingList({ navigate }) {
               Unit
               <select
                 value={purchasedEditForm.unitId}
-                onChange={(e) => setPurchasedEditForm((f) => ({ ...f, unitId: e.target.value }))}
+                onChange={(e) =>
+                  setPurchasedEditForm((f) => ({ ...f, unitId: e.target.value }))
+                }
                 disabled={savingPurchasedEdit}
               >
                 <option value="">Select unit</option>
@@ -3185,9 +3151,7 @@ export default function MarketingList({ navigate }) {
         expenseId={proofViewerExpenseId}
         url={proofViewerUrl}
         title={proofViewerExpenseId ? `Expense #${proofViewerExpenseId} Proof` : "Expense proof"}
-        fileName={
-          proofViewerExpenseId ? `expense-proof-${proofViewerExpenseId}.pdf` : "expense-proof.pdf"
-        }
+        fileName={proofViewerExpenseId ? `expense-proof-${proofViewerExpenseId}.pdf` : "expense-proof.pdf"}
         onClose={() => {
           setProofViewerExpenseId(null);
           setProofViewerUrl("");

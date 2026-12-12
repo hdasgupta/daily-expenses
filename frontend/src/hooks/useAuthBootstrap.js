@@ -28,7 +28,7 @@ export function useAuthBootstrap({
   setChecking,
   setRawMe,
 }) {
-  useEffect(() => {
+    useEffect(() => {
     const popState = () => {
       const nextPath = normalizePath(window.location.pathname);
 

@@ -34,12 +34,7 @@ import { useSwipeTransition } from "../hooks/useSwipeTransition";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
-import {
-  formatDateKolkata,
-  formatLongDateWithWeekday,
-  shiftIsoDate,
-  todayKolkata,
-} from "../utils/dates";
+import { formatDateKolkata, formatLongDateWithWeekday, shiftIsoDate, todayKolkata } from "../utils/dates";
 import { shareOnWhatsApp } from "../lib/whatsappShare";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 import "./inventory.css";
@@ -66,9 +61,7 @@ const LITRE_UNIT_NAMES = new Set([
 ]);
 
 function isKgUnit(unitName) {
-  const lower = String(unitName || "")
-    .trim()
-    .toLowerCase();
+  const lower = String(unitName || "").trim().toLowerCase();
   const norm = lower.replace(/[^a-z]/g, "");
   return (
     KG_UNIT_NAMES.has(norm) ||
@@ -77,9 +70,7 @@ function isKgUnit(unitName) {
 }
 
 function isLitreUnit(unitName) {
-  const lower = String(unitName || "")
-    .trim()
-    .toLowerCase();
+  const lower = String(unitName || "").trim().toLowerCase();
   const norm = lower.replace(/[^a-z]/g, "");
   return (
     LITRE_UNIT_NAMES.has(norm) ||
@@ -144,9 +135,7 @@ export default function Inventory({ user }) {
   const [activeTab, setActiveTab] = useState(initialPrefs?.stockTab || "low_stock");
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("inventory-filters", false);
   const filterCardRef = useRef(null);
-  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
-    filtersCollapsed,
-  ]);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
 
   // Pagination & sorting for Stock On Hand
   const [stockPage, setStockPage] = useState(1);
@@ -167,7 +156,9 @@ export default function Inventory({ user }) {
   const [prefsReady, setPrefsReady] = useState(false);
   const [txnSearch, setTxnSearch] = useState("");
   const [txnSortCol, setTxnSortCol] = useState(initialPrefs?.txnSortCol || "txn_date");
-  const [txnSortDir, setTxnSortDir] = useState(initialPrefs?.txnSortDir === "asc" ? "asc" : "desc");
+  const [txnSortDir, setTxnSortDir] = useState(
+    initialPrefs?.txnSortDir === "asc" ? "asc" : "desc",
+  );
 
   const [rows, setRows] = useState([]);
   const [stockTotal, setStockTotal] = useState(0);
@@ -183,11 +174,7 @@ export default function Inventory({ user }) {
   const [transactions, setTransactions] = useState([]);
   const [txnTotal, setTxnTotal] = useState(0);
   const [txnCounts, setTxnCounts] = useState({ stock_in: 0, stock_out: 0, adjustment: 0 });
-  const [stockOutSummary, setStockOutSummary] = useState({
-    totalCost: 0,
-    pricedCount: 0,
-    totalCount: 0,
-  });
+  const [stockOutSummary, setStockOutSummary] = useState({ totalCost: 0, pricedCount: 0, totalCount: 0 });
   const [txnLocationScope, setTxnLocationScope] = useState(() =>
     initialPrefs?.stockLocationTab ? String(initialPrefs.stockLocationTab) : "all",
   );
@@ -388,40 +375,23 @@ export default function Inventory({ user }) {
     } finally {
       setTxnLoading(false);
     }
-  }, [
-    locationId,
-    txnLocationScope,
-    txnCategoryId,
-    txnDateFilter,
-    txnTab,
-    txnPage,
-    txnPageSize,
-    txnSearch,
-    txnSortCol,
-    txnSortDir,
-  ]);
+  }, [locationId, txnLocationScope, txnCategoryId, txnDateFilter, txnTab, txnPage, txnPageSize, txnSearch, txnSortCol, txnSortDir]);
 
   const loadInventory = useCallback(async () => {
     await Promise.all([loadBalances(), loadTransactions()]);
   }, [loadBalances, loadTransactions]);
 
   useEffect(() => {
-    const timer = setTimeout(
-      () => {
-        void loadBalances();
-      },
-      stockSearch.trim() ? 250 : 0,
-    );
+    const timer = setTimeout(() => {
+      void loadBalances();
+    }, stockSearch.trim() ? 250 : 0);
     return () => clearTimeout(timer);
   }, [loadBalances, stockSearch]);
 
   useEffect(() => {
-    const timer = setTimeout(
-      () => {
-        void loadTransactions();
-      },
-      txnSearch.trim() ? 250 : 0,
-    );
+    const timer = setTimeout(() => {
+      void loadTransactions();
+    }, txnSearch.trim() ? 250 : 0);
     return () => clearTimeout(timer);
   }, [loadTransactions, txnSearch]);
 
@@ -523,22 +493,7 @@ export default function Inventory({ user }) {
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(timer);
-  }, [
-    prefsReady,
-    activeTab,
-    stockPageSize,
-    stockSortCol,
-    stockSortDir,
-    txnTab,
-    txnPageSize,
-    txnSortCol,
-    txnSortDir,
-    stockLocationTab,
-    categoryId,
-    txnLocationScope,
-    txnCategoryId,
-    user?.id,
-  ]);
+  }, [prefsReady, activeTab, stockPageSize, stockSortCol, stockSortDir, txnTab, txnPageSize, txnSortCol, txnSortDir, stockLocationTab, categoryId, txnLocationScope, txnCategoryId, user?.id]);
 
   useEffect(() => {
     if (!txnForm.categoryId) {
@@ -555,7 +510,12 @@ export default function Inventory({ user }) {
   }, [txnForm.categoryId]);
 
   const recipeCategoryIdSet = useMemo(
-    () => new Set(recipeCategories.filter((c) => c.is_recipe_category).map((c) => String(c.id))),
+    () =>
+      new Set(
+        recipeCategories
+          .filter((c) => c.is_recipe_category)
+          .map((c) => String(c.id)),
+      ),
     [recipeCategories],
   );
 
@@ -576,13 +536,7 @@ export default function Inventory({ user }) {
     api(`/inventory/today-recipes?${qs.toString()}`, { silent: true })
       .then((list) => setTodayRecipes(Array.isArray(list) ? list : []))
       .catch(() => setTodayRecipes([]));
-  }, [
-    txnModalOpen,
-    isSelectedStockOutRecipeCategory,
-    txnForm.txnDate,
-    stockLocationTab,
-    locationId,
-  ]);
+  }, [txnModalOpen, isSelectedStockOutRecipeCategory, txnForm.txnDate, stockLocationTab, locationId]);
 
   const stockOutMealOptions = useMemo(() => {
     const baseMeals = ["Breakfast", "Mid-Morning Snack", "Lunch", "Evening Snack", "Dinner"];
@@ -692,7 +646,7 @@ export default function Inventory({ user }) {
     const dt = Date.now() - start.t;
     const longSwipeThreshold = Math.min(
       180,
-      Math.max(135, Math.round((typeof window !== "undefined" ? window.innerWidth : 390) * 0.35)),
+      Math.max(135, Math.round((typeof window !== "undefined" ? window.innerWidth : 390) * 0.35))
     );
     if (dt > 900 || Math.abs(dx) < longSwipeThreshold || Math.abs(dx) <= Math.abs(dy) * 1.6) {
       return;
@@ -745,16 +699,9 @@ export default function Inventory({ user }) {
       if (unitId && units.some((u) => String(u.id) === String(unitId))) {
         return String(unitId);
       }
-      const norm = String(unitName || "")
-        .trim()
-        .toLowerCase();
+      const norm = String(unitName || "").trim().toLowerCase();
       if (norm) {
-        const found = units.find(
-          (u) =>
-            String(u.name || "")
-              .trim()
-              .toLowerCase() === norm,
-        );
+        const found = units.find((u) => String(u.name || "").trim().toLowerCase() === norm);
         if (found) return String(found.id);
       }
       return unitId ? String(unitId) : "";
@@ -973,8 +920,7 @@ export default function Inventory({ user }) {
 
   const stickyFilterSummaryText = useMemo(() => {
     const locName = stockLocationTab
-      ? locations.find((l) => String(l.id) === String(stockLocationTab))?.name ||
-        "Selected location"
+      ? locations.find((l) => String(l.id) === String(stockLocationTab))?.name || "Selected location"
       : "All Locations";
     const catName = categoryId
       ? categories.find((c) => String(c.id) === String(categoryId))?.name || "Selected category"
@@ -1057,65 +1003,65 @@ export default function Inventory({ user }) {
         </button>
         {!filtersCollapsed ? (
           <>
-            <div className="inventory-subtabs" role="tablist" aria-label="Inventory location tabs">
+        <div className="inventory-subtabs" role="tablist" aria-label="Inventory location tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={stockLocationTab === ""}
+            className={`inventory-subtab-btn${stockLocationTab === "" ? " is-active" : ""}`}
+            onClick={() => {
+              setStockLocationTab("");
+              setTxnLocationScope("all");
+              setStockPage(1);
+              setTxnPage(1);
+            }}
+          >
+            <span>All Locations</span>
+          </button>
+          {locations.map((loc) => {
+            const locKey = String(loc.id);
+            return (
               <button
+                key={loc.id}
                 type="button"
                 role="tab"
-                aria-selected={stockLocationTab === ""}
-                className={`inventory-subtab-btn${stockLocationTab === "" ? " is-active" : ""}`}
+                aria-selected={stockLocationTab === locKey}
+                className={`inventory-subtab-btn${stockLocationTab === locKey ? " is-active" : ""}`}
                 onClick={() => {
-                  setStockLocationTab("");
-                  setTxnLocationScope("all");
+                  setStockLocationTab(locKey);
+                  setTxnLocationScope(locKey);
                   setStockPage(1);
                   setTxnPage(1);
                 }}
               >
-                <span>All Locations</span>
+                <span>{loc.name}</span>
               </button>
-              {locations.map((loc) => {
-                const locKey = String(loc.id);
-                return (
-                  <button
-                    key={loc.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={stockLocationTab === locKey}
-                    className={`inventory-subtab-btn${stockLocationTab === locKey ? " is-active" : ""}`}
-                    onClick={() => {
-                      setStockLocationTab(locKey);
-                      setTxnLocationScope(locKey);
-                      setStockPage(1);
-                      setTxnPage(1);
-                    }}
-                  >
-                    <span>{loc.name}</span>
-                  </button>
-                );
-              })}
-            </div>
+            );
+          })}
+        </div>
 
-            <div className="inventory-stock-cat-bar" style={{ marginBottom: 0 }}>
-              <label className="inventory-stock-cat-label">
-                <span>Category</span>
-                <select
-                  value={categoryId}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setCategoryId(val);
-                    setTxnCategoryId(val);
-                    setStockPage(1);
-                    setTxnPage(1);
-                  }}
-                >
-                  <option value="">All categories</option>
-                  {inventoryCategories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+        <div className="inventory-stock-cat-bar" style={{ marginBottom: 0 }}>
+          <label className="inventory-stock-cat-label">
+            <span>Category</span>
+            <select
+              value={categoryId}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCategoryId(val);
+                setTxnCategoryId(val);
+                setStockPage(1);
+                setTxnPage(1);
+              }}
+            >
+              <option value="">All categories</option>
+              {inventoryCategories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
           </>
         ) : null}
       </div>
@@ -1124,12 +1070,7 @@ export default function Inventory({ user }) {
         className="card"
         style={{ touchAction: "pan-y" }}
         onTouchStart={handleSectionTouchStart(stockSwipeRef)}
-        onTouchEnd={handleSectionTouchEnd(
-          stockSwipeRef,
-          safeStockPage,
-          stockPageCount,
-          setStockPage,
-        )}
+        onTouchEnd={handleSectionTouchEnd(stockSwipeRef, safeStockPage, stockPageCount, setStockPage)}
       >
         <div
           style={{
@@ -1141,7 +1082,9 @@ export default function Inventory({ user }) {
         >
           <h2 style={{ margin: 0 }}>Stock On Hand</h2>
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-            {loading ? "Loading…" : `${stockTotal} item${stockTotal === 1 ? "" : "s"}`}
+            {loading
+              ? "Loading…"
+              : `${stockTotal} item${stockTotal === 1 ? "" : "s"}`}
           </span>
         </div>
 
@@ -1207,6 +1150,8 @@ export default function Inventory({ user }) {
           </button>
         </div>
 
+
+
         <Pagination
           resetKey={activeTab}
           page={safeStockPage}
@@ -1259,46 +1204,44 @@ export default function Inventory({ user }) {
                     <td className="inventory-col-item">
                       <div className="inventory-item-name-cell">
                         <button
-                          type="button"
-                          className={`inventory-pin-icon-btn${row.is_pinned ? " is-pinned" : ""}`}
-                          disabled={pinningId === String(row.id)}
-                          title={
-                            row.is_pinned
-                              ? "Unpin priority item"
-                              : "Pin item to top (stays on top across In Stock, Low Stock, and Out of Stock)"
-                          }
-                          aria-label={
-                            row.is_pinned ? `Unpin ${row.item_name}` : `Pin ${row.item_name}`
-                          }
-                          onClick={async () => {
-                            const nextPinned = !row.is_pinned;
-                            setPinningId(String(row.id));
-                            try {
-                              const updated = await api("/inventory/pin", {
-                                method: "PUT",
-                                body: JSON.stringify({ balanceId: row.id, pinned: nextPinned }),
-                                silent: true,
-                              });
-                              setRows((prev) =>
-                                prev.map((r) =>
-                                  String(r.id) === String(row.id)
-                                    ? {
-                                        ...r,
-                                        is_pinned: Boolean(updated?.is_pinned ?? nextPinned),
-                                        pinned_at: updated?.pinned_at || null,
-                                      }
-                                    : r,
-                                ),
-                              );
-                            } catch (err) {
-                              showToast(err.message || "Failed to update pin status.", "error");
-                            } finally {
-                              setPinningId("");
+                            type="button"
+                            className={`inventory-pin-icon-btn${row.is_pinned ? " is-pinned" : ""}`}
+                            disabled={pinningId === String(row.id)}
+                            title={
+                              row.is_pinned
+                                ? "Unpin priority item"
+                                : "Pin item to top (stays on top across In Stock, Low Stock, and Out of Stock)"
                             }
-                          }}
-                        >
-                          {row.is_pinned ? <PinOff size={14} /> : <Pin size={14} />}
-                        </button>
+                            aria-label={row.is_pinned ? `Unpin ${row.item_name}` : `Pin ${row.item_name}`}
+                            onClick={async () => {
+                              const nextPinned = !row.is_pinned;
+                              setPinningId(String(row.id));
+                              try {
+                                const updated = await api("/inventory/pin", {
+                                  method: "PUT",
+                                  body: JSON.stringify({ balanceId: row.id, pinned: nextPinned }),
+                                  silent: true,
+                                });
+                                setRows((prev) =>
+                                  prev.map((r) =>
+                                    String(r.id) === String(row.id)
+                                      ? {
+                                          ...r,
+                                          is_pinned: Boolean(updated?.is_pinned ?? nextPinned),
+                                          pinned_at: updated?.pinned_at || null,
+                                        }
+                                      : r,
+                                  ),
+                                );
+                              } catch (err) {
+                                showToast(err.message || "Failed to update pin status.", "error");
+                              } finally {
+                                setPinningId("");
+                              }
+                            }}
+                          >
+                            {row.is_pinned ? <PinOff size={14} /> : <Pin size={14} />}
+                          </button>
                         <div className="inventory-item-name-wrap">
                           <strong>{row.item_name}</strong>
                           {activeTab === "all" ? (
@@ -1484,23 +1427,17 @@ export default function Inventory({ user }) {
             </span>
           </div>
           <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-            {txnLoading ? "Loading…" : `${txnTotal} movement${txnTotal === 1 ? "" : "s"}`}
+            {txnLoading
+              ? "Loading…"
+              : `${txnTotal} movement${txnTotal === 1 ? "" : "s"}`}
           </span>
         </div>
 
         <div
           className="inventory-stock-cat-bar"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: "8px",
-            marginBottom: "10px",
-          }}
+          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginBottom: "10px" }}
         >
-          <div
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "nowrap" }}
-          >
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "nowrap" }}>
             <button
               type="button"
               className="icon-button"
@@ -1619,6 +1556,7 @@ export default function Inventory({ user }) {
           </button>
         </div>
 
+
         {txnError ? (
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
             <span style={{ color: "var(--danger, #dc2626)", fontSize: "0.9rem" }}>{txnError}</span>
@@ -1659,92 +1597,84 @@ export default function Inventory({ user }) {
         />
 
         <div ref={txnContentRef}>
-          {visibleTxns.length ? (
-            <div className="inventory-table-wrap">
-              <table className="inventory-table inventory-txn-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th className="inventory-col-item">Item</th>
-                    {!/^\d+$/.test(String(txnLocationScope || "")) &&
-                    !(txnLocationScope === "selected" && locationId) ? (
-                      <th className="inventory-col-location">Location</th>
-                    ) : null}
-                    <th>Quantity</th>
-                    <th>Source</th>
-                    <th>Notes</th>
-                    {txnTab === "stock_out" ? <th>Action</th> : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleTxns.map((txn) => {
-                    const txnDateIso = String(txn.txn_date || "").slice(0, 10);
-                    const todayIso = todayKolkata();
-                    const minDeletableDate = shiftIsoDate(todayIso, -6);
-                    const canDeleteRecentStockOut =
-                      txn.txn_type === "stock_out" &&
-                      Boolean(txnDateIso) &&
-                      txnDateIso >= minDeletableDate &&
-                      txnDateIso <= todayIso;
-                    return (
-                      <tr key={txn.id}>
-                        <td>{formatDateKolkata(txn.txn_date)}</td>
-                        <td className="inventory-col-item">
-                          <strong>{txn.item_name}</strong>
-                          <span
-                            style={{
-                              marginLeft: "6px",
-                              fontSize: "0.78rem",
-                              color: "var(--muted)",
-                            }}
-                          >
-                            ({txn.category_name})
-                          </span>
-                        </td>
-                        {!/^\d+$/.test(String(txnLocationScope || "")) &&
-                        !(txnLocationScope === "selected" && locationId) ? (
-                          <td className="inventory-col-location">{txn.location_name || "All"}</td>
-                        ) : null}
+        {visibleTxns.length ? (
+          <div className="inventory-table-wrap">
+            <table className="inventory-table inventory-txn-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th className="inventory-col-item">Item</th>
+                  {!/^\d+$/.test(String(txnLocationScope || "")) && !(txnLocationScope === "selected" && locationId) ? <th className="inventory-col-location">Location</th> : null}
+                  <th>Quantity</th>
+                  <th>Source</th>
+                  <th>Notes</th>
+                  {txnTab === "stock_out" ? <th>Action</th> : null}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleTxns.map((txn) => {
+                  const txnDateIso = String(txn.txn_date || "").slice(0, 10);
+                  const todayIso = todayKolkata();
+                  const minDeletableDate = shiftIsoDate(todayIso, -6);
+                  const canDeleteRecentStockOut =
+                    txn.txn_type === "stock_out" &&
+                    Boolean(txnDateIso) &&
+                    txnDateIso >= minDeletableDate &&
+                    txnDateIso <= todayIso;
+                  return (
+                    <tr key={txn.id}>
+                      <td>{formatDateKolkata(txn.txn_date)}</td>
+                      <td className="inventory-col-item">
+                        <strong>{txn.item_name}</strong>
+                        <span
+                          style={{ marginLeft: "6px", fontSize: "0.78rem", color: "var(--muted)" }}
+                        >
+                          ({txn.category_name})
+                        </span>
+                      </td>
+                      {!/^\d+$/.test(String(txnLocationScope || "")) && !(txnLocationScope === "selected" && locationId) ? (
+                        <td className="inventory-col-location">{txn.location_name || "All"}</td>
+                      ) : null}
+                      <td>
+                        <strong>
+                          {txn.txn_type === "stock_in"
+                            ? "+"
+                            : txn.txn_type === "stock_out"
+                              ? "-"
+                              : ""}
+                          {formatInventoryAmount(txn.quantity, txn.unit_name)}
+                        </strong>
+                      </td>
+                      <td>{SOURCE_LABELS[txn.source_type] || txn.source_type}</td>
+                      <td style={{ color: "var(--muted)" }}>{txn.notes || "—"}</td>
+                      {txnTab === "stock_out" ? (
                         <td>
-                          <strong>
-                            {txn.txn_type === "stock_in"
-                              ? "+"
-                              : txn.txn_type === "stock_out"
-                                ? "-"
-                                : ""}
-                            {formatInventoryAmount(txn.quantity, txn.unit_name)}
-                          </strong>
+                          {canDeleteRecentStockOut ? (
+                            <button
+                              type="button"
+                              className="icon-button danger-soft"
+                              disabled={deletingStockOutId === String(txn.id)}
+                              title="Delete stock out & restore inventory"
+                              onClick={() => setDeleteStockOutTarget(txn)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          ) : (
+                            <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>—</span>
+                          )}
                         </td>
-                        <td>{SOURCE_LABELS[txn.source_type] || txn.source_type}</td>
-                        <td style={{ color: "var(--muted)" }}>{txn.notes || "—"}</td>
-                        {txnTab === "stock_out" ? (
-                          <td>
-                            {canDeleteRecentStockOut ? (
-                              <button
-                                type="button"
-                                className="icon-button danger-soft"
-                                disabled={deletingStockOutId === String(txn.id)}
-                                title="Delete stock out & restore inventory"
-                                onClick={() => setDeleteStockOutTarget(txn)}
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            ) : (
-                              <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>—</span>
-                            )}
-                          </td>
-                        ) : null}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p style={{ color: "var(--muted)", margin: 0 }}>
-              {txnLoading ? "Loading stock movements…" : "No stock movements recorded yet."}
-            </p>
-          )}
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p style={{ color: "var(--muted)", margin: 0 }}>
+            {txnLoading ? "Loading stock movements…" : "No stock movements recorded yet."}
+          </p>
+        )}
         </div>
 
         <Pagination
@@ -2300,15 +2230,7 @@ export default function Inventory({ user }) {
           </button>
         }
       >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "10px",
-            maxHeight: "58vh",
-            overflowY: "auto",
-          }}
-        >
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "58vh", overflowY: "auto" }}>
           <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
             Mark categories required to cook food. Registering a Stock Out for these categories
             shows Food Timing and Today&apos;s Recipe to auto-fill the note.
@@ -2358,7 +2280,10 @@ export default function Inventory({ user }) {
                           ),
                         );
                       } catch (err) {
-                        showToast(err.message || "Failed to update recipe category.", "error");
+                        showToast(
+                          err.message || "Failed to update recipe category.",
+                          "error",
+                        );
                       } finally {
                         setSavingRecipeCatId("");
                       }

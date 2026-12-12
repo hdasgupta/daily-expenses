@@ -305,7 +305,10 @@ export async function getRecipeIngredientFrequency({
       ...r,
       totalQuantity: Math.round(r.totalQuantity * 1000) / 1000,
       weeklyQuantities: Object.fromEntries(
-        Object.entries(r.weeklyQuantities).map(([wk, val]) => [wk, Math.round(val * 1000) / 1000]),
+        Object.entries(r.weeklyQuantities).map(([wk, val]) => [
+          wk,
+          Math.round(val * 1000) / 1000,
+        ]),
       ),
     }))
     .sort((a, b) => {

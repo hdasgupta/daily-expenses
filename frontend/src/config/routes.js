@@ -223,3 +223,4 @@ export function routeForPath(path) {
 export function isAuthenticatedRoute(path) {
   return Boolean(routeForPath(normalizePath(path)));
 }
+

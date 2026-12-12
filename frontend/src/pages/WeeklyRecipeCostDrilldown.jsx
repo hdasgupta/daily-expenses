@@ -45,8 +45,7 @@ function readDrilldownUiState(userId) {
     const savedTab = sessionStorage.getItem("weekly_recipe_cost_drilldown_tab_v1");
     return {
       activeTab: savedTab === "daily" ? "daily" : "recipes",
-      recipesPage:
-        Number(sessionStorage.getItem("weekly_recipe_cost_drilldown_recipes_page_v1")) || 1,
+      recipesPage: Number(sessionStorage.getItem("weekly_recipe_cost_drilldown_recipes_page_v1")) || 1,
       dailyPage: Number(sessionStorage.getItem("weekly_recipe_cost_drilldown_daily_page_v1")) || 1,
     };
   } catch {
@@ -59,11 +58,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
   const [initialUi] = useState(() => readDrilldownUiState(user?.id));
   const [activeTab, setActiveTab] = useState(initialUi.activeTab);
 
-  const recipesPagination = usePagination(
-    "weekly-recipe-cost-drilldown-recipes-v2",
-    "occurrences",
-    "desc",
-  );
+  const recipesPagination = usePagination("weekly-recipe-cost-drilldown-recipes-v2", "occurrences", "desc");
   const dailyPagination = usePagination("weekly-recipe-cost-drilldown-daily", "date", "asc");
   const [recipesPage, setRecipesPage] = useState(initialUi.recipesPage);
   const [dailyPage, setDailyPage] = useState(initialUi.dailyPage);
@@ -120,9 +115,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
     } else {
       const grouped = new Map();
       for (const item of rawList) {
-        const key = String(item.recipeName || "")
-          .trim()
-          .toLowerCase();
+        const key = String(item.recipeName || "").trim().toLowerCase();
         if (!grouped.has(key)) {
           grouped.set(key, {
             recipeName: item.recipeName,
@@ -159,16 +152,12 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
         };
       });
     }
-    const search = String(recipesPagination.search || "")
-      .trim()
-      .toLowerCase();
+    const search = String(recipesPagination.search || "").trim().toLowerCase();
     const filtered = search
       ? list.filter(
           (item) =>
             (item.meals || []).some((m) => String(m).toLowerCase().includes(search)) ||
-            String(item.recipeName || "")
-              .toLowerCase()
-              .includes(search),
+            String(item.recipeName || "").toLowerCase().includes(search),
         )
       : list;
     const col = recipesPagination.sortColumn || "occurrences";
@@ -185,10 +174,8 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
       if (col === "unitCost") return ((a.unitCost || 0) - (b.unitCost || 0)) * dir;
       if (col === "totalCost") return ((a.totalCost || 0) - (b.totalCost || 0)) * dir;
       if (col === "avgCost") {
-        const avgA =
-          Number(a.occurrences || 0) > 0 ? Number(a.totalCost || 0) / Number(a.occurrences) : 0;
-        const avgB =
-          Number(b.occurrences || 0) > 0 ? Number(b.totalCost || 0) / Number(b.occurrences) : 0;
+        const avgA = Number(a.occurrences || 0) > 0 ? Number(a.totalCost || 0) / Number(a.occurrences) : 0;
+        const avgB = Number(b.occurrences || 0) > 0 ? Number(b.totalCost || 0) / Number(b.occurrences) : 0;
         return (avgA - avgB) * dir;
       }
       const ma = MEAL_ORDER.has(a.meal) ? MEAL_ORDER.get(a.meal) : 99;
@@ -217,15 +204,12 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
 
   const filteredAndSortedDays = useMemo(() => {
     const list = Array.isArray(week?.days) ? week.days : [];
-    const search = String(dailyPagination.search || "")
-      .trim()
-      .toLowerCase();
+    const search = String(dailyPagination.search || "").trim().toLowerCase();
     const filtered = search
       ? list.filter(
           (d) =>
-            String(d.date || "")
-              .toLowerCase()
-              .includes(search) || formatDateKolkata(d.date).toLowerCase().includes(search),
+            String(d.date || "").toLowerCase().includes(search) ||
+            formatDateKolkata(d.date).toLowerCase().includes(search),
         )
       : list;
     const col = dailyPagination.sortColumn || "date";
@@ -271,9 +255,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
     const formatDrilldownPeriod = () => {
       if (period === "daily") return formatDateKolkata(week.weekStart || week.periodStart);
       if (period === "monthly") {
-        const [y, m] = String(week.weekStart || week.periodStart || "")
-          .split("-")
-          .map(Number);
+        const [y, m] = String(week.weekStart || week.periodStart || "").split("-").map(Number);
         if (y && m) {
           return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-IN", {
             month: "short",
@@ -448,25 +430,22 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
                           <tr key={`${item.meal}-${item.recipeName}-${idx}`}>
                             <td>
                               <strong>{item.recipeName}</strong>
-                              {(item.meals && item.meals.length
-                                ? item.meals
-                                : item.meal
-                                  ? [item.meal]
-                                  : []
-                              ).map((mealLabel) => (
-                                <span
-                                  key={mealLabel}
-                                  className="chip"
-                                  style={{
-                                    marginLeft: "6px",
-                                    fontSize: "0.75rem",
-                                    padding: "2px 8px",
-                                    verticalAlign: "middle",
-                                  }}
-                                >
-                                  {mealLabel}
-                                </span>
-                              ))}
+                              {(item.meals && item.meals.length ? item.meals : item.meal ? [item.meal] : []).map(
+                                (mealLabel) => (
+                                  <span
+                                    key={mealLabel}
+                                    className="chip"
+                                    style={{
+                                      marginLeft: "6px",
+                                      fontSize: "0.75rem",
+                                      padding: "2px 8px",
+                                      verticalAlign: "middle",
+                                    }}
+                                  >
+                                    {mealLabel}
+                                  </span>
+                                ),
+                              )}
                             </td>
                             <td className="number-cell">{item.occurrences}×</td>
                             <td className="number-cell">
@@ -479,10 +458,10 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
                             </td>
                             <td className="number-cell">
                               <strong style={{ color: "var(--primary, #1769aa)" }}>
-                                ₹
-                                {(Number(item.occurrences || 0) > 0
-                                  ? Number(item.totalCost || 0) / Number(item.occurrences)
-                                  : 0
+                                ₹{(
+                                  Number(item.occurrences || 0) > 0
+                                    ? Number(item.totalCost || 0) / Number(item.occurrences)
+                                    : 0
                                 ).toFixed(2)}
                               </strong>
                             </td>

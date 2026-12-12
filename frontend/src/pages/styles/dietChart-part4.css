@@ -1,3 +1,4 @@
+
 /* Recipe Last Stock Out modal: fit viewport without .data-table 680px min-width */
 .data-table.recipe-last-stockout-table {
   min-width: 0;
@@ -62,9 +63,7 @@
   background: var(--surface, rgba(148, 163, 184, 0.06));
   color: inherit;
   text-decoration: none;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .diet-youtube-card:hover {
@@ -348,6 +347,7 @@
   color: #ffffff;
   border-color: var(--primary, #1769aa);
 }
+
 
 /* Marketing vs Recipe comparison page */
 .mvr-page {

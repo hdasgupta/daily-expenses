@@ -27,11 +27,7 @@ export function invalidateCacheForMutation(path) {
     responseCache.clear();
     return;
   }
-  if (
-    cleanPath.startsWith("/food-chart") ||
-    cleanPath.startsWith("/recipes") ||
-    cleanPath.startsWith("/inventory")
-  ) {
+  if (cleanPath.startsWith("/food-chart") || cleanPath.startsWith("/recipes") || cleanPath.startsWith("/inventory")) {
     for (const key of responseCache.keys()) {
       if (key.includes(":/recipes")) responseCache.delete(key);
     }

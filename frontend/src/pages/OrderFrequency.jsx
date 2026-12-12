@@ -11,15 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  BarChart3,
-  ChevronDown,
-  ChevronRight,
-  Filter,
-  LocateFixed,
-  RefreshCw,
-  RotateCcw,
-} from "lucide-react";
+import { BarChart3, ChevronDown, ChevronRight, Filter, LocateFixed, RefreshCw, RotateCcw } from "lucide-react";
 import { api } from "../lib/api";
 import {
   describeAutoMatchReason,
@@ -103,9 +95,7 @@ export default function OrderFrequency({ user }) {
   const [loading, setLoading] = useState(false);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("order-frequency", false);
   const filterCardRef = useRef(null);
-  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
-    filtersCollapsed,
-  ]);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
   const [error, setError] = useState("");
 
   const prefsHydratedRef = useRef(false);
@@ -350,8 +340,7 @@ export default function OrderFrequency({ user }) {
   const summary = data?.summary || null;
 
   const stickyFilterSummaryText = useMemo(() => {
-    const locName =
-      locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
+    const locName = locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
     const catName = categories.find((c) => String(c.id) === String(categoryId))?.name;
     const itemName = items.find((i) => String(i.id) === String(itemId))?.name;
     const unitName = units.find((u) => String(u.id) === String(unitId))?.name;
@@ -401,11 +390,7 @@ export default function OrderFrequency({ user }) {
           className="collapsible-form-toggle"
           aria-expanded={!filtersCollapsed}
           onClick={() => setFiltersCollapsed((v) => !v)}
-          style={
-            !filtersCollapsed
-              ? { marginBottom: 10, gridColumn: "1 / -1" }
-              : { gridColumn: "1 / -1" }
-          }
+          style={!filtersCollapsed ? { marginBottom: 10, gridColumn: "1 / -1" } : { gridColumn: "1 / -1" }}
         >
           <span className="collapsible-form-toggle-left">
             <span>Filters</span>
@@ -414,89 +399,89 @@ export default function OrderFrequency({ user }) {
         </button>
         {!filtersCollapsed ? (
           <div className="form-grid">
-            <label>
-              Location
-              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                <select
-                  value={locationId}
-                  onChange={(e) => {
-                    userChoseLocationRef.current = Boolean(e.target.value);
-                    setAutoLocationHint("");
-                    setLocationId(e.target.value);
-                  }}
-                  style={{ flex: 1, minWidth: 0 }}
-                >
-                  <option value="">All locations</option>
-                  {locations.map((loc) => (
-                    <option key={loc.id} value={loc.id}>
-                      {formatLocationOptionLabel(loc)}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={handleUseGps}
-                  disabled={detectingGps}
-                  title="Detect nearest location via GPS"
-                  style={{ padding: "8px 10px", flexShrink: 0 }}
-                >
-                  <LocateFixed size={15} />
-                </button>
-              </div>
-              {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
-            </label>
-
-            <label>
-              Category
+          <label>
+            Location
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <select
-                value={categoryId}
+                value={locationId}
                 onChange={(e) => {
-                  setCategoryId(e.target.value);
-                  setItemId("");
-                  setUnitId("");
+                  userChoseLocationRef.current = Boolean(e.target.value);
+                  setAutoLocationHint("");
+                  setLocationId(e.target.value);
                 }}
+                style={{ flex: 1, minWidth: 0 }}
               >
-                <option value="">Select category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
+                <option value="">All locations</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {formatLocationOptionLabel(loc)}
                   </option>
                 ))}
               </select>
-            </label>
-
-            <label>
-              Item
-              <select
-                value={itemId}
-                disabled={!categoryId}
-                onChange={(e) => {
-                  setItemId(e.target.value);
-                  setUnitId("");
-                }}
+              <button
+                type="button"
+                className="secondary"
+                onClick={handleUseGps}
+                disabled={detectingGps}
+                title="Detect nearest location via GPS"
+                style={{ padding: "8px 10px", flexShrink: 0 }}
               >
-                <option value="">Select item</option>
-                {items.map((it) => (
-                  <option key={it.id} value={it.id}>
-                    {it.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <LocateFixed size={15} />
+              </button>
+            </div>
+            {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
+          </label>
 
-            <label>
-              Unit
-              <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
-                <option value="">Select unit</option>
-                {units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <label>
+            Category
+            <select
+              value={categoryId}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setItemId("");
+                setUnitId("");
+              }}
+            >
+              <option value="">Select category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Item
+            <select
+              value={itemId}
+              disabled={!categoryId}
+              onChange={(e) => {
+                setItemId(e.target.value);
+                setUnitId("");
+              }}
+            >
+              <option value="">Select item</option>
+              {items.map((it) => (
+                <option key={it.id} value={it.id}>
+                  {it.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Unit
+            <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+              <option value="">Select unit</option>
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         ) : null}
       </section>
 

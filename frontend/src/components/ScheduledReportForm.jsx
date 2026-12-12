@@ -238,7 +238,7 @@ export default function ScheduledReportForm({
       </label>
 
       <div className="form-actions scheduled-report-form-actions">
-        <button type="submit" disabled={busy}>
+        <button className="primary" type="submit" disabled={busy}>
           {busy ? "Saving…" : job ? "Save changes" : "Schedule email"}
         </button>
       </div>

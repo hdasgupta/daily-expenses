@@ -78,13 +78,7 @@ export default function RecipeCostHub({ navigate }) {
       setCategoryItems(list);
       if (autoMatchIfEmpty && list.length) {
         const findByNames = (names) =>
-          list.find((it) =>
-            names.includes(
-              String(it.name || "")
-                .trim()
-                .toLowerCase(),
-            ),
-          )?.id || "";
+          list.find((it) => names.includes(String(it.name || "").trim().toLowerCase()))?.id || "";
         setMappingForm((prev) => ({
           ...prev,
           breakfastItemId: prev.breakfastItemId || String(findByNames(["breakfast"]) || ""),
@@ -164,7 +158,11 @@ export default function RecipeCostHub({ navigate }) {
           </p>
         </div>
         <div className="form-actions">
-          <button type="button" className="secondary" onClick={() => void openMappingModal()}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => void openMappingModal()}
+          >
             <SlidersHorizontal size={15} /> Special Meal Mapping
           </button>
         </div>
@@ -190,14 +188,7 @@ export default function RecipeCostHub({ navigate }) {
                 transition: "transform 0.12s ease, box-shadow 0.12s ease",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  justifyContent: "space-between",
-                  gap: 12,
-                }}
-              >
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                 <div>
                   <div
                     style={{
@@ -218,10 +209,7 @@ export default function RecipeCostHub({ navigate }) {
                     </span>
                   </div>
                 </div>
-                <ArrowRight
-                  size={18}
-                  style={{ color: "var(--primary)", flexShrink: 0, marginTop: 2 }}
-                />
+                <ArrowRight size={18} style={{ color: "var(--primary)", flexShrink: 0, marginTop: 2 }} />
               </div>
               <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.45 }}>
                 {card.description}
@@ -321,9 +309,7 @@ export default function RecipeCostHub({ navigate }) {
                     setMappingForm((prev) => ({ ...prev, breakfastItemId: e.target.value }))
                   }
                 >
-                  <option value="">
-                    {mappingForm.categoryId ? "None" : "Select a food category first"}
-                  </option>
+                  <option value="">{mappingForm.categoryId ? "None" : "Select a food category first"}</option>
                   {categoryItems.map((it) => (
                     <option key={it.id} value={it.id}>
                       {it.name}
@@ -340,9 +326,7 @@ export default function RecipeCostHub({ navigate }) {
                     setMappingForm((prev) => ({ ...prev, lunchItemId: e.target.value }))
                   }
                 >
-                  <option value="">
-                    {mappingForm.categoryId ? "None" : "Select a food category first"}
-                  </option>
+                  <option value="">{mappingForm.categoryId ? "None" : "Select a food category first"}</option>
                   {categoryItems.map((it) => (
                     <option key={it.id} value={it.id}>
                       {it.name}
@@ -359,9 +343,7 @@ export default function RecipeCostHub({ navigate }) {
                     setMappingForm((prev) => ({ ...prev, eveningSnacksItemId: e.target.value }))
                   }
                 >
-                  <option value="">
-                    {mappingForm.categoryId ? "None" : "Select a food category first"}
-                  </option>
+                  <option value="">{mappingForm.categoryId ? "None" : "Select a food category first"}</option>
                   {categoryItems.map((it) => (
                     <option key={it.id} value={it.id}>
                       {it.name}
@@ -378,9 +360,7 @@ export default function RecipeCostHub({ navigate }) {
                     setMappingForm((prev) => ({ ...prev, dinnerItemId: e.target.value }))
                   }
                 >
-                  <option value="">
-                    {mappingForm.categoryId ? "None" : "Select a food category first"}
-                  </option>
+                  <option value="">{mappingForm.categoryId ? "None" : "Select a food category first"}</option>
                   {categoryItems.map((it) => (
                     <option key={it.id} value={it.id}>
                       {it.name}

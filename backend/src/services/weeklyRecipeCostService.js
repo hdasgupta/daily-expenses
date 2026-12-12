@@ -63,7 +63,9 @@ function getSundayWeekBounds(isoDate) {
 }
 
 function getPeriodBounds(isoDate, period = "weekly") {
-  const cleanPeriod = ["daily", "weekly", "monthly", "yearly"].includes(period) ? period : "weekly";
+  const cleanPeriod = ["daily", "weekly", "monthly", "yearly"].includes(period)
+    ? period
+    : "weekly";
   if (cleanPeriod === "daily") {
     return {
       periodKey: isoDate,
@@ -199,27 +201,26 @@ export async function getWeeklyRecipeCost({
   period = "weekly",
 } = {}) {
   const cleanPeriod = ["daily", "weekly", "monthly", "yearly"].includes(
-    String(period || "")
-      .trim()
-      .toLowerCase(),
+    String(period || "").trim().toLowerCase(),
   )
     ? String(period).trim().toLowerCase()
     : "weekly";
-  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? String(locationId).trim()
+    : "";
   const cleanFrom = /^\d{4}-\d{2}-\d{2}$/.test(String(from || "").trim())
     ? String(from).trim()
     : "";
-  const cleanTo = /^\d{4}-\d{2}-\d{2}$/.test(String(to || "").trim()) ? String(to).trim() : "";
+  const cleanTo = /^\d{4}-\d{2}-\d{2}$/.test(String(to || "").trim())
+    ? String(to).trim()
+    : "";
 
   const specialMapping = await getSpecialMealMapping();
   const mappedItemToMeal = new Map();
-  if (specialMapping.breakfastItemId)
-    mappedItemToMeal.set(String(specialMapping.breakfastItemId), "Breakfast");
+  if (specialMapping.breakfastItemId) mappedItemToMeal.set(String(specialMapping.breakfastItemId), "Breakfast");
   if (specialMapping.lunchItemId) mappedItemToMeal.set(String(specialMapping.lunchItemId), "Lunch");
-  if (specialMapping.eveningSnacksItemId)
-    mappedItemToMeal.set(String(specialMapping.eveningSnacksItemId), "Evening Snacks");
-  if (specialMapping.dinnerItemId)
-    mappedItemToMeal.set(String(specialMapping.dinnerItemId), "Dinner");
+  if (specialMapping.eveningSnacksItemId) mappedItemToMeal.set(String(specialMapping.eveningSnacksItemId), "Evening Snacks");
+  if (specialMapping.dinnerItemId) mappedItemToMeal.set(String(specialMapping.dinnerItemId), "Dinner");
   const mappedItemIds = Array.from(mappedItemToMeal.keys()).map((id) => Number(id));
   const mappedCategoryId = cleanPositiveId(specialMapping.categoryId);
 
@@ -230,8 +231,8 @@ export async function getWeeklyRecipeCost({
     foodChartRes,
     specialMealExpensesRes,
   ] = await Promise.all([
-    q(
-      `WITH latest_batch AS (
+      q(
+        `WITH latest_batch AS (
            SELECT DISTINCT ON (LOWER(TRIM(recipe_name)))
                   LOWER(TRIM(recipe_name)) AS recipe_key,
                   txn_date,
@@ -254,9 +255,9 @@ export async function getWeeklyRecipeCost({
             AND COALESCE(t.food_timing, '') = lb.food_timing
            LEFT JOIN public.units u ON u.id = t.unit_id
           GROUP BY lb.recipe_key, t.item_id, u.name`,
-    ).catch(() => ({ rows: [] })),
-    q(
-      `SELECT DISTINCT ON (m.item_id)
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT DISTINCT ON (m.item_id)
                 m.item_id,
                 COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
                 COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
@@ -274,9 +275,9 @@ export async function getWeeklyRecipeCost({
                    m.purchase_date DESC,
                    m.updated_at DESC,
                    m.id DESC`,
-    ).catch(() => ({ rows: [] })),
-    q(
-      `SELECT DISTINCT ON (e.item_id)
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT DISTINCT ON (e.item_id)
                 e.item_id,
                 e.total_cost::float8 AS approx_cost,
                 e.quantity::float8 AS qty,
@@ -287,9 +288,9 @@ export async function getWeeklyRecipeCost({
             AND COALESCE(e.total_cost, 0) > 0
             AND COALESCE(e.quantity, 0) > 0
           ORDER BY e.item_id, e.expense_date DESC, e.id DESC`,
-    ).catch(() => ({ rows: [] })),
-    q(
-      `SELECT chart_date::text AS chart_date,
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT chart_date::text AS chart_date,
                 meal,
                 LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) AS recipe_key,
                 COALESCE(recipe_snapshot->>'name', '') AS recipe_name
@@ -298,11 +299,11 @@ export async function getWeeklyRecipeCost({
             AND ($2 = '' OR chart_date >= $2::date)
             AND ($3 = '' OR chart_date <= $3::date)
           ORDER BY chart_date ASC, id ASC`,
-      [cleanLoc, cleanFrom, cleanTo],
-    ).catch(() => ({ rows: [] })),
-    mappedItemIds.length > 0
-      ? q(
-          `SELECT e.id,
+        [cleanLoc, cleanFrom, cleanTo],
+      ).catch(() => ({ rows: [] })),
+      mappedItemIds.length > 0
+        ? q(
+            `SELECT e.id,
                     e.item_id::text AS item_id,
                     e.expense_date::text AS expense_date,
                     e.total_cost::float8 AS total_cost,
@@ -319,10 +320,10 @@ export async function getWeeklyRecipeCost({
                 AND ($4::bigint IS NULL OR e.category_id = $4::bigint)
                 AND e.item_id = ANY($5::bigint[])
               ORDER BY e.expense_date ASC, e.id ASC`,
-          [cleanLoc, cleanFrom, cleanTo, mappedCategoryId, mappedItemIds],
-        ).catch(() => ({ rows: [] }))
-      : q(
-          `SELECT e.id,
+            [cleanLoc, cleanFrom, cleanTo, mappedCategoryId, mappedItemIds],
+          ).catch(() => ({ rows: [] }))
+        : q(
+            `SELECT e.id,
                     e.item_id::text AS item_id,
                     e.expense_date::text AS expense_date,
                     e.total_cost::float8 AS total_cost,
@@ -342,9 +343,9 @@ export async function getWeeklyRecipeCost({
                   OR LOWER(TRIM(COALESCE(c.name, ''))) ~ '^(breakfast|lunch|evening\s*snacks?|dinner)$'
                 )
               ORDER BY e.expense_date ASC, e.id ASC`,
-          [cleanLoc, cleanFrom, cleanTo, mappedCategoryId],
-        ).catch(() => ({ rows: [] })),
-  ]);
+            [cleanLoc, cleanFrom, cleanTo, mappedCategoryId],
+          ).catch(() => ({ rows: [] })),
+    ]);
 
   const approxPriceByItemId = new Map();
   for (const row of purchasedApproxRes?.rows || []) {
@@ -374,9 +375,7 @@ export async function getWeeklyRecipeCost({
   const approxRecipePriceByKey = new Map();
   const recipeMatchedCount = new Map();
   for (const row of stockOutBatchItemsRes?.rows || []) {
-    const rKey = String(row.recipe_key || "")
-      .trim()
-      .toLowerCase();
+    const rKey = String(row.recipe_key || "").trim().toLowerCase();
     const pInfo = approxPriceByItemId.get(String(row.item_id || ""));
     if (!rKey || !pInfo) continue;
     const converted = convertRecipeUnitQty(row.qty, row.unit_name, pInfo.unitName);
@@ -387,9 +386,7 @@ export async function getWeeklyRecipeCost({
   }
 
   const normalizeMealLabel = (rawMeal) => {
-    const m = String(rawMeal || "")
-      .trim()
-      .toLowerCase();
+    const m = String(rawMeal || "").trim().toLowerCase();
     if (m === "breakfast") return "Breakfast";
     if (m === "lunch") return "Lunch";
     if (m === "evening snacks" || m === "evening_snacks") return "Evening Snacks";
@@ -417,9 +414,7 @@ export async function getWeeklyRecipeCost({
     }
     const dayObj = dayMap.get(d);
     dayObj.totalRecipes += 1;
-    const rKey = String(row.recipe_key || "")
-      .trim()
-      .toLowerCase();
+    const rKey = String(row.recipe_key || "").trim().toLowerCase();
     const rName = String(row.recipe_name || "").trim() || "Recipe";
     const mealLabel = normalizeMealLabel(row.meal);
     const isPriced = Boolean(rKey && recipeMatchedCount.get(rKey));
@@ -586,8 +581,7 @@ export async function getWeeklyRecipeCost({
 
       const avgBreakfastCost = Math.round((wk.breakfastWeekCost / weekDayDivisor) * 100) / 100;
       const avgLunchCost = Math.round((wk.lunchWeekCost / weekDayDivisor) * 100) / 100;
-      const avgEveningSnacksCost =
-        Math.round((wk.eveningSnacksWeekCost / weekDayDivisor) * 100) / 100;
+      const avgEveningSnacksCost = Math.round((wk.eveningSnacksWeekCost / weekDayDivisor) * 100) / 100;
       const avgDinnerCost = Math.round((wk.dinnerWeekCost / weekDayDivisor) * 100) / 100;
       const mealOrder = new Map([
         ["Breakfast", 0],
@@ -626,10 +620,7 @@ export async function getWeeklyRecipeCost({
           return {
             ...entry,
             totalCost: totalCostRounded,
-            avgCost:
-              entry.occurrences > 0
-                ? Math.round((totalCostRounded / entry.occurrences) * 100) / 100
-                : 0,
+            avgCost: entry.occurrences > 0 ? Math.round((totalCostRounded / entry.occurrences) * 100) / 100 : 0,
           };
         })
         .sort((a, b) => {
@@ -654,7 +645,8 @@ export async function getWeeklyRecipeCost({
       };
     });
 
-  const totalCost = Math.round(weeks.reduce((sum, w) => sum + w.totalWeekCost, 0) * 100) / 100;
+  const totalCost =
+    Math.round(weeks.reduce((sum, w) => sum + w.totalWeekCost, 0) * 100) / 100;
   const totalPricedDays = weeks.reduce((sum, w) => sum + w.pricedDays, 0);
   const overallAvgDailyCost =
     totalPricedDays > 0 ? Math.round((totalCost / totalPricedDays) * 100) / 100 : 0;

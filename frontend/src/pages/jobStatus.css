@@ -193,10 +193,7 @@
 
 .job-schedule-card.is-selectable {
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.12s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
 .job-schedule-card.is-selectable:hover {
   border-color: var(--primary);

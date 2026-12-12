@@ -20,9 +20,7 @@ const LITRE_UNIT_NAMES = new Set([
 ]);
 
 export function isKgUnit(unitName) {
-  const lower = String(unitName || "")
-    .trim()
-    .toLowerCase();
+  const lower = String(unitName || "").trim().toLowerCase();
   const norm = lower.replace(/[^a-z]/g, "");
   return (
     KG_UNIT_NAMES.has(norm) ||
@@ -31,9 +29,7 @@ export function isKgUnit(unitName) {
 }
 
 export function isLitreUnit(unitName) {
-  const lower = String(unitName || "")
-    .trim()
-    .toLowerCase();
+  const lower = String(unitName || "").trim().toLowerCase();
   const norm = lower.replace(/[^a-z]/g, "");
   return (
     LITRE_UNIT_NAMES.has(norm) ||

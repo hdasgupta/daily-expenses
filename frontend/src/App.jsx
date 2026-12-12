@@ -58,6 +58,7 @@ export default function App() {
 
   useNavigationSync({ path, user, setPath });
 
+
   useAuthBootstrap({ setPath, setAccounts, setAddingAccount, setUser, setChecking, setRawMe });
 
   /*
@@ -232,11 +233,7 @@ export default function App() {
         // ignore storage errors
       }
     }
-    if (
-      !target.startsWith("/recipe-cost") &&
-      target !== "/weekly-recipe-cost" &&
-      target !== "/weekly-recipe-cost/drilldown"
-    ) {
+    if (!target.startsWith("/recipe-cost") && target !== "/weekly-recipe-cost" && target !== "/weekly-recipe-cost/drilldown") {
       try {
         sessionStorage.removeItem("weekly_recipe_cost_drilldown_active_v1");
         sessionStorage.removeItem("weekly_recipe_cost_return_state_v1");
@@ -328,7 +325,7 @@ export default function App() {
       <>
         <Loader />
         <Toast />
-        <ScreenMagnifier />
+      <ScreenMagnifier />
 
         <div className="auth-loading">
           <div className="card">Checking your session…</div>
@@ -342,7 +339,7 @@ export default function App() {
       <>
         <Loader />
         <Toast />
-        <ScreenMagnifier />
+      <ScreenMagnifier />
 
         <Login
           onLogin={handleLogin}
@@ -372,7 +369,7 @@ export default function App() {
       <>
         <Loader />
         <Toast />
-        <ScreenMagnifier />
+      <ScreenMagnifier />
 
         <div className="auth-loading">
           <div
@@ -488,13 +485,7 @@ export default function App() {
               </div>
             }
           >
-            <Component
-              key={path}
-              type={route?.type}
-              period={route?.period}
-              navigate={navigate}
-              user={user}
-            />
+            <Component key={path} type={route?.type} period={route?.period} navigate={navigate} user={user} />
           </Suspense>
         </RouteErrorBoundary>
       </Layout>

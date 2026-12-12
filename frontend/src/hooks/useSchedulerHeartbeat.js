@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 import { normalizePath } from "../lib/navigationHistory";
 
 export function useSchedulerHeartbeat(user) {
-  useEffect(() => {
+    useEffect(() => {
     if (!user) return undefined;
 
     let active = true;

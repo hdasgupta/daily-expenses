@@ -262,7 +262,10 @@ export default function StockOutReminderSettings() {
     }
   };
 
-  const locationIdSet = useMemo(() => new Set(locations.map((l) => String(l.id))), [locations]);
+  const locationIdSet = useMemo(
+    () => new Set(locations.map((l) => String(l.id))),
+    [locations],
+  );
 
   const groupedSavedRows = useMemo(() => {
     const groups = new Map();
@@ -344,7 +347,9 @@ export default function StockOutReminderSettings() {
                       aria-label={`${meal} reminder active`}
                       checked={cfg.enabled !== false}
                       disabled={loading || saving || !selectedLocationId}
-                      onChange={(e) => handleMealChange(meal, { enabled: e.target.checked })}
+                      onChange={(e) =>
+                        handleMealChange(meal, { enabled: e.target.checked })
+                      }
                     />
                     <span className="sors-switch-track" aria-hidden="true">
                       <span className="sors-switch-thumb" />
@@ -361,9 +366,13 @@ export default function StockOutReminderSettings() {
                     aria-label={`${meal} popup check time`}
                     value={cfg.reminderTime}
                     disabled={loading || saving || !selectedLocationId}
-                    onChange={(e) => handleMealChange(meal, { reminderTime: e.target.value })}
+                    onChange={(e) =>
+                      handleMealChange(meal, { reminderTime: e.target.value })
+                    }
                   />
-                  <span className="muted sors-time-12h">{formatHm12h(cfg.reminderTime)} IST</span>
+                  <span className="muted sors-time-12h">
+                    {formatHm12h(cfg.reminderTime)} IST
+                  </span>
                 </div>
               </div>
             );
@@ -425,9 +434,7 @@ export default function StockOutReminderSettings() {
                       if (!s) {
                         return (
                           <td key={grp.locKey} className="sors-schedule-cell muted">
-                            <span className="sors-cell-time">
-                              {formatHm12h(DEFAULT_TIMES[meal])}
-                            </span>
+                            <span className="sors-cell-time">{formatHm12h(DEFAULT_TIMES[meal])}</span>
                             <span className="sors-cell-badge is-default">Default</span>
                           </td>
                         );

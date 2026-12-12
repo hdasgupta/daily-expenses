@@ -710,9 +710,7 @@ export default function DashboardDetail({ navigate, user }) {
   const [presetName, setPresetName] = useState("");
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("dashboard-detail", false);
   const filterCardRef = useRef(null);
-  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
-    filtersCollapsed,
-  ]);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [filtersCollapsed]);
   const [savingPreset, setSavingPreset] = useState(false);
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -1217,7 +1215,7 @@ export default function DashboardDetail({ navigate, user }) {
           ) : null}
 
           {canSchedule ? (
-            <button type="button" onClick={() => setScheduleOpen(true)}>
+            <button className="secondary" type="button" onClick={() => setScheduleOpen(true)}>
               <CalendarClock size={17} />
               Schedule email
             </button>
@@ -1289,93 +1287,93 @@ export default function DashboardDetail({ navigate, user }) {
 
         {!filtersCollapsed ? (
           <>
-            <div className="dashboard-detail-filter-grid">
-              <SmartMultiSelect
-                label="Categories"
-                icon={Tags}
-                placeholder="All categories included — click to select…"
-                options={categoryOptions}
-                selectedIds={categoryFilters}
-                onChange={handleCategoryFiltersChange}
-              />
+          <div className="dashboard-detail-filter-grid">
+          <SmartMultiSelect
+            label="Categories"
+            icon={Tags}
+            placeholder="All categories included — click to select…"
+            options={categoryOptions}
+            selectedIds={categoryFilters}
+            onChange={handleCategoryFiltersChange}
+          />
 
-              <SmartMultiSelect
-                label="Survivors"
-                icon={Users}
-                placeholder="All survivors included — click to select…"
-                options={survivorOptions}
-                selectedIds={survivorFilters}
-                onChange={handleSurvivorFiltersChange}
-              />
-            </div>
+          <SmartMultiSelect
+            label="Survivors"
+            icon={Users}
+            placeholder="All survivors included — click to select…"
+            options={survivorOptions}
+            selectedIds={survivorFilters}
+            onChange={handleSurvivorFiltersChange}
+          />
+        </div>
 
-            <div
-              className="dashboard-detail-preset-bar"
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "10px",
-                alignItems: "center",
-                marginTop: "12px",
-                paddingTop: "12px",
-                borderTop: "1px solid var(--line, #d6e4ef)",
-              }}
+        <div
+          className="dashboard-detail-preset-bar"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "10px",
+            alignItems: "center",
+            marginTop: "12px",
+            paddingTop: "12px",
+            borderTop: "1px solid var(--line, #d6e4ef)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", flex: "1 1 220px" }}>
+            <select
+              value={selectedPresetId}
+              onChange={(e) => handleApplyPreset(e.target.value)}
+              aria-label="Restore saved filter preset"
+              style={{ flex: 1, minWidth: 0 }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", flex: "1 1 220px" }}>
-                <select
-                  value={selectedPresetId}
-                  onChange={(e) => handleApplyPreset(e.target.value)}
-                  aria-label="Restore saved filter preset"
-                  style={{ flex: 1, minWidth: 0 }}
-                >
-                  <option value="">Restore saved filter…</option>
-                  {filterPresets.map((preset) => (
-                    <option key={preset.id} value={preset.id}>
-                      {preset.name} ({preset.categories?.length || 0} cat,{" "}
-                      {preset.survivors?.length || 0} surv)
-                    </option>
-                  ))}
-                </select>
-                {selectedPresetId ? (
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={handleDeletePreset}
-                    title="Delete selected filter preset"
-                    aria-label="Delete selected filter preset"
-                    style={{ padding: "8px 10px", color: "var(--danger, #dc2626)" }}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                ) : null}
-              </div>
-
-              <form
-                onSubmit={handleSavePreset}
-                style={{ display: "flex", alignItems: "center", gap: "6px", flex: "1 1 260px" }}
+              <option value="">Restore saved filter…</option>
+              {filterPresets.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.name} ({preset.categories?.length || 0} cat,{" "}
+                  {preset.survivors?.length || 0} surv)
+                </option>
+              ))}
+            </select>
+            {selectedPresetId ? (
+              <button
+                type="button"
+                className="secondary"
+                onClick={handleDeletePreset}
+                title="Delete selected filter preset"
+                aria-label="Delete selected filter preset"
+                style={{ padding: "8px 10px", color: "var(--danger, #dc2626)" }}
               >
-                <input
-                  type="text"
-                  maxLength={150}
-                  value={presetName}
-                  onChange={(e) => setPresetName(e.target.value)}
-                  placeholder="Save filter name (e.g. Food & Medicine)…"
-                  aria-label="Filter preset name"
-                  style={{ flex: 1, minWidth: 0 }}
-                />
-                <button
-                  type="submit"
-                  className="secondary"
-                  disabled={
-                    savingPreset ||
-                    !String(presetName || "").trim() ||
-                    (categoryFilters.length === 0 && survivorFilters.length === 0)
-                  }
-                >
-                  <Save size={15} /> {savingPreset ? "Saving…" : "Save filter"}
-                </button>
-              </form>
-            </div>
+                <Trash2 size={15} />
+              </button>
+            ) : null}
+          </div>
+
+          <form
+            onSubmit={handleSavePreset}
+            style={{ display: "flex", alignItems: "center", gap: "6px", flex: "1 1 260px" }}
+          >
+            <input
+              type="text"
+              maxLength={150}
+              value={presetName}
+              onChange={(e) => setPresetName(e.target.value)}
+              placeholder="Save filter name (e.g. Food & Medicine)…"
+              aria-label="Filter preset name"
+              style={{ flex: 1, minWidth: 0 }}
+            />
+            <button
+              type="submit"
+              className="secondary"
+              disabled={
+                savingPreset ||
+                !String(presetName || "").trim() ||
+                (categoryFilters.length === 0 && survivorFilters.length === 0)
+              }
+            >
+              <Save size={15} /> {savingPreset ? "Saving…" : "Save filter"}
+            </button>
+          </form>
+        </div>
           </>
         ) : null}
       </div>
