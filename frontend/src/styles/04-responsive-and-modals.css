@@ -115,6 +115,51 @@
 .toast-error .toast-progress {
   background: var(--danger);
 }
+.toast.is-paused .toast-progress {
+  animation-play-state: paused;
+}
+.toast-queue-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.toast-queue-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--primary);
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--aero-border, var(--line));
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.toast-queue-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.toast-queue-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--aero-border, var(--line));
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.toast-queue-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.toast-queue-clear:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
 @keyframes toast-progress {
   from {
     transform: scaleX(1);
