@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
-import { indexRecipes, extractCategories, searchAndRankRecipes } from "../lib/recipeSearch";
+import { indexRecipes, extractCategories, extractRegions, searchAndRankRecipes } from "../lib/recipeSearch";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
 import RecipeLastStockOutModal from "../components/RecipeLastStockOutModal";
@@ -599,6 +599,7 @@ export default function RecipeMaster({ user }) {
   }, []);
 
   const [category, setCategory] = useState("All");
+  const [region, setRegion] = useState("All");
   const [selectedIngredients, setSelectedIngredients] = useState([]);
   const [skippedIngredientKeys, setSkippedIngredientKeys] = useState(
     Array.isArray(initialIngMeta?.skippedKeys) ? initialIngMeta.skippedKeys : [],
@@ -656,9 +657,10 @@ export default function RecipeMaster({ user }) {
       parts.push(`Ingredients: ${selectedIngredients.join(", ")}`);
     }
     if (category && category !== "All") parts.push(`Tag: ${category}`);
+    if (region && region !== "All") parts.push(`Area: ${region}`);
     if (recipeByInventory) parts.push("Recipe by Inventory");
     return parts.join(" · ");
-  }, [query, selectedIngredients, category, recipeByInventory]);
+  }, [query, selectedIngredients, category, region, recipeByInventory]);
   const [ingredientSearch, setIngredientSearch] = useState("");
   const [ingredientDropdownOpen, setIngredientDropdownOpen] = useState(false);
   const ingredientPickerRef = useRef(null);
@@ -787,6 +789,9 @@ export default function RecipeMaster({ user }) {
       if (typeof localPrefs.category === "string" && localPrefs.category) {
         setCategory(localPrefs.category);
       }
+      if (typeof localPrefs.region === "string" && localPrefs.region) {
+        setRegion(localPrefs.region);
+      }
     }
 
     api("/recipe-master/preferences", { silent: true })
@@ -820,6 +825,7 @@ export default function RecipeMaster({ user }) {
       searchText: query,
       selectedIngredients,
       category,
+      region,
     };
     writeLocalRecipeMasterPrefs(user?.id, payload);
     const timer = setTimeout(() => {
@@ -831,7 +837,7 @@ export default function RecipeMaster({ user }) {
       }).catch(() => {});
     }, 350);
     return () => clearTimeout(timer);
-  }, [query, selectedIngredients, category, user?.id]);
+  }, [query, selectedIngredients, category, region, user?.id]);
 
   const loadRecipesData = useCallback(
     async ({ bypassCache = false, showSuccessToast = false } = {}) => {
@@ -926,6 +932,7 @@ export default function RecipeMaster({ user }) {
 
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
   const categoryList = useMemo(() => extractCategories(recipes), [recipes]);
+  const regionList = useMemo(() => extractRegions(recipes), [recipes]);
   const getRecipeUsageCount = useCallback(
     (recipe) => {
       const serverUsage = Number(recipe?.usageCount ?? recipe?.usage_count ?? 0);
@@ -1034,6 +1041,7 @@ export default function RecipeMaster({ user }) {
     const base = searchAndRankRecipes(indexedRecipes, {
       query,
       category,
+      region,
       selectedIngredients,
       sortColumn,
       sortDirection,
@@ -1072,6 +1080,7 @@ export default function RecipeMaster({ user }) {
     indexedRecipes,
     query,
     category,
+    region,
     selectedIngredients,
     sortColumn,
     sortDirection,
@@ -1119,6 +1128,11 @@ export default function RecipeMaster({ user }) {
     setVisibleCount(30);
   };
 
+  const handleRegionChange = (nextRegion) => {
+    setRegion(nextRegion);
+    setVisibleCount(30);
+  };
+
   const handleToggleIngredient = (ingredientName) => {
     const normalized = String(ingredientName || "").trim();
     if (!normalized) return;
@@ -1136,6 +1150,7 @@ export default function RecipeMaster({ user }) {
   const handleClearFilters = () => {
     setQuery("");
     setCategory("All");
+    setRegion("All");
     setSelectedIngredients([]);
     setIngredientSearch("");
     setIngredientDropdownOpen(false);
@@ -1463,11 +1478,30 @@ export default function RecipeMaster({ user }) {
                 </button>
               ))}
             </div>
+            <div
+              className="diet-category-chips"
+              role="tablist"
+              aria-label="Filter recipes by area or state"
+            >
+              {regionList.map((reg) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={region === reg}
+                  key={reg}
+                  className={`diet-category-chip${region === reg ? " active" : ""}`}
+                  onClick={() => handleRegionChange(reg)}
+                >
+                  {reg === "All" ? "All Areas" : reg}
+                </button>
+              ))}
+            </div>
             <div className="diet-search-meta">
               <span>
                 Showing <strong>{visibleRecipes.length}</strong> of{" "}
                 <strong>{filtered.length}</strong> {filtered.length === 1 ? "recipe" : "recipes"}
                 {category !== "All" ? ` in ${category}` : ""}
+                {region !== "All" ? ` · ${region}` : ""}
                 {selectedIngredients.length > 0 ? ` with ${selectedIngredients.join(", ")}` : ""}
                 {query ? ` matching "${query}"` : ""}
                 {recipeByInventory ? " · Using inventory items" : ""}
@@ -1500,6 +1534,7 @@ export default function RecipeMaster({ user }) {
                 </label>
                 {(query ||
                   category !== "All" ||
+                  region !== "All" ||
                   selectedIngredients.length > 0 ||
                   recipeByInventory) && (
                   <button
@@ -1669,7 +1704,7 @@ export default function RecipeMaster({ user }) {
             })}
             {!filtered.length && (
               <div className="diet-empty">
-                {query || category !== "All" || selectedIngredients.length > 0
+                {query || category !== "All" || region !== "All" || selectedIngredients.length > 0
                   ? "No recipes match your search criteria."
                   : "No recipes found in the static catalogue."}
               </div>

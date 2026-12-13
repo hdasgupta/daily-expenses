@@ -65,6 +65,21 @@ export function extractCategories(recipes = []) {
 }
 
 /**
+ * Extracts all unique recipe regions/areas/states sorted alphabetically, with 'All' at the top.
+ * @param {Array} recipes
+ * @returns {Array<string>} list of region names
+ */
+export function extractRegions(recipes = []) {
+  const set = new Set();
+  for (const r of recipes) {
+    if (r?.region && String(r.region).trim()) {
+      set.add(String(r.region).trim());
+    }
+  }
+  return ["All", ...Array.from(set).sort((a, b) => a.localeCompare(b))];
+}
+
+/**
  * Extracts all unique ingredient names sorted alphabetically.
  * @param {Array} recipes
  * @returns {Array<string>} list of ingredient names
@@ -130,6 +145,7 @@ export function searchAndRankRecipes(indexedRecipes = [], options = {}) {
   const {
     query = "",
     category = "All",
+    region = "All",
     selectedIngredients = [],
     sortColumn = "usageCount",
     sortDirection = "desc",
@@ -143,6 +159,9 @@ export function searchAndRankRecipes(indexedRecipes = [], options = {}) {
   const activeCategory = String(category || "All").trim();
   const isCategoryFilterActive = activeCategory && activeCategory !== "All";
   const catLower = activeCategory.toLowerCase();
+  const activeRegion = String(region || "All").trim();
+  const isRegionFilterActive = activeRegion && activeRegion !== "All";
+  const regionLower = activeRegion.toLowerCase();
 
   const normalizedSelected = Array.isArray(selectedIngredients)
     ? selectedIngredients
@@ -164,6 +183,11 @@ export function searchAndRankRecipes(indexedRecipes = [], options = {}) {
 
     // Category filter check
     if (isCategoryFilterActive && r._categoryLower !== catLower) {
+      continue;
+    }
+
+    // Region / Area / State filter check
+    if (isRegionFilterActive && r._regionLower !== regionLower) {
       continue;
     }
 
