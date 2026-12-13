@@ -1,4 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Boxes,
+  Calendar,
+  Clock,
+  MapPin,
+  ShoppingCart,
+  UtensilsCrossed,
+} from "lucide-react";
 import Modal from "./Modal";
 import { api } from "../lib/api";
 import { fetchLocationsWithGps } from "../lib/locationTracker";
@@ -43,25 +52,24 @@ function markPinnedSeenToday(user, today) {
   }
 }
 
-function formatMarketingItemLabel(item) {
-  const name = String(item?.itemName || "").trim();
-  if (!name) return "";
-  const qty =
-    item?.quantity != null && Number.isFinite(Number(item.quantity))
-      ? Number(item.quantity)
-      : null;
-  const unit = String(item?.unitName || "").trim();
-  if (qty != null && qty > 0) {
-    return `${name} (${qty}${unit ? ` ${unit}` : ""})`;
-  }
-  return name;
-}
-
-function formatStockQty(qty, unitName) {
-  const n = Number(qty || 0);
-  const rounded = Number.isFinite(n) ? Math.round(n * 1000) / 1000 : 0;
+function formatQtyUnit(qty, unitName) {
+  if (qty == null || qty === "") return "";
+  const n = Number(qty);
+  if (!Number.isFinite(n)) return "";
+  const rounded = Math.round(n * 1000) / 1000;
   const unit = String(unitName || "").trim();
   return `${rounded}${unit ? ` ${unit}` : ""}`;
+}
+
+function formatReadableDate(isoDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || "").trim());
+  if (!m) return isoDate || "Today";
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return dt.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export default function StockOutReminderModal({ user, navigate }) {
@@ -206,149 +214,186 @@ export default function StockOutReminderModal({ user, navigate }) {
           {hasPinnedLowStock ? (
             <button
               type="button"
-              className="primary"
+              className="primary sorm-footer-btn"
               onClick={() => {
                 dismiss();
                 navigate("/inventory");
               }}
             >
-              Open Inventory
+              <Boxes size={15} />
+              <span>Open Inventory</span>
             </button>
           ) : null}
           {hasMarketingPending ? (
             <button
               type="button"
-              className="primary"
+              className="primary sorm-footer-btn"
               onClick={() => {
                 dismiss();
                 navigate("/marketing-list");
               }}
             >
-              Open Marketing List
+              <ShoppingCart size={15} />
+              <span>Open Marketing List</span>
             </button>
           ) : null}
           {hasMissingMeals ? (
             <button
               type="button"
-              className="primary"
+              className="primary sorm-footer-btn"
               onClick={() => {
                 dismiss();
                 navigate("/food-chart");
               }}
             >
-              Open Diet Chart
+              <UtensilsCrossed size={15} />
+              <span>Open Diet Chart</span>
             </button>
           ) : null}
         </>
       }
     >
       {stockOutReminder ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="sorm-container">
+          <div className="sorm-meta-bar">
+            {stockOutReminder.locationName ? (
+              <span className="sorm-meta-pill">
+                <MapPin size={13} />
+                <span>{stockOutReminder.locationName}</span>
+              </span>
+            ) : null}
+            <span className="sorm-meta-pill">
+              <Calendar size={13} />
+              <span>{formatReadableDate(stockOutReminder.today)}</span>
+            </span>
+          </div>
+
           {hasMissingMeals ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <p style={{ margin: 0 }}>
-                Today&apos;s Diet Chart recipes
-                {stockOutReminder.locationName ? ` for ${stockOutReminder.locationName}` : ""} are
-                missing stock-out information:
-              </p>
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: 18,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 6,
-                }}
-              >
+            <section className="sorm-section is-diet">
+              <header className="sorm-section-head">
+                <div className="sorm-section-title">
+                  <span className="sorm-icon-badge is-diet">
+                    <UtensilsCrossed size={15} />
+                  </span>
+                  <div>
+                    <h3>Diet Chart Stock Out Pending</h3>
+                    <p>Planned recipes missing today&apos;s stock-out entry</p>
+                  </div>
+                </div>
+                <span className="sorm-count-pill is-diet">{missingMeals.length}</span>
+              </header>
+              <div className="sorm-list">
                 {missingMeals.map((item) => (
-                  <li key={item.meal}>
-                    <strong>
-                      {item.meal}
-                      {item.reminderTimeLabel ? ` (from ${item.reminderTimeLabel})` : ""}:
-                    </strong>{" "}
-                    {item.missingRecipes?.length
-                      ? `Missing stock out for ${item.missingRecipes.join(", ")}`
-                      : "No recipes or stock-out data recorded yet"}
-                  </li>
+                  <div className="sorm-meal-card" key={item.meal}>
+                    <div className="sorm-meal-card-top">
+                      <span className="sorm-meal-tag">{item.meal}</span>
+                      {item.reminderTimeLabel ? (
+                        <span className="sorm-time-chip">From {item.reminderTimeLabel}</span>
+                      ) : null}
+                    </div>
+                    {item.missingRecipes?.length ? (
+                      <div className="sorm-recipe-chips">
+                        {item.missingRecipes.map((recName, idx) => (
+                          <span className="sorm-recipe-chip" key={`${item.meal}-${recName}-${idx}`}>
+                            {recName}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="sorm-empty-note">No recipes or stock-out data recorded yet</p>
+                    )}
+                  </div>
                 ))}
-              </ul>
-            </div>
+              </div>
+            </section>
           ) : null}
 
           {hasMarketingPending ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <p style={{ margin: 0 }}>
-                Unpurchased Marketing List items for today
-                {stockOutReminder.locationName ? ` (${stockOutReminder.locationName})` : ""}
-                {stockOutReminder.marketingReminder?.reminderTimeLabel
-                  ? ` (from ${stockOutReminder.marketingReminder.reminderTimeLabel})`
-                  : ""}
-                :
-              </p>
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: 18,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 4,
-                }}
-              >
-                {marketingItems.map((item, idx) => (
-                  <li key={item.id || `${item.itemName}-${idx}`}>
-                    {formatMarketingItemLabel(item)}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <section className="sorm-section is-marketing">
+              <header className="sorm-section-head">
+                <div className="sorm-section-title">
+                  <span className="sorm-icon-badge is-marketing">
+                    <ShoppingCart size={15} />
+                  </span>
+                  <div>
+                    <h3>Unpurchased Marketing List</h3>
+                    <p>
+                      Today&apos;s items still pending purchase
+                      {stockOutReminder.marketingReminder?.reminderTimeLabel
+                        ? ` · From ${stockOutReminder.marketingReminder.reminderTimeLabel}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+                <span className="sorm-count-pill is-marketing">{marketingItems.length}</span>
+              </header>
+              <div className="sorm-list">
+                {marketingItems.map((item, idx) => {
+                  const qtyLabel = formatQtyUnit(item.quantity, item.unitName);
+                  return (
+                    <div className="sorm-item-row" key={item.id || `${item.itemName}-${idx}`}>
+                      <span className="sorm-item-name">{item.itemName}</span>
+                      {qtyLabel ? (
+                        <span className="sorm-qty-pill">{qtyLabel}</span>
+                      ) : (
+                        <span className="sorm-status-pill is-pending">Pending</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           ) : null}
 
           {hasPinnedLowStock ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <p style={{ margin: 0 }}>
-                Pinned inventory items that are low or out of stock
-                {stockOutReminder.locationName ? ` (${stockOutReminder.locationName})` : ""}
-                {stockOutReminder.pinnedLowStockReminder?.reminderTimeLabel
-                  ? ` (from ${stockOutReminder.pinnedLowStockReminder.reminderTimeLabel})`
-                  : ""}
-                :
-              </p>
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: 18,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 4,
-                }}
-              >
+            <section className="sorm-section is-stock">
+              <header className="sorm-section-head">
+                <div className="sorm-section-title">
+                  <span className="sorm-icon-badge is-stock">
+                    <AlertTriangle size={15} />
+                  </span>
+                  <div>
+                    <h3>Pinned Low &amp; Out of Stock</h3>
+                    <p>
+                      Priority inventory items needing restock
+                      {stockOutReminder.pinnedLowStockReminder?.reminderTimeLabel
+                        ? ` · From ${stockOutReminder.pinnedLowStockReminder.reminderTimeLabel}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+                <span className="sorm-count-pill is-stock">{pinnedLowStockItems.length}</span>
+              </header>
+              <div className="sorm-list">
                 {pinnedLowStockItems.map((item, idx) => {
                   const isOut = item.status === "out_of_stock";
                   return (
-                    <li key={item.id || `${item.itemName}-${idx}`}>
-                      <strong>{item.itemName}</strong>{" "}
-                      <span
-                        style={{
-                          fontWeight: 600,
-                          color: isOut ? "#ef4444" : "#f59e0b",
-                        }}
-                      >
-                        ({isOut ? "Out of Stock" : "Low Stock"})
-                      </span>{" "}
-                      — {formatStockQty(item.quantityOnHand, item.unitName)}
-                      {item.reorderLevel > 0
-                        ? ` / Reorder at ${formatStockQty(item.reorderLevel, item.unitName)}`
-                        : ""}
-                    </li>
+                    <div className="sorm-item-row" key={item.id || `${item.itemName}-${idx}`}>
+                      <div className="sorm-item-main">
+                        <span className="sorm-item-name">{item.itemName}</span>
+                        <span className="sorm-item-sub">
+                          On hand: {formatQtyUnit(item.quantityOnHand, item.unitName) || "0"}
+                          {item.reorderLevel > 0
+                            ? ` · Reorder at ${formatQtyUnit(item.reorderLevel, item.unitName)}`
+                            : ""}
+                        </span>
+                      </div>
+                      <span className={`sorm-status-pill ${isOut ? "is-out" : "is-low"}`}>
+                        {isOut ? "Out of Stock" : "Low Stock"}
+                      </span>
+                    </div>
                   );
                 })}
-              </ul>
-            </div>
+              </div>
+            </section>
           ) : null}
 
-          <p className="muted" style={{ margin: 0, fontSize: "0.84rem" }}>
-            Reminder times can be customized per location under Metadata → Reminder Times.
-          </p>
+          <div className="sorm-hint-footer">
+            <Clock size={13} />
+            <span>
+              Customize reminder times per location under <strong>Metadata → Reminder Times</strong>.
+            </span>
+          </div>
         </div>
       ) : null}
     </Modal>
