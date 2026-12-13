@@ -12,12 +12,13 @@ import {
   recordLocationSelection,
 } from "../lib/locationTracker";
 
-const MEALS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
+const MEALS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner", "Marketing List"];
 const DEFAULT_TIMES = {
   Breakfast: "11:00",
   Lunch: "11:00",
   "Evening Snacks": "21:00",
   Dinner: "21:00",
+  "Marketing List": "21:00",
 };
 
 function formatHm12h(hm) {
@@ -289,7 +290,7 @@ export default function StockOutReminderSettings() {
         <div>
           <h1>Stock out Reminder Times</h1>
           <p className="muted">
-            Configure location-wise popup reminder times (IST) for each Diet Chart diet timing.
+            Configure location-wise popup reminder times (IST) for Diet Chart stock-outs and unpurchased Marketing List items.
           </p>
         </div>
       </div>
@@ -337,7 +338,7 @@ export default function StockOutReminderSettings() {
             return (
               <div className="sors-meal-row" key={meal}>
                 <div className="sors-meal-top">
-                  <strong>{meal}</strong>
+                  <strong>{meal === "Marketing List" ? "Marketing List (Unpurchased)" : meal}</strong>
                   <label className={`sors-switch${cfg.enabled !== false ? " is-on" : ""}`}>
                     <input
                       type="checkbox"
@@ -402,14 +403,14 @@ export default function StockOutReminderSettings() {
         ) : groupedSavedRows.length === 0 ? (
           <p className="muted">
             No custom location schedules saved yet. Defaults apply (Breakfast &amp; Lunch at 11:00
-            AM; Evening Snacks &amp; Dinner at 9:00 PM).
+            AM; Evening Snacks, Dinner &amp; Marketing List at 9:00 PM).
           </p>
         ) : (
           <div className="table-wrap sors-schedules-wrap">
             <table className="data-table sors-schedules-table">
               <thead>
                 <tr>
-                  <th>Diet Timing</th>
+                  <th>Reminder</th>
                   {groupedSavedRows.map((grp) => (
                     <th key={grp.locKey}>{grp.locName}</th>
                   ))}
@@ -419,7 +420,7 @@ export default function StockOutReminderSettings() {
                 {MEALS.map((meal) => (
                   <tr key={meal}>
                     <td className="sors-timing-cell">
-                      <strong>{meal}</strong>
+                      <strong>{meal === "Marketing List" ? "Marketing List (Unpurchased)" : meal}</strong>
                     </td>
                     {groupedSavedRows.map((grp) => {
                       const s = grp.byMeal[meal];

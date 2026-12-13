@@ -2381,13 +2381,16 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
   return { byEntryId };
 }
 
+const MARKETING_REMINDER_KEY = "Marketing List";
 const DEFAULT_REMINDER_MEAL_TIMES = {
   Breakfast: "11:00",
   Lunch: "11:00",
   "Evening Snacks": "21:00",
   Dinner: "21:00",
+  [MARKETING_REMINDER_KEY]: "21:00",
 };
 const REMINDER_MEAL_ORDER = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
+const REMINDER_SCHEDULE_KEYS = [...REMINDER_MEAL_ORDER, MARKETING_REMINDER_KEY];
 
 function formatHm12h(hm) {
   const m = /^(\d{2}):(\d{2})$/.exec(String(hm || ""));
@@ -2418,7 +2421,7 @@ export async function listStockOutReminderSchedules() {
     locations: locRes.rows || [],
     schedules: schedRes.rows || [],
     defaults: DEFAULT_REMINDER_MEAL_TIMES,
-    meals: REMINDER_MEAL_ORDER,
+    meals: REMINDER_SCHEDULE_KEYS,
   };
 }
 
@@ -2431,7 +2434,7 @@ export async function saveStockOutReminderSchedules({ locationId = "", schedules
 
   for (const item of list) {
     const meal = String(item?.meal || "").trim();
-    if (!REMINDER_MEAL_ORDER.includes(meal)) {
+    if (!REMINDER_SCHEDULE_KEYS.includes(meal)) {
       const err = new Error(`Invalid meal timing: ${meal}`);
       err.status = 400;
       throw err;
@@ -2551,6 +2554,18 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     }
   }
 
+  const marketingCfg = locByMeal[MARKETING_REMINDER_KEY] || globalByMeal[MARKETING_REMINDER_KEY] || null;
+  const marketingReminderTime =
+    marketingCfg?.reminderTime || DEFAULT_REMINDER_MEAL_TIMES[MARKETING_REMINDER_KEY];
+  const marketingEnabled = marketingCfg ? marketingCfg.enabled !== false : true;
+  const marketingDue = marketingEnabled && currentHm >= marketingReminderTime;
+  effectiveByMeal[MARKETING_REMINDER_KEY] = {
+    meal: MARKETING_REMINDER_KEY,
+    reminderTime: marketingReminderTime,
+    reminderTimeLabel: formatHm12h(marketingReminderTime),
+    enabled: marketingEnabled,
+  };
+
   let locationName = "";
   if (cleanLoc) {
     const locNameRes = await q(
@@ -2560,7 +2575,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     locationName = String(locNameRes.rows?.[0]?.name || "").trim();
   }
 
-  if (!dueMeals.length) {
+  if (!dueMeals.length && !marketingDue) {
     return {
       due: false,
       today: todayStr,
@@ -2570,30 +2585,51 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
       locationName,
       dueMeals: [],
       missingMeals: [],
+      marketingReminder: null,
       mealSchedules: effectiveByMeal,
     };
   }
 
-  const chartRes = await q(
-    `SELECT id,
-            meal,
-            recipe_snapshot AS recipe
-       FROM public.food_chart_entries
-      WHERE chart_date = $1::date
-        AND ($2 = '' OR location_id = NULLIF($2, '')::bigint OR location_id IS NULL)
-      ORDER BY id ASC`,
-    [todayStr, cleanLoc],
-  );
-
-  const regRes = await q(
-    `SELECT LOWER(TRIM(COALESCE(t.food_timing, ''))) AS food_timing,
-            LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_name
-       FROM public.inventory_transactions t
-      WHERE t.txn_type = 'stock_out'
-        AND t.txn_date = $1::date
-        AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)`,
-    [todayStr, cleanLoc],
-  );
+  const [chartRes, regRes, mktRes] = await Promise.all([
+    dueMeals.length
+      ? q(
+          `SELECT id,
+                  meal,
+                  recipe_snapshot AS recipe
+             FROM public.food_chart_entries
+            WHERE chart_date = $1::date
+              AND ($2 = '' OR location_id = NULLIF($2, '')::bigint OR location_id IS NULL)
+            ORDER BY id ASC`,
+          [todayStr, cleanLoc],
+        )
+      : Promise.resolve({ rows: [] }),
+    dueMeals.length
+      ? q(
+          `SELECT LOWER(TRIM(COALESCE(t.food_timing, ''))) AS food_timing,
+                  LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_name
+             FROM public.inventory_transactions t
+            WHERE t.txn_type = 'stock_out'
+              AND t.txn_date = $1::date
+              AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)`,
+          [todayStr, cleanLoc],
+        )
+      : Promise.resolve({ rows: [] }),
+    marketingDue
+      ? q(
+          `SELECT m.id,
+                  m.item_name AS "itemName",
+                  m.quantity,
+                  u.name AS "unitName"
+             FROM public.marketing_list_items m
+             LEFT JOIN public.units u ON u.id = m.unit_id
+            WHERE m.status = 'pending'
+              AND m.purchase_date = $1::date
+              AND ($2 = '' OR m.location_id = NULLIF($2, '')::bigint OR m.location_id IS NULL)
+            ORDER BY m.id ASC`,
+          [todayStr, cleanLoc],
+        )
+      : Promise.resolve({ rows: [] }),
+  ]);
 
   const deductedKeys = new Set();
   for (const r of regRes.rows || []) {
@@ -2654,8 +2690,26 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     }
   }
 
+  const pendingMarketingItems = (mktRes.rows || [])
+    .map((r) => ({
+      id: r.id,
+      itemName: String(r.itemName || "").trim(),
+      quantity: r.quantity != null && r.quantity !== "" ? Number(r.quantity) : null,
+      unitName: String(r.unitName || "").trim(),
+    }))
+    .filter((r) => r.itemName);
+
+  const marketingReminder =
+    pendingMarketingItems.length > 0
+      ? {
+          reminderTime: marketingReminderTime,
+          reminderTimeLabel: formatHm12h(marketingReminderTime),
+          items: pendingMarketingItems,
+        }
+      : null;
+
   return {
-    due: missingMeals.length > 0,
+    due: missingMeals.length > 0 || Boolean(marketingReminder),
     today: todayStr,
     hour,
     currentTime: currentHm,
@@ -2663,6 +2717,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     locationName,
     dueMeals,
     missingMeals,
+    marketingReminder,
     mealSchedules: effectiveByMeal,
   };
 }
