@@ -13,6 +13,13 @@ import {
 } from "../lib/locationTracker";
 
 const MEALS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner", "Marketing List"];
+const REMINDER_LABELS = {
+  Breakfast: "Breakfast Stock Out",
+  Lunch: "Lunch Stock Out",
+  "Evening Snacks": "Evening Snacks Stock Out",
+  Dinner: "Dinner Stock Out",
+  "Marketing List": "Marketing List (Unpurchased)",
+};
 const DEFAULT_TIMES = {
   Breakfast: "11:00",
   Lunch: "11:00",
@@ -288,7 +295,7 @@ export default function StockOutReminderSettings() {
     <main className="page-container">
       <div className="page-heading">
         <div>
-          <h1>Stock out Reminder Times</h1>
+          <h1>Reminder Times</h1>
           <p className="muted">
             Configure location-wise popup reminder times (IST) for Diet Chart stock-outs and unpurchased Marketing List items.
           </p>
@@ -338,7 +345,7 @@ export default function StockOutReminderSettings() {
             return (
               <div className="sors-meal-row" key={meal}>
                 <div className="sors-meal-top">
-                  <strong>{meal === "Marketing List" ? "Marketing List (Unpurchased)" : meal}</strong>
+                  <strong>{REMINDER_LABELS[meal] || meal}</strong>
                   <label className={`sors-switch${cfg.enabled !== false ? " is-on" : ""}`}>
                     <input
                       type="checkbox"
@@ -420,7 +427,7 @@ export default function StockOutReminderSettings() {
                 {MEALS.map((meal) => (
                   <tr key={meal}>
                     <td className="sors-timing-cell">
-                      <strong>{meal === "Marketing List" ? "Marketing List (Unpurchased)" : meal}</strong>
+                      <strong>{REMINDER_LABELS[meal] || meal}</strong>
                     </td>
                     {groupedSavedRows.map((grp) => {
                       const s = grp.byMeal[meal];
