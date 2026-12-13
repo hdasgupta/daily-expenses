@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import autoAnimate from "@formkit/auto-animate";
 import { getCollapsiblePref, setCollapsiblePref } from "./useCollapsiblePreference";
 
 const SECTION_SELECTOR = [
@@ -122,8 +123,25 @@ export function useAutoCollapsibleSections(mainRef, path) {
 
     const cleanPath = String(path || "/").split("?")[0] || "/";
     let rafId = null;
+    const animatedContainers = new WeakSet();
+    const collapseTimers = new WeakMap();
+
+    const attachAutoAnimate = (el) => {
+      if (!el || animatedContainers.has(el)) return;
+      animatedContainers.add(el);
+      autoAnimate(el);
+    };
 
     const enhance = () => {
+      root.querySelectorAll(".collapsible-form-toggle").forEach((toggle) => {
+        if (toggle.parentElement && !toggle.closest(SKIP_CONTAINER_SELECTOR)) {
+          attachAutoAnimate(toggle.parentElement);
+        }
+      });
+      root.querySelectorAll(".diet-meal-card, .mvr-filter-card").forEach((el) => {
+        attachAutoAnimate(el);
+      });
+
       const containers = root.querySelectorAll(SECTION_SELECTOR);
       const seenKeys = new Map();
 
@@ -173,16 +191,74 @@ export function useAutoCollapsibleSections(mainRef, path) {
     });
     observer.observe(root, { childList: true, subtree: true });
 
+    const isReducedMotion = () =>
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     const toggleHeader = (header) => {
       const container = header.closest("[data-auto-collapsible='true']");
       if (!container) return;
+      const pending = collapseTimers.get(container);
+      if (pending) {
+        clearTimeout(pending);
+        collapseTimers.delete(container);
+      }
+
       const isCollapsed = container.dataset.sectionCollapsed === "true";
       const next = !isCollapsed;
-      container.dataset.sectionCollapsed = next ? "true" : "false";
       header.setAttribute("aria-expanded", next ? "false" : "true");
       const key = container.dataset.collapseKey;
       if (key) {
         setCollapsiblePref(key, next);
+      }
+
+      const bodyChildren = Array.from(container.children).filter(
+        (child) => child !== header && child.dataset?.sectionHeader !== "true",
+      );
+
+      if (isReducedMotion() || !bodyChildren.length) {
+        container.dataset.sectionCollapsed = next ? "true" : "false";
+        return;
+      }
+
+      if (!next) {
+        container.dataset.sectionCollapsed = "false";
+        for (const child of bodyChildren) {
+          if (typeof child.animate !== "function") continue;
+          const targetHeight = child.scrollHeight;
+          child.animate(
+            [
+              { opacity: 0, maxHeight: "0px", overflow: "hidden" },
+              { opacity: 1, maxHeight: `${Math.max(targetHeight, 40)}px`, overflow: "hidden" },
+            ],
+            { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+          );
+        }
+      } else {
+        for (const child of bodyChildren) {
+          if (typeof child.animate !== "function") continue;
+          const startHeight = child.scrollHeight;
+          child.animate(
+            [
+              { opacity: 1, maxHeight: `${Math.max(startHeight, 40)}px`, overflow: "hidden" },
+              { opacity: 0, maxHeight: "0px", overflow: "hidden" },
+            ],
+            { duration: 190, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+          );
+        }
+        const timer = window.setTimeout(() => {
+          collapseTimers.delete(container);
+          container.dataset.sectionCollapsed = "true";
+          for (const child of bodyChildren) {
+            try {
+              child.getAnimations?.().forEach((a) => a.cancel());
+            } catch {
+              // ignore
+            }
+          }
+        }, 190);
+        collapseTimers.set(container, timer);
       }
     };
 

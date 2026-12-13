@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import autoAnimate from "@formkit/auto-animate";
 import { useAutoCollapsibleSections } from "../hooks/useAutoCollapsibleSections";
 import { APP_VERSION } from "../lib/appVersion";
 import RequirementsModal from "./RequirementsModal";
@@ -612,7 +613,7 @@ export default function Layout({
         {groupedNavigation.map((groupEntry) => {
           const isCollapsed = Boolean(collapsedGroups[groupEntry.group]);
           return (
-            <div key={groupEntry.group} className="drawer-group">
+            <div key={groupEntry.group} className="drawer-group" ref={(el) => { if (el && !el.dataset.autoAnimated) { el.dataset.autoAnimated = "true"; autoAnimate(el); } }}>
               <button
                 type="button"
                 className="drawer-section-toggle"
