@@ -131,7 +131,7 @@ export default function Survivors() {
   };
 
   return (
-    <section {...swipeProps}>
+    <section style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
       <div className="page-heading">
         <div>
           <h1>Add Survivors</h1>
@@ -274,7 +274,7 @@ export default function Survivors() {
           { value: "state", label: "State" },
         ]}
       />
-      <div className="list-stack">
+      <div className="list-stack" data-page-anim={swipeProps["data-page-anim"]}>
         {rows.map((row) => (
           <article className="list-card" key={row.id}>
             <div className="list-main">

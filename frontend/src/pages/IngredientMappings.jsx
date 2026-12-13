@@ -144,7 +144,7 @@ export default function IngredientMappings() {
   };
 
   return (
-    <div className="page-stack" {...swipeProps}>
+    <div className="page-stack" style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
       <div className="card">
         <div className="card-header-row">
           <div>
@@ -222,7 +222,7 @@ export default function IngredientMappings() {
           ]}
         />
 
-        <div className="table-scroll" style={{ marginTop: "12px" }}>
+        <div className="table-scroll" style={{ marginTop: "12px" }} data-page-anim={swipeProps["data-page-anim"]}>
           <table className="data-table ing-map-table">
             <thead>
               <tr>

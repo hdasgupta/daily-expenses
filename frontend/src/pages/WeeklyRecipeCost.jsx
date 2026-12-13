@@ -488,7 +488,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
   }, [locations, locationId, fromDate, toDate, pagination.search]);
 
   return (
-    <section {...swipeProps}>
+    <section style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
       {showFloatingBanner ? (
         <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Filter size={15} />
@@ -798,6 +798,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
           <div
             className="table-scroll"
             style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}
+            data-page-anim={swipeProps["data-page-anim"]}
           >
             <table className="data-table weekly-recipe-cost-table">
               <thead>

@@ -1504,7 +1504,6 @@ export default function Inventory({ user }) {
       <section
         className="card"
         style={{ touchAction: "pan-y" }}
-        data-page-anim={txnSwipeAnim["data-page-anim"]}
         onTouchStart={handleSectionTouchStart(txnSwipeRef)}
         onTouchEnd={handleSectionTouchEnd(txnSwipeRef, safeTxnPage, txnPageCount, setTxnPage)}
       >
@@ -1708,7 +1707,7 @@ export default function Inventory({ user }) {
           ]}
         />
 
-        <div ref={txnContentRef}>
+        <div ref={txnContentRef} data-page-anim={txnSwipeAnim["data-page-anim"]}>
           {visibleTxns.length ? (
             <div className="inventory-table-wrap">
               <table className="inventory-table inventory-txn-table">

@@ -158,7 +158,7 @@ export default function CategoriesItems() {
   };
 
   return (
-    <section {...swipeProps}>
+    <section style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
       <div className="page-heading">
         <div>
           <h1>Categories & Items</h1>
@@ -210,7 +210,7 @@ export default function CategoriesItems() {
               { value: "category", label: "Category" },
             ]}
           />
-          <div className="list-stack">
+          <div className="list-stack" data-page-anim={swipeProps["data-page-anim"]}>
             {items.map((item) => {
               const unitPrice = Number(item.latest_price_per_unit);
               const priceLabel =

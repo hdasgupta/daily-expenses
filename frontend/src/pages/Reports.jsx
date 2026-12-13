@@ -2198,7 +2198,7 @@ export default function Reports({ user, navigate }) {
       </Modal>
 
       <Modal open={loadModal} title="Load report selection" onClose={() => setLoadModal(false)}>
-        <div {...selectionSwipeProps}>
+        <div style={selectionSwipeProps.style} onTouchStart={selectionSwipeProps.onTouchStart} onTouchEnd={selectionSwipeProps.onTouchEnd}>
           {selections.length > 0 ? (
             <Pagination
               page={selectionPage}
@@ -2224,7 +2224,7 @@ export default function Reports({ user, navigate }) {
             />
           ) : null}
 
-          <div className="selection-list">
+          <div className="selection-list" data-page-anim={selectionSwipeProps["data-page-anim"]}>
             {selections
               .filter((selection) =>
                 String(selection.name || "")
@@ -2843,7 +2843,7 @@ function ReportContent({
   }
 
   return (
-    <div className="report-content" {...reportSwipeProps}>
+    <div className="report-content" style={reportSwipeProps.style} onTouchStart={reportSwipeProps.onTouchStart} onTouchEnd={reportSwipeProps.onTouchEnd}>
       <div className="summary-card">
         <div>
           <span>Result type</span>
@@ -2878,7 +2878,7 @@ function ReportContent({
         />
       ) : null}
 
-      <div className="report-grid">
+      <div className="report-grid" data-page-anim={reportSwipeProps["data-page-anim"]}>
         {result.rows.map((row, index) => (
           <article className="report-row" key={`${index}-${row.id || index}`}>
             {result.columns.map((column) => (

@@ -2472,7 +2472,7 @@ export default function MarketingList({ navigate }) {
       <section
         className="marketing-items-section"
         aria-labelledby="marketing-items-heading"
-        {...listSwipeProps}
+        style={listSwipeProps.style} onTouchStart={listSwipeProps.onTouchStart} onTouchEnd={listSwipeProps.onTouchEnd}
       >
         <div className="marketing-items-heading">
           <div>
@@ -2580,7 +2580,7 @@ export default function MarketingList({ navigate }) {
           sortOptions={sortOptions}
         />
 
-        <div ref={mktListRef}>
+        <div ref={mktListRef} data-page-anim={listSwipeProps["data-page-anim"]}>
           {loading ? (
             <div className="marketing-list-empty">
               <span className="marketing-loading-mark" />

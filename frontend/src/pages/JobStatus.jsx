@@ -792,7 +792,7 @@ export default function JobStatus({ user, navigate }) {
         </button>
       </div>
 
-      <div className="card" style={{ marginBottom: 14 }} {...dashboardEmailSwipeProps}>
+      <div className="card" style={{ marginBottom: 14, ...dashboardEmailSwipeProps.style }} onTouchStart={dashboardEmailSwipeProps.onTouchStart} onTouchEnd={dashboardEmailSwipeProps.onTouchEnd}>
         <div className="card-title">
           <strong>Scheduled dashboard emails</strong>
 
@@ -822,7 +822,7 @@ export default function JobStatus({ user, navigate }) {
         ) : null}
 
         {scheduledJobs.length ? (
-          <div className="scheduled-job-stack">
+          <div className="scheduled-job-stack" data-page-anim={dashboardEmailSwipeProps["data-page-anim"]}>
             {visibleDashboardEmails.map((job) => (
               <article className="scheduled-job-card" key={job.id}>
                 <div className="scheduled-job-head">
@@ -946,7 +946,7 @@ export default function JobStatus({ user, navigate }) {
         ) : null}
       </div>
 
-      <div className="card" style={{ marginBottom: 14 }} {...oneTimeEmailSwipeProps}>
+      <div className="card" style={{ marginBottom: 14, ...oneTimeEmailSwipeProps.style }} onTouchStart={oneTimeEmailSwipeProps.onTouchStart} onTouchEnd={oneTimeEmailSwipeProps.onTouchEnd}>
         <div className="card-title">
           <strong>One-time report PDF emails</strong>
           <span>
@@ -975,7 +975,7 @@ export default function JobStatus({ user, navigate }) {
         ) : null}
 
         {oneTimeJobs.length ? (
-          <div className="scheduled-job-stack">
+          <div className="scheduled-job-stack" data-page-anim={oneTimeEmailSwipeProps["data-page-anim"]}>
             {visibleOneTimeEmails.map((job) => (
               <article className="scheduled-job-card" key={job.id}>
                 <div className="scheduled-job-head">
@@ -1148,7 +1148,7 @@ export default function JobStatus({ user, navigate }) {
         </div>
       ) : null}
 
-      <div {...historySwipeProps}>
+      <div style={historySwipeProps.style} onTouchStart={historySwipeProps.onTouchStart} onTouchEnd={historySwipeProps.onTouchEnd}>
         <Pagination page={page} setPage={setPage} total={total} {...pagination} sortOptions={[]} />
 
         <div className="card">
@@ -1173,7 +1173,7 @@ export default function JobStatus({ user, navigate }) {
             </div>
           </div>
 
-          <div className="table-scroll">
+          <div className="table-scroll" data-page-anim={historySwipeProps["data-page-anim"]}>
             <table className="data-table job-status-table">
               <thead>
                 <tr>
