@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useSwipePagination } from "../hooks/useSwipePagination";
 import {
@@ -1875,7 +1876,7 @@ export default function Inventory({ user }) {
             </select>
           </label>
           <label>
-            Category
+            <span>Category <RequiredStar /></span>
             <select
               required
               value={txnForm.categoryId}
@@ -1892,7 +1893,7 @@ export default function Inventory({ user }) {
             </select>
           </label>
           <label>
-            Item
+            <span>Item <RequiredStar /></span>
             <select
               required
               value={txnForm.itemId}
@@ -1921,7 +1922,7 @@ export default function Inventory({ user }) {
             </select>
           </label>
           <label>
-            Quantity
+            <span>Quantity <RequiredStar /></span>
             <input
               type="number"
               step="0.001"
@@ -2006,7 +2007,10 @@ export default function Inventory({ user }) {
             </>
           ) : null}
           <label style={{ gridColumn: "1 / -1" }}>
-            {txnForm.txnType === "stock_out" ? "Notes *" : "Notes"}
+            <span>
+              Notes
+              <RequiredStar show={txnForm.txnType === "stock_out"} />
+            </span>
             <input
               type="text"
               required={txnForm.txnType === "stock_out"}
@@ -2044,7 +2048,10 @@ export default function Inventory({ user }) {
       >
         <form id="inventory-reorder-form" onSubmit={saveReorder}>
           <label>
-            Minimum quantity before Low Stock alert ({reorderModal?.unit_name || "units"})
+            <span>
+              Minimum quantity before Low Stock alert ({reorderModal?.unit_name || "units"})
+              <RequiredStar />
+            </span>
             <input
               type="number"
               step="0.001"
@@ -2315,7 +2322,7 @@ export default function Inventory({ user }) {
       >
         <form id="inventory-order-form" className="form-grid" onSubmit={submitOrderToMarketingList}>
           <label>
-            Purchase Date
+            <span>Purchase Date <RequiredStar /></span>
             <input
               type="date"
               required
@@ -2327,7 +2334,7 @@ export default function Inventory({ user }) {
             ) : null}
           </label>
           <label>
-            Quantity ({orderModal?.unit_name || "units"})
+            <span>Quantity ({orderModal?.unit_name || "units"}) <RequiredStar /></span>
             <input
               type="number"
               step="0.001"

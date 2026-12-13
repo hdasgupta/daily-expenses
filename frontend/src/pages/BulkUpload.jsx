@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { CheckCircle2, Download, FileSpreadsheet, RotateCcw, UploadCloud } from "lucide-react";
 import { api, showToast } from "../lib/api";
 
@@ -138,7 +139,7 @@ export default function BulkUpload({ type }) {
         }}
       >
         <label>
-          CSV file
+          <span>CSV file <RequiredStar /></span>
           <input
             required
             type="file"

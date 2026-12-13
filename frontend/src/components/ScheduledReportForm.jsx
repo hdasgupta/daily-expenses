@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import RequiredStar from "./RequiredStar";
 import ScheduleRecipients from "./ScheduleRecipients";
 
 const frequencyLabels = { daily: "Daily", weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" };
@@ -121,7 +122,7 @@ export default function ScheduledReportForm({
       </div>
 
       <label>
-        Schedule name
+        <span>Schedule name <RequiredStar /></span>
         <input
           value={form.name}
           maxLength={150}
@@ -138,7 +139,7 @@ export default function ScheduledReportForm({
           <span className="field-note">The delivery period matches this dashboard report.</span>
         </label>
         <label>
-          Send time
+          <span>Send time <RequiredStar /></span>
           <input
             type="time"
             value={form.time}

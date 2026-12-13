@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import RequiredStar from "./RequiredStar";
 import { Check, Eye, EyeOff, X } from "lucide-react";
 import { passwordRules } from "../utils/password";
 
@@ -18,7 +19,10 @@ export default function PasswordField({
   return (
     <div className="password-field">
       <label>
-        {label}
+        <span>
+          {label}
+          <RequiredStar show={required} />
+        </span>
         <span className="password-box">
           <input
             type={visible ? "text" : "password"}
@@ -65,7 +69,10 @@ export default function PasswordField({
       </div>
       {confirm ? (
         <label>
-          Confirm password
+          <span>
+            Confirm password
+            <RequiredStar show={confirmRequired} />
+          </span>
           <span className="password-box">
             <input
               type={confirmVisible ? "text" : "password"}

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Edit3, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -164,7 +165,7 @@ export default function Units() {
       >
         <form id="unit-form" className="form-stack" onSubmit={submit}>
           <label>
-            Unit name
+            <span>Unit name <RequiredStar /></span>
             <input required autoFocus value={name} onChange={(e) => setName(e.target.value)} />
           </label>
         </form>

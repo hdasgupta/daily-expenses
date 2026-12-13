@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import {
   ChevronDown,
   ChevronRight,
@@ -267,7 +268,7 @@ export default function MarketingLocations() {
         {!formCollapsed ? (
           <>
             <label>
-              Location name
+              <span>Location name <RequiredStar /></span>
               <input
                 required
                 maxLength={120}

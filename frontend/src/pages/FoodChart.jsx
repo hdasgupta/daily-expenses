@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
 import { useCollapsibleMap, useCollapsibleState } from "../hooks/useCollapsiblePreference";
@@ -2922,7 +2923,7 @@ export default function FoodChart() {
       >
         <form id="fc-ing-stock-out-form" className="form-grid" onSubmit={submitIngredientStockOut}>
           <label>
-            Item
+            <span>Item <RequiredStar /></span>
             <select
               required
               value={ingStockOutForm.itemId}
@@ -2968,7 +2969,7 @@ export default function FoodChart() {
             </select>
           </label>
           <label>
-            Quantity
+            <span>Quantity <RequiredStar /></span>
             <input
               type="number"
               step="0.001"
@@ -3055,8 +3056,8 @@ export default function FoodChart() {
               <table className="data-table fc-batch-inv-table">
                 <thead>
                   <tr>
-                    <th>Item</th>
-                    <th style={{ width: "74px" }}>Qty</th>
+                    <th>Item <RequiredStar show={batchInvRows.some((r) => !r.isRegistered)} /></th>
+                    <th style={{ width: "74px" }}>Qty <RequiredStar show={batchInvRows.some((r) => !r.isRegistered)} /></th>
                     <th style={{ width: "92px" }}>Unit</th>
                     <th style={{ width: "30px" }} />
                   </tr>
@@ -3291,7 +3292,7 @@ export default function FoodChart() {
             </p>
           ) : null}
           <label>
-            <span>How many servings should this recipe make?</span>
+            <span>How many servings should this recipe make? <RequiredStar /></span>
             <input
               type="number"
               min="0.5"

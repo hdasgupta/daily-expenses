@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Edit3, Plus, RotateCcw, Tags, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -309,7 +310,7 @@ export default function CategoriesItems() {
       >
         <form id="category-form" className="form-stack" onSubmit={submitCategory}>
           <label>
-            Category name
+            <span>Category name <RequiredStar /></span>
             <input
               required
               autoFocus
@@ -367,7 +368,7 @@ export default function CategoriesItems() {
       >
         <form id="item-form" className="form-stack" onSubmit={submitItem}>
           <label>
-            Category
+            <span>Category <RequiredStar /></span>
             <select
               required
               value={itemCategoryId}
@@ -381,7 +382,7 @@ export default function CategoriesItems() {
             </select>
           </label>
           <label>
-            Item name
+            <span>Item name <RequiredStar /></span>
             <input
               required
               autoFocus

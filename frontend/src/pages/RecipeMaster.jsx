@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
 import { indexRecipes, extractCategories, extractRegions, searchAndRankRecipes } from "../lib/recipeSearch";
@@ -392,7 +393,7 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
 
         <label>
           <span>
-            <CalendarDays size={15} /> Date
+            <CalendarDays size={15} /> Date <RequiredStar />
           </span>
           <input
             required
@@ -410,7 +411,7 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
 
         <label>
           <span>
-            <MapPin size={15} /> Location
+            <MapPin size={15} /> Location <RequiredStar />
           </span>
           <select
             required
@@ -433,7 +434,7 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
 
         <label>
           <span>
-            <Clock3 size={15} /> Food taking time
+            <Clock3 size={15} /> Food taking time <RequiredStar />
             {checkingMeals && <small className="diet-muted"> (checking availability…)</small>}
           </span>
           <select

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
@@ -2186,7 +2187,7 @@ export default function Reports({ user, navigate }) {
       >
         <form id="save-report-form" className="form-stack" onSubmit={saveSelection}>
           <label>
-            Selection name
+            <span>Selection name <RequiredStar /></span>
             <input
               required
               autoFocus
@@ -2474,7 +2475,7 @@ export default function Reports({ user, navigate }) {
 
           <div className="two-col">
             <label>
-              Date
+              <span>Date <RequiredStar /></span>
               <input
                 type="date"
                 value={scheduleDate}
@@ -2484,7 +2485,7 @@ export default function Reports({ user, navigate }) {
             </label>
 
             <label>
-              Time
+              <span>Time <RequiredStar /></span>
               <input
                 type="time"
                 value={scheduleTime}

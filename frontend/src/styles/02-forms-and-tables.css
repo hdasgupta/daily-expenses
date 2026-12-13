@@ -430,3 +430,13 @@
   place-items: center;
   padding: 20px;
 }
+
+.required-star {
+  color: #dc2626;
+  font-weight: 700;
+  margin-left: 2px;
+  line-height: 1;
+}
+.dark .required-star {
+  color: #f87171;
+}

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import RequiredStar from "./RequiredStar";
 import { CalendarDays, MapPin, ShoppingBasket, X } from "lucide-react";
 import { describeAutoMatchReason, formatLocationOptionLabel } from "../lib/locationTracker";
 import {
@@ -146,7 +147,7 @@ export default function AddIngredientToMarketingModal({
         </header>
         <label>
           <span>
-            <CalendarDays size={15} /> Marketing date
+            <CalendarDays size={15} /> Marketing date <RequiredStar />
           </span>
           <input
             required
@@ -157,7 +158,7 @@ export default function AddIngredientToMarketingModal({
         </label>
         <label>
           <span>
-            <MapPin size={15} /> Marketing location
+            <MapPin size={15} /> Marketing location <RequiredStar />
           </span>
           <select
             required
@@ -177,7 +178,7 @@ export default function AddIngredientToMarketingModal({
           {autoHint && <small className="diet-auto-location-hint">{autoHint}</small>}
         </label>
         <label>
-          Item category
+          <span>Item category <RequiredStar /></span>
           <select
             required
             value={form.categoryId}
@@ -196,7 +197,7 @@ export default function AddIngredientToMarketingModal({
           {categoryHint && <small className="diet-auto-location-hint">{categoryHint}</small>}
         </label>
         <label>
-          Selected ingredient
+          <span>Selected ingredient <RequiredStar /></span>
           <input
             required
             maxLength={200}

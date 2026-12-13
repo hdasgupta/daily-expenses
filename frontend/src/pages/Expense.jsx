@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import {
   Calendar,
@@ -1637,7 +1638,7 @@ export default function Expense() {
         {!formCollapsed ? (
           <>
             <label ref={dateFieldRef}>
-              Date of expense
+              <span>Date of expense <RequiredStar /></span>
               <input
                 type="date"
                 max={today()}
@@ -1753,7 +1754,7 @@ export default function Expense() {
             </label>
 
             <label>
-              Category
+              <span>Category <RequiredStar /></span>
               <select
                 value={form.categoryId}
                 required
@@ -1800,7 +1801,7 @@ export default function Expense() {
 
             {form.itemId === OTHER_ITEM ? (
               <label>
-                Other item
+                <span>Other item <RequiredStar /></span>
                 <input
                   required
                   value={form.otherItem}
@@ -1860,7 +1861,7 @@ export default function Expense() {
             </label>
 
             <label>
-              Total cost
+              <span>Total cost <RequiredStar /></span>
               <input
                 required
                 type="number"
@@ -1913,7 +1914,7 @@ export default function Expense() {
               {form.shares.map((share, index) => (
                 <div className="share-row" key={`${share.survivorId}-${index}`}>
                   <label>
-                    Survivor
+                    <span>Survivor <RequiredStar /></span>
                     <select
                       required
                       value={share.survivorId}
@@ -1980,7 +1981,10 @@ export default function Expense() {
                   </label>
 
                   <label>
-                    Share price
+                    <span>
+                      Share price
+                      <RequiredStar show={share.shareType === "fixed"} />
+                    </span>
                     <input
                       type="number"
                       min={share.shareType === "fixed" ? "0.01" : "0"}
@@ -2286,7 +2290,7 @@ export default function Expense() {
       >
         <form id="proof-form" className="form-stack" onSubmit={submitProof}>
           <label>
-            Proof file
+            <span>Proof file <RequiredStar /></span>
             <input
               key={proofExpense?.id || "proof-modal-input"}
               ref={modalProofInputRef}

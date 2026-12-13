@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Check, Edit3, Layers, Link2, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { api, showToast } from "../lib/api";
@@ -354,7 +355,7 @@ export default function SimilarItems() {
       >
         <form id="similar-items-form" className="form-grid" onSubmit={submitGroup}>
           <label>
-            Group Name
+            <span>Group Name <RequiredStar /></span>
             <input
               required
               placeholder="e.g. Mustard Oil / Potato / Sugar"
@@ -363,7 +364,7 @@ export default function SimilarItems() {
             />
           </label>
           <label>
-            Primary (Unified) Item
+            <span>Primary (Unified) Item <RequiredStar /></span>
             <select
               required
               value={canonicalItemId}

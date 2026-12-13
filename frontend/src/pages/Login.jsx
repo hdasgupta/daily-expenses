@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { ArrowLeft, KeyRound, LogIn, Plus, RotateCcw, ShieldCheck, X } from "lucide-react";
 import { api } from "../lib/api";
 import { APP_VERSION } from "../lib/appVersion";
@@ -237,7 +238,7 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
         {mode === "login" ? (
           <form className="form-stack" onSubmit={submitLogin}>
             <label>
-              Email / login ID
+              <span>Email / login ID <RequiredStar /></span>
               <input
                 autoFocus
                 type="email"
@@ -314,7 +315,7 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
             {!resetRequested ? (
               <form className="form-stack" onSubmit={requestOtp}>
                 <label>
-                  Email
+                  <span>Email <RequiredStar /></span>
                   <input
                     autoFocus
                     type="email"
@@ -345,7 +346,7 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
             ) : (
               <form className="form-stack" onSubmit={reset}>
                 <label>
-                  Email
+                  <span>Email <RequiredStar /></span>
                   <input
                     type="email"
                     required
@@ -355,7 +356,7 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
                 </label>
 
                 <label>
-                  OTP
+                  <span>OTP <RequiredStar /></span>
                   <input
                     inputMode="numeric"
                     maxLength={6}

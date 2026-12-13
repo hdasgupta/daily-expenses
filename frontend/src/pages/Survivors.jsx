@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { ChevronDown, ChevronRight, Edit3, MapPin, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -153,7 +154,7 @@ export default function Survivors() {
         {!formCollapsed ? (
           <>
             <label>
-              Full name
+              <span>Full name <RequiredStar /></span>
               <input
                 required
                 value={form.fullName}

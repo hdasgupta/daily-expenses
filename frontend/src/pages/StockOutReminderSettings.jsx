@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Bell, Clock, LocateFixed, Pencil, RotateCcw, Save, Trash2 } from "lucide-react";
 import Modal from "../components/Modal";
@@ -329,7 +330,7 @@ export default function StockOutReminderSettings() {
         <form className="form-stack" onSubmit={handleSave}>
           <label>
             <span className="sors-loc-label-row">
-              <span>Location</span>
+              <span>Location <RequiredStar /></span>
               <button
                 type="button"
                 className="secondary sors-gps-btn"
@@ -369,7 +370,7 @@ export default function StockOutReminderSettings() {
               return (
                 <div className="sors-meal-row" key={meal}>
                   <div className="sors-meal-top">
-                    <strong>{REMINDER_LABELS[meal] || meal}</strong>
+                    <strong>{REMINDER_LABELS[meal] || meal} <RequiredStar /></strong>
                     <label className={`sors-switch${cfg.enabled !== false ? " is-on" : ""}`}>
                       <input
                         type="checkbox"

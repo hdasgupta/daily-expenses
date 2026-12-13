@@ -1,4 +1,5 @@
 import "./marketing.css";
+import RequiredStar from "../components/RequiredStar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
@@ -2185,7 +2186,7 @@ export default function MarketingList({ navigate }) {
         {!formCollapsed ? (
           <>
             <label className="marketing-date-field" ref={dateFieldRef}>
-              Date
+              <span>Date <RequiredStar /></span>
               <input
                 required
                 type="date"
@@ -2246,7 +2247,7 @@ export default function MarketingList({ navigate }) {
             </label>
             <label>
               <span className="location-label-row">
-                <span>Shopping location</span>
+                <span>Shopping location <RequiredStar /></span>
                 <button
                   type="button"
                   className="gps-auto-button"
@@ -2366,7 +2367,7 @@ export default function MarketingList({ navigate }) {
               </select>
             </label>
             <label>
-              Item name
+              <span>Item name <RequiredStar /></span>
               <input
                 required
                 value={form.itemName}
@@ -3127,7 +3128,7 @@ export default function MarketingList({ navigate }) {
               </div>
             )}
             <label className="marketing-change-date-field">
-              <span>Select new date</span>
+              <span>Select new date <RequiredStar /></span>
               <input
                 type="date"
                 required

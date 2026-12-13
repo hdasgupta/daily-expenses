@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { ChevronDown, ChevronRight, Edit3, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -110,7 +111,7 @@ export default function Users() {
         {!formCollapsed ? (
           <>
             <label>
-              Full name
+              <span>Full name <RequiredStar /></span>
               <input
                 required
                 value={form.fullName}
@@ -118,7 +119,7 @@ export default function Users() {
               />
             </label>
             <label>
-              Email / login ID
+              <span>Email / login ID <RequiredStar /></span>
               <input
                 required
                 type="email"
@@ -127,7 +128,7 @@ export default function Users() {
               />
             </label>
             <label>
-              Role
+              <span>Role <RequiredStar /></span>
               <select
                 required
                 value={form.role}
