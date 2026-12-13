@@ -631,3 +631,59 @@
   border-top: 1px solid var(--aero-border, var(--line));
   margin: 14px 0;
 }
+
+.requirements-entry-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 4px 0 8px;
+}
+.requirements-entry-list > li {
+  margin: 3px 0;
+}
+.requirements-entry-paragraph {
+  margin: 3px 0 6px;
+}
+.requirements-entry-quote {
+  padding: 6px 10px;
+}
+.requirements-entry-toggle {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.55;
+  transition: background 0.14s ease;
+}
+.requirements-entry-toggle:hover {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.requirements-entry-chevron {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.requirements-entry-text {
+  flex: 1;
+  min-width: 0;
+}
+.requirements-entry-toggle.is-collapsed {
+  align-items: center;
+}
+.requirements-entry-toggle.is-collapsed .requirements-entry-chevron {
+  margin-top: 0;
+}
+.requirements-entry-toggle.is-collapsed .requirements-entry-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

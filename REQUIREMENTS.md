@@ -251,3 +251,4 @@
 - **2026-12-13**: Updated **Recipe Master** (`RecipeMaster.jsx`) to always show `.recipe-sticky-filter-banner` when scrolled past the Search & Filters card, even when no search text or filter is active (`All recipes · Search & Filters`).
 - **2026-12-13**: Added an **Expand All / Collapse All** icon button and individual collapsible section/subsection toggles to `RequirementsModal.jsx`.
 - **2026-12-13**: Upgraded `RequirementsModal.jsx` to support multi-level expand/collapse across all three heading levels (`##`, `###`, and `####`), both individually and via the Expand All / Collapse All icon button.
+- **2026-12-13**: Made every individual paragraph, blockquote, and requirement/changelog list item in `RequirementsModal.jsx` collapsible to a single-line ellipsis (`…`) preview, integrated with Expand All / Collapse All.

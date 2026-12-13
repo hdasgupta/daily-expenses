@@ -210,9 +210,24 @@ function parseRequirementsTree(markdown) {
   };
 }
 
+function collectBlockLeafIds(blocks, keyPrefix, out) {
+  blocks.forEach((block, index) => {
+    if (block.type === "paragraph") {
+      out.push(`${keyPrefix}-p-${index}`);
+    } else if (block.type === "quote") {
+      out.push(`${keyPrefix}-q-${index}`);
+    } else if (block.type === "list") {
+      block.items.forEach((_, itemIdx) => {
+        out.push(`${keyPrefix}-li-${index}-${itemIdx}`);
+      });
+    }
+  });
+}
+
 function collectNodeIds(nodes, out = []) {
   for (const node of nodes) {
     out.push(node.id);
+    collectBlockLeafIds(node.blocks || [], node.id, out);
     if (node.children?.length) {
       collectNodeIds(node.children, out);
     }
@@ -235,7 +250,24 @@ function filterTreeNodes(nodes, q) {
   return result;
 }
 
-function renderBlocks(blocks, keyPrefix) {
+function CollapsibleEntry({ id, isCollapsed, onToggle, className = "", children }) {
+  return (
+    <button
+      type="button"
+      className={`requirements-entry-toggle${isCollapsed ? " is-collapsed" : ""}${className ? ` ${className}` : ""}`}
+      aria-expanded={!isCollapsed}
+      onClick={() => onToggle(id)}
+      title={isCollapsed ? "Click to expand" : "Click to collapse"}
+    >
+      <span className="requirements-entry-chevron" aria-hidden="true">
+        {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+      </span>
+      <span className="requirements-entry-text">{children}</span>
+    </button>
+  );
+}
+
+function renderBlocks(blocks, keyPrefix, { isSearching, collapsedIds, onToggle }) {
   return blocks.map((block, index) => {
     if (block.type === "hr") {
       return <hr key={`${keyPrefix}-hr-${index}`} />;
@@ -249,9 +281,13 @@ function renderBlocks(blocks, keyPrefix) {
       );
     }
     if (block.type === "quote") {
+      const entryId = `${keyPrefix}-q-${index}`;
+      const isCollapsed = !isSearching && collapsedIds.has(entryId);
       return (
-        <blockquote key={`${keyPrefix}-q-${index}`}>
-          {renderInlineMarkdown(block.text, `${keyPrefix}-q-${index}`)}
+        <blockquote key={entryId} className="requirements-entry-quote">
+          <CollapsibleEntry id={entryId} isCollapsed={isCollapsed} onToggle={onToggle}>
+            {renderInlineMarkdown(block.text, entryId)}
+          </CollapsibleEntry>
         </blockquote>
       );
     }
@@ -264,21 +300,31 @@ function renderBlocks(blocks, keyPrefix) {
     }
     if (block.type === "list") {
       return (
-        <ul key={`${keyPrefix}-ul-${index}`}>
-          {block.items.map((item, itemIdx) => (
-            <li
-              key={`${keyPrefix}-li-${index}-${itemIdx}`}
-              className={item.nested ? "requirements-nested-item" : ""}
-            >
-              {renderInlineMarkdown(item.text, `${keyPrefix}-li-${index}-${itemIdx}`)}
-            </li>
-          ))}
+        <ul key={`${keyPrefix}-ul-${index}`} className="requirements-entry-list">
+          {block.items.map((item, itemIdx) => {
+            const entryId = `${keyPrefix}-li-${index}-${itemIdx}`;
+            const isCollapsed = !isSearching && collapsedIds.has(entryId);
+            return (
+              <li
+                key={entryId}
+                className={item.nested ? "requirements-nested-item" : ""}
+              >
+                <CollapsibleEntry id={entryId} isCollapsed={isCollapsed} onToggle={onToggle}>
+                  {renderInlineMarkdown(item.text, entryId)}
+                </CollapsibleEntry>
+              </li>
+            );
+          })}
         </ul>
       );
     }
+    const entryId = `${keyPrefix}-p-${index}`;
+    const isCollapsed = !isSearching && collapsedIds.has(entryId);
     return (
-      <p key={`${keyPrefix}-p-${index}`}>
-        {renderInlineMarkdown(block.text, `${keyPrefix}-p-${index}`)}
+      <p key={entryId} className="requirements-entry-paragraph">
+        <CollapsibleEntry id={entryId} isCollapsed={isCollapsed} onToggle={onToggle}>
+          {renderInlineMarkdown(block.text, entryId)}
+        </CollapsibleEntry>
       </p>
     );
   });
@@ -322,7 +368,7 @@ function CollapsibleNode({ node, isSearching, collapsedIds, onToggle }) {
 
       {!isCollapsed ? (
         <div className={bodyClass}>
-          {renderBlocks(node.blocks, node.id)}
+          {renderBlocks(node.blocks, node.id, { isSearching, collapsedIds, onToggle })}
           {node.children?.map((child) => (
             <CollapsibleNode
               key={child.id}
@@ -358,7 +404,12 @@ export default function RequirementsModal({ open, onClose }) {
     return parsed;
   }, [query]);
 
-  const allToggleIds = useMemo(() => collectNodeIds(tree.sections), [tree]);
+  const allToggleIds = useMemo(() => {
+    const ids = [];
+    collectBlockLeafIds(tree.introBlocks || [], "intro", ids);
+    collectNodeIds(tree.sections, ids);
+    return ids;
+  }, [tree]);
 
   const isSearching = Boolean(query.trim());
   const allCollapsed =
@@ -432,7 +483,13 @@ export default function RequirementsModal({ open, onClose }) {
         <div className="empty-card">No matching entries found for "{query}".</div>
       ) : (
         <article className="requirements-md">
-          {!isSearching ? renderBlocks(tree.introBlocks, "intro") : null}
+          {!isSearching
+            ? renderBlocks(tree.introBlocks, "intro", {
+                isSearching,
+                collapsedIds,
+                onToggle: toggleSection,
+              })
+            : null}
 
           {tree.sections.map((sec) => (
             <CollapsibleNode
