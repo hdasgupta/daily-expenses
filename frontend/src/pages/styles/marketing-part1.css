@@ -103,15 +103,26 @@
 }
 .marketing-locations-page .location-card-actions {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   flex: 0 0 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 6px;
+  margin-left: auto;
 }
 .marketing-locations-page .location-card-actions button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+}
+.marketing-locations-page .location-card-actions button.location-delete-icon {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+.marketing-locations-page .location-card-actions button.location-delete-icon:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
 }
 .marketing-locations-page .location-empty-state {
   padding: 22px 16px;

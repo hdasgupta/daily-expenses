@@ -150,15 +150,18 @@
   }
   .marketing-locations-page .location-card {
     align-items: flex-start;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     padding: 12px;
   }
   .marketing-locations-page .location-card-content {
-    flex-basis: calc(100% - 52px);
+    flex: 1 1 0;
+    min-width: 0;
   }
   .marketing-locations-page .location-card-actions {
-    width: 100%;
-    padding-left: 50px;
+    width: auto;
+    padding-left: 0;
+    flex-direction: column;
+    align-items: center;
     justify-content: flex-start;
   }
   .marketing-list-page .marketing-list-form {

@@ -17,7 +17,9 @@ import {
   isValidCoordinates,
   recordLocationSelection,
 } from "../lib/locationTracker";
+import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { usePagination } from "../hooks/usePagination";
 import { useSwipePagination } from "../hooks/useSwipePagination";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
@@ -34,6 +36,8 @@ export default function MarketingLocations() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [pinningId, setPinningId] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [deleteTarget, setDeleteTarget] = usePersistedModalState("deleteTarget", null);
+  const [deleting, setDeleting] = useState(false);
   const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-location", false);
   useEffect(() => {
     if (editing) setFormCollapsed(false);
@@ -208,19 +212,21 @@ export default function MarketingLocations() {
     setError("");
   };
 
-  const remove = async (id) => {
-    if (
-      !window.confirm(
-        "Delete this location? Existing list items will keep their history but show no location.",
-      )
-    )
-      return;
+  const confirmRemove = async () => {
+    if (!deleteTarget?.id || deleting) return;
+    setDeleting(true);
     setError("");
     try {
-      await api(`/marketing-locations/${id}`, { method: "DELETE" });
+      await api(`/marketing-locations/${deleteTarget.id}`, {
+        method: "DELETE",
+        loadingMessage: "Deleting location…",
+      });
+      setDeleteTarget(null);
       await load();
     } catch (e) {
       setError(e.message || "Unable to delete location");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -425,23 +431,35 @@ export default function MarketingLocations() {
                   <div className="location-card-actions">
                     <button
                       type="button"
+                      className="icon-button soft"
                       onClick={() => pinRowToCurrentGps(row)}
                       disabled={pinningId === row.id}
                       aria-label={`Pin current GPS to ${row.name}`}
-                      title="Map this location to your current GPS position"
+                      title={
+                        pinningId === row.id
+                          ? "Pinning current GPS…"
+                          : "Map this location to your current GPS position"
+                      }
                     >
-                      <LocateFixed size={16} />{" "}
-                      <span>{pinningId === row.id ? "Pinning…" : "Pin GPS"}</span>
-                    </button>
-                    <button type="button" onClick={() => edit(row)} aria-label={`Edit ${row.name}`}>
-                      <Pencil size={16} /> <span>Edit</span>
+                      <LocateFixed size={16} />
                     </button>
                     <button
                       type="button"
-                      onClick={() => remove(row.id)}
-                      aria-label={`Delete ${row.name}`}
+                      className="icon-button soft"
+                      onClick={() => edit(row)}
+                      aria-label={`Edit ${row.name}`}
+                      title={`Edit ${row.name}`}
                     >
-                      <Trash2 size={16} /> <span>Delete</span>
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button danger-soft location-delete-icon"
+                      onClick={() => setDeleteTarget(row)}
+                      aria-label={`Delete ${row.name}`}
+                      title={`Delete ${row.name}`}
+                    >
+                      <Trash2 size={16} />
                     </button>
                   </div>
                 </article>
@@ -469,6 +487,19 @@ export default function MarketingLocations() {
           ]}
         />
       </section>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Location"
+        message={
+          deleteTarget
+            ? `Delete "${deleteTarget.name}"? Existing list items will keep their history but show no location.`
+            : "Delete this location? Existing list items will keep their history but show no location."
+        }
+        confirmLabel="Delete"
+        onCancel={() => !deleting && setDeleteTarget(null)}
+        onConfirm={confirmRemove}
+        busy={deleting}
+      />
     </div>
   );
 }
