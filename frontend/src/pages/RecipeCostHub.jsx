@@ -101,36 +101,48 @@ export default function RecipeCostHub({ navigate }) {
     }
   }, []);
 
-  const openMappingModal = async () => {
+  useEffect(() => {
+    if (!mappingModalOpen) return;
+    let cancelled = false;
+    setMappingLoading(true);
+    setMappingError("");
+    (async () => {
+      try {
+        const [catsRes, mapRes] = await Promise.all([
+          categories.length ? Promise.resolve(categories) : api("/meta/categories", { silent: true }),
+          api("/weekly-recipe-cost/special-mapping", { silent: true }),
+        ]);
+        if (cancelled) return;
+        const catList = Array.isArray(catsRes) ? catsRes : [];
+        if (!categories.length && catList.length) setCategories(catList);
+        const current = mapRes || {};
+        const nextForm = {
+          categoryId: String(current.categoryId || ""),
+          breakfastItemId: String(current.breakfastItemId || ""),
+          lunchItemId: String(current.lunchItemId || ""),
+          eveningSnacksItemId: String(current.eveningSnacksItemId || ""),
+          dinnerItemId: String(current.dinnerItemId || ""),
+        };
+        setMappingForm(nextForm);
+        if (nextForm.categoryId) {
+          await loadItemsForCategory(nextForm.categoryId, false);
+        } else {
+          setCategoryItems([]);
+        }
+      } catch (err) {
+        if (!cancelled) setMappingError(err?.message || "Unable to load special meal mapping.");
+      } finally {
+        if (!cancelled) setMappingLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [mappingModalOpen]);
+
+  const openMappingModal = () => {
     setMappingError("");
     setMappingModalOpen(true);
-    setMappingLoading(true);
-    try {
-      const [catsRes, mapRes] = await Promise.all([
-        categories.length ? Promise.resolve(categories) : api("/meta/categories", { silent: true }),
-        api("/weekly-recipe-cost/special-mapping", { silent: true }),
-      ]);
-      const catList = Array.isArray(catsRes) ? catsRes : [];
-      if (!categories.length && catList.length) setCategories(catList);
-      const current = mapRes || {};
-      const nextForm = {
-        categoryId: String(current.categoryId || ""),
-        breakfastItemId: String(current.breakfastItemId || ""),
-        lunchItemId: String(current.lunchItemId || ""),
-        eveningSnacksItemId: String(current.eveningSnacksItemId || ""),
-        dinnerItemId: String(current.dinnerItemId || ""),
-      };
-      setMappingForm(nextForm);
-      if (nextForm.categoryId) {
-        await loadItemsForCategory(nextForm.categoryId, false);
-      } else {
-        setCategoryItems([]);
-      }
-    } catch (err) {
-      setMappingError(err?.message || "Unable to load special meal mapping.");
-    } finally {
-      setMappingLoading(false);
-    }
   };
 
   const handleSaveMapping = async (e) => {

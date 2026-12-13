@@ -1511,19 +1511,30 @@ export default function Expense() {
     setProofViewerUrl("");
   };
 
-  const openDedupePdfModal = async () => {
-    setDedupeModalOpen(true);
+  useEffect(() => {
+    if (!dedupeModalOpen) return;
+    let cancelled = false;
     setDedupeLoading(true);
     setDedupeError("");
+    api("/expenses/proofs/duplicate-pdfs", { silent: true })
+      .then((res) => {
+        if (!cancelled) setDedupeData(res || null);
+      })
+      .catch((err) => {
+        if (!cancelled) setDedupeError(err?.message || "Failed to scan S3 PDF proofs.");
+      })
+      .finally(() => {
+        if (!cancelled) setDedupeLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dedupeModalOpen]);
+
+  const openDedupePdfModal = () => {
     setDedupeData(null);
-    try {
-      const res = await api("/expenses/proofs/duplicate-pdfs", { silent: true });
-      setDedupeData(res || null);
-    } catch (err) {
-      setDedupeError(err?.message || "Failed to scan S3 PDF proofs.");
-    } finally {
-      setDedupeLoading(false);
-    }
+    setDedupeError("");
+    setDedupeModalOpen(true);
   };
 
   const handleConfirmDeduplicatePdfs = async () => {

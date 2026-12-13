@@ -597,7 +597,7 @@ export default function Reports({ user, navigate }) {
   });
 
   const [shareModal, setShareModal] = usePersistedModalState("shareModal", false);
-  const [shareSelectionTarget, setShareSelectionTarget] = useState(null);
+  const [shareSelectionTarget, setShareSelectionTarget] = usePersistedModalState("shareSelectionTarget", null);
   const [shareableManagers, setShareableManagers] = useState([]);
   const [selectedManagerIds, setSelectedManagerIds] = useState([]);
 
@@ -605,13 +605,70 @@ export default function Reports({ user, navigate }) {
 
   const [proofViewer, setProofViewer] = useState(null);
   const [scheduleEmailModal, setScheduleEmailModal] = usePersistedModalState("scheduleEmailModal", false);
-  const [scheduleDate, setScheduleDate] = useState("");
-  const [scheduleTime, setScheduleTime] = useState("");
-  const [scheduleName, setScheduleName] = useState("");
+  const [scheduleDate, setScheduleDate] = usePersistedModalState("scheduleDate", "");
+  const [scheduleTime, setScheduleTime] = usePersistedModalState("scheduleTime", "");
+  const [scheduleName, setScheduleName] = usePersistedModalState("scheduleName", "");
   const [scheduleBusy, setScheduleBusy] = useState(false);
   const [scheduleManagers, setScheduleManagers] = useState([]);
-  const [selectedScheduleManagerIds, setSelectedScheduleManagerIds] = useState([]);
+  const [selectedScheduleManagerIds, setSelectedScheduleManagerIds] = usePersistedModalState("selectedScheduleManagerIds", []);
   const [scheduleManagersLoading, setScheduleManagersLoading] = useState(false);
+
+  useEffect(() => {
+    if (!loadModal || selections.length > 0) return;
+    let cancelled = false;
+    api("/report-selections", { silent: true })
+      .then((res) => {
+        if (!cancelled && Array.isArray(res)) setSelections(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [loadModal]);
+
+  useEffect(() => {
+    if (!shareModal || !shareSelectionTarget?.id) return;
+    let cancelled = false;
+    api(`/report-selections/${shareSelectionTarget.id}/shareable-users`, { silent: true })
+      .then((managers) => {
+        if (cancelled || !Array.isArray(managers)) return;
+        setShareableManagers(managers);
+        setSelectedManagerIds(
+          managers.filter((manager) => manager.shared).map((manager) => String(manager.id)),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [shareModal, shareSelectionTarget?.id]);
+
+  useEffect(() => {
+    if (!scheduleEmailModal || user?.role !== "admin" || scheduleManagers.length > 0) return;
+    let cancelled = false;
+    setScheduleManagersLoading(true);
+    api("/users?page=1&pageSize=50&sortColumn=full_name&sortDirection=asc", { silent: true })
+      .then(async (firstPage) => {
+        const pages = Math.ceil((Number(firstPage?.total) || 0) / 50);
+        const rows = [...(firstPage?.rows || [])];
+        for (let p = 2; p <= pages; p += 1) {
+          const next = await api(`/users?page=${p}&pageSize=50&sortColumn=full_name&sortDirection=asc`, {
+            silent: true,
+          });
+          rows.push(...(next?.rows || []));
+        }
+        if (!cancelled) {
+          setScheduleManagers(rows.filter((u) => u.role === "manager" && u.email));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setScheduleManagersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [scheduleEmailModal, user?.role]);
 
   const runReportWithConfig = async (targetConfig, paginationOverrides = {}) => {
     const queryConfig = targetConfig || config;

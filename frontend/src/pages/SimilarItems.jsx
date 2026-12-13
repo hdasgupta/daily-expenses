@@ -14,11 +14,11 @@ export default function SimilarItems() {
 
   // Modal state for creating/editing a similar items group
   const [modalOpen, setModalOpen] = usePersistedModalState("modalOpen", false);
-  const [editingGroupId, setEditingGroupId] = useState(null);
-  const [groupName, setGroupName] = useState("");
-  const [canonicalItemId, setCanonicalItemId] = useState("");
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [itemFilter, setItemFilter] = useState("");
+  const [editingGroupId, setEditingGroupId] = usePersistedModalState("editingGroupId", null);
+  const [groupName, setGroupName] = usePersistedModalState("groupName", "");
+  const [canonicalItemId, setCanonicalItemId] = usePersistedModalState("canonicalItemId", "");
+  const [selectedIds, setSelectedIds] = usePersistedModalState("selectedIds", []);
+  const [itemFilter, setItemFilter] = usePersistedModalState("itemFilter", "");
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = usePersistedModalState("deleteTarget", null);
 

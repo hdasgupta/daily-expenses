@@ -23,12 +23,18 @@ export default function CategoriesItems() {
     disabled: !categoryId,
   });
   const [categoryModal, setCategoryModal] = usePersistedModalState("categoryModal", null);
-  const [categoryName, setCategoryName] = useState("");
-  const [categoryShowInInventory, setCategoryShowInInventory] = useState(true);
+  const [categoryName, setCategoryName] = usePersistedModalState("categoryName", "");
+  const [categoryShowInInventory, setCategoryShowInInventory] = usePersistedModalState(
+    "categoryShowInInventory",
+    true,
+  );
   const [itemModal, setItemModal] = usePersistedModalState("itemModal", null);
-  const [itemName, setItemName] = useState("");
-  const [itemCategoryId, setItemCategoryId] = useState("");
-  const [itemShowInInventory, setItemShowInInventory] = useState(true);
+  const [itemName, setItemName] = usePersistedModalState("itemName", "");
+  const [itemCategoryId, setItemCategoryId] = usePersistedModalState("itemCategoryId", "");
+  const [itemShowInInventory, setItemShowInInventory] = usePersistedModalState(
+    "itemShowInInventory",
+    true,
+  );
   const [deleteCategoryId, setDeleteCategoryId] = usePersistedModalState("deleteCategoryId", null);
   const [deleteItemId, setDeleteItemId] = usePersistedModalState("deleteItemId", null);
 

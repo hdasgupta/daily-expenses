@@ -15,7 +15,7 @@ export default function Units() {
   const [total, setTotal] = useState(0);
   const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
   const [modal, setModal] = usePersistedModalState("modal", null);
-  const [name, setName] = useState("");
+  const [name, setName] = usePersistedModalState("modalName", "");
   const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
 
   const load = async () => {

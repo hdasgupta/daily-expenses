@@ -526,7 +526,7 @@ export default function MarketingList({ navigate }) {
   const [detectingGps, setDetectingGps] = useState(false);
   const [editing, setEditing] = useState(null);
   const [purchasedEditRow, setPurchasedEditRow] = usePersistedModalState("purchasedEditRow", null);
-  const [purchasedEditForm, setPurchasedEditForm] = useState({
+  const [purchasedEditForm, setPurchasedEditForm] = usePersistedModalState("purchasedEditForm", {
     quantity: "",
     unitId: "",
     approximateCost: "",
@@ -599,6 +599,43 @@ export default function MarketingList({ navigate }) {
     });
   };
 
+  useEffect(() => {
+    if (!purchasedEditRow) return;
+    if (
+      purchasedEditForm.quantity !== "" ||
+      purchasedEditForm.unitId !== "" ||
+      purchasedEditForm.approximateCost !== ""
+    ) {
+      return;
+    }
+    const qtyVal =
+      Number(purchasedEditRow.quantity) > 0
+        ? purchasedEditRow.quantity
+        : Number(purchasedEditRow.purchased_quantity) > 0
+          ? purchasedEditRow.purchased_quantity
+          : "";
+    const unitVal = purchasedEditRow.unit_id || purchasedEditRow.purchased_unit_id || "";
+    const approxVal =
+      purchasedEditRow.approximate_cost != null
+        ? formatCostInputValue(purchasedEditRow.approximate_cost)
+        : "";
+    setPurchasedEditForm({
+      quantity: formatQuantityInputValue(qtyVal),
+      unitId: String(unitVal || ""),
+      approximateCost: approxVal,
+    });
+  }, [purchasedEditRow]);
+
+  const closePurchasedEdit = () => {
+    if (savingPurchasedEdit) return;
+    setPurchasedEditRow(null);
+    setPurchasedEditForm({
+      quantity: "",
+      unitId: "",
+      approximateCost: "",
+    });
+  };
+
   const submitPurchasedEdit = async (e) => {
     e.preventDefault();
     if (!purchasedEditRow) return;
@@ -614,6 +651,11 @@ export default function MarketingList({ navigate }) {
         loadingMessage: "Updating purchased item…",
       });
       setPurchasedEditRow(null);
+      setPurchasedEditForm({
+        quantity: "",
+        unitId: "",
+        approximateCost: "",
+      });
       await load();
     } catch (err) {
       setError(err.message || "Unable to update purchased item");
@@ -636,7 +678,7 @@ export default function MarketingList({ navigate }) {
   const [removingBulk, setRemovingBulk] = useState(false);
   const [changeDateModalOpen, setChangeDateModalOpen] = useState(false);
   const [weeklyAuditOpen, setWeeklyAuditOpen] = usePersistedModalState("weeklyAuditOpen", false);
-  const [weeklyQtyEdits, setWeeklyQtyEdits] = useState({});
+  const [weeklyQtyEdits, setWeeklyQtyEdits] = usePersistedModalState("weeklyQtyEdits", {});
   const [auditBusyId, setAuditBusyId] = useState(null);
   const [acceptedWeeklyMap, setAcceptedWeeklyMap] = useState({});
   const [targetDate, setTargetDate] = useState("");
@@ -822,6 +864,46 @@ export default function MarketingList({ navigate }) {
       setLoadingDetailExpense(false);
     }
   };
+
+  useEffect(() => {
+    if (!detailItem) return;
+    let cancelled = false;
+    const hasEmbeddedExpense =
+      detailItem.expense_type !== undefined ||
+      detailItem.expense_comment !== undefined ||
+      Array.isArray(detailItem.expense_shares);
+    if (hasEmbeddedExpense && !detailExpense) {
+      setDetailExpense({
+        id: detailItem.expense_id,
+        expense_date: detailItem.expense_date,
+        type: detailItem.expense_type,
+        amount: detailItem.expense_amount,
+        quantity: detailItem.expense_quantity,
+        unit_name: detailItem.expense_unit_name,
+        location_name: detailItem.expense_location_name,
+        category_name: detailItem.category_name,
+        item_name: detailItem.item_name,
+        comment: detailItem.expense_comment,
+        shares: detailItem.expense_shares || [],
+        proof_key: detailItem.expense_proof_key,
+        proof_original_name: detailItem.expense_proof_original_name,
+        proof_mime_type: detailItem.expense_proof_mime_type,
+      });
+    }
+    if (!detailItem.expense_id) return;
+    setLoadingDetailExpense(!detailExpense && !hasEmbeddedExpense);
+    api(`/expenses/${detailItem.expense_id}`, { silent: true })
+      .then((fresh) => {
+        if (!cancelled && fresh) setDetailExpense(fresh);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingDetailExpense(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detailItem]);
 
   const closeExpenseDetails = () => {
     setDetailItem(null);
@@ -3207,14 +3289,14 @@ export default function MarketingList({ navigate }) {
             ? `Edit Purchased Item — ${purchasedEditRow.item_name || ""}`
             : "Edit Purchased Item"
         }
-        onClose={() => !savingPurchasedEdit && setPurchasedEditRow(null)}
+        onClose={closePurchasedEdit}
         footer={
           <>
             <button
               type="button"
               className="secondary"
               disabled={savingPurchasedEdit}
-              onClick={() => setPurchasedEditRow(null)}
+              onClick={closePurchasedEdit}
             >
               Cancel
             </button>

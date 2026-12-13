@@ -206,8 +206,8 @@ export default function Inventory({ user }) {
   const [recipeCatModalOpen, setRecipeCatModalOpen] = usePersistedModalState("recipeCatModalOpen", false);
   const [savingRecipeCatId, setSavingRecipeCatId] = useState("");
   const [todayRecipes, setTodayRecipes] = useState([]);
-  const [stockOutMeal, setStockOutMeal] = useState("");
-  const [stockOutRecipe, setStockOutRecipe] = useState("");
+  const [stockOutMeal, setStockOutMeal] = usePersistedModalState("stockOutMeal", "");
+  const [stockOutRecipe, setStockOutRecipe] = usePersistedModalState("stockOutRecipe", "");
 
   const [detectingGps, setDetectingGps] = useState(false);
   const [currentCoords, setCurrentCoords] = useState(null);
@@ -216,7 +216,7 @@ export default function Inventory({ user }) {
 
   // Stock Movement Modal
   const [txnModalOpen, setTxnModalOpen] = usePersistedModalState("txnModalOpen", false);
-  const [txnForm, setTxnForm] = useState({
+  const [txnForm, setTxnForm] = usePersistedModalState("txnForm", {
     locationId: "",
     categoryId: "",
     itemId: "",
@@ -231,18 +231,37 @@ export default function Inventory({ user }) {
 
   // Reorder Level Modal
   const [reorderModal, setReorderModal] = usePersistedModalState("reorderModal", null);
-  const [reorderInput, setReorderInput] = useState("");
+  const [reorderInput, setReorderInput] = usePersistedModalState("reorderInput", "");
   const [savingReorder, setSavingReorder] = useState(false);
   const [orderModal, setOrderModal] = usePersistedModalState("orderModal", null);
-  const [orderDate, setOrderDate] = useState(todayKolkata());
-  const [orderQty, setOrderQty] = useState("1");
+  const [orderDate, setOrderDate] = usePersistedModalState("orderDate", () => todayKolkata());
+  const [orderQty, setOrderQty] = usePersistedModalState("orderQty", "1");
   const [savingOrder, setSavingOrder] = useState(false);
   const [catVisModalOpen, setCatVisModalOpen] = usePersistedModalState("catVisModalOpen", false);
   const [savingCatId, setSavingCatId] = useState("");
-  const [visCat, setVisCat] = useState(null);
+  const [visCat, setVisCat] = usePersistedModalState("visCat", null);
   const [visItems, setVisItems] = useState([]);
   const [visItemsLoading, setVisItemsLoading] = useState(false);
   const [savingVisItemId, setSavingVisItemId] = useState("");
+
+  useEffect(() => {
+    if (!catVisModalOpen || !visCat?.id) return;
+    let cancelled = false;
+    setVisItemsLoading(true);
+    api(`/inventory/item-visibility?categoryId=${visCat.id}`, { silent: true })
+      .then((list) => {
+        if (!cancelled) setVisItems(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (!cancelled) setVisItems([]);
+      })
+      .finally(() => {
+        if (!cancelled) setVisItemsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [catVisModalOpen, visCat?.id]);
 
   useEffect(() => {
     let cancelled = false;
