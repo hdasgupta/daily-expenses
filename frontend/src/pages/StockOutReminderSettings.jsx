@@ -12,13 +12,21 @@ import {
   recordLocationSelection,
 } from "../lib/locationTracker";
 
-const MEALS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner", "Marketing List"];
+const MEALS = [
+  "Breakfast",
+  "Lunch",
+  "Evening Snacks",
+  "Dinner",
+  "Marketing List",
+  "Pinned Low Stock",
+];
 const REMINDER_LABELS = {
   Breakfast: "Breakfast Stock Out",
   Lunch: "Lunch Stock Out",
   "Evening Snacks": "Evening Snacks Stock Out",
   Dinner: "Dinner Stock Out",
   "Marketing List": "Marketing List (Unpurchased)",
+  "Pinned Low Stock": "Pinned Low & Out of Stock",
 };
 const DEFAULT_TIMES = {
   Breakfast: "11:00",
@@ -26,6 +34,7 @@ const DEFAULT_TIMES = {
   "Evening Snacks": "21:00",
   Dinner: "21:00",
   "Marketing List": "21:00",
+  "Pinned Low Stock": "21:00",
 };
 
 function formatHm12h(hm) {
@@ -304,7 +313,7 @@ export default function StockOutReminderSettings() {
         <div>
           <h1>Reminder Times</h1>
           <p className="muted">
-            Configure location-wise popup reminder times (IST) for Diet Chart stock-outs and unpurchased Marketing List items.
+            Configure location-wise popup reminder times (IST) for Diet Chart stock-outs, unpurchased Marketing List items, and pinned low/out-of-stock Inventory items.
           </p>
         </div>
       </div>
@@ -423,7 +432,7 @@ export default function StockOutReminderSettings() {
         ) : groupedSavedRows.length === 0 ? (
           <p className="muted">
             No custom location schedules saved yet. Defaults apply (Breakfast &amp; Lunch at 11:00
-            AM; Evening Snacks, Dinner &amp; Marketing List at 9:00 PM).
+            AM; Evening Snacks, Dinner, Marketing List &amp; Pinned Low Stock at 9:00 PM).
           </p>
         ) : (
           <div className="table-wrap sors-schedules-wrap">
