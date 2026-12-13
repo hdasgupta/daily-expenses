@@ -33,7 +33,7 @@ export function useSwipePagination({
     const scheduleClear = () => {
       clearTimerRef.current = window.setTimeout(() => {
         setAnimState("");
-      }, 420);
+      }, 440);
     };
 
     if (animStateRef.current === "in-next" || animStateRef.current === "in-prev") {
