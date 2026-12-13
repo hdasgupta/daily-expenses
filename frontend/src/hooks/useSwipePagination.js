@@ -17,25 +17,33 @@ export function useSwipePagination({
   const pendingDirectionRef = useRef(null);
   const inFlightCountRef = useRef(0);
   const rafRef = useRef(0);
-  const rafInnerRef = useRef(0);
   const clearTimerRef = useRef(0);
   const [animState, setAnimState] = useState("");
+  const animStateRef = useRef("");
+  animStateRef.current = animState;
 
   const triggerAnimation = useCallback((direction) => {
     if (typeof window === "undefined") return;
     if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-    if (rafInnerRef.current) window.cancelAnimationFrame(rafInnerRef.current);
     if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
 
-    setAnimState("");
-    rafRef.current = window.requestAnimationFrame(() => {
-      rafInnerRef.current = window.requestAnimationFrame(() => {
-        setAnimState(direction === "prev" ? "in-prev" : "in-next");
-        clearTimerRef.current = window.setTimeout(() => {
-          setAnimState("");
-        }, 280);
+    const nextClass = direction === "prev" ? "in-prev" : "in-next";
+    const scheduleClear = () => {
+      clearTimerRef.current = window.setTimeout(() => {
+        setAnimState("");
+      }, 240);
+    };
+
+    if (animStateRef.current === "in-next" || animStateRef.current === "in-prev") {
+      setAnimState("");
+      rafRef.current = window.requestAnimationFrame(() => {
+        setAnimState(nextClass);
+        scheduleClear();
       });
-    });
+    } else {
+      setAnimState(nextClass);
+      scheduleClear();
+    }
   }, []);
 
   useEffect(() => {
@@ -50,7 +58,9 @@ export function useSwipePagination({
       if (inFlightCountRef.current === 0 && pendingDirectionRef.current) {
         const dir = pendingDirectionRef.current;
         pendingDirectionRef.current = null;
-        triggerAnimation(dir);
+        Promise.resolve().then(() => {
+          triggerAnimation(dir);
+        });
       }
     };
 
@@ -60,7 +70,6 @@ export function useSwipePagination({
       window.removeEventListener("app:api:request-start", onRequestStart);
       window.removeEventListener("app:api:request-end", onRequestEnd);
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-      if (rafInnerRef.current) window.cancelAnimationFrame(rafInnerRef.current);
       if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
     };
   }, [triggerAnimation]);
@@ -71,20 +80,28 @@ export function useSwipePagination({
     prevPageRef.current = currentPage;
     pendingDirectionRef.current = direction;
 
-    let innerId = 0;
-    const outerId = window.requestAnimationFrame(() => {
-      innerId = window.requestAnimationFrame(() => {
-        if (inFlightCountRef.current === 0 && pendingDirectionRef.current) {
-          const dir = pendingDirectionRef.current;
-          pendingDirectionRef.current = null;
-          triggerAnimation(dir);
-        }
-      });
+    if (inFlightCountRef.current > 0) {
+      setAnimState("waiting");
+      return undefined;
+    }
+
+    let cancelled = false;
+    const rafId = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      if (inFlightCountRef.current > 0) {
+        setAnimState("waiting");
+        return;
+      }
+      if (pendingDirectionRef.current) {
+        const dir = pendingDirectionRef.current;
+        pendingDirectionRef.current = null;
+        triggerAnimation(dir);
+      }
     });
 
     return () => {
-      window.cancelAnimationFrame(outerId);
-      if (innerId) window.cancelAnimationFrame(innerId);
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
     };
   }, [currentPage, triggerAnimation]);
 

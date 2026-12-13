@@ -977,7 +977,7 @@
 @keyframes pageSwipeInNext {
   0% {
     opacity: 0;
-    transform: translate3d(38px, 0, 0);
+    transform: translate3d(26px, 0, 0);
   }
   100% {
     opacity: 1;
@@ -987,24 +987,30 @@
 @keyframes pageSwipeInPrev {
   0% {
     opacity: 0;
-    transform: translate3d(-38px, 0, 0);
+    transform: translate3d(-26px, 0, 0);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
 }
+[data-page-anim="waiting"] {
+  opacity: 0.65;
+  transition: opacity 120ms ease;
+}
 [data-page-anim="in-next"] {
   overflow-x: clip;
-  animation: pageSwipeInNext 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: pageSwipeInNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 [data-page-anim="in-prev"] {
   overflow-x: clip;
-  animation: pageSwipeInPrev 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: pageSwipeInPrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
+  [data-page-anim="waiting"] {
+    opacity: 1;
+    transition: none;
+  }
   [data-page-anim="in-next"],
   [data-page-anim="in-prev"] {
     animation: none;
