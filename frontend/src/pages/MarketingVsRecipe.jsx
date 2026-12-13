@@ -948,7 +948,7 @@ export default function MarketingVsRecipe() {
                   { value: "stockQty", label: "Currently In Stock" },
                 ]}
               />
-              <div className="mvr-table-wrap" ref={mktTableWrapRef}>
+              <div className="mvr-table-wrap" ref={mktTableWrapRef} data-page-anim={mktSwipe["data-page-anim"]}>
                 <table className="mvr-table">
                   <thead>
                     <tr>
