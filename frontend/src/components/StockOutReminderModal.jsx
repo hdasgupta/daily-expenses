@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
-  Boxes,
+  ArrowUpRight,
   Calendar,
   Clock,
   MapPin,
@@ -207,50 +207,9 @@ export default function StockOutReminderModal({ user, navigate }) {
       title={title}
       onClose={dismiss}
       footer={
-        <>
-          <button type="button" className="secondary" onClick={dismiss}>
-            Close
-          </button>
-          {hasPinnedLowStock ? (
-            <button
-              type="button"
-              className="primary sorm-footer-btn"
-              onClick={() => {
-                dismiss();
-                navigate("/inventory");
-              }}
-            >
-              <Boxes size={15} />
-              <span>Open Inventory</span>
-            </button>
-          ) : null}
-          {hasMarketingPending ? (
-            <button
-              type="button"
-              className="primary sorm-footer-btn"
-              onClick={() => {
-                dismiss();
-                navigate("/marketing-list");
-              }}
-            >
-              <ShoppingCart size={15} />
-              <span>Open Marketing List</span>
-            </button>
-          ) : null}
-          {hasMissingMeals ? (
-            <button
-              type="button"
-              className="primary sorm-footer-btn"
-              onClick={() => {
-                dismiss();
-                navigate("/food-chart");
-              }}
-            >
-              <UtensilsCrossed size={15} />
-              <span>Open Diet Chart</span>
-            </button>
-          ) : null}
-        </>
+        <button type="button" className="primary sorm-close-btn" onClick={dismiss}>
+          Got it
+        </button>
       }
     >
       {stockOutReminder ? (
@@ -280,7 +239,20 @@ export default function StockOutReminderModal({ user, navigate }) {
                     <p>Planned recipes missing today&apos;s stock-out entry</p>
                   </div>
                 </div>
-                <span className="sorm-count-pill is-diet">{missingMeals.length}</span>
+                <div className="sorm-section-actions">
+                  <span className="sorm-count-pill is-diet">{missingMeals.length}</span>
+                  <button
+                    type="button"
+                    className="sorm-open-btn is-diet"
+                    onClick={() => {
+                      dismiss();
+                      navigate("/food-chart");
+                    }}
+                  >
+                    <span>Open</span>
+                    <ArrowUpRight size={13} />
+                  </button>
+                </div>
               </header>
               <div className="sorm-list">
                 {missingMeals.map((item) => (
@@ -325,7 +297,20 @@ export default function StockOutReminderModal({ user, navigate }) {
                     </p>
                   </div>
                 </div>
-                <span className="sorm-count-pill is-marketing">{marketingItems.length}</span>
+                <div className="sorm-section-actions">
+                  <span className="sorm-count-pill is-marketing">{marketingItems.length}</span>
+                  <button
+                    type="button"
+                    className="sorm-open-btn is-marketing"
+                    onClick={() => {
+                      dismiss();
+                      navigate("/marketing-list");
+                    }}
+                  >
+                    <span>Open</span>
+                    <ArrowUpRight size={13} />
+                  </button>
+                </div>
               </header>
               <div className="sorm-list">
                 {marketingItems.map((item, idx) => {
@@ -362,7 +347,20 @@ export default function StockOutReminderModal({ user, navigate }) {
                     </p>
                   </div>
                 </div>
-                <span className="sorm-count-pill is-stock">{pinnedLowStockItems.length}</span>
+                <div className="sorm-section-actions">
+                  <span className="sorm-count-pill is-stock">{pinnedLowStockItems.length}</span>
+                  <button
+                    type="button"
+                    className="sorm-open-btn is-stock"
+                    onClick={() => {
+                      dismiss();
+                      navigate("/inventory");
+                    }}
+                  >
+                    <span>Open</span>
+                    <ArrowUpRight size={13} />
+                  </button>
+                </div>
               </header>
               <div className="sorm-list">
                 {pinnedLowStockItems.map((item, idx) => {

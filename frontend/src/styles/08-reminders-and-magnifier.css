@@ -921,3 +921,52 @@
   align-items: center;
   gap: 6px;
 }
+
+.sorm-section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.sorm-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--panel, rgba(15, 23, 42, 0.5));
+  color: var(--text);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.sorm-open-btn:hover {
+  filter: brightness(1.1);
+}
+.sorm-open-btn.is-diet {
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #2563eb;
+}
+.dark .sorm-open-btn.is-diet {
+  color: #60a5fa;
+}
+.sorm-open-btn.is-marketing {
+  border-color: rgba(6, 182, 212, 0.35);
+  color: #0891b2;
+}
+.dark .sorm-open-btn.is-marketing {
+  color: #22d3ee;
+}
+.sorm-open-btn.is-stock {
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #dc2626;
+}
+.dark .sorm-open-btn.is-stock {
+  color: #f87171;
+}
+.sorm-close-btn {
+  min-width: 110px;
+}
