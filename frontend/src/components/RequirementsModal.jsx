@@ -135,58 +135,104 @@ function parseRequirementsTree(markdown) {
   const lines = String(markdown || "").split(/\r?\n/);
   const introLines = [];
   const sections = [];
-  let currentSection = null;
-  let currentSub = null;
+  let currentL2 = null;
+  let currentL3 = null;
+  let currentL4 = null;
 
   for (const line of lines) {
     const trimmed = line.trim();
     const h2 = trimmed.match(/^##\s+(.+)$/);
     const h3 = trimmed.match(/^###\s+(.+)$/);
+    const h4 = trimmed.match(/^####\s+(.+)$/);
 
     if (h2) {
-      currentSub = null;
-      currentSection = {
-        id: `sec-${sections.length}-${h2[1].toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+      currentL3 = null;
+      currentL4 = null;
+      currentL2 = {
+        id: `l2-${sections.length}`,
+        level: 2,
         title: h2[1],
         lines: [],
-        subsections: [],
+        children: [],
       };
-      sections.push(currentSection);
+      sections.push(currentL2);
       continue;
     }
 
-    if (h3 && currentSection) {
-      currentSub = {
-        id: `${currentSection.id}-sub-${currentSection.subsections.length}`,
+    if (h3 && currentL2) {
+      currentL4 = null;
+      currentL3 = {
+        id: `${currentL2.id}-l3-${currentL2.children.length}`,
+        level: 3,
         title: h3[1],
         lines: [],
+        children: [],
       };
-      currentSection.subsections.push(currentSub);
+      currentL2.children.push(currentL3);
       continue;
     }
 
-    if (currentSub) {
-      currentSub.lines.push(line);
-    } else if (currentSection) {
-      currentSection.lines.push(line);
+    if (h4 && (currentL3 || currentL2)) {
+      const parent = currentL3 || currentL2;
+      currentL4 = {
+        id: `${parent.id}-l4-${parent.children.length}`,
+        level: 4,
+        title: h4[1],
+        lines: [],
+        children: [],
+      };
+      parent.children.push(currentL4);
+      continue;
+    }
+
+    if (currentL4) {
+      currentL4.lines.push(line);
+    } else if (currentL3) {
+      currentL3.lines.push(line);
+    } else if (currentL2) {
+      currentL2.lines.push(line);
     } else {
       introLines.push(line);
     }
   }
 
+  const finalizeNode = (node) => ({
+    id: node.id,
+    level: node.level,
+    title: node.title,
+    blocks: parseMarkdownBlocks(node.lines),
+    children: node.children.map(finalizeNode),
+  });
+
   return {
     introBlocks: parseMarkdownBlocks(introLines),
-    sections: sections.map((sec) => ({
-      id: sec.id,
-      title: sec.title,
-      blocks: parseMarkdownBlocks(sec.lines),
-      subsections: sec.subsections.map((sub) => ({
-        id: sub.id,
-        title: sub.title,
-        blocks: parseMarkdownBlocks(sub.lines),
-      })),
-    })),
+    sections: sections.map(finalizeNode),
   };
+}
+
+function collectNodeIds(nodes, out = []) {
+  for (const node of nodes) {
+    out.push(node.id);
+    if (node.children?.length) {
+      collectNodeIds(node.children, out);
+    }
+  }
+  return out;
+}
+
+function filterTreeNodes(nodes, q) {
+  const result = [];
+  for (const node of nodes) {
+    const filteredChildren = filterTreeNodes(node.children || [], q);
+    const matchesSelf = node.title.toLowerCase().includes(q) || node.blocks.length > 0;
+    if (matchesSelf || filteredChildren.length > 0) {
+      result.push({
+        ...node,
+        children: filteredChildren,
+      });
+    }
+  }
+  return result;
 }
 
 function renderBlocks(blocks, keyPrefix) {
@@ -238,6 +284,60 @@ function renderBlocks(blocks, keyPrefix) {
   });
 }
 
+function CollapsibleNode({ node, isSearching, collapsedIds, onToggle }) {
+  const isCollapsed = !isSearching && collapsedIds.has(node.id);
+  const levelClass =
+    node.level === 2
+      ? "requirements-section"
+      : node.level === 3
+        ? "requirements-subsection"
+        : "requirements-subsubsection";
+  const toggleClass =
+    node.level === 2
+      ? "requirements-section-toggle"
+      : node.level === 3
+        ? "requirements-subsection-toggle"
+        : "requirements-subsubsection-toggle";
+  const bodyClass =
+    node.level === 2
+      ? "requirements-section-body"
+      : node.level === 3
+        ? "requirements-subsection-body"
+        : "requirements-subsubsection-body";
+  const iconSize = node.level === 2 ? 16 : node.level === 3 ? 14 : 13;
+
+  return (
+    <section className={levelClass}>
+      <button
+        type="button"
+        className={toggleClass}
+        aria-expanded={!isCollapsed}
+        onClick={() => onToggle(node.id)}
+      >
+        <span className="requirements-section-heading">
+          {isCollapsed ? <ChevronRight size={iconSize} /> : <ChevronDown size={iconSize} />}
+          <span>{renderInlineMarkdown(node.title, `${node.id}-t`)}</span>
+        </span>
+      </button>
+
+      {!isCollapsed ? (
+        <div className={bodyClass}>
+          {renderBlocks(node.blocks, node.id)}
+          {node.children?.map((child) => (
+            <CollapsibleNode
+              key={child.id}
+              node={child}
+              isSearching={isSearching}
+              collapsedIds={collapsedIds}
+              onToggle={onToggle}
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 export default function RequirementsModal({ open, onClose }) {
   const [query, setQuery] = useState("");
   const [collapsedIds, setCollapsedIds] = useState(() => new Set());
@@ -254,30 +354,11 @@ export default function RequirementsModal({ open, onClose }) {
         return /^#{1,4}\s+/.test(trimmed) || trimmed.toLowerCase().includes(q);
       });
     const parsed = parseRequirementsTree(filteredLines.join("\n"));
-    parsed.sections = parsed.sections
-      .map((sec) => ({
-        ...sec,
-        subsections: sec.subsections.filter(
-          (sub) => sub.blocks.length > 0 || sub.title.toLowerCase().includes(q),
-        ),
-      }))
-      .filter(
-        (sec) =>
-          sec.blocks.length > 0 ||
-          sec.subsections.length > 0 ||
-          sec.title.toLowerCase().includes(q),
-      );
+    parsed.sections = filterTreeNodes(parsed.sections, q);
     return parsed;
   }, [query]);
 
-  const allToggleIds = useMemo(() => {
-    const ids = [];
-    tree.sections.forEach((sec) => {
-      ids.push(sec.id);
-      sec.subsections.forEach((sub) => ids.push(sub.id));
-    });
-    return ids;
-  }, [tree]);
+  const allToggleIds = useMemo(() => collectNodeIds(tree.sections), [tree]);
 
   const isSearching = Boolean(query.trim());
   const allCollapsed =
@@ -353,57 +434,15 @@ export default function RequirementsModal({ open, onClose }) {
         <article className="requirements-md">
           {!isSearching ? renderBlocks(tree.introBlocks, "intro") : null}
 
-          {tree.sections.map((sec) => {
-            const secCollapsed = !isSearching && collapsedIds.has(sec.id);
-            return (
-              <section key={sec.id} className="requirements-section">
-                <button
-                  type="button"
-                  className="requirements-section-toggle"
-                  aria-expanded={!secCollapsed}
-                  onClick={() => toggleSection(sec.id)}
-                >
-                  <span className="requirements-section-heading">
-                    {secCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
-                    <span>{renderInlineMarkdown(sec.title, `${sec.id}-t`)}</span>
-                  </span>
-                </button>
-
-                {!secCollapsed ? (
-                  <div className="requirements-section-body">
-                    {renderBlocks(sec.blocks, sec.id)}
-                    {sec.subsections.map((sub) => {
-                      const subCollapsed = !isSearching && collapsedIds.has(sub.id);
-                      return (
-                        <div key={sub.id} className="requirements-subsection">
-                          <button
-                            type="button"
-                            className="requirements-subsection-toggle"
-                            aria-expanded={!subCollapsed}
-                            onClick={() => toggleSection(sub.id)}
-                          >
-                            <span className="requirements-section-heading">
-                              {subCollapsed ? (
-                                <ChevronRight size={14} />
-                              ) : (
-                                <ChevronDown size={14} />
-                              )}
-                              <span>{renderInlineMarkdown(sub.title, `${sub.id}-t`)}</span>
-                            </span>
-                          </button>
-                          {!subCollapsed ? (
-                            <div className="requirements-subsection-body">
-                              {renderBlocks(sub.blocks, sub.id)}
-                            </div>
-                          ) : null}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </section>
-            );
-          })}
+          {tree.sections.map((sec) => (
+            <CollapsibleNode
+              key={sec.id}
+              node={sec}
+              isSearching={isSearching}
+              collapsedIds={collapsedIds}
+              onToggle={toggleSection}
+            />
+          ))}
         </article>
       )}
     </Modal>
