@@ -449,7 +449,6 @@ export default function FoodChart() {
   const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState("stockOutModalRecipe", "");
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
   const [stockOutModalData, setStockOutModalData] = usePersistedModalState("stockOutModalData", null);
-  const stockOutFetchedKeyRef = useRef("");
   const [foodChartStockOuts, setFoodChartStockOuts] = useState([]);
   const [ingStockOutOpen, setIngStockOutOpen] = usePersistedModalState("ingStockOutOpen", false);
   const [ingStockOutForm, setIngStockOutForm] = useState({
@@ -762,19 +761,11 @@ export default function FoodChart() {
   };
 
   useEffect(() => {
-    if (!stockOutModalOpen) {
-      stockOutFetchedKeyRef.current = "";
-      return;
-    }
+    if (!stockOutModalOpen) return;
     const name = String(stockOutModalRecipe || "").trim();
     if (!name) return;
-    const fetchKey = `${name}::${locationId || ""}`;
-    if (stockOutFetchedKeyRef.current === fetchKey) return;
-    stockOutFetchedKeyRef.current = fetchKey;
     let cancelled = false;
-    if (!stockOutModalData) {
-      setStockOutModalLoading(true);
-    }
+    setStockOutModalLoading((prev) => prev || !stockOutModalData);
     const qs = new URLSearchParams({ recipeName: name });
     if (locationId) qs.set("locationId", locationId);
     api(`/inventory?mode=recipe-last-stock-out&${qs.toString()}`, {
@@ -798,7 +789,6 @@ export default function FoodChart() {
     const resolved = resolveEntryRecipe(entry, recipesMap);
     const name = String(resolved?.name || entry?.recipeName || "").trim();
     if (!name) return;
-    stockOutFetchedKeyRef.current = "";
     setStockOutModalRecipe(name);
     setStockOutModalData(null);
     setStockOutModalOpen(true);

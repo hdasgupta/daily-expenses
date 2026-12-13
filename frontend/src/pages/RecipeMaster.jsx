@@ -676,7 +676,6 @@ export default function RecipeMaster({ user }) {
   const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState("stockOutModalRecipe", "");
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
   const [stockOutModalData, setStockOutModalData] = usePersistedModalState("stockOutModalData", null);
-  const stockOutFetchedKeyRef = useRef("");
   const [feedbackBusyId, setFeedbackBusyId] = useState("");
 
   const toggleRecipeFeedback = async (recipe) => {
@@ -710,18 +709,11 @@ export default function RecipeMaster({ user }) {
   };
 
   useEffect(() => {
-    if (!stockOutModalOpen) {
-      stockOutFetchedKeyRef.current = "";
-      return;
-    }
+    if (!stockOutModalOpen) return;
     const name = String(stockOutModalRecipe || "").trim();
     if (!name) return;
-    if (stockOutFetchedKeyRef.current === name) return;
-    stockOutFetchedKeyRef.current = name;
     let cancelled = false;
-    if (!stockOutModalData) {
-      setStockOutModalLoading(true);
-    }
+    setStockOutModalLoading((prev) => prev || !stockOutModalData);
     api(`/inventory/recipe-last-stock-out?recipeName=${encodeURIComponent(name)}`, {
       silent: true,
     })
@@ -742,7 +734,6 @@ export default function RecipeMaster({ user }) {
   const openLastStockOut = (recipe) => {
     const name = String(recipe?.name || "").trim();
     if (!name) return;
-    stockOutFetchedKeyRef.current = "";
     setStockOutModalRecipe(name);
     setStockOutModalData(null);
     setStockOutModalOpen(true);
