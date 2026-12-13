@@ -13,6 +13,7 @@ import {
   Eye,
   FileText,
   LocateFixed,
+  MapPin,
   Pencil,
   RotateCcw,
   ShoppingBasket,
@@ -3285,9 +3286,29 @@ export default function MarketingList({ navigate }) {
       <Modal
         open={Boolean(purchasedEditRow)}
         title={
-          purchasedEditRow
-            ? `Edit Purchased Item — ${purchasedEditRow.item_name || ""}`
-            : "Edit Purchased Item"
+          purchasedEditRow ? (
+            <div className="marketing-edit-heading-wrap">
+              <span>{`Edit Purchased Item — ${purchasedEditRow.item_name || ""}`}</span>
+              {(purchasedEditRow.purchase_date || purchasedEditRow.location_name) && (
+                <div className="marketing-edit-meta-badges">
+                  {purchasedEditRow.purchase_date ? (
+                    <span className="marketing-edit-meta-badge">
+                      <Calendar size={12} />
+                      <span>{displayDate(purchasedEditRow.purchase_date)}</span>
+                    </span>
+                  ) : null}
+                  {purchasedEditRow.location_name ? (
+                    <span className="marketing-edit-meta-badge">
+                      <MapPin size={12} />
+                      <span>{purchasedEditRow.location_name}</span>
+                    </span>
+                  ) : null}
+                </div>
+              )}
+            </div>
+          ) : (
+            "Edit Purchased Item"
+          )
         }
         onClose={closePurchasedEdit}
         footer={
