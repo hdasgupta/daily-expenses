@@ -673,9 +673,10 @@ export default function RecipeMaster({ user }) {
   const [visibleCount, setVisibleCount] = useState(30);
   const [viewer, setViewer] = usePersistedModalState("viewer", null);
   const [stockOutModalOpen, setStockOutModalOpen] = usePersistedModalState("stockOutModalOpen", false);
-  const [stockOutModalRecipe, setStockOutModalRecipe] = useState("");
+  const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState("stockOutModalRecipe", "");
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
-  const [stockOutModalData, setStockOutModalData] = useState(null);
+  const [stockOutModalData, setStockOutModalData] = usePersistedModalState("stockOutModalData", null);
+  const stockOutFetchedKeyRef = useRef("");
   const [feedbackBusyId, setFeedbackBusyId] = useState("");
 
   const toggleRecipeFeedback = async (recipe) => {
@@ -708,24 +709,49 @@ export default function RecipeMaster({ user }) {
     }
   };
 
-  const openLastStockOut = async (recipe) => {
+  useEffect(() => {
+    if (!stockOutModalOpen) {
+      stockOutFetchedKeyRef.current = "";
+      return;
+    }
+    const name = String(stockOutModalRecipe || "").trim();
+    if (!name) return;
+    if (stockOutFetchedKeyRef.current === name) return;
+    stockOutFetchedKeyRef.current = name;
+    let cancelled = false;
+    if (!stockOutModalData) {
+      setStockOutModalLoading(true);
+    }
+    api(`/inventory/recipe-last-stock-out?recipeName=${encodeURIComponent(name)}`, {
+      silent: true,
+    })
+      .then((res) => {
+        if (!cancelled) setStockOutModalData(res || null);
+      })
+      .catch(() => {
+        if (!cancelled) setStockOutModalData((prev) => prev || null);
+      })
+      .finally(() => {
+        if (!cancelled) setStockOutModalLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [stockOutModalOpen, stockOutModalRecipe]);
+
+  const openLastStockOut = (recipe) => {
     const name = String(recipe?.name || "").trim();
     if (!name) return;
+    stockOutFetchedKeyRef.current = "";
     setStockOutModalRecipe(name);
     setStockOutModalData(null);
     setStockOutModalOpen(true);
-    setStockOutModalLoading(true);
-    try {
-      const res = await api(
-        `/inventory/recipe-last-stock-out?recipeName=${encodeURIComponent(name)}`,
-        { silent: true },
-      );
-      setStockOutModalData(res || null);
-    } catch {
-      setStockOutModalData(null);
-    } finally {
-      setStockOutModalLoading(false);
-    }
+  };
+
+  const closeLastStockOut = () => {
+    setStockOutModalOpen(false);
+    setStockOutModalRecipe("");
+    setStockOutModalData(null);
   };
   const [currentCoords, setCurrentCoords] = useState(null);
   const [marketingCategories, setMarketingCategories] = useState([]);
@@ -1679,7 +1705,7 @@ export default function RecipeMaster({ user }) {
         loading={stockOutModalLoading}
         data={stockOutModalData}
         recipeName={stockOutModalRecipe}
-        onClose={() => setStockOutModalOpen(false)}
+        onClose={closeLastStockOut}
       />
       <AddIngredientToMarketingModal
         ingredient={addIngredient}

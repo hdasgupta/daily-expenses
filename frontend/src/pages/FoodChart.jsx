@@ -446,9 +446,10 @@ export default function FoodChart() {
   const [pickerCategory, setPickerCategory] = useState("All");
   const [viewer, setViewer] = usePersistedModalState("viewer", null);
   const [stockOutModalOpen, setStockOutModalOpen] = usePersistedModalState("stockOutModalOpen", false);
-  const [stockOutModalRecipe, setStockOutModalRecipe] = useState("");
+  const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState("stockOutModalRecipe", "");
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
-  const [stockOutModalData, setStockOutModalData] = useState(null);
+  const [stockOutModalData, setStockOutModalData] = usePersistedModalState("stockOutModalData", null);
+  const stockOutFetchedKeyRef = useRef("");
   const [foodChartStockOuts, setFoodChartStockOuts] = useState([]);
   const [ingStockOutOpen, setIngStockOutOpen] = usePersistedModalState("ingStockOutOpen", false);
   const [ingStockOutForm, setIngStockOutForm] = useState({
@@ -760,26 +761,53 @@ export default function FoodChart() {
     }
   };
 
-  const openLastStockOut = async (entry) => {
+  useEffect(() => {
+    if (!stockOutModalOpen) {
+      stockOutFetchedKeyRef.current = "";
+      return;
+    }
+    const name = String(stockOutModalRecipe || "").trim();
+    if (!name) return;
+    const fetchKey = `${name}::${locationId || ""}`;
+    if (stockOutFetchedKeyRef.current === fetchKey) return;
+    stockOutFetchedKeyRef.current = fetchKey;
+    let cancelled = false;
+    if (!stockOutModalData) {
+      setStockOutModalLoading(true);
+    }
+    const qs = new URLSearchParams({ recipeName: name });
+    if (locationId) qs.set("locationId", locationId);
+    api(`/inventory?mode=recipe-last-stock-out&${qs.toString()}`, {
+      silent: true,
+    })
+      .then((res) => {
+        if (!cancelled) setStockOutModalData(res || null);
+      })
+      .catch(() => {
+        if (!cancelled) setStockOutModalData((prev) => prev || null);
+      })
+      .finally(() => {
+        if (!cancelled) setStockOutModalLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [stockOutModalOpen, stockOutModalRecipe, locationId]);
+
+  const openLastStockOut = (entry) => {
     const resolved = resolveEntryRecipe(entry, recipesMap);
     const name = String(resolved?.name || entry?.recipeName || "").trim();
     if (!name) return;
+    stockOutFetchedKeyRef.current = "";
     setStockOutModalRecipe(name);
     setStockOutModalData(null);
     setStockOutModalOpen(true);
-    setStockOutModalLoading(true);
-    try {
-      const qs = new URLSearchParams({ recipeName: name });
-      if (locationId) qs.set("locationId", locationId);
-      const res = await api(`/inventory?mode=recipe-last-stock-out&${qs.toString()}`, {
-        silent: true,
-      });
-      setStockOutModalData(res || null);
-    } catch {
-      setStockOutModalData(null);
-    } finally {
-      setStockOutModalLoading(false);
-    }
+  };
+
+  const closeLastStockOut = () => {
+    setStockOutModalOpen(false);
+    setStockOutModalRecipe("");
+    setStockOutModalData(null);
   };
   const [saving, setSaving] = useState(false);
   const [marketingCategories, setMarketingCategories] = useState([]);
@@ -2720,7 +2748,7 @@ export default function FoodChart() {
         loading={stockOutModalLoading}
         data={stockOutModalData}
         recipeName={stockOutModalRecipe}
-        onClose={() => setStockOutModalOpen(false)}
+        onClose={closeLastStockOut}
       />
       <RecipeViewer
         entry={viewer}
