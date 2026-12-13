@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ChevronRight, Info, TriangleAlert, X, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Info,
+  TriangleAlert,
+  X,
+  XCircle,
+} from "lucide-react";
 
 const icons = { information: Info, warning: TriangleAlert, success: CheckCircle2, error: XCircle };
 const TOAST_DURATION_MS = 10000;
@@ -7,6 +16,7 @@ const TOAST_DURATION_MS = 10000;
 export default function Toast() {
   const [queue, setQueue] = useState([]);
   const [paused, setPaused] = useState(false);
+  const [showQueued, setShowQueued] = useState(false);
   const remainingRef = useRef(TOAST_DURATION_MS);
   const startedAtRef = useRef(0);
 
@@ -40,13 +50,21 @@ export default function Toast() {
 
   const activeToast = queue[0] || null;
   const activeId = activeToast?.id || null;
+  const pendingToasts = queue.slice(1);
+  const isPaused = paused || showQueued;
 
   useEffect(() => {
     remainingRef.current = TOAST_DURATION_MS;
   }, [activeId]);
 
   useEffect(() => {
-    if (!activeId || paused) return undefined;
+    if (pendingToasts.length === 0 && showQueued) {
+      setShowQueued(false);
+    }
+  }, [pendingToasts.length, showQueued]);
+
+  useEffect(() => {
+    if (!activeId || isPaused) return undefined;
     startedAtRef.current = Date.now();
     const timer = window.setTimeout(() => {
       setQueue((current) => current.slice(1));
@@ -57,12 +75,12 @@ export default function Toast() {
       const elapsed = Date.now() - startedAtRef.current;
       remainingRef.current = Math.max(0, remainingRef.current - elapsed);
     };
-  }, [activeId, paused]);
+  }, [activeId, isPaused]);
 
   if (!activeToast) return null;
 
   const Icon = icons[activeToast.type];
-  const pendingCount = queue.length - 1;
+  const pendingCount = pendingToasts.length;
 
   const dismissCurrent = () => {
     setPaused(false);
@@ -71,13 +89,18 @@ export default function Toast() {
 
   const clearAll = () => {
     setPaused(false);
+    setShowQueued(false);
     setQueue([]);
+  };
+
+  const removeQueued = (id) => {
+    setQueue((current) => current.filter((item) => item.id !== id));
   };
 
   return (
     <div className="toast-stack">
       <div
-        className={`toast toast-${activeToast.type}${paused ? " is-paused" : ""}`}
+        className={`toast toast-${activeToast.type}${isPaused ? " is-paused" : ""}`}
         key={activeToast.id}
         role="status"
         aria-live="polite"
@@ -89,9 +112,18 @@ export default function Toast() {
           <span>{activeToast.message}</span>
           {pendingCount > 0 ? (
             <div className="toast-queue-bar">
-              <span className="toast-queue-pill">
-                1 of {queue.length} (+{pendingCount} queued)
-              </span>
+              <button
+                type="button"
+                className="toast-queue-pill"
+                aria-expanded={showQueued}
+                onClick={() => setShowQueued((v) => !v)}
+                title={showQueued ? "Hide queued notifications" : "View queued notifications"}
+              >
+                <span>
+                  1 of {queue.length} (+{pendingCount} queued)
+                </span>
+                {showQueued ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+              </button>
               <div className="toast-queue-actions">
                 <button
                   type="button"
@@ -112,6 +144,28 @@ export default function Toast() {
                 </button>
               </div>
             </div>
+          ) : null}
+          {showQueued && pendingCount > 0 ? (
+            <ul className="toast-queued-list">
+              {pendingToasts.map((item) => {
+                const QIcon = icons[item.type];
+                return (
+                  <li key={item.id} className={`toast-queued-item toast-queued-${item.type}`}>
+                    <QIcon size={13} />
+                    <span className="toast-queued-msg">{item.message}</span>
+                    <button
+                      type="button"
+                      className="toast-queued-remove"
+                      onClick={() => removeQueued(item.id)}
+                      title="Remove from queue"
+                      aria-label="Remove queued notification"
+                    >
+                      <X size={12} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           ) : null}
           <div className="toast-progress" />
         </div>
