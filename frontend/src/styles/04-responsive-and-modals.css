@@ -104,7 +104,7 @@
   margin: 9px -12px -14px;
   background: var(--primary);
   transform-origin: right center;
-  animation: toast-progress 10s linear forwards;
+  animation: toast-progress 2s linear forwards;
 }
 .toast-warning .toast-progress {
   background: #d19b2c;
@@ -114,6 +114,7 @@
 }
 .toast-error .toast-progress {
   background: var(--danger);
+  animation-duration: 5s;
 }
 .toast.is-paused .toast-progress {
   animation-play-state: paused;

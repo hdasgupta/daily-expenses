@@ -11,13 +11,14 @@ import {
 } from "lucide-react";
 
 const icons = { information: Info, warning: TriangleAlert, success: CheckCircle2, error: XCircle };
-const TOAST_DURATION_MS = 10000;
+const ERROR_TOAST_DURATION_MS = 5000;
+const DEFAULT_TOAST_DURATION_MS = 2000;
 
 export default function Toast() {
   const [queue, setQueue] = useState([]);
   const [paused, setPaused] = useState(false);
   const [showQueued, setShowQueued] = useState(false);
-  const remainingRef = useRef(TOAST_DURATION_MS);
+  const remainingRef = useRef(DEFAULT_TOAST_DURATION_MS);
   const startedAtRef = useRef(0);
 
   useEffect(() => {
@@ -44,12 +45,14 @@ export default function Toast() {
 
   const activeToast = queue[0] || null;
   const activeId = activeToast?.id || null;
+  const activeDurationMs =
+    activeToast?.type === "error" ? ERROR_TOAST_DURATION_MS : DEFAULT_TOAST_DURATION_MS;
   const pendingToasts = queue.slice(1);
   const isPaused = paused || showQueued;
 
   useEffect(() => {
-    remainingRef.current = TOAST_DURATION_MS;
-  }, [activeId]);
+    remainingRef.current = activeDurationMs;
+  }, [activeId, activeDurationMs]);
 
   useEffect(() => {
     if (pendingToasts.length === 0 && showQueued) {
