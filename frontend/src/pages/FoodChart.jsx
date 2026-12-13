@@ -466,13 +466,15 @@ export default function FoodChart() {
   const [batchInvOpen, setBatchInvOpen] = usePersistedModalState("batchInvOpen", false);
   const [batchInvLoading, setBatchInvLoading] = useState(false);
   const [batchInvSaving, setBatchInvSaving] = useState(false);
-  const [batchInvMeta, setBatchInvMeta] = useState({
+  const [batchInvMeta, setBatchInvMeta] = usePersistedModalState("batchInvMeta", {
     recipeName: "",
     foodTiming: "",
     notes: "",
     lastDate: null,
   });
-  const [batchInvRows, setBatchInvRows] = useState([]);
+  const [batchInvRows, setBatchInvRows] = usePersistedModalState("batchInvRows", []);
+  const batchInvRowsRef = useRef(batchInvRows);
+  batchInvRowsRef.current = batchInvRows;
   const [batchItemsByCat, setBatchItemsByCat] = useState({});
   const [batchLiveStockByItemId, setBatchLiveStockByItemId] = useState({});
   const [stockWarningModal, setStockWarningModal] = usePersistedModalState("stockWarningModal", null);
@@ -535,11 +537,185 @@ export default function FoodChart() {
     }
   };
 
-  const openBatchUpdateInventory = async (entryObj, recipeObj) => {
+  useEffect(() => {
+    if (!batchInvOpen) return;
+    const recName = String(batchInvMeta?.recipeName || "").trim();
+    const mealName = String(batchInvMeta?.foodTiming || "").trim();
+    if (!recName) return;
+
+    let cancelled = false;
+    const existingRows = Array.isArray(batchInvRowsRef.current) ? batchInvRowsRef.current : [];
+    const shouldPopulateRows = existingRows.length === 0;
+    if (shouldPopulateRows) {
+      setBatchInvLoading(true);
+    }
+
+    (async () => {
+      try {
+        const lastQs = new URLSearchParams({ recipeName: recName });
+        if (locationId) lastQs.set("locationId", locationId);
+        const balQs = new URLSearchParams();
+        if (locationId) balQs.set("locationId", locationId);
+        const [cats, uList, lastRes, balRes] = await Promise.all([
+          marketingCategories.length
+            ? Promise.resolve(marketingCategories)
+            : api("/meta/categories", { silent: true }).catch(() => []),
+          marketingUnits.length
+            ? Promise.resolve(marketingUnits)
+            : api("/meta/units", { silent: true }).catch(() => []),
+          api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, { silent: true }).catch(
+            () => null,
+          ),
+          api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
+        ]);
+        if (cancelled) return;
+        if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
+        if (Array.isArray(balRes?.rows)) {
+          const stockMap = {};
+          for (const r of balRes.rows) {
+            const idKey = String(r.item_id || "");
+            if (!idKey) continue;
+            const qty = Number(r.quantity_on_hand || 0);
+            if (!stockMap[idKey]) {
+              stockMap[idKey] = {
+                totalQty: qty,
+                unitId: r.unit_id ? String(r.unit_id) : "",
+                unitName: r.unit_name || "",
+              };
+            } else {
+              stockMap[idKey].totalQty += qty;
+            }
+          }
+          setBatchLiveStockByItemId(stockMap);
+        }
+        const allVisibleCats = (Array.isArray(cats) ? cats : []).filter(
+          (c) => c.show_in_inventory !== false,
+        );
+        await Promise.all(allVisibleCats.map((c) => ensureBatchCategoryItems(c.id)));
+        if (cancelled) return;
+        const availableUnits = Array.isArray(uList) && uList.length ? uList : marketingUnits;
+        if (Array.isArray(uList) && uList.length) setMarketingUnits(uList);
+
+        setBatchInvMeta((prev) => ({
+          ...prev,
+          lastDate: lastRes?.date || prev?.lastDate || null,
+        }));
+
+        if (!shouldPopulateRows) {
+          const rowCatIds = [
+            ...new Set(existingRows.map((it) => String(it.categoryId || "")).filter(Boolean)),
+          ];
+          if (rowCatIds.length) {
+            await Promise.all(rowCatIds.map((cid) => ensureBatchCategoryItems(cid)));
+          }
+          return;
+        }
+
+        const resolveRowUnitId = (rowUnitId, rowUnitName) => {
+          if (rowUnitId && availableUnits.some((u) => String(u.id) === String(rowUnitId))) {
+            return String(rowUnitId);
+          }
+          const targetNorm = String(rowUnitName || "")
+            .trim()
+            .toLowerCase();
+          if (targetNorm) {
+            const matched = availableUnits.find(
+              (u) =>
+                String(u.name || "")
+                  .trim()
+                  .toLowerCase() === targetNorm,
+            );
+            if (matched) return String(matched.id);
+          }
+          return rowUnitId ? String(rowUnitId) : "";
+        };
+
+        const lastItems = Array.isArray(lastRes?.items) ? lastRes.items : [];
+        const recLower = recName.toLowerCase();
+        const mealLower = mealName.toLowerCase();
+        const registeredForRecipe = foodChartStockOuts.filter(
+          (s) =>
+            String(s.recipeName || "")
+              .trim()
+              .toLowerCase() === recLower &&
+            (!s.foodTiming || !mealLower || String(s.foodTiming).trim().toLowerCase() === mealLower),
+        );
+        const registeredItemIds = new Set(
+          registeredForRecipe.map((s) => String(s.itemId || "")).filter(Boolean),
+        );
+
+        const mergedRows = [];
+        const seenRegIds = new Set();
+        for (const s of registeredForRecipe) {
+          const itemKey = String(s.itemId || "");
+          if (!itemKey || seenRegIds.has(itemKey)) continue;
+          seenRegIds.add(itemKey);
+          mergedRows.push({
+            categoryId: s.categoryId ? String(s.categoryId) : "",
+            itemId: itemKey,
+            quantity: s.quantity != null ? String(s.quantity) : "",
+            unitId: resolveRowUnitId(s.unitId, s.unitName),
+            isRegistered: true,
+          });
+        }
+        for (const it of lastItems) {
+          const itemKey = String(it.itemId || "");
+          if (itemKey && registeredItemIds.has(itemKey)) continue;
+          mergedRows.push({
+            categoryId: it.categoryId ? String(it.categoryId) : "",
+            itemId: itemKey,
+            quantity: it.quantity != null ? String(it.quantity) : "",
+            unitId: resolveRowUnitId(it.unitId, it.unitName),
+            isRegistered: false,
+          });
+        }
+
+        if (mergedRows.length) {
+          const catIds = [
+            ...new Set(mergedRows.map((it) => String(it.categoryId || "")).filter(Boolean)),
+          ];
+          await Promise.all(catIds.map((cid) => ensureBatchCategoryItems(cid)));
+          if (cancelled) return;
+          setBatchInvRows((prev) =>
+            Array.isArray(prev) && prev.length > 0
+              ? prev
+              : mergedRows.map((it, idx) => ({
+                  key: `row-${Date.now()}-${idx}`,
+                  ...it,
+                })),
+          );
+        } else {
+          setBatchInvRows((prev) =>
+            Array.isArray(prev) && prev.length > 0
+              ? prev
+              : [
+                  {
+                    key: `row-${Date.now()}-0`,
+                    categoryId: "",
+                    itemId: "",
+                    quantity: "",
+                    unitId: "",
+                    isRegistered: false,
+                  },
+                ],
+          );
+        }
+      } finally {
+        if (!cancelled) setBatchInvLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [batchInvOpen, batchInvMeta?.recipeName, batchInvMeta?.foodTiming, locationId]);
+
+  const openBatchUpdateInventory = (entryObj, recipeObj) => {
     const recName = String(recipeObj?.name || entryObj?.recipeName || "").trim();
     const mealName = String(entryObj?.meal || "").trim();
     if (!recName) return;
 
+    batchInvRowsRef.current = [];
     setBatchInvMeta({
       recipeName: recName,
       foodTiming: mealName,
@@ -550,140 +726,18 @@ export default function FoodChart() {
     });
     setBatchInvRows([]);
     setBatchInvOpen(true);
-    setBatchInvLoading(true);
+  };
 
-    try {
-      const lastQs = new URLSearchParams({ recipeName: recName });
-      if (locationId) lastQs.set("locationId", locationId);
-      const balQs = new URLSearchParams();
-      if (locationId) balQs.set("locationId", locationId);
-      const [cats, uList, lastRes, balRes] = await Promise.all([
-        marketingCategories.length
-          ? Promise.resolve(marketingCategories)
-          : api("/meta/categories", { silent: true }).catch(() => []),
-        marketingUnits.length
-          ? Promise.resolve(marketingUnits)
-          : api("/meta/units", { silent: true }).catch(() => []),
-        api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, { silent: true }).catch(
-          () => null,
-        ),
-        api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
-      ]);
-      if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
-      if (Array.isArray(balRes?.rows)) {
-        const stockMap = {};
-        for (const r of balRes.rows) {
-          const idKey = String(r.item_id || "");
-          if (!idKey) continue;
-          const qty = Number(r.quantity_on_hand || 0);
-          if (!stockMap[idKey]) {
-            stockMap[idKey] = {
-              totalQty: qty,
-              unitId: r.unit_id ? String(r.unit_id) : "",
-              unitName: r.unit_name || "",
-            };
-          } else {
-            stockMap[idKey].totalQty += qty;
-          }
-        }
-        setBatchLiveStockByItemId(stockMap);
-      }
-      const allVisibleCats = (Array.isArray(cats) ? cats : []).filter(
-        (c) => c.show_in_inventory !== false,
-      );
-      await Promise.all(allVisibleCats.map((c) => ensureBatchCategoryItems(c.id)));
-      const availableUnits = Array.isArray(uList) && uList.length ? uList : marketingUnits;
-      if (Array.isArray(uList) && uList.length) setMarketingUnits(uList);
-      const resolveRowUnitId = (rowUnitId, rowUnitName) => {
-        if (rowUnitId && availableUnits.some((u) => String(u.id) === String(rowUnitId))) {
-          return String(rowUnitId);
-        }
-        const targetNorm = String(rowUnitName || "")
-          .trim()
-          .toLowerCase();
-        if (targetNorm) {
-          const matched = availableUnits.find(
-            (u) =>
-              String(u.name || "")
-                .trim()
-                .toLowerCase() === targetNorm,
-          );
-          if (matched) return String(matched.id);
-        }
-        return rowUnitId ? String(rowUnitId) : "";
-      };
-
-      const lastItems = Array.isArray(lastRes?.items) ? lastRes.items : [];
-      setBatchInvMeta((prev) => ({
-        ...prev,
-        lastDate: lastRes?.date || null,
-      }));
-
-      const recLower = recName.toLowerCase();
-      const mealLower = mealName.toLowerCase();
-      const registeredForRecipe = foodChartStockOuts.filter(
-        (s) =>
-          String(s.recipeName || "")
-            .trim()
-            .toLowerCase() === recLower &&
-          (!s.foodTiming || !mealLower || String(s.foodTiming).trim().toLowerCase() === mealLower),
-      );
-      const registeredItemIds = new Set(
-        registeredForRecipe.map((s) => String(s.itemId || "")).filter(Boolean),
-      );
-
-      const mergedRows = [];
-      const seenRegIds = new Set();
-      for (const s of registeredForRecipe) {
-        const itemKey = String(s.itemId || "");
-        if (!itemKey || seenRegIds.has(itemKey)) continue;
-        seenRegIds.add(itemKey);
-        mergedRows.push({
-          categoryId: s.categoryId ? String(s.categoryId) : "",
-          itemId: itemKey,
-          quantity: s.quantity != null ? String(s.quantity) : "",
-          unitId: resolveRowUnitId(s.unitId, s.unitName),
-          isRegistered: true,
-        });
-      }
-      for (const it of lastItems) {
-        const itemKey = String(it.itemId || "");
-        if (itemKey && registeredItemIds.has(itemKey)) continue;
-        mergedRows.push({
-          categoryId: it.categoryId ? String(it.categoryId) : "",
-          itemId: itemKey,
-          quantity: it.quantity != null ? String(it.quantity) : "",
-          unitId: resolveRowUnitId(it.unitId, it.unitName),
-          isRegistered: false,
-        });
-      }
-
-      if (mergedRows.length) {
-        const catIds = [
-          ...new Set(mergedRows.map((it) => String(it.categoryId || "")).filter(Boolean)),
-        ];
-        await Promise.all(catIds.map((cid) => ensureBatchCategoryItems(cid)));
-        setBatchInvRows(
-          mergedRows.map((it, idx) => ({
-            key: `row-${Date.now()}-${idx}`,
-            ...it,
-          })),
-        );
-      } else {
-        setBatchInvRows([
-          {
-            key: `row-${Date.now()}-0`,
-            categoryId: "",
-            itemId: "",
-            quantity: "",
-            unitId: "",
-            isRegistered: false,
-          },
-        ]);
-      }
-    } finally {
-      setBatchInvLoading(false);
-    }
+  const closeBatchUpdateInventory = () => {
+    batchInvRowsRef.current = [];
+    setBatchInvOpen(false);
+    setBatchInvMeta({
+      recipeName: "",
+      foodTiming: "",
+      notes: "",
+      lastDate: null,
+    });
+    setBatchInvRows([]);
   };
 
   const submitBatchUpdateInventory = async (e) => {
@@ -728,7 +782,7 @@ export default function FoodChart() {
         }),
         loadingMessage: "Updating inventory…",
       });
-      setBatchInvOpen(false);
+      closeBatchUpdateInventory();
       showToast(
         `Updated inventory with ${res?.submittedCount || valid.length} stock out item(s).`,
         "success",
@@ -2875,10 +2929,10 @@ export default function FoodChart() {
       <Modal
         open={batchInvOpen}
         title={`Update Inventory — ${batchInvMeta.recipeName || "Recipe"}`}
-        onClose={() => setBatchInvOpen(false)}
+        onClose={closeBatchUpdateInventory}
         footer={
           <>
-            <button type="button" className="secondary" onClick={() => setBatchInvOpen(false)}>
+            <button type="button" className="secondary" onClick={closeBatchUpdateInventory}>
               Cancel
             </button>
             <button
