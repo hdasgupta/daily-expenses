@@ -45,6 +45,25 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
   const [error, setError] = useState("");
   const [credentialVaultAvailable, setCredentialVaultAvailable] = useState(false);
   const [loadingSavedCredential, setLoadingSavedCredential] = useState(false);
+  const [requirementsOpen, setRequirementsOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem("ui:requirements_modal_open") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (requirementsOpen) {
+        window.localStorage.setItem("ui:requirements_modal_open", "true");
+      } else {
+        window.localStorage.removeItem("ui:requirements_modal_open");
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [requirementsOpen]);
 
   useEffect(() => {
     setCredentialVaultAvailable(isCredentialVaultAvailable());

@@ -316,7 +316,25 @@ export default function Layout({
   const mainContentRef = useRef(null);
   useAutoCollapsibleSections(mainContentRef, path);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [requirementsOpen, setRequirementsOpen] = useState(false);
+  const [requirementsOpen, setRequirementsOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem("ui:requirements_modal_open") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (requirementsOpen) {
+        window.localStorage.setItem("ui:requirements_modal_open", "true");
+      } else {
+        window.localStorage.removeItem("ui:requirements_modal_open");
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [requirementsOpen]);
   const [logoSrc, setLogoSrc] = useState(() =>
     resolveOrganizationLogoUrl(import.meta.env.VITE_ORGANIZATION_LOGO_URL),
   );

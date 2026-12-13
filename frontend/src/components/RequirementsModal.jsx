@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -385,8 +385,45 @@ function CollapsibleNode({ node, isSearching, collapsedIds, onToggle }) {
 }
 
 export default function RequirementsModal({ open, onClose }) {
-  const [query, setQuery] = useState("");
-  const [collapsedIds, setCollapsedIds] = useState(() => new Set());
+  const [query, setQuery] = useState(() => {
+    try {
+      return window.localStorage.getItem("ui:requirements_modal_query") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [collapsedIds, setCollapsedIds] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem("ui:requirements_modal_collapsed");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      return new Set();
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (query) {
+        window.localStorage.setItem("ui:requirements_modal_query", query);
+      } else {
+        window.localStorage.removeItem("ui:requirements_modal_query");
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [query]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "ui:requirements_modal_collapsed",
+        JSON.stringify(Array.from(collapsedIds)),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [collapsedIds]);
 
   const tree = useMemo(() => {
     const q = query.trim().toLowerCase();

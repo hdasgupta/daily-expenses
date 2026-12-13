@@ -252,3 +252,4 @@
 - **2026-12-13**: Added an **Expand All / Collapse All** icon button and individual collapsible section/subsection toggles to `RequirementsModal.jsx`.
 - **2026-12-13**: Upgraded `RequirementsModal.jsx` to support multi-level expand/collapse across all three heading levels (`##`, `###`, and `####`), both individually and via the Expand All / Collapse All icon button.
 - **2026-12-13**: Made every individual paragraph, blockquote, and requirement/changelog list item in `RequirementsModal.jsx` collapsible to a single-line ellipsis (`…`) preview, integrated with Expand All / Collapse All.
+- **2026-12-13**: Persisted `RequirementsModal` open state (`ui:requirements_modal_open`), search query, and collapsed section/entry IDs in `localStorage` across `Layout.jsx`, `Login.jsx`, and `RequirementsModal.jsx` so refreshing the page keeps the popup open in its previous state.
