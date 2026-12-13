@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function useSwipePagination({
   page,
@@ -9,10 +9,84 @@ export function useSwipePagination({
   stopPropagationOnSwipe = false,
 }) {
   const swipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
-
   const safePageSize = Math.max(1, Number(pageSize) || 10);
   const pageCount = Math.max(1, Math.ceil((Number(total) || 0) / safePageSize));
   const currentPage = Math.min(Math.max(1, Number(page) || 1), pageCount);
+
+  const prevPageRef = useRef(currentPage);
+  const pendingDirectionRef = useRef(null);
+  const inFlightCountRef = useRef(0);
+  const rafRef = useRef(0);
+  const rafInnerRef = useRef(0);
+  const clearTimerRef = useRef(0);
+  const [animState, setAnimState] = useState("");
+
+  const triggerAnimation = useCallback((direction) => {
+    if (typeof window === "undefined") return;
+    if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+    if (rafInnerRef.current) window.cancelAnimationFrame(rafInnerRef.current);
+    if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
+
+    setAnimState("");
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafInnerRef.current = window.requestAnimationFrame(() => {
+        setAnimState(direction === "prev" ? "in-prev" : "in-next");
+        clearTimerRef.current = window.setTimeout(() => {
+          setAnimState("");
+        }, 280);
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const onRequestStart = () => {
+      inFlightCountRef.current += 1;
+    };
+
+    const onRequestEnd = () => {
+      inFlightCountRef.current = Math.max(0, inFlightCountRef.current - 1);
+      if (inFlightCountRef.current === 0 && pendingDirectionRef.current) {
+        const dir = pendingDirectionRef.current;
+        pendingDirectionRef.current = null;
+        triggerAnimation(dir);
+      }
+    };
+
+    window.addEventListener("app:api:request-start", onRequestStart);
+    window.addEventListener("app:api:request-end", onRequestEnd);
+    return () => {
+      window.removeEventListener("app:api:request-start", onRequestStart);
+      window.removeEventListener("app:api:request-end", onRequestEnd);
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      if (rafInnerRef.current) window.cancelAnimationFrame(rafInnerRef.current);
+      if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
+    };
+  }, [triggerAnimation]);
+
+  useEffect(() => {
+    if (currentPage === prevPageRef.current) return undefined;
+    const direction = currentPage > prevPageRef.current ? "next" : "prev";
+    prevPageRef.current = currentPage;
+    pendingDirectionRef.current = direction;
+
+    let innerId = 0;
+    const outerId = window.requestAnimationFrame(() => {
+      innerId = window.requestAnimationFrame(() => {
+        if (inFlightCountRef.current === 0 && pendingDirectionRef.current) {
+          const dir = pendingDirectionRef.current;
+          pendingDirectionRef.current = null;
+          triggerAnimation(dir);
+        }
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(outerId);
+      if (innerId) window.cancelAnimationFrame(innerId);
+    };
+  }, [currentPage, triggerAnimation]);
 
   const onTouchStart = (e) => {
     if (disabled || pageCount <= 1 || !e.touches || e.touches.length !== 1) {
@@ -22,8 +96,8 @@ export function useSwipePagination({
     const target = e.target;
     const isInsideModal = Boolean(
       e.currentTarget &&
-      typeof e.currentTarget.closest === "function" &&
-      e.currentTarget.closest(".modal-backdrop"),
+        typeof e.currentTarget.closest === "function" &&
+        e.currentTarget.closest(".modal-backdrop"),
     );
     if (
       target &&
@@ -79,5 +153,6 @@ export function useSwipePagination({
     style: { touchAction: "pan-y" },
     onTouchStart,
     onTouchEnd,
+    ...(animState ? { "data-page-anim": animState } : {}),
   };
 }

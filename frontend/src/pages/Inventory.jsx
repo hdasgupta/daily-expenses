@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 import {
   AlertTriangle,
   ArrowDownCircle,
@@ -667,6 +668,18 @@ export default function Inventory({ user }) {
   }, [serverLocationCounts]);
 
   const stockPageCount = Math.max(1, Math.ceil(stockTotal / stockPageSize));
+  const stockSwipeAnim = useSwipePagination({
+    page: stockPage,
+    total: stockTotal,
+    pageSize: stockPageSize,
+    setPage: setStockPage,
+  });
+  const txnSwipeAnim = useSwipePagination({
+    page: txnPage,
+    total: txnTotal,
+    pageSize: txnPageSize,
+    setPage: setTxnPage,
+  });
   const safeStockPage = Math.min(stockPage, stockPageCount);
   const visibleStockRows = rows;
 
@@ -1149,6 +1162,7 @@ export default function Inventory({ user }) {
       <section
         className="card"
         style={{ touchAction: "pan-y" }}
+        data-page-anim={stockSwipeAnim["data-page-anim"]}
         onTouchStart={handleSectionTouchStart(stockSwipeRef)}
         onTouchEnd={handleSectionTouchEnd(
           stockSwipeRef,
@@ -1481,6 +1495,7 @@ export default function Inventory({ user }) {
       <section
         className="card"
         style={{ touchAction: "pan-y" }}
+        data-page-anim={txnSwipeAnim["data-page-anim"]}
         onTouchStart={handleSectionTouchStart(txnSwipeRef)}
         onTouchEnd={handleSectionTouchEnd(txnSwipeRef, safeTxnPage, txnPageCount, setTxnPage)}
       >

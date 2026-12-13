@@ -972,3 +972,41 @@
 .sorm-close-btn {
   min-width: 110px;
 }
+
+/* AJAX Pagination directional swipe in/out animations */
+@keyframes pageSwipeInNext {
+  0% {
+    opacity: 0;
+    transform: translate3d(38px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes pageSwipeInPrev {
+  0% {
+    opacity: 0;
+    transform: translate3d(-38px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+[data-page-anim="in-next"] {
+  overflow-x: clip;
+  animation: pageSwipeInNext 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+[data-page-anim="in-prev"] {
+  overflow-x: clip;
+  animation: pageSwipeInPrev 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-page-anim="in-next"],
+  [data-page-anim="in-prev"] {
+    animation: none;
+  }
+}

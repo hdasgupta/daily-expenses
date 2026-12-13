@@ -191,6 +191,17 @@ export async function api(path, options = {}) {
     cleanApiPath.startsWith("/pagination/") ||
     cleanApiPath.endsWith("/preferences");
 
+  const isTelemetryRequest =
+    cleanApiPath === "/scheduler/tick" ||
+    cleanApiPath === "/me/last-page" ||
+    cleanApiPath === "/client-errors" ||
+    cleanApiPath === "/marketing-locations/track-selection";
+  const trackAjaxActivity = !isTelemetryRequest && typeof window !== "undefined";
+
+  if (trackAjaxActivity) {
+    window.dispatchEvent(new CustomEvent("app:api:request-start", { detail: { path } }));
+  }
+
   const showLoader = !isBackgroundRequest;
 
   if (showLoader) {
@@ -358,6 +369,9 @@ export async function api(path, options = {}) {
 
     throw new Error(message);
   } finally {
+    if (trackAjaxActivity) {
+      window.dispatchEvent(new CustomEvent("app:api:request-end", { detail: { path } }));
+    }
     if (showLoader) {
       window.dispatchEvent(new CustomEvent("app:api:end"));
     }
