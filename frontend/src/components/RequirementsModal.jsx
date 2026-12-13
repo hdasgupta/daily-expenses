@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import {
   ChevronDown,
   ChevronRight,
@@ -267,7 +268,7 @@ function CollapsibleEntry({ id, isCollapsed, onToggle, className = "", children 
   );
 }
 
-function renderBlocks(blocks, keyPrefix, { isSearching, collapsedIds, onToggle }) {
+function renderBlocks(blocks, keyPrefix, { collapsedIds, onToggle }) {
   return blocks.map((block, index) => {
     if (block.type === "hr") {
       return <hr key={`${keyPrefix}-hr-${index}`} />;
@@ -282,7 +283,7 @@ function renderBlocks(blocks, keyPrefix, { isSearching, collapsedIds, onToggle }
     }
     if (block.type === "quote") {
       const entryId = `${keyPrefix}-q-${index}`;
-      const isCollapsed = !isSearching && collapsedIds.has(entryId);
+      const isCollapsed = collapsedIds.has(entryId);
       return (
         <blockquote key={entryId} className="requirements-entry-quote">
           <CollapsibleEntry id={entryId} isCollapsed={isCollapsed} onToggle={onToggle}>
@@ -303,7 +304,7 @@ function renderBlocks(blocks, keyPrefix, { isSearching, collapsedIds, onToggle }
         <ul key={`${keyPrefix}-ul-${index}`} className="requirements-entry-list">
           {block.items.map((item, itemIdx) => {
             const entryId = `${keyPrefix}-li-${index}-${itemIdx}`;
-            const isCollapsed = !isSearching && collapsedIds.has(entryId);
+            const isCollapsed = collapsedIds.has(entryId);
             return (
               <li key={entryId} className={item.nested ? "requirements-nested-item" : ""}>
                 <CollapsibleEntry id={entryId} isCollapsed={isCollapsed} onToggle={onToggle}>
@@ -316,7 +317,7 @@ function renderBlocks(blocks, keyPrefix, { isSearching, collapsedIds, onToggle }
       );
     }
     const entryId = `${keyPrefix}-p-${index}`;
-    const isCollapsed = !isSearching && collapsedIds.has(entryId);
+    const isCollapsed = collapsedIds.has(entryId);
     return (
       <p key={entryId} className="requirements-entry-paragraph">
         <CollapsibleEntry id={entryId} isCollapsed={isCollapsed} onToggle={onToggle}>
@@ -327,8 +328,9 @@ function renderBlocks(blocks, keyPrefix, { isSearching, collapsedIds, onToggle }
   });
 }
 
-function CollapsibleNode({ node, isSearching, collapsedIds, onToggle }) {
-  const isCollapsed = !isSearching && collapsedIds.has(node.id);
+function CollapsibleNode({ node, collapsedIds, onToggle }) {
+  const [sectionRef] = useAutoAnimate();
+  const isCollapsed = collapsedIds.has(node.id);
   const levelClass =
     node.level === 2
       ? "requirements-section"
@@ -350,7 +352,7 @@ function CollapsibleNode({ node, isSearching, collapsedIds, onToggle }) {
   const iconSize = node.level === 2 ? 16 : node.level === 3 ? 14 : 13;
 
   return (
-    <section className={levelClass}>
+    <section ref={sectionRef} className={levelClass}>
       <button
         type="button"
         className={toggleClass}
@@ -365,12 +367,11 @@ function CollapsibleNode({ node, isSearching, collapsedIds, onToggle }) {
 
       {!isCollapsed ? (
         <div className={bodyClass}>
-          {renderBlocks(node.blocks, node.id, { isSearching, collapsedIds, onToggle })}
+          {renderBlocks(node.blocks, node.id, { collapsedIds, onToggle })}
           {node.children?.map((child) => (
             <CollapsibleNode
               key={child.id}
               node={child}
-              isSearching={isSearching}
               collapsedIds={collapsedIds}
               onToggle={onToggle}
             />
@@ -447,7 +448,7 @@ export default function RequirementsModal({ open, onClose }) {
 
   const isSearching = Boolean(query.trim());
   const allCollapsed =
-    !isSearching && allToggleIds.length > 0 && allToggleIds.every((id) => collapsedIds.has(id));
+    allToggleIds.length > 0 && allToggleIds.every((id) => collapsedIds.has(id));
 
   const toggleAll = () => {
     if (allCollapsed) {
@@ -502,7 +503,6 @@ export default function RequirementsModal({ open, onClose }) {
             type="button"
             className="icon-button requirements-toggle-all-btn"
             onClick={toggleAll}
-            disabled={isSearching}
             title={allCollapsed ? "Expand all requirements" : "Collapse all requirements"}
             aria-label={allCollapsed ? "Expand all requirements" : "Collapse all requirements"}
           >
@@ -519,7 +519,6 @@ export default function RequirementsModal({ open, onClose }) {
         <article className="requirements-md">
           {!isSearching
             ? renderBlocks(tree.introBlocks, "intro", {
-                isSearching,
                 collapsedIds,
                 onToggle: toggleSection,
               })
@@ -529,7 +528,6 @@ export default function RequirementsModal({ open, onClose }) {
             <CollapsibleNode
               key={sec.id}
               node={sec}
-              isSearching={isSearching}
               collapsedIds={collapsedIds}
               onToggle={toggleSection}
             />

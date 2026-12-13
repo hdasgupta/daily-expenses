@@ -1,7 +1,7 @@
 # Daily Expenses — Functional & Non-Functional Requirements
 
 **Project**: Rehabilitation Center Expense Tracker (`daily-expenses-master`)
-**Last Updated**: 2026-12-10
+**Last Updated**: 2026-12-13
 
 > **Maintenance Rule**: Update this file whenever any functional, non-functional, frontend, or backend requirement is added, modified, or removed.
 
@@ -290,3 +290,4 @@
 - **2026-12-13**: Configured `useSwipePagination.js` to use default `useAutoAnimate()` (`@formkit/auto-animate/react`) animations and removed the custom CSS `pageTurnInNext` / `pageTurnInPrev` `data-page-anim` keyframes so pagination transitions rely cleanly on AutoAnimate's default row/card animations.
 - **2026-12-13**: Added smooth collapse/expand animations across the entire application: attached `@formkit/auto-animate` to all `.collapsible-form-toggle` containers, `.diet-meal-card`, `.mvr-filter-card` (`useAutoCollapsibleSections.js`), and sidebar `.drawer-group` navigation groups (`Layout.jsx`), plus smooth height/opacity expand and collapse transitions on all `[data-auto-collapsible="true"]` cards.
 - **2026-12-13**: Added an **Area / State** (`region`) tab filter (`extractRegions` + `region` filtering in `recipeSearch.js` and a horizontally scrollable `role="tablist"` bar in `RecipeMaster.jsx`) with `localStorage` persistence and Clear filters / sticky banner support.
+- **2026-12-13**: Fixed **Requirements & Changelog** (`RequirementsModal.jsx` + `ScreenMagnifier.jsx`) section, subsection, and entry collapse/expand behavior so toggles work even when a filter query is present, exempted modal toggle buttons from `ScreenMagnifier` tap delay, and added `@formkit/auto-animate` collapse/expand animations to modal sections.
