@@ -1577,6 +1577,12 @@ export default function FoodChart() {
   );
 
   const add = async (recipe) => {
+    if (!String(meal || "").trim()) {
+      const msg = "Meal section is required.";
+      setError(msg);
+      showToast("error", msg);
+      return;
+    }
     if (isRecipeAlreadyInMeal(recipe, meal)) {
       const msg = `"${recipe.name}" is already planned for ${meal} on this date and location. Duplicate entries are not allowed for the same timing.`;
       setError(msg);
@@ -2663,8 +2669,8 @@ export default function FoodChart() {
               </button>
             </header>
             <label>
-              Meal section
-              <select value={meal} onChange={(e) => setMeal(e.target.value)}>
+              <span>Meal section <RequiredStar /></span>
+              <select required value={meal} onChange={(e) => setMeal(e.target.value)}>
                 {meals.map((m) => (
                   <option key={m}>{m}</option>
                 ))}

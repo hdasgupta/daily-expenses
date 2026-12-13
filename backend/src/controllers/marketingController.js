@@ -371,6 +371,9 @@ export async function createItem(req, res) {
   if (!String(b.itemName || "").trim() || !b.purchaseDate) {
     return res.status(400).json({ error: "Item name and purchase date are required" });
   }
+  if (!String(b.categoryId || "").trim()) {
+    return res.status(400).json({ error: "Category is required" });
+  }
   if (isOneWeekOldOrOlder(b.purchaseDate)) {
     return res.status(403).json({ error: ONE_WEEK_MARKETING_LOCK_ERROR });
   }
@@ -464,6 +467,9 @@ export async function updateItem(req, res) {
   }
   if (!String(b.itemName || "").trim() || !b.purchaseDate) {
     return res.status(400).json({ error: "Item name and purchase date are required" });
+  }
+  if (!String(b.categoryId || "").trim()) {
+    return res.status(400).json({ error: "Category is required" });
   }
   if (isOneWeekOldOrOlder(b.purchaseDate)) {
     return res.status(403).json({ error: ONE_WEEK_MARKETING_LOCK_ERROR });

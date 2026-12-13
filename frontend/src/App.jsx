@@ -3,6 +3,7 @@ import Layout, { getNavigationItems } from "./components/Layout";
 import Loader from "./components/Loader";
 import Toast from "./components/Toast";
 import ScreenMagnifier from "./components/ScreenMagnifier";
+import MandatoryFieldFeedback from "./components/MandatoryFieldFeedback";
 import StockOutReminderModal from "./components/StockOutReminderModal";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import Login from "./pages/Login";
@@ -329,6 +330,7 @@ export default function App() {
         <Loader />
         <Toast />
         <ScreenMagnifier />
+      <MandatoryFieldFeedback />
 
         <div className="auth-loading">
           <div className="card">Checking your session…</div>
@@ -343,6 +345,7 @@ export default function App() {
         <Loader />
         <Toast />
         <ScreenMagnifier />
+      <MandatoryFieldFeedback />
 
         <Login
           onLogin={handleLogin}
@@ -373,6 +376,7 @@ export default function App() {
         <Loader />
         <Toast />
         <ScreenMagnifier />
+      <MandatoryFieldFeedback />
 
         <div className="auth-loading">
           <div
@@ -467,6 +471,7 @@ export default function App() {
       <Loader />
       <Toast />
       <ScreenMagnifier />
+      <MandatoryFieldFeedback />
 
       <StockOutReminderModal user={user} navigate={navigate} />
       <Layout

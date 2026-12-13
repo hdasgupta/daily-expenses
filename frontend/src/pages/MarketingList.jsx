@@ -1507,6 +1507,10 @@ export default function MarketingList({ navigate }) {
       setError("Shopping location is required.");
       return;
     }
+    if (!form.categoryId) {
+      setError("Category is required.");
+      return;
+    }
     if (!editing) {
       const cleanTypedName = String(form.itemName || "")
         .trim()
@@ -2277,9 +2281,10 @@ export default function MarketingList({ navigate }) {
               {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
             </label>
             <label>
-              Category
+              <span>Category <RequiredStar /></span>
               <div className="marketing-category-row">
                 <select
+                  required
                   value={form.categoryId}
                   onChange={(event) => {
                     change("categoryId", event.target.value);
