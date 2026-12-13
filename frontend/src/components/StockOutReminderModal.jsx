@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
-  ArrowUpRight,
   Calendar,
   Clock,
   MapPin,
@@ -249,8 +248,7 @@ export default function StockOutReminderModal({ user, navigate }) {
                       navigate("/food-chart");
                     }}
                   >
-                    <span>Open</span>
-                    <ArrowUpRight size={13} />
+                    Open
                   </button>
                 </div>
               </header>
@@ -307,8 +305,7 @@ export default function StockOutReminderModal({ user, navigate }) {
                       navigate("/marketing-list");
                     }}
                   >
-                    <span>Open</span>
-                    <ArrowUpRight size={13} />
+                    Open
                   </button>
                 </div>
               </header>
@@ -357,8 +354,7 @@ export default function StockOutReminderModal({ user, navigate }) {
                       navigate("/inventory");
                     }}
                   >
-                    <span>Open</span>
-                    <ArrowUpRight size={13} />
+                    Open
                   </button>
                 </div>
               </header>
