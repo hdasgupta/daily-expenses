@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { ChevronDown, ChevronRight, Edit3, MapPin, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -37,13 +37,19 @@ export default function Survivors() {
   const [pincodeMessage, setPincodeMessage] = useState("");
   const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
 
+  const initialLoadedRef = useRef(false);
   const load = async () => {
-    const result = await api(
-      `/survivors?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "full_name")}&sortDirection=${pagination.sortDirection}`,
-      { silent: true },
-    );
-    setRows(result.rows);
-    setTotal(result.total);
+    const isSilent = initialLoadedRef.current;
+    try {
+      const result = await api(
+        `/survivors?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "full_name")}&sortDirection=${pagination.sortDirection}`,
+        { silent: isSilent },
+      );
+      setRows(result.rows);
+      setTotal(result.total);
+    } finally {
+      initialLoadedRef.current = true;
+    }
   };
 
   useEffect(() => {

@@ -108,8 +108,9 @@ export default function SurvivorMonthlyReport() {
       const qs = new URLSearchParams({ month });
       if (locationId) qs.set("locationId", locationId);
       const data = await api(`/survivor-monthly-report?${qs.toString()}`, {
-        silent: true,
+        silent: initialLoadedRef.current,
       });
+      initialLoadedRef.current = true;
       setReport(data);
     } catch (e) {
       showToast(e.message || "Unable to load survivor monthly report.", "error");

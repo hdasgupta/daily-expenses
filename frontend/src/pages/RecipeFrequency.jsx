@@ -116,6 +116,7 @@ export default function RecipeFrequency({ user }) {
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const initialLoadedRef = useRef(false);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("recipe-frequency", false);
   const filterCardRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
@@ -308,7 +309,8 @@ export default function RecipeFrequency({ user }) {
         unitId: String(unitId),
       });
       if (locationId) qs.set("locationId", String(locationId));
-      const res = await api(`/recipe-frequency?${qs.toString()}`, { silent: true });
+      const res = await api(`/recipe-frequency?${qs.toString()}`, { silent: initialLoadedRef.current });
+      initialLoadedRef.current = true;
       setData(res);
     } catch (err) {
       setError(err.message || "Failed to load recipe frequency.");

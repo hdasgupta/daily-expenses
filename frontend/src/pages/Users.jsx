@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { ChevronDown, ChevronRight, Edit3, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -34,14 +34,20 @@ export default function Users() {
   }, [editingId]);
   const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
 
+  const initialLoadedRef = useRef(false);
   const load = async () => {
     if (!pagination.ready) return;
-    const data = await api(
-      `/users?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "full_name")}&sortDirection=${pagination.sortDirection}`,
-      { silent: true },
-    );
-    setRows(data.rows);
-    setTotal(data.total);
+    const isSilent = initialLoadedRef.current;
+    try {
+      const data = await api(
+        `/users?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "full_name")}&sortDirection=${pagination.sortDirection}`,
+        { silent: isSilent },
+      );
+      setRows(data.rows);
+      setTotal(data.total);
+    } finally {
+      initialLoadedRef.current = true;
+    }
   };
   useEffect(() => {
     api("/roles", { loadingMessage: "Loading roles…" })

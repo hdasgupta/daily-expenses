@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Edit3, Plus, RotateCcw, Tags, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -41,14 +41,20 @@ export default function CategoriesItems() {
 
   const loadCategories = () =>
     api("/categories", { loadingMessage: "Loading categories…" }).then(setCategories);
+  const initialItemsLoadedRef = useRef(false);
   const loadItems = async () => {
     if (!categoryId || !pagination.ready) return;
-    const result = await api(
-      `/items?categoryId=${categoryId}&page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "name")}&sortDirection=${pagination.sortDirection}`,
-      { silent: true },
-    );
-    setItems(result.rows);
-    setTotal(result.total);
+    const isSilent = initialItemsLoadedRef.current;
+    try {
+      const result = await api(
+        `/items?categoryId=${categoryId}&page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "name")}&sortDirection=${pagination.sortDirection}`,
+        { silent: isSilent },
+      );
+      setItems(result.rows);
+      setTotal(result.total);
+    } finally {
+      initialItemsLoadedRef.current = true;
+    }
   };
 
   useEffect(() => {

@@ -318,8 +318,10 @@ export default function Inventory({ user }) {
   const balSeqRef = useRef(0);
   const txnSeqRef = useRef(0);
 
+  const initialBalLoadedRef = useRef(false);
   const loadBalances = useCallback(async () => {
     const reqId = ++balSeqRef.current;
+    const isSilent = initialBalLoadedRef.current;
     setLoading(true);
     try {
       const qs = new URLSearchParams({
@@ -334,7 +336,8 @@ export default function Inventory({ user }) {
       if (categoryId) qs.set("categoryId", categoryId);
       if (stockLocationTab) qs.set("stockLocationTab", stockLocationTab);
       if (stockSearch.trim()) qs.set("search", stockSearch.trim());
-      const balRes = await api(`/inventory?${qs.toString()}`, { silent: true });
+      const balRes = await api(`/inventory?${qs.toString()}`, { silent: isSilent });
+      initialBalLoadedRef.current = true;
       if (reqId !== balSeqRef.current) return;
       const fetchedRows = Array.isArray(balRes?.rows) ? balRes.rows : [];
       setRows(fetchedRows);
@@ -367,8 +370,10 @@ export default function Inventory({ user }) {
     stockSortDir,
   ]);
 
+  const initialTxnLoadedRef = useRef(false);
   const loadTransactions = useCallback(async () => {
     const reqId = ++txnSeqRef.current;
+    const isSilent = initialTxnLoadedRef.current;
     setTxnLoading(true);
     setTxnError("");
     try {
@@ -397,7 +402,8 @@ export default function Inventory({ user }) {
       if (txnDateFilter) {
         qs.set("txnDate", txnDateFilter);
       }
-      const res = await api(`/inventory?${qs.toString()}`, { silent: true });
+      const res = await api(`/inventory?${qs.toString()}`, { silent: isSilent });
+      initialTxnLoadedRef.current = true;
       if (reqId !== txnSeqRef.current) return;
       if (Array.isArray(res)) {
         setTransactions(res);

@@ -49,8 +49,9 @@ export default function IngredientMappings() {
   const [pickerSearch, setPickerSearch] = useState("");
 
   const loadSeqRef = useRef(0);
+  const initialLoadedRef = useRef(false);
 
-  const loadMappings = async ({ silent = true } = {}) => {
+  const loadMappings = async ({ silent = initialLoadedRef.current } = {}) => {
     if (!pagination.ready) return;
     const reqId = ++loadSeqRef.current;
     const params = new URLSearchParams({
@@ -64,6 +65,8 @@ export default function IngredientMappings() {
     const res = await api(`/ingredient-mappings?${params.toString()}`, {
       loadingMessage: silent ? undefined : "Loading ingredient mappings…",
       silent,
+    }).finally(() => {
+      initialLoadedRef.current = true;
     });
     if (reqId !== loadSeqRef.current) return;
     setRows(Array.isArray(res?.rows) ? res.rows : []);

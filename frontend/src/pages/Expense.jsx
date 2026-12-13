@@ -1207,8 +1207,10 @@ export default function Expense() {
     return () => window.removeEventListener("app:voice-action", onVoice);
   }, [date]);
 
+  const initialExpensesLoadedRef = useRef(false);
   const loadExpenses = async (requestedPage = page, requestedDate = date) => {
     if (!pagination.ready) return;
+    const isSilent = initialExpensesLoadedRef.current;
 
     const result = await api(
       `/expenses?date=${encodeURIComponent(requestedDate)}&page=${requestedPage}&pageSize=${
@@ -1217,9 +1219,11 @@ export default function Expense() {
         pagination.sortColumn || "expense_date",
       )}&sortDirection=${pagination.sortDirection}`,
       {
-        silent: true,
+        silent: isSilent,
       },
-    );
+    ).finally(() => {
+      initialExpensesLoadedRef.current = true;
+    });
 
     const nextRows = Array.isArray(result?.rows) ? result.rows : [];
     setRows(nextRows);

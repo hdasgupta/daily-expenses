@@ -62,6 +62,7 @@ export default function StockOutReminderSettings() {
     ),
   );
   const [loading, setLoading] = useState(true);
+  const initialLoadedRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [confirmRemove, setConfirmRemove] = usePersistedModalState("confirmRemove", null);
 
@@ -91,7 +92,7 @@ export default function StockOutReminderSettings() {
     setLoading(true);
     try {
       const [schedRes, gpsBundle] = await Promise.all([
-        api("/inventory?mode=stock-out-reminder-schedules", { silent: true }),
+        api("/inventory?mode=stock-out-reminder-schedules", { silent: initialLoadedRef.current }),
         fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null),
       ]);
       const locs =
@@ -103,6 +104,7 @@ export default function StockOutReminderSettings() {
       const schedules = Array.isArray(schedRes?.schedules) ? schedRes.schedules : [];
       setLocations(locs);
       setSavedSchedules(schedules);
+      initialLoadedRef.current = true;
       if (isValidCoordinates(gpsBundle?.coords)) {
         setCurrentCoords(gpsBundle.coords);
       }

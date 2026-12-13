@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -48,7 +48,9 @@ export default function MarketingLocations() {
   const pagination = usePagination("marketing-locations", "name");
   const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
 
+  const initialLoadedRef = useRef(false);
   const load = async (overrideCoords = null) => {
+    const isSilent = initialLoadedRef.current;
     setLoading(true);
     try {
       let coords = overrideCoords || currentCoords;
@@ -69,7 +71,8 @@ export default function MarketingLocations() {
         qs.set("lat", String(coords.latitude));
         qs.set("lng", String(coords.longitude));
       }
-      const data = await api(`/marketing-locations?${qs.toString()}`, { silent: true });
+      const data = await api(`/marketing-locations?${qs.toString()}`, { silent: isSilent });
+      initialLoadedRef.current = true;
       if (Array.isArray(data)) {
         setRows(data);
         setTotal(data.length);

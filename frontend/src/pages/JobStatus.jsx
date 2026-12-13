@@ -511,7 +511,8 @@ export default function JobStatus({ user, navigate }) {
     };
   }, []);
 
-  const load = async ({ silent = true } = {}) => {
+  const initialLoadedRef = useRef(false);
+  const load = async ({ silent = initialLoadedRef.current } = {}) => {
     if (!pagination.ready || loadInFlightRef.current) return;
     loadInFlightRef.current = true;
 
@@ -571,6 +572,7 @@ export default function JobStatus({ user, navigate }) {
         }, 1500);
       }
     } finally {
+      initialLoadedRef.current = true;
       loadInFlightRef.current = false;
     }
   };

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Edit3, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -18,14 +18,20 @@ export default function Units() {
   const [name, setName] = usePersistedModalState("modalName", "");
   const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
 
+  const initialLoadedRef = useRef(false);
   const load = async () => {
     if (!pagination.ready) return;
-    const result = await api(
-      `/units?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "name")}&sortDirection=${pagination.sortDirection}`,
-      { silent: true },
-    );
-    setRows(result.rows);
-    setTotal(result.total);
+    const isSilent = initialLoadedRef.current;
+    try {
+      const result = await api(
+        `/units?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "name")}&sortDirection=${pagination.sortDirection}`,
+        { silent: isSilent },
+      );
+      setRows(result.rows);
+      setTotal(result.total);
+    } finally {
+      initialLoadedRef.current = true;
+    }
   };
   useEffect(() => {
     load().catch(() => {});

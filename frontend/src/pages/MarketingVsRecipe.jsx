@@ -92,6 +92,7 @@ export default function MarketingVsRecipe() {
   const mvrContentRef = useRef(null);
   const dietSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
   const mktWeekSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
+  const initialLoadedRef = useRef(false);
   const triggerWeekSwipe = useSwipeTransition(anchorDate, mvrContentRef);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
     filtersCollapsed,
@@ -224,26 +225,28 @@ export default function MarketingVsRecipe() {
         projQs.set("locationId", String(locationId));
       }
 
+      const isSilent = initialLoadedRef.current;
       const locInvPromise = locationId
         ? api(
             `/inventory?${new URLSearchParams({
               pageSize: "100",
               locationId: String(locationId),
             }).toString()}`,
-            { silent: true },
+            { silent: isSilent },
           )
         : Promise.resolve(null);
 
       const [chartRows, mktRows, recipeCatRows, globalInvRes, skippedMetaRes, projRes, locInvRes] =
         await Promise.all([
-          api(`/food-chart?${qs.toString()}`, { silent: true }),
-          api("/marketing-list", { silent: true }),
-          api("/inventory/recipe-categories", { silent: true }),
-          api(`/inventory?pageSize=100`, { silent: true }),
-          api(`/ingredient-mappings/skipped`, { silent: true }).catch(() => null),
-          api(`/inventory?${projQs.toString()}`, { silent: true }).catch(() => null),
+          api(`/food-chart?${qs.toString()}`, { silent: isSilent }),
+          api("/marketing-list", { silent: isSilent }),
+          api("/inventory/recipe-categories", { silent: isSilent }),
+          api(`/inventory?pageSize=100`, { silent: isSilent }),
+          api(`/ingredient-mappings/skipped`, { silent: isSilent }).catch(() => null),
+          api(`/inventory?${projQs.toString()}`, { silent: isSilent }).catch(() => null),
           locInvPromise,
         ]);
+      initialLoadedRef.current = true;
 
       setStockProjectionByEntryId(
         projRes?.byEntryId && typeof projRes.byEntryId === "object" ? projRes.byEntryId : {},
