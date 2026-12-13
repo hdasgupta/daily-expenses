@@ -81,13 +81,16 @@ function expandAndScrollToForm(root) {
     }
   } else {
     const autoSection =
+      root.querySelector(".mvr-filter-card") ||
       root.querySelector('[data-auto-collapsible="true"]') ||
       root.querySelector("form, .card, .page-heading");
     if (autoSection) {
       targetEl = autoSection;
-      const autoHeader = autoSection.querySelector(':scope > [data-section-header="true"]');
-      if (autoHeader && autoHeader.getAttribute("aria-expanded") === "false") {
-        autoHeader.click();
+      const expandTrigger =
+        autoSection.querySelector(':scope > [data-section-header="true"][aria-expanded="false"]') ||
+        autoSection.querySelector('button[aria-expanded="false"]');
+      if (expandTrigger) {
+        expandTrigger.click();
         didExpand = true;
       }
     }

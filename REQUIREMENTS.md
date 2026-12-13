@@ -258,3 +258,4 @@
 - **2026-12-13**: Made the `1 of N (+M queued)` toast pill in `Toast.jsx` clickable to expand a scrollable preview list of all queued notifications (pausing auto-dismiss while open) with per-item removal.
 - **2026-12-13**: Removed consecutive duplicate suppression in `Toast.jsx` so every dispatched toast (even with identical message text) is queued and shown in sequence.
 - **2026-12-13**: Configured `Toast.jsx` and `04-responsive-and-modals.css` so error toasts display for **5 seconds** (`5s`) and all other toast types (`information`, `warning`, `success`) display for **2 seconds** (`2s`).
+- **2026-12-13**: Extended `expandAndScrollToForm` in `useAutoCollapsibleSections.js` to also target `.mvr-filter-card` and click `button[aria-expanded="false"]` (**Show Filters** in **Diet & Stock**) so clicking the sticky-top banner expands and scrolls to the filter form.
