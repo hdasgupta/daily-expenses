@@ -395,8 +395,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background:
-    radial-gradient(circle at 20% 10%, rgba(82, 164, 218, 0.14), transparent 30%), var(--bg);
+  background: transparent;
 }
 .login-card {
   width: min(470px, 100%);

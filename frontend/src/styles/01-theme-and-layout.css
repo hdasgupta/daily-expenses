@@ -48,13 +48,19 @@
   --dashboard-series-6: #2f8f9d;
   --dashboard-series-7: #8b5e3c;
   --dashboard-series-8: #5c6bc0;
+  --bg-ambient-glow:
+    radial-gradient(620px circle at 12% 10%, rgba(56, 189, 248, 0.16), transparent 62%),
+    radial-gradient(540px circle at 88% 18%, rgba(24, 138, 85, 0.11), transparent 60%),
+    radial-gradient(680px circle at 52% 92%, rgba(23, 105, 170, 0.12), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%231769aa' stroke-opacity='0.075' stroke-width='1'%3E%3Cpath d='M36 4L68 36L36 68L4 36Z'/%3E%3Cpath d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.055'/%3E%3Cpath d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.05'/%3E%3C/g%3E%3Ccircle cx='36' cy='36' r='2.1' fill='%23188a55' fill-opacity='0.14'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%231769aa' fill-opacity='0.12'/%3E%3Ccircle cx='72' cy='0' r='1.6' fill='%231769aa' fill-opacity='0.12'/%3E%3Ccircle cx='0' cy='72' r='1.6' fill='%231769aa' fill-opacity='0.12'/%3E%3Ccircle cx='72' cy='72' r='1.6' fill='%231769aa' fill-opacity='0.12'/%3E%3C/svg%3E");
 }
 
 * {
   box-sizing: border-box;
 }
 html {
-  background: var(--bg);
+  background: linear-gradient(145deg, var(--bg), #f8fcff 65%);
+  min-height: 100%;
 }
 html,
 body,
@@ -66,11 +72,24 @@ body,
 }
 body {
   margin: 0;
-  background: linear-gradient(145deg, var(--bg), #f8fcff 65%);
+  position: relative;
+  z-index: 0;
+  background: transparent;
   color: var(--text);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--bg-ambient-glow), var(--bg-pattern-image);
+  background-size: 100% 100%, 72px 72px;
+  background-position: 0 0, 0 0;
+  background-repeat: no-repeat, repeat;
 }
 input,
 textarea,
@@ -126,10 +145,18 @@ button:disabled {
   );
   --aero-border: rgba(154, 212, 248, 0.28);
   --aero-highlight: rgba(255, 255, 255, 0.16);
+  --bg-ambient-glow:
+    radial-gradient(640px circle at 14% 12%, rgba(56, 189, 248, 0.16), transparent 62%),
+    radial-gradient(560px circle at 86% 20%, rgba(52, 211, 153, 0.12), transparent 60%),
+    radial-gradient(700px circle at 50% 92%, rgba(93, 176, 233, 0.14), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%237dd3fc' stroke-opacity='0.09' stroke-width='1'%3E%3Cpath d='M36 4L68 36L36 68L4 36Z'/%3E%3Cpath d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.065'/%3E%3Cpath d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.055'/%3E%3C/g%3E%3Ccircle cx='36' cy='36' r='2.1' fill='%2366c595' fill-opacity='0.16'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%235db0e9' fill-opacity='0.14'/%3E%3Ccircle cx='72' cy='0' r='1.6' fill='%235db0e9' fill-opacity='0.14'/%3E%3Ccircle cx='0' cy='72' r='1.6' fill='%235db0e9' fill-opacity='0.14'/%3E%3Ccircle cx='72' cy='72' r='1.6' fill='%235db0e9' fill-opacity='0.14'/%3E%3C/svg%3E");
 }
 
-.dark body {
+html.dark {
   background: linear-gradient(145deg, #07131d, var(--bg));
+}
+.dark body {
+  background: transparent;
 }
 .dark .drawer-backdrop {
   background: rgba(0, 0, 0, 0.36);
