@@ -61,7 +61,7 @@ const sortOptions = [
   { value: "purchase_date", label: "Purchase date" },
   { value: "category_name", label: "Category" },
   { value: "item_name", label: "Item" },
-  { value: "approximate_cost", label: "Approximate cost" },
+  { value: "approximate_cost", label: "Original price" },
   { value: "location_name", label: "Location" },
   { value: "status", label: "Status" },
 ];
@@ -1801,7 +1801,7 @@ export default function MarketingList({ navigate }) {
           isPurchased && actualCost > 0
             ? ` (₹${actualCost.toFixed(2)})`
             : approx !== null && approx > 0
-              ? ` (~₹${approx.toFixed(0)})`
+              ? ` (₹${approx.toFixed(0)})`
               : "";
         const statusTag = isPurchased ? " [Purchased]" : "";
         lines.push(
@@ -1811,7 +1811,7 @@ export default function MarketingList({ navigate }) {
     });
     const summaryParts = [`Total items: ${itemsToShare.length}`];
     if (purchasedTotal > 0) summaryParts.push(`Purchased: ₹${purchasedTotal.toFixed(2)}`);
-    if (approxTotal > 0) summaryParts.push(`Approx: ₹${approxTotal.toFixed(2)}`);
+    if (approxTotal > 0) summaryParts.push(`Original price: ₹${approxTotal.toFixed(2)}`);
     lines.push("", summaryParts.join(" | "));
     void shareOnWhatsApp(lines.join("\n"));
   };
@@ -2222,8 +2222,8 @@ export default function MarketingList({ navigate }) {
                     }));
                     setPage(1);
                   }}
-                  title="Reset category, item, quantity, unit and approx. price"
-                  aria-label="Reset category, item, quantity, unit and approx. price"
+                  title="Reset category, item, quantity, unit and original price"
+                  aria-label="Reset category, item, quantity, unit and original price"
                 >
                   <RotateCcw size={14} /> Reset
                 </button>
@@ -2299,7 +2299,7 @@ export default function MarketingList({ navigate }) {
               </select>
             </label>
             <label>
-              Approximate cost (₹, optional)
+              Original price (₹, optional)
               <input
                 type="number"
                 min="0"
@@ -2604,7 +2604,7 @@ export default function MarketingList({ navigate }) {
                       </div>
                       {hasApproxCost && (
                         <div className="marketing-item-approx-cost">
-                          <span>Approx. cost</span>
+                          <span>Original price</span>
                           <strong>₹{approxCost.toFixed(2)}</strong>
                         </div>
                       )}
