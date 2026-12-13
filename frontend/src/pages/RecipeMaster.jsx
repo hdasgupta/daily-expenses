@@ -1296,10 +1296,10 @@ export default function RecipeMaster({ user }) {
           {refreshing ? "Refreshing…" : "Refresh"}
         </button>
       </div>
-      {showFloatingFilters && stickyFilterSummaryText ? (
+      {showFloatingFilters ? (
         <div className="recipe-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Search size={15} />
-          <span>{stickyFilterSummaryText}</span>
+          <span>{stickyFilterSummaryText || "All recipes · Search & Filters"}</span>
         </div>
       ) : null}
       {error && <div className="diet-error">{error}</div>}
