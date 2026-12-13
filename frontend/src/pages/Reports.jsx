@@ -1391,7 +1391,7 @@ export default function Reports({ user, navigate }) {
           const pages = Math.ceil((Number(firstPage?.total) || 0) / 50);
           const rest = await Promise.all(
             Array.from({ length: Math.max(0, pages - 1) }, (_, index) =>
-              api(`/users?page=${index + 2}&pageSize=50&sortColumn=full_name&sortDirection=asc`),
+              api(`/users?page=${index + 2}&pageSize=50&sortColumn=full_name&sortDirection=asc`, { loadingMessage: "Loading managers…" }),
             ),
           );
           const rows = [
