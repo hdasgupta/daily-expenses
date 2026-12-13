@@ -1,12 +1,19 @@
 import React from "react";
 import { X } from "lucide-react";
+import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
 
 export default function Modal({ open, title, onClose, children, footer, cardClassName = "" }) {
-  if (!open) return null;
+  const { mounted, closing } = useAnimatedPresence(Boolean(open), 190);
+  if (!mounted) return null;
+  const stateClass = closing ? " is-closing" : "";
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+    <div
+      className={`modal-backdrop${stateClass}`}
+      role="presentation"
+      onMouseDown={closing ? undefined : onClose}
+    >
       <div
-        className={`modal-card${cardClassName ? ` ${cardClassName}` : ""}`}
+        className={`modal-card${cardClassName ? ` ${cardClassName}` : ""}${stateClass}`}
         role="dialog"
         aria-modal="true"
         onMouseDown={(event) => event.stopPropagation()}

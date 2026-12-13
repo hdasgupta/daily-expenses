@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
+import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
 import { useCollapsibleMap, useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   AlertTriangle,
@@ -189,33 +190,41 @@ function RecipeViewer({
   isAlreadyInMeal = false,
   addingSaving = false,
 }) {
-  if (!entry || !recipe) return null;
-  const ratio = Number(entry.servings || recipe.servings || 2) / Number(recipe.servings || 2);
+  const { mounted, closing, value: activePair } = useAnimatedPresence(
+    entry && recipe ? { entry, recipe } : null,
+    190,
+  );
+  if (!mounted || !activePair) return null;
+  const activeEntry = activePair.entry;
+  const activeRecipe = activePair.recipe;
+  const closingClass = closing ? " is-closing" : "";
+  const ratio =
+    Number(activeEntry.servings || activeRecipe.servings || 2) / Number(activeRecipe.servings || 2);
   return (
     <div
-      className="diet-modal-backdrop"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      className={`diet-modal-backdrop${closingClass}`}
+      onMouseDown={(e) => !closing && e.target === e.currentTarget && onClose()}
     >
-      <section className="diet-modal">
+      <section className={`diet-modal${closingClass}`}>
         <header>
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
-            <h2 style={{ margin: 0 }}>{recipe.name}</h2>
-            {entry._fromPicker && onAddFromPicker ? (
+            <h2 style={{ margin: 0 }}>{activeRecipe.name}</h2>
+            {activeEntry._fromPicker && onAddFromPicker ? (
               <button
                 type="button"
                 className={isAlreadyInMeal ? "icon-button" : "icon-button diet-picker-add-icon"}
                 disabled={addingSaving || isAlreadyInMeal}
                 title={
                   isAlreadyInMeal
-                    ? `"${recipe.name}" is already planned for ${entry.meal} on this date and location`
-                    : `Add ${recipe.name} to ${entry.meal}`
+                    ? `"${activeRecipe.name}" is already planned for ${activeEntry.meal} on this date and location`
+                    : `Add ${activeRecipe.name} to ${activeEntry.meal}`
                 }
                 aria-label={
                   isAlreadyInMeal
-                    ? `${recipe.name} already added`
-                    : `Add ${recipe.name} to ${entry.meal}`
+                    ? `${activeRecipe.name} already added`
+                    : `Add ${activeRecipe.name} to ${activeEntry.meal}`
                 }
-                onClick={() => onAddFromPicker(recipe)}
+                onClick={() => onAddFromPicker(activeRecipe)}
               >
                 {isAlreadyInMeal ? <Check size={15} /> : <Plus size={15} />}
               </button>
@@ -225,7 +234,7 @@ function RecipeViewer({
             <X size={18} />
           </button>
         </header>
-        {!entry._fromPicker ? (
+        {!activeEntry._fromPicker ? (
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: 10 }}>
             <button
               type="button"
@@ -238,7 +247,7 @@ function RecipeViewer({
                     ? "Update Inventory is only available for the last 7 days"
                     : "Update inventory from last stock out of this recipe"
               }
-              onClick={() => onOpenBatchUpdateInventory(entry, recipe)}
+              onClick={() => onOpenBatchUpdateInventory(activeEntry, activeRecipe)}
             >
               <PackageMinus size={15} />
               Update Inventory
@@ -246,24 +255,24 @@ function RecipeViewer({
           </div>
         ) : null}
         <p className="diet-muted">
-          {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
-          {recipe.cookMinutes || 0} min · Planned servings {entry.servings}
+          {activeRecipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
+          {recipe.cookMinutes || 0} min · Planned servings {activeEntry.servings}
           {recipe.approxRecipePrice != null
             ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
             : ""}
         </p>
         <h3>Ingredients</h3>
         <div className="diet-ingredients">
-          {(recipe.ingredients || []).map((x, i) => {
+          {(activeRecipe.ingredients || []).map((x, i) => {
             const ingKey = String(x.name || "")
               .trim()
               .toLowerCase()
               .replace(/\s+/g, " ");
             const mapped = mappedItemsByIngredient?.[ingKey];
-            const recipeLower = String(recipe.name || "")
+            const recipeLower = String(activeRecipe.name || "")
               .trim()
               .toLowerCase();
-            const mealLower = String(entry.meal || "")
+            const mealLower = String(activeEntry.meal || "")
               .trim()
               .toLowerCase();
             const mappedNameLower = String(mapped?.itemName || "")
@@ -402,7 +411,7 @@ function RecipeViewer({
             <p>{recipe.notes}</p>
           </>
         )}
-        <RecipeYouTubeVideo recipeName={recipe.name} />
+        <RecipeYouTubeVideo recipeName={activeRecipe.name} />
       </section>
     </div>
   );
@@ -435,6 +444,7 @@ export default function FoodChart() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [adding, setAdding] = usePersistedModalState("adding", false);
+  const addingPresence = useAnimatedPresence(adding, 190);
   const [collapsedMeals, toggleMealCollapse] = useCollapsibleMap("food-chart-meals");
   const [controlsCollapsed, setControlsCollapsed] = useCollapsibleState(
     "food-chart-controls",
@@ -2581,12 +2591,12 @@ export default function FoodChart() {
           </div>
         )}
       </div>
-      {adding && (
+      {addingPresence.mounted && (
         <div
-          className="diet-modal-backdrop"
-          onMouseDown={(e) => e.target === e.currentTarget && setAdding(false)}
+          className={`diet-modal-backdrop${addingPresence.closing ? " is-closing" : ""}`}
+          onMouseDown={(e) => !addingPresence.closing && e.target === e.currentTarget && setAdding(false)}
         >
-          <section className="diet-modal diet-picker">
+          <section className={`diet-modal diet-picker${addingPresence.closing ? " is-closing" : ""}`}>
             <header>
               <div>
                 <h2>Add Recipe</h2>

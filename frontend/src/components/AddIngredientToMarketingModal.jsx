@@ -6,6 +6,7 @@ import {
   inferHistoryDefaultsForItem,
 } from "../lib/marketingHistory";
 import { todayKolkata } from "../utils/dates.js";
+import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
 
 export default function AddIngredientToMarketingModal({
   ingredient,
@@ -115,15 +116,17 @@ export default function AddIngredientToMarketingModal({
     costTouched,
   ]);
 
-  if (!ingredient) return null;
+  const { mounted, closing } = useAnimatedPresence(Boolean(ingredient), 190);
+  if (!mounted) return null;
+  const closingClass = closing ? " is-closing" : "";
 
   return (
     <div
-      className="diet-modal-backdrop diet-marketing-modal-backdrop"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      className={`diet-modal-backdrop diet-marketing-modal-backdrop${closingClass}`}
+      onMouseDown={(e) => !closing && e.target === e.currentTarget && onClose()}
     >
       <form
-        className="diet-modal diet-marketing-modal"
+        className={`diet-modal diet-marketing-modal${closingClass}`}
         onSubmit={(e) => {
           e.preventDefault();
           onSubmit(form);

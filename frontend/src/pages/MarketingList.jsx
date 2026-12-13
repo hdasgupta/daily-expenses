@@ -1,6 +1,7 @@
 import "./marketing.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
+import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
 import {
   AlertTriangle,
   Calendar,
@@ -665,8 +666,10 @@ export default function MarketingList({ navigate }) {
     }
   };
   const [pendingRemoval, setPendingRemoval] = usePersistedModalState("pendingRemoval", null);
+  const pendingRemovalPresence = useAnimatedPresence(pendingRemoval, 190);
   const [removing, setRemoving] = useState(false);
   const [detailItem, setDetailItem] = usePersistedModalState("detailItem", null);
+  const detailItemPresence = useAnimatedPresence(detailItem, 190);
   const [detailExpense, setDetailExpense] = useState(null);
   const [loadingDetailExpense, setLoadingDetailExpense] = useState(false);
   const [proofViewerUrl, setProofViewerUrl] = useState("");
@@ -676,9 +679,12 @@ export default function MarketingList({ navigate }) {
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState([]);
   const [pendingBulkRemoval, setPendingBulkRemoval] = usePersistedModalState("pendingBulkRemoval", false);
+  const bulkRemovalPresence = useAnimatedPresence(pendingBulkRemoval, 190);
   const [removingBulk, setRemovingBulk] = useState(false);
   const [changeDateModalOpen, setChangeDateModalOpen] = usePersistedModalState("changeDateModalOpen", false);
+  const changeDatePresence = useAnimatedPresence(changeDateModalOpen, 190);
   const [weeklyAuditOpen, setWeeklyAuditOpen] = usePersistedModalState("weeklyAuditOpen", false);
+  const weeklyAuditPresence = useAnimatedPresence(weeklyAuditOpen, 190);
   const [weeklyQtyEdits, setWeeklyQtyEdits] = usePersistedModalState("weeklyQtyEdits", {});
   const [auditBusyId, setAuditBusyId] = useState(null);
   const [acceptedWeeklyMap, setAcceptedWeeklyMap] = useState({});
@@ -875,7 +881,7 @@ export default function MarketingList({ navigate }) {
       Array.isArray(detailItem.expense_shares);
     if (hasEmbeddedExpense && !detailExpense) {
       setDetailExpense({
-        id: detailItem.expense_id,
+        id: detailItemPresence.value?.expense_id,
         expense_date: detailItem.expense_date,
         type: detailItem.expense_type,
         amount: detailItem.expense_amount,
@@ -891,9 +897,9 @@ export default function MarketingList({ navigate }) {
         proof_mime_type: detailItem.expense_proof_mime_type,
       });
     }
-    if (!detailItem.expense_id) return;
+    if (!detailItemPresence.value?.expense_id) return;
     setLoadingDetailExpense(!detailExpense && !hasEmbeddedExpense);
-    api(`/expenses/${detailItem.expense_id}`, { silent: true })
+    api(`/expenses/${detailItemPresence.value?.expense_id}`, { silent: true })
       .then((fresh) => {
         if (!cancelled && fresh) setDetailExpense(fresh);
       })
@@ -1962,7 +1968,7 @@ export default function MarketingList({ navigate }) {
 
   const siblingPurchasedItems = useMemo(() => {
     if (!detailItem?.expense_id) return [];
-    return rows.filter((r) => String(r.expense_id || "") === String(detailItem.expense_id));
+    return rows.filter((r) => String(r.expense_id || "") === String(detailItemPresence.value?.expense_id));
   }, [rows, detailItem]);
 
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
@@ -2769,15 +2775,15 @@ export default function MarketingList({ navigate }) {
           sortOptions={sortOptions}
         />
       </section>
-      {detailItem && (
+      {detailItemPresence.mounted && (
         <div
-          className="marketing-confirm-overlay"
+          className={`marketing-confirm-overlay${detailItemPresence.closing ? " is-closing" : ""}`}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeExpenseDetails();
           }}
         >
           <div
-            className="marketing-confirm-dialog marketing-expense-detail-dialog"
+            className={`marketing-confirm-dialog marketing-expense-detail-dialog${detailItemPresence.closing ? " is-closing" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="marketing-expense-detail-title"
@@ -2792,8 +2798,8 @@ export default function MarketingList({ navigate }) {
                     {detailItem.item_name || "Purchased Item"}
                   </h2>
                   <p className="marketing-expense-detail-subtitle">
-                    {detailItem.category_name || "Uncategorized"} ·{" "}
-                    {detailItem.location_name || "Location not set"}
+                    {detailItemPresence.value?.category_name || "Uncategorized"} ·{" "}
+                    {detailItemPresence.value?.location_name || "Location not set"}
                   </p>
                 </div>
               </div>
@@ -2812,7 +2818,7 @@ export default function MarketingList({ navigate }) {
               <div className="marketing-expense-detail-grid">
                 <div className="marketing-expense-detail-cell">
                   <span>Marketing Date</span>
-                  <strong>{displayDate(detailItem.purchase_date)}</strong>
+                  <strong>{displayDate(detailItemPresence.value?.purchase_date)}</strong>
                 </div>
                 <div className="marketing-expense-detail-cell">
                   <span>Expense Date</span>
@@ -2827,20 +2833,20 @@ export default function MarketingList({ navigate }) {
                 <div className="marketing-expense-detail-cell">
                   <span>Planned Quantity</span>
                   <strong>
-                    {detailItem.quantity ?? "—"} {detailItem.unit_name || ""}
+                    {detailItemPresence.value?.quantity ?? "—"} {detailItemPresence.value?.unit_name || ""}
                   </strong>
                 </div>
                 <div className="marketing-expense-detail-cell">
                   <span>Purchased Quantity</span>
                   <strong>
-                    {detailItem.purchased_quantity ?? detailItem.quantity ?? "—"}{" "}
-                    {detailItem.purchased_unit_name || detailItem.unit_name || ""}
+                    {detailItem.purchased_quantity ?? detailItemPresence.value?.quantity ?? "—"}{" "}
+                    {detailItem.purchased_unit_name || detailItemPresence.value?.unit_name || ""}
                   </strong>
                 </div>
-                {Number(detailItem.approximate_cost) > 0 && (
+                {Number(detailItemPresence.value?.approximate_cost) > 0 && (
                   <div className="marketing-expense-detail-cell">
                     <span>Item Cost</span>
-                    <strong>₹{Number(detailItem.approximate_cost).toFixed(2)}</strong>
+                    <strong>₹{Number(detailItemPresence.value?.approximate_cost).toFixed(2)}</strong>
                   </div>
                 )}
                 <div className="marketing-expense-detail-cell">
@@ -2861,10 +2867,10 @@ export default function MarketingList({ navigate }) {
                     {detailExpense?.expense_type || detailItem.expense_type || "Cash / Recorded"}
                   </strong>
                 </div>
-                {detailItem.expense_id && (
+                {detailItemPresence.value?.expense_id && (
                   <div className="marketing-expense-detail-cell">
                     <span>Expense ID</span>
-                    <strong>#{detailItem.expense_id}</strong>
+                    <strong>#{detailItemPresence.value?.expense_id}</strong>
                   </div>
                 )}
                 {(detailExpense?.category ||
@@ -2958,11 +2964,11 @@ export default function MarketingList({ navigate }) {
 
             <div className="marketing-confirm-actions">
               {(detailExpense?.proof_key || detailItem.expense_proof_key) &&
-                detailItem.expense_id && (
+                detailItemPresence.value?.expense_id && (
                   <button
                     type="button"
                     className="primary"
-                    onClick={() => openExpenseProof(detailItem.expense_id)}
+                    onClick={() => openExpenseProof(detailItemPresence.value?.expense_id)}
                   >
                     <Eye size={15} /> View Proof
                   </button>
@@ -2974,15 +2980,15 @@ export default function MarketingList({ navigate }) {
           </div>
         </div>
       )}
-      {pendingRemoval && (
+      {pendingRemovalPresence.mounted && (
         <div
-          className="marketing-confirm-overlay"
+          className={`marketing-confirm-overlay${pendingRemovalPresence.closing ? " is-closing" : ""}`}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !removing) setPendingRemoval(null);
           }}
         >
           <div
-            className="marketing-confirm-dialog"
+            className={`marketing-confirm-dialog${pendingRemovalPresence.closing ? " is-closing" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="marketing-confirm-title"
@@ -3013,9 +3019,9 @@ export default function MarketingList({ navigate }) {
           </div>
         </div>
       )}
-      {pendingBulkRemoval && (
+      {bulkRemovalPresence.mounted && (
         <div
-          className="marketing-confirm-overlay"
+          className={`marketing-confirm-overlay${bulkRemovalPresence.closing ? " is-closing" : ""}`}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !removingBulk) {
               setPendingBulkRemoval(false);
@@ -3023,7 +3029,7 @@ export default function MarketingList({ navigate }) {
           }}
         >
           <div
-            className="marketing-confirm-dialog"
+            className={`marketing-confirm-dialog${bulkRemovalPresence.closing ? " is-closing" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="marketing-bulk-remove-title"
@@ -3067,9 +3073,9 @@ export default function MarketingList({ navigate }) {
           </div>
         </div>
       )}
-      {changeDateModalOpen && (
+      {changeDatePresence.mounted && (
         <div
-          className="marketing-confirm-overlay"
+          className={`marketing-confirm-overlay${changeDatePresence.closing ? " is-closing" : ""}`}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !changingDate) {
               setChangeDateModalOpen(false);
@@ -3077,7 +3083,7 @@ export default function MarketingList({ navigate }) {
           }}
         >
           <div
-            className="marketing-confirm-dialog marketing-change-date-dialog"
+            className={`marketing-confirm-dialog marketing-change-date-dialog${changeDatePresence.closing ? " is-closing" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="marketing-change-date-title"
@@ -3133,9 +3139,9 @@ export default function MarketingList({ navigate }) {
           </div>
         </div>
       )}
-      {weeklyAuditOpen && (
+      {weeklyAuditPresence.mounted && (
         <div
-          className="marketing-confirm-overlay"
+          className={`marketing-confirm-overlay${weeklyAuditPresence.closing ? " is-closing" : ""}`}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !auditBusyId) {
               setWeeklyAuditOpen(false);
@@ -3143,7 +3149,7 @@ export default function MarketingList({ navigate }) {
           }}
         >
           <div
-            className="marketing-confirm-dialog marketing-weekly-audit-dialog"
+            className={`marketing-confirm-dialog marketing-weekly-audit-dialog${weeklyAuditPresence.closing ? " is-closing" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="marketing-weekly-audit-title"

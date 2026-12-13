@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
+import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
 import { indexRecipes, extractCategories, searchAndRankRecipes } from "../lib/recipeSearch";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
@@ -124,15 +125,17 @@ function RecipeDetails({
   stockStatusByItemId = {},
   stockStatusByItemName = {},
 }) {
-  if (!recipe) return null;
+  const { mounted, closing, value: activeRecipe } = useAnimatedPresence(recipe, 190);
+  if (!mounted || !activeRecipe) return null;
+  const closingClass = closing ? " is-closing" : "";
   return (
     <div
-      className="diet-modal-backdrop"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      className={`diet-modal-backdrop${closingClass}`}
+      onMouseDown={(e) => !closing && e.target === e.currentTarget && onClose()}
     >
-      <section className="diet-modal">
+      <section className={`diet-modal${closingClass}`}>
         <header>
-          <h2>{recipe.name}</h2>
+          <h2>{activeRecipe.name}</h2>
           <button className="icon-button" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
@@ -149,8 +152,8 @@ function RecipeDetails({
                 padding: "6px 12px",
                 fontSize: "13px",
               }}
-              title={`Add ${recipe.name} to diet chart`}
-              aria-label={`Add ${recipe.name} to diet chart`}
+              title={`Add ${activeRecipe.name} to diet chart`}
+              aria-label={`Add ${activeRecipe.name} to diet chart`}
               onClick={() => {
                 onClose();
                 onAddToFoodChart(recipe);
@@ -161,15 +164,15 @@ function RecipeDetails({
           </div>
         )}
         <p className="diet-muted">
-          {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
-          {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}
+          {activeRecipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
+          {recipe.cookMinutes || 0} min · Serves {activeRecipe.servings || 2}
           {recipe.approxRecipePrice != null
             ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
             : ""}
         </p>
         <h3>Ingredients</h3>
         <div className="diet-ingredients">
-          {(recipe.ingredients || []).map((ingredient, i) => {
+          {(activeRecipe.ingredients || []).map((ingredient, i) => {
             const ingKey = String(ingredient.name || "")
               .trim()
               .toLowerCase()
@@ -224,7 +227,7 @@ function RecipeDetails({
             <p>{recipe.notes}</p>
           </>
         )}
-        <RecipeYouTubeVideo recipeName={recipe.name} />
+        <RecipeYouTubeVideo recipeName={activeRecipe.name} />
       </section>
     </div>
   );
@@ -300,7 +303,7 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
         setScheduledEntries(safeRows);
         const busy = new Set();
         const targetId = String(recipe.id || "").trim();
-        const targetName = String(recipe.name || "")
+        const targetName = String(activeRecipe.name || "")
           .trim()
           .toLowerCase();
         for (const row of safeRows) {
@@ -346,15 +349,17 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
 
   const isDateLocked = isOneWeekOldOrOlder(form.date);
 
-  if (!recipe) return null;
+  const { mounted, closing, value: activeRecipe } = useAnimatedPresence(recipe, 190);
+  if (!mounted || !activeRecipe) return null;
+  const closingClass = closing ? " is-closing" : "";
 
   return (
     <div
-      className="diet-modal-backdrop diet-add-chart-modal-backdrop"
-      onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}
+      className={`diet-modal-backdrop diet-add-chart-modal-backdrop${closingClass}`}
+      onMouseDown={(e) => !closing && e.target === e.currentTarget && !saving && onClose()}
     >
       <form
-        className="diet-modal diet-add-chart-modal"
+        className={`diet-modal diet-add-chart-modal${closingClass}`}
         onSubmit={(e) => {
           e.preventDefault();
           onSubmit(form);
@@ -364,7 +369,7 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
           <div>
             <h2>Add recipe to Diet Chart</h2>
             <p className="diet-muted">
-              Add <strong>{recipe.name}</strong> to the diet chart for the selected date, location,
+              Add <strong>{activeRecipe.name}</strong> to the diet chart for the selected date, location,
               and meal time.
             </p>
           </div>
@@ -449,7 +454,7 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
           </select>
           {scheduledMeals.size >= MEAL_OPTIONS.length && (
             <small className="diet-auto-location-hint" style={{ color: "var(--danger, #dc2626)" }}>
-              {recipe.name} is already scheduled for all meal times on {form.date}. Choose another
+              {activeRecipe.name} is already scheduled for all meal times on {form.date}. Choose another
               date.
             </small>
           )}
