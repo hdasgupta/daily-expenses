@@ -3,6 +3,7 @@ import { ArrowLeft, ExternalLink, Filter } from "lucide-react";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import { api } from "../lib/api";
 import ProofViewer from "../components/ProofViewer";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 
 function money(value) {
   return `₹${Number(value || 0).toFixed(2)}`;
@@ -81,7 +82,7 @@ export default function DashboardDrilldown({ navigate }) {
 
   const [loading, setLoading] = useState(true);
 
-  const [proofViewer, setProofViewer] = useState(null);
+  const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
 
   const headerAnchorRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(headerAnchorRef, [

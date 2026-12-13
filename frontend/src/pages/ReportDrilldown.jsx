@@ -3,6 +3,7 @@ import { ArrowLeft, ExternalLink, Filter } from "lucide-react";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import { api } from "../lib/api";
 import ProofViewer from "../components/ProofViewer";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { formatDateKolkata } from "../utils/dates";
 
 const REPORT_DRILLDOWN_PAYLOAD_KEY = "reports_drilldown_payload_v1";
@@ -46,7 +47,7 @@ export default function ReportDrilldown({ navigate }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(Boolean(payload));
   const [error, setError] = useState("");
-  const [proofViewer, setProofViewer] = useState(null);
+  const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
 
   const headerAnchorRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(headerAnchorRef, [

@@ -434,16 +434,16 @@ export default function FoodChart() {
   const [localUsage, setLocalUsage] = useState(readLocalRecipeUsage);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = usePersistedModalState("adding", false);
   const [collapsedMeals, toggleMealCollapse] = useCollapsibleMap("food-chart-meals");
   const [controlsCollapsed, setControlsCollapsed] = useCollapsibleState(
     "food-chart-controls",
     false,
   );
   const [pickerLimit, setPickerLimit] = useState(INITIAL_PICKER_LIMIT);
-  const [meal, setMeal] = useState("Breakfast");
-  const [query, setQuery] = useState("");
-  const [pickerCategory, setPickerCategory] = useState("All");
+  const [meal, setMeal] = usePersistedModalState("addingMeal", "Breakfast");
+  const [query, setQuery] = usePersistedModalState("addingQuery", "");
+  const [pickerCategory, setPickerCategory] = usePersistedModalState("addingPickerCategory", "All");
   const [viewer, setViewer] = usePersistedModalState("viewer", null);
   const [stockOutModalOpen, setStockOutModalOpen] = usePersistedModalState("stockOutModalOpen", false);
   const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState("stockOutModalRecipe", "");
@@ -1005,7 +1005,7 @@ export default function FoodChart() {
     ],
   );
   const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);
-  const [addIngredient, setAddIngredient] = useState(null);
+  const [addIngredient, setAddIngredient] = usePersistedModalState("addIngredient", null);
   const [addingToMarketing, setAddingToMarketing] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = usePersistedModalState("confirmResetOpen", false);
   const [resetting, setResetting] = useState(false);

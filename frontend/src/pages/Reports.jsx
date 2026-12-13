@@ -603,7 +603,7 @@ export default function Reports({ user, navigate }) {
 
   const [showChart, setShowChart] = useState(true);
 
-  const [proofViewer, setProofViewer] = useState(null);
+  const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
   const [scheduleEmailModal, setScheduleEmailModal] = usePersistedModalState("scheduleEmailModal", false);
   const [scheduleDate, setScheduleDate] = usePersistedModalState("scheduleDate", "");
   const [scheduleTime, setScheduleTime] = usePersistedModalState("scheduleTime", "");

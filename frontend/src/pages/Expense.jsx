@@ -816,7 +816,7 @@ export default function Expense() {
   const isSelectedDateLocked = isOneWeekOldOrOlder(form.expenseDate || date);
   const [proofFile, setProofFile] = useState(null);
   const [proofViewerUrl, setProofViewerUrl] = useState("");
-  const [proofViewerExpenseId, setProofViewerExpenseId] = useState(null);
+  const [proofViewerExpenseId, setProofViewerExpenseId] = usePersistedModalState("proofViewerExpenseId", null);
   const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
   const [dedupeModalOpen, setDedupeModalOpen] = usePersistedModalState("dedupeModalOpen", false);
   const [dedupeLoading, setDedupeLoading] = useState(false);

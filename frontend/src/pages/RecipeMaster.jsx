@@ -749,9 +749,9 @@ export default function RecipeMaster({ user }) {
   const [marketingLocations, setMarketingLocations] = useState([]);
   const [marketingUnits, setMarketingUnits] = useState([]);
   const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);
-  const [addIngredient, setAddIngredient] = useState(null);
+  const [addIngredient, setAddIngredient] = usePersistedModalState("addIngredient", null);
   const [addingToMarketing, setAddingToMarketing] = useState(false);
-  const [chartRecipe, setChartRecipe] = useState(null);
+  const [chartRecipe, setChartRecipe] = usePersistedModalState("chartRecipe", null);
   const [addingToChart, setAddingToChart] = useState(false);
   const [chartError, setChartError] = useState("");
   const [locations, setLocations] = useState([]);
