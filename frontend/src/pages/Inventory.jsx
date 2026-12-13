@@ -1286,7 +1286,7 @@ export default function Inventory({ user }) {
           ]}
         />
 
-        <div data-page-anim={stockSwipeAnim["data-page-anim"]}>
+        <div>
           {visibleStockRows.length ? (
             <div className="inventory-table-wrap">
             <table className="inventory-table inventory-stock-table">
@@ -1707,7 +1707,7 @@ export default function Inventory({ user }) {
           ]}
         />
 
-        <div ref={txnContentRef} data-page-anim={txnSwipeAnim["data-page-anim"]}>
+        <div ref={txnContentRef}>
           {visibleTxns.length ? (
             <div className="inventory-table-wrap">
               <table className="inventory-table inventory-txn-table">

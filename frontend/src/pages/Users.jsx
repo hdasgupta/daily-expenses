@@ -189,7 +189,7 @@ export default function Users() {
           { value: "created_at", label: "Created" },
         ]}
       />
-      <div className="list-stack" ref={swipeProps.rowsRef} data-page-anim={swipeProps["data-page-anim"]}>
+      <div className="list-stack" ref={swipeProps.rowsRef}>
         {rows.map((row) => (
           <article className="list-card" key={row.id}>
             <div className="list-main">

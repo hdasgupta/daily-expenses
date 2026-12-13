@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 
 export function useSwipePagination({
@@ -8,86 +8,13 @@ export function useSwipePagination({
   setPage,
   disabled = false,
   stopPropagationOnSwipe = false,
-  dataKey,
 }) {
   const swipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
   const safePageSize = Math.max(1, Number(pageSize) || 10);
   const pageCount = Math.max(1, Math.ceil((Number(total) || 0) / safePageSize));
   const currentPage = Math.min(Math.max(1, Number(page) || 1), pageCount);
 
-  const hasDataKey = dataKey !== undefined;
-  const prevPageRef = useRef(currentPage);
-  const prevDataKeyRef = useRef(dataKey);
-  const pendingDirectionRef = useRef(null);
-  const rafRef = useRef(0);
-  const clearTimerRef = useRef(0);
-  const [rowsRef] = useAutoAnimate({
-    duration: 360,
-    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-  });
-  const [animState, setAnimState] = useState("");
-  const animStateRef = useRef("");
-  animStateRef.current = animState;
-
-  const triggerAnimation = useCallback((direction) => {
-    if (typeof window === "undefined") return;
-    if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-    if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
-
-    const nextClass = direction === "prev" ? "in-prev" : "in-next";
-    const scheduleClear = () => {
-      clearTimerRef.current = window.setTimeout(() => {
-        setAnimState("");
-      }, 440);
-    };
-
-    if (animStateRef.current === "in-next" || animStateRef.current === "in-prev") {
-      setAnimState("");
-      rafRef.current = window.requestAnimationFrame(() => {
-        setAnimState(nextClass);
-        scheduleClear();
-      });
-    } else {
-      setAnimState(nextClass);
-      scheduleClear();
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-      if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const pageChanged = currentPage !== prevPageRef.current;
-    const dataChanged = hasDataKey && dataKey !== prevDataKeyRef.current;
-
-    if (pageChanged) {
-      pendingDirectionRef.current = currentPage > prevPageRef.current ? "next" : "prev";
-      prevPageRef.current = currentPage;
-    }
-
-    if (hasDataKey) {
-      if (dataChanged) {
-        prevDataKeyRef.current = dataKey;
-        if (pendingDirectionRef.current) {
-          const dir = pendingDirectionRef.current;
-          pendingDirectionRef.current = null;
-          triggerAnimation(dir);
-        }
-      }
-      // If dataKey has NOT changed yet, strictly wait until the API fetch completes and updates dataKey!
-      return;
-    }
-
-    if (pageChanged && pendingDirectionRef.current) {
-      const dir = pendingDirectionRef.current;
-      pendingDirectionRef.current = null;
-      triggerAnimation(dir);
-    }
-  }, [currentPage, dataKey, hasDataKey, triggerAnimation]);
+  const [rowsRef] = useAutoAnimate();
 
   const onTouchStart = (e) => {
     if (disabled || pageCount <= 1 || !e.touches || e.touches.length !== 1) {
@@ -155,6 +82,5 @@ export function useSwipePagination({
     style: { touchAction: "pan-y" },
     onTouchStart,
     onTouchEnd,
-    ...(animState ? { "data-page-anim": animState } : {}),
   };
 }

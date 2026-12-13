@@ -222,7 +222,7 @@ export default function IngredientMappings() {
           ]}
         />
 
-        <div className="table-scroll" style={{ marginTop: "12px" }} data-page-anim={swipeProps["data-page-anim"]}>
+        <div className="table-scroll" style={{ marginTop: "12px" }}>
           <table className="data-table ing-map-table">
             <thead>
               <tr>

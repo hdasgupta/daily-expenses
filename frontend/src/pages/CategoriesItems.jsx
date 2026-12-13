@@ -210,7 +210,7 @@ export default function CategoriesItems() {
               { value: "category", label: "Category" },
             ]}
           />
-          <div className="list-stack" ref={swipeProps.rowsRef} data-page-anim={swipeProps["data-page-anim"]}>
+          <div className="list-stack" ref={swipeProps.rowsRef}>
             {items.map((item) => {
               const unitPrice = Number(item.latest_price_per_unit);
               const priceLabel =

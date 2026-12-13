@@ -432,7 +432,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
                   sortOptions={recipesSortOptions}
                 />
                 {visibleRecipes.length ? (
-                  <div className="table-scroll" data-page-anim={swipeProps["data-page-anim"]}>
+                  <div className="table-scroll">
                     <table className="data-table">
                       <thead>
                         <tr>
@@ -512,7 +512,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
                   sortOptions={dailySortOptions}
                 />
                 {visibleDays.length ? (
-                  <div className="table-scroll" data-page-anim={swipeProps["data-page-anim"]}>
+                  <div className="table-scroll">
                     <table className="data-table">
                       <thead>
                         <tr>

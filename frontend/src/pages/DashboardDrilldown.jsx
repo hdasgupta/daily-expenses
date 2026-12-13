@@ -325,7 +325,7 @@ export default function DashboardDrilldown({ navigate }) {
                   { value: "share_price", label: "Share" },
                 ]}
               />
-              <div className="table-scroll" data-page-anim={swipeProps["data-page-anim"]}>
+              <div className="table-scroll">
               <table className="data-table dashboard-drilldown-table">
                 <thead>
                   <tr>

@@ -798,7 +798,6 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
           <div
             className="table-scroll"
             style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}
-            data-page-anim={swipeProps["data-page-anim"]}
           >
             <table className="data-table weekly-recipe-cost-table">
               <thead>

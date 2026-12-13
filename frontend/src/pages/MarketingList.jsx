@@ -2580,7 +2580,7 @@ export default function MarketingList({ navigate }) {
           sortOptions={sortOptions}
         />
 
-        <div ref={mktListRef} data-page-anim={listSwipeProps["data-page-anim"]}>
+        <div ref={mktListRef}>
           {loading ? (
             <div className="marketing-list-empty">
               <span className="marketing-loading-mark" />
