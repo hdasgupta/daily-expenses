@@ -28,7 +28,7 @@ export default function IngredientMappings() {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
+  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, dataKey: rows });
   const [statusFilter, setStatusFilter] = useState("all");
   const [summary, setSummary] = useState({
     totalUnique: 0,

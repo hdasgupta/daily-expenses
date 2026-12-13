@@ -673,12 +673,14 @@ export default function Inventory({ user }) {
     total: stockTotal,
     pageSize: stockPageSize,
     setPage: setStockPage,
+    dataKey: rows,
   });
   const txnSwipeAnim = useSwipePagination({
     page: txnPage,
     total: txnTotal,
     pageSize: txnPageSize,
     setPage: setTxnPage,
+    dataKey: transactions,
   });
   const safeStockPage = Math.min(stockPage, stockPageCount);
   const visibleStockRows = rows;

@@ -13,7 +13,7 @@ export default function Units() {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
+  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, dataKey: rows });
   const [modal, setModal] = usePersistedModalState("modal", null);
   const [name, setName] = usePersistedModalState("modalName", "");
   const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);

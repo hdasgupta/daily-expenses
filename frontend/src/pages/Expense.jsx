@@ -810,6 +810,7 @@ export default function Expense() {
     pageSize: pagination.pageSize,
     setPage,
     stopPropagationOnSwipe: true,
+    dataKey: rows,
   });
 
   const [proofExpense, setProofExpense] = usePersistedModalState("proofExpense", null);

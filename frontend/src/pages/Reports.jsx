@@ -2825,6 +2825,7 @@ function ReportContent({
     pageSize: Number(result?.pageSize || reportPageSize || 20),
     setPage: onReportPageChange,
     disabled: !result?.paginated,
+    dataKey: result,
   });
 
   if (!result) {

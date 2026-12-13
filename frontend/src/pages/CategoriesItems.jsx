@@ -21,6 +21,7 @@ export default function CategoriesItems() {
     pageSize: pagination.pageSize,
     setPage,
     disabled: !categoryId,
+    dataKey: items,
   });
   const [categoryModal, setCategoryModal] = usePersistedModalState("categoryModal", null);
   const [categoryName, setCategoryName] = usePersistedModalState("categoryName", "");

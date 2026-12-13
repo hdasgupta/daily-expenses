@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export function useSwipePagination({
   page,
@@ -7,15 +7,17 @@ export function useSwipePagination({
   setPage,
   disabled = false,
   stopPropagationOnSwipe = false,
+  dataKey,
 }) {
   const swipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
   const safePageSize = Math.max(1, Number(pageSize) || 10);
   const pageCount = Math.max(1, Math.ceil((Number(total) || 0) / safePageSize));
   const currentPage = Math.min(Math.max(1, Number(page) || 1), pageCount);
 
+  const hasDataKey = dataKey !== undefined;
   const prevPageRef = useRef(currentPage);
+  const prevDataKeyRef = useRef(dataKey);
   const pendingDirectionRef = useRef(null);
-  const inFlightCountRef = useRef(0);
   const rafRef = useRef(0);
   const clearTimerRef = useRef(0);
   const [animState, setAnimState] = useState("");
@@ -31,7 +33,7 @@ export function useSwipePagination({
     const scheduleClear = () => {
       clearTimerRef.current = window.setTimeout(() => {
         setAnimState("");
-      }, 200);
+      }, 210);
     };
 
     if (animStateRef.current === "in-next" || animStateRef.current === "in-prev") {
@@ -47,61 +49,40 @@ export function useSwipePagination({
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-
-    const onRequestStart = () => {
-      inFlightCountRef.current += 1;
-    };
-
-    const onRequestEnd = () => {
-      inFlightCountRef.current = Math.max(0, inFlightCountRef.current - 1);
-      if (inFlightCountRef.current === 0 && pendingDirectionRef.current) {
-        const dir = pendingDirectionRef.current;
-        pendingDirectionRef.current = null;
-        Promise.resolve().then(() => {
-          triggerAnimation(dir);
-        });
-      }
-    };
-
-    window.addEventListener("app:api:request-start", onRequestStart);
-    window.addEventListener("app:api:request-end", onRequestEnd);
     return () => {
-      window.removeEventListener("app:api:request-start", onRequestStart);
-      window.removeEventListener("app:api:request-end", onRequestEnd);
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
       if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
     };
-  }, [triggerAnimation]);
+  }, []);
 
-  useEffect(() => {
-    if (currentPage === prevPageRef.current) return undefined;
-    const direction = currentPage > prevPageRef.current ? "next" : "prev";
-    prevPageRef.current = currentPage;
-    pendingDirectionRef.current = direction;
+  useLayoutEffect(() => {
+    const pageChanged = currentPage !== prevPageRef.current;
+    const dataChanged = hasDataKey && dataKey !== prevDataKeyRef.current;
 
-    if (inFlightCountRef.current > 0) {
-      return undefined;
+    if (pageChanged) {
+      pendingDirectionRef.current = currentPage > prevPageRef.current ? "next" : "prev";
+      prevPageRef.current = currentPage;
     }
 
-    let cancelled = false;
-    const rafId = window.requestAnimationFrame(() => {
-      if (cancelled) return;
-      if (inFlightCountRef.current > 0) {
-        return;
+    if (hasDataKey) {
+      if (dataChanged) {
+        prevDataKeyRef.current = dataKey;
+        if (pendingDirectionRef.current) {
+          const dir = pendingDirectionRef.current;
+          pendingDirectionRef.current = null;
+          triggerAnimation(dir);
+        }
       }
-      if (pendingDirectionRef.current) {
-        const dir = pendingDirectionRef.current;
-        pendingDirectionRef.current = null;
-        triggerAnimation(dir);
-      }
-    });
+      // If dataKey has NOT changed yet, strictly wait until the API fetch completes and updates dataKey!
+      return;
+    }
 
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(rafId);
-    };
-  }, [currentPage, triggerAnimation]);
+    if (pageChanged && pendingDirectionRef.current) {
+      const dir = pendingDirectionRef.current;
+      pendingDirectionRef.current = null;
+      triggerAnimation(dir);
+    }
+  }, [currentPage, dataKey, hasDataKey, triggerAnimation]);
 
   const onTouchStart = (e) => {
     if (disabled || pageCount <= 1 || !e.touches || e.touches.length !== 1) {

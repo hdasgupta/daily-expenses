@@ -771,6 +771,7 @@ export default function JobStatus({ user, navigate }) {
     total,
     pageSize: pagination.pageSize,
     setPage,
+    dataKey: rows,
   });
 
   return (
