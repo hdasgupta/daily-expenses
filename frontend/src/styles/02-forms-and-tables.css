@@ -442,13 +442,9 @@
 }
 
 .mandatory-field-invalid-ring {
-  border-color: #dc2626 !important;
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22) !important;
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 24%, transparent) !important;
   animation: mandatoryFieldPulse 0.55s ease;
-}
-.dark .mandatory-field-invalid-ring {
-  border-color: #f87171 !important;
-  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.26) !important;
 }
 
 .mandatory-field-tooltip {
@@ -456,24 +452,28 @@
   z-index: 10050;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(185, 28, 28, 0.94);
-  color: #ffffff;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 84%, var(--danger-soft) 16%);
+  background-image: var(--aero-header-sheen);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  color: var(--text);
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1.35;
-  box-shadow: 0 10px 26px rgba(153, 27, 27, 0.34);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 1px solid var(--danger);
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 var(--aero-highlight, rgba(255, 255, 255, 0.72));
   cursor: pointer;
   user-select: none;
   pointer-events: auto;
 }
 .mandatory-field-tooltip-icon {
   flex: 0 0 auto;
+  color: var(--danger);
 }
 .mandatory-field-tooltip::after {
   content: "";
@@ -481,7 +481,7 @@
   left: var(--mandatory-arrow-left, 20px);
   width: 10px;
   height: 10px;
-  background: rgba(185, 28, 28, 0.94);
+  background: color-mix(in srgb, var(--card) 88%, var(--danger-soft) 12%);
   transform: translateX(-50%) rotate(45deg);
 }
 .mandatory-field-tooltip.is-top {
@@ -490,7 +490,9 @@
   animation: mandatoryTooltipInTop 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .mandatory-field-tooltip.is-top::after {
-  bottom: -5px;
+  bottom: -6px;
+  border-right: 1px solid var(--danger);
+  border-bottom: 1px solid var(--danger);
 }
 .mandatory-field-tooltip.is-bottom {
   transform: translateY(0);
@@ -498,7 +500,9 @@
   animation: mandatoryTooltipInBottom 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .mandatory-field-tooltip.is-bottom::after {
-  top: -5px;
+  top: -6px;
+  border-left: 1px solid var(--danger);
+  border-top: 1px solid var(--danger);
 }
 .mandatory-field-tooltip.is-top.is-closing {
   animation: mandatoryTooltipOutTop 0.16s ease-in forwards;
@@ -509,13 +513,13 @@
 
 @keyframes mandatoryFieldPulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 48%, transparent);
   }
   60% {
-    box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.14);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 15%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 24%, transparent);
   }
 }
 
