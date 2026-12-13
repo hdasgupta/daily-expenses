@@ -1789,20 +1789,20 @@ export default function MarketingList({ navigate }) {
         const unit = isPurchased
           ? row.purchased_unit_name || row.unit_name || ""
           : row.unit_name || "";
-        const actualCost = isPurchased ? Number(row.expense_price || 0) : 0;
         const approx = getEffectiveRowApproximateCost(row, rows, units);
-        if (isPurchased && actualCost > 0) {
-          purchasedTotal += actualCost;
-        } else if (approx !== null && approx > 0) {
-          approxTotal += approx;
+        const itemCost =
+          approx !== null && approx > 0
+            ? approx
+            : isPurchased
+              ? Number(row.expense_price || 0)
+              : 0;
+        if (isPurchased && itemCost > 0) {
+          purchasedTotal += itemCost;
+        } else if (itemCost > 0) {
+          approxTotal += itemCost;
         }
         const qtyText = [qty, unit].filter(Boolean).join(" ");
-        const costText =
-          isPurchased && actualCost > 0
-            ? ` (₹${actualCost.toFixed(2)})`
-            : approx !== null && approx > 0
-              ? ` (₹${approx.toFixed(0)})`
-              : "";
+        const costText = itemCost > 0 ? ` (₹${itemCost.toFixed(2)})` : "";
         const statusTag = isPurchased ? " [Purchased]" : "";
         lines.push(
           `${idx + 1}. ${row.item_name || "Item"}${qtyText ? ` — ${qtyText}` : ""}${costText}${statusTag}`,
@@ -1841,7 +1841,8 @@ export default function MarketingList({ navigate }) {
       catRows.forEach((row, idx) => {
         const qty = row.purchased_quantity ?? row.quantity ?? "";
         const unit = row.purchased_unit_name || row.unit_name || "";
-        const cost = Number(row.expense_price || 0);
+        const approx = getEffectiveRowApproximateCost(row, rows, units);
+        const cost = approx !== null && approx > 0 ? approx : Number(row.expense_price || 0);
         if (cost > 0) purchasedTotal += cost;
         const qtyText = [qty, unit].filter(Boolean).join(" ");
         const costText = cost > 0 ? ` — ₹${cost.toFixed(2)}` : "";
@@ -1863,7 +1864,8 @@ export default function MarketingList({ navigate }) {
     const qty = row.purchased_quantity ?? row.quantity ?? "";
     const unit = row.purchased_unit_name || row.unit_name || "";
     const qtyText = [qty, unit].filter(Boolean).join(" ");
-    const cost = Number(row.expense_price || 0);
+    const approx = getEffectiveRowApproximateCost(row, rows, units);
+    const cost = approx !== null && approx > 0 ? approx : Number(row.expense_price || 0);
     const lines = [
       `*Purchased Item — ${itemDate}*`,
       `Location: ${itemLocation}`,
