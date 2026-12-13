@@ -28,20 +28,14 @@ export default function Toast() {
       const message = String(event.detail?.message || "").trim();
       if (!message) return;
 
-      setQueue((current) => {
-        const last = current[current.length - 1];
-        if (last && last.type === type && last.message === message) {
-          return current;
-        }
-        return [
-          ...current,
-          {
-            id: crypto.randomUUID(),
-            type,
-            message,
-          },
-        ];
-      });
+      setQueue((current) => [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          type,
+          message,
+        },
+      ]);
     };
 
     window.addEventListener("app:toast", onToast);
