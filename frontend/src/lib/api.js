@@ -181,6 +181,7 @@ export async function api(path, options = {}) {
     .split("?")[0]
     .toLowerCase();
   const isBackgroundRequest =
+    Boolean(options.silent) ||
     Boolean(options.background) ||
     Boolean(options.hideLoader) ||
     cleanApiPath === "/scheduler/tick" ||
