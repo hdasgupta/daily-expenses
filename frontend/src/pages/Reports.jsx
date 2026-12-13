@@ -708,10 +708,11 @@ export default function Reports({ user, navigate }) {
         }
       : queryConfig;
 
+    const isSilent = Boolean(paginationOverrides.silent);
     const data = await api("/reports/query", {
       method: "POST",
       body: JSON.stringify(payload),
-      loadingMessage: "Running report query…",
+      ...(isSilent ? { silent: true } : { loadingMessage: "Running report query…" }),
     });
 
     const serverTotal = Number(data?.total);
@@ -839,6 +840,7 @@ export default function Reports({ user, navigate }) {
       page: nextPage,
       pageSize: reportPageSize,
       search: reportSearch,
+      silent: true,
     }).catch(() => {});
   };
 
@@ -850,6 +852,7 @@ export default function Reports({ user, navigate }) {
       page: 1,
       pageSize: nextSize,
       search: reportSearch,
+      silent: true,
     }).catch(() => {});
   };
 
@@ -865,6 +868,7 @@ export default function Reports({ user, navigate }) {
         page: 1,
         pageSize: reportPageSize,
         search: nextSearch,
+        silent: true,
       }).catch(() => {});
     }, 350);
   };
