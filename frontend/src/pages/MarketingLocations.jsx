@@ -372,7 +372,7 @@ export default function MarketingLocations() {
         {loading ? (
           <div className="location-empty-state">Loading locations…</div>
         ) : visibleRows.length ? (
-          <div className="location-list" data-page-anim={swipeProps["data-page-anim"]}>
+          <div className="location-list" ref={swipeProps.rowsRef} data-page-anim={swipeProps["data-page-anim"]}>
             {visibleRows.map((row) => {
               const distLabel = formatDistanceLabel(row.distance_km);
               const uses = Number(row.usage_count || 0);

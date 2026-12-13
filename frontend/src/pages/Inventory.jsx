@@ -1301,7 +1301,7 @@ export default function Inventory({ user }) {
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={stockSwipeAnim.rowsRef}>
                 {visibleStockRows.map((row) => (
                   <tr key={row.id} className={row.is_pinned ? "inventory-row-pinned" : undefined}>
                     <td className="inventory-col-item">
@@ -1725,7 +1725,7 @@ export default function Inventory({ user }) {
                     {txnTab === "stock_out" ? <th>Action</th> : null}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody ref={txnSwipeAnim.rowsRef}>
                   {visibleTxns.map((txn) => {
                     const txnDateIso = String(txn.txn_date || "").slice(0, 10);
                     const todayIso = todayKolkata();

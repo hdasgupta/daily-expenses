@@ -443,7 +443,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
                           <th className="number-cell">Avg / Day</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody ref={swipeProps.rowsRef}>
                         {visibleRecipes.map((item, idx) => (
                           <tr key={`${item.meal}-${item.recipeName}-${idx}`}>
                             <td>
@@ -525,7 +525,7 @@ export default function WeeklyRecipeCostDrilldown({ navigate, user }) {
                           <th className="number-cell">Day Total</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody ref={swipeProps.rowsRef}>
                         {visibleDays.map((d) => (
                           <tr key={d.date}>
                             <td>{formatDateKolkata(d.date)}</td>

@@ -2587,7 +2587,7 @@ export default function MarketingList({ navigate }) {
               Loading marketing list…
             </div>
           ) : visibleRows.length ? (
-            <div className="marketing-item-grid">
+            <div className="marketing-item-grid" ref={listSwipeProps.rowsRef}>
               {visibleRows.map((row) => {
                 const status =
                   row.status === "pending"

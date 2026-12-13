@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 
 export function useSwipePagination({
   page,
@@ -20,6 +21,10 @@ export function useSwipePagination({
   const pendingDirectionRef = useRef(null);
   const rafRef = useRef(0);
   const clearTimerRef = useRef(0);
+  const [rowsRef] = useAutoAnimate({
+    duration: 360,
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  });
   const [animState, setAnimState] = useState("");
   const animStateRef = useRef("");
   animStateRef.current = animState;
@@ -146,6 +151,7 @@ export function useSwipePagination({
   };
 
   return {
+    rowsRef,
     style: { touchAction: "pan-y" },
     onTouchStart,
     onTouchEnd,

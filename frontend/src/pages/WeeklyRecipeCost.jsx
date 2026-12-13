@@ -814,7 +814,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                   <th>{cfg.avgColLabel}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={swipeProps.rowsRef}>
                 {visibleWeeks.map((wk) => (
                   <tr key={wk.weekStart}>
                     <td>

@@ -2224,7 +2224,7 @@ export default function Reports({ user, navigate }) {
             />
           ) : null}
 
-          <div className="selection-list" data-page-anim={selectionSwipeProps["data-page-anim"]}>
+          <div className="selection-list" ref={selectionSwipeProps.rowsRef} data-page-anim={selectionSwipeProps["data-page-anim"]}>
             {selections
               .filter((selection) =>
                 String(selection.name || "")
@@ -2878,7 +2878,7 @@ function ReportContent({
         />
       ) : null}
 
-      <div className="report-grid" data-page-anim={reportSwipeProps["data-page-anim"]}>
+      <div className="report-grid" ref={reportSwipeProps.rowsRef} data-page-anim={reportSwipeProps["data-page-anim"]}>
         {result.rows.map((row, index) => (
           <article className="report-row" key={`${index}-${row.id || index}`}>
             {result.columns.map((column) => (

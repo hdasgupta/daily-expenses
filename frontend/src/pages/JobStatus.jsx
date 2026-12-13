@@ -822,7 +822,7 @@ export default function JobStatus({ user, navigate }) {
         ) : null}
 
         {scheduledJobs.length ? (
-          <div className="scheduled-job-stack" data-page-anim={dashboardEmailSwipeProps["data-page-anim"]}>
+          <div className="scheduled-job-stack" ref={dashboardEmailSwipeProps.rowsRef} data-page-anim={dashboardEmailSwipeProps["data-page-anim"]}>
             {visibleDashboardEmails.map((job) => (
               <article className="scheduled-job-card" key={job.id}>
                 <div className="scheduled-job-head">
@@ -975,7 +975,7 @@ export default function JobStatus({ user, navigate }) {
         ) : null}
 
         {oneTimeJobs.length ? (
-          <div className="scheduled-job-stack" data-page-anim={oneTimeEmailSwipeProps["data-page-anim"]}>
+          <div className="scheduled-job-stack" ref={oneTimeEmailSwipeProps.rowsRef} data-page-anim={oneTimeEmailSwipeProps["data-page-anim"]}>
             {visibleOneTimeEmails.map((job) => (
               <article className="scheduled-job-card" key={job.id}>
                 <div className="scheduled-job-head">
@@ -1188,7 +1188,7 @@ export default function JobStatus({ user, navigate }) {
                 </tr>
               </thead>
 
-              <tbody>
+              <tbody ref={historySwipeProps.rowsRef}>
                 {rows.map((row) => (
                   <tr key={row.id}>
                     <td>

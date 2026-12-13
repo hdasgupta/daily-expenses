@@ -341,7 +341,7 @@ export default function DashboardDrilldown({ navigate }) {
                   </tr>
                 </thead>
 
-                <tbody>
+                <tbody ref={swipeProps.rowsRef}>
                   {pagedRows.length === 0 ? (
                     <tr>
                       <td colSpan={9} className="muted">

@@ -2132,7 +2132,7 @@ export default function Expense() {
           ]}
         />
 
-        <div className="list-stack" data-page-anim={listSwipeProps["data-page-anim"]}>
+        <div className="list-stack" ref={listSwipeProps.rowsRef} data-page-anim={listSwipeProps["data-page-anim"]}>
           {rows.map((row) => (
             <article className="list-card expense-card" key={row.id}>
               <div className="list-main">

@@ -232,7 +232,7 @@ export default function IngredientMappings() {
                 <th style={{ width: "180px" }}>Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={swipeProps.rowsRef}>
               {rows.length === 0 ? (
                 <tr>
                   <td

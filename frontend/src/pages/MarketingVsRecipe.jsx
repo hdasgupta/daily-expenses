@@ -959,7 +959,7 @@ export default function MarketingVsRecipe() {
                       <th>Currently In Stock</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody ref={mktSwipe.rowsRef}>
                     {pagedMarketingItems.length === 0 ? (
                       <tr>
                         <td colSpan={2} className="muted">
