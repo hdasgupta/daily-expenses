@@ -138,10 +138,13 @@ export async function listRecipes(req, res) {
       q(
         `SELECT COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
                   LOWER(COALESCE(recipe_snapshot->>'name', '')) AS recipe_name,
+                  COALESCE(meal, '') AS meal,
                   COUNT(*)::int AS total_count,
                   COUNT(*) FILTER (WHERE user_id = $1)::int AS user_count
              FROM public.food_chart_entries
-            GROUP BY COALESCE(recipe_snapshot->>'id', ''), LOWER(COALESCE(recipe_snapshot->>'name', ''))`,
+            GROUP BY COALESCE(recipe_snapshot->>'id', ''),
+                     LOWER(COALESCE(recipe_snapshot->>'name', '')),
+                     COALESCE(meal, '')`,
         [userId],
       ),
       q(
@@ -278,21 +281,34 @@ export async function listRecipes(req, res) {
     let signatureHash = 0;
     const byId = new Map();
     const byName = new Map();
+    const byIdMeal = new Map();
+    const byNameMeal = new Map();
 
     for (const row of usageResult.rows) {
       const total = Number(row.total_count || 0);
       const userCount = Number(row.user_count || 0);
-      const sig = `${row.recipe_id}|${row.recipe_name}|${total}|${userCount}`;
+      const mealName = String(row.meal || "").trim();
+      const sig = `${row.recipe_id}|${row.recipe_name}|${mealName}|${total}|${userCount}`;
       for (let i = 0; i < sig.length; i += 1) {
         signatureHash = ((signatureHash << 5) - signatureHash + sig.charCodeAt(i)) | 0;
       }
       if (row.recipe_id) {
         const prev = byId.get(row.recipe_id) || { total: 0, user: 0 };
         byId.set(row.recipe_id, { total: prev.total + total, user: prev.user + userCount });
+        if (mealName) {
+          const prevMeals = byIdMeal.get(row.recipe_id) || {};
+          prevMeals[mealName] = (prevMeals[mealName] || 0) + total;
+          byIdMeal.set(row.recipe_id, prevMeals);
+        }
       }
       if (row.recipe_name) {
         const prev = byName.get(row.recipe_name) || { total: 0, user: 0 };
         byName.set(row.recipe_name, { total: prev.total + total, user: prev.user + userCount });
+        if (mealName) {
+          const prevMeals = byNameMeal.get(row.recipe_name) || {};
+          prevMeals[mealName] = (prevMeals[mealName] || 0) + total;
+          byNameMeal.set(row.recipe_name, prevMeals);
+        }
       }
     }
 
@@ -320,12 +336,20 @@ export async function listRecipes(req, res) {
       const recipe = staticRecipes[i];
       const idStats = byId.get(String(recipe.id)) || { total: 0, user: 0 };
       const nameStats = byName.get(staticRecipesLowerNames[i]) || { total: 0, user: 0 };
+      const idMealStats = byIdMeal.get(String(recipe.id)) || {};
+      const nameMealStats = byNameMeal.get(staticRecipesLowerNames[i]) || {};
+      const usageByMeal = {};
+      for (const mKey of new Set([...Object.keys(idMealStats), ...Object.keys(nameMealStats)])) {
+        const count = Math.max(idMealStats[mKey] || 0, nameMealStats[mKey] || 0);
+        if (count > 0) usageByMeal[mKey] = count;
+      }
       const usageCount = Math.max(idStats.total, nameStats.total);
       const userUsageCount = Math.max(idStats.user, nameStats.user);
       const item = {
         ...recipe,
         usageCount,
         userUsageCount,
+        usageByMeal,
         hasRecentStockOut: stockOutRecipeSet.has(staticRecipesLowerNames[i]),
         approxRecipePrice: recipeMatchedCount.get(staticRecipesLowerNames[i])
           ? Math.round((approxRecipePriceByKey.get(staticRecipesLowerNames[i]) || 0) * 100) / 100

@@ -441,6 +441,7 @@ export default function FoodChart() {
   const [stockStatusByItemName, setStockStatusByItemName] = useState({});
   const [recipesLoading, setRecipesLoading] = useState(false);
   const [localUsage, setLocalUsage] = useState(readLocalRecipeUsage);
+  const [localMealUsage, setLocalMealUsage] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [adding, setAdding] = usePersistedModalState("adding", false);
@@ -1515,6 +1516,26 @@ export default function FoodChart() {
     [localUsage],
   );
 
+  const getRecipeMealUsageCount = useCallback(
+    (recipe, targetMeal) => {
+      const m = String(targetMeal || "").trim();
+      if (!m) return 0;
+      const serverMealUsage = Number(recipe?.usageByMeal?.[m] || 0);
+      const clientMealUsage = Number(localMealUsage[`${m}|${recipe?.id}`] || 0);
+      return serverMealUsage + clientMealUsage;
+    },
+    [localMealUsage],
+  );
+
+  const getPickerUsageScore = useCallback(
+    (recipe) => {
+      const mealUsage = getRecipeMealUsageCount(recipe, meal);
+      const totalUsage = getRecipeUsageCount(recipe);
+      return mealUsage * 1000000 + totalUsage;
+    },
+    [getRecipeMealUsageCount, getRecipeUsageCount, meal],
+  );
+
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
   const pickerCategories = useMemo(() => extractCategories(recipes), [recipes]);
 
@@ -1524,9 +1545,9 @@ export default function FoodChart() {
       category: pickerCategory,
       sortColumn: "usageCount",
       sortDirection: "desc",
-      getUsageCount: getRecipeUsageCount,
+      getUsageCount: getPickerUsageScore,
     });
-  }, [indexedRecipes, query, pickerCategory, getRecipeUsageCount]);
+  }, [indexedRecipes, query, pickerCategory, getPickerUsageScore]);
 
   const visiblePickerRecipes = useMemo(
     () => filteredRecipes.slice(0, pickerLimit),
@@ -1565,6 +1586,10 @@ export default function FoodChart() {
       });
       if (recipe?.id) {
         setLocalUsage(incrementLocalRecipeUsage(recipe.id));
+        setLocalMealUsage((prev) => {
+          const key = `${meal}|${recipe.id}`;
+          return { ...prev, [key]: (prev[key] || 0) + 1 };
+        });
       }
       if (effectiveLocationId) {
         void recordLocationSelection(effectiveLocationId, { coords, source: "food_chart_add" });
@@ -2690,6 +2715,7 @@ export default function FoodChart() {
                 <>
                   {visiblePickerRecipes.map((r) => {
                     const usageCount = getRecipeUsageCount(r);
+                    const mealUsageCount = getRecipeMealUsageCount(r, meal);
                     const isDuplicate = isRecipeAlreadyInMeal(r, meal);
                     return (
                       <div
@@ -2728,9 +2754,11 @@ export default function FoodChart() {
                           </div>
                           <span>
                             {r.category} · {r.region} · {r.ingredients?.length || 0} ingredients
-                            {usageCount > 0 && (
+                            {(mealUsageCount > 0 || usageCount > 0) && (
                               <span className="diet-usage-badge" style={{ marginLeft: 6 }}>
-                                Used {usageCount}x
+                                {mealUsageCount > 0
+                                  ? `Used ${mealUsageCount}x in ${meal}`
+                                  : `Used ${usageCount}x`}
                               </span>
                             )}
                           </span>
