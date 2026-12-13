@@ -2092,7 +2092,12 @@ export default function Expense() {
         </div>
       </div>
 
-      <div {...listSwipeProps} ref={expenseListRef}>
+      <div
+        style={listSwipeProps.style}
+        onTouchStart={listSwipeProps.onTouchStart}
+        onTouchEnd={listSwipeProps.onTouchEnd}
+        ref={expenseListRef}
+      >
         <Pagination
           page={page}
           setPage={setPage}
@@ -2122,7 +2127,7 @@ export default function Expense() {
           ]}
         />
 
-        <div className="list-stack">
+        <div className="list-stack" data-page-anim={listSwipeProps["data-page-anim"]}>
           {rows.map((row) => (
             <article className="list-card expense-card" key={row.id}>
               <div className="list-main">

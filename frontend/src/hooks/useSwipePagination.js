@@ -31,7 +31,7 @@ export function useSwipePagination({
     const scheduleClear = () => {
       clearTimerRef.current = window.setTimeout(() => {
         setAnimState("");
-      }, 240);
+      }, 200);
     };
 
     if (animStateRef.current === "in-next" || animStateRef.current === "in-prev") {
@@ -81,7 +81,6 @@ export function useSwipePagination({
     pendingDirectionRef.current = direction;
 
     if (inFlightCountRef.current > 0) {
-      setAnimState("waiting");
       return undefined;
     }
 
@@ -89,7 +88,6 @@ export function useSwipePagination({
     const rafId = window.requestAnimationFrame(() => {
       if (cancelled) return;
       if (inFlightCountRef.current > 0) {
-        setAnimState("waiting");
         return;
       }
       if (pendingDirectionRef.current) {
