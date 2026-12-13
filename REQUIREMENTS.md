@@ -249,3 +249,4 @@
 - **2026-12-13**: Added a static, viewport-fixed (`body::before` with `position: fixed`) theme-aware geometric prism & ambient Aero glow background pattern (`--bg-ambient-glow`, `--bg-pattern-image`) supporting both light and dark modes across all pages including login.
 - **2026-12-13**: Made every sticky-top date/filter banner across all pages clickable (`useAutoCollapsibleSections.js`) to expand the page's collapsible form/filter section (if collapsed) and smoothly scroll to it below the sticky header.
 - **2026-12-13**: Updated **Recipe Master** (`RecipeMaster.jsx`) to always show `.recipe-sticky-filter-banner` when scrolled past the Search & Filters card, even when no search text or filter is active (`All recipes · Search & Filters`).
+- **2026-12-13**: Added an **Expand All / Collapse All** icon button and individual collapsible section/subsection toggles to `RequirementsModal.jsx`.
