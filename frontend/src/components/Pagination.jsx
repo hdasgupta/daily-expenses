@@ -1,61 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
-const CONTENT_SELECTOR =
-  ".table-wrap, .mvr-table-wrap, .inventory-table-wrap, .table-scroll, .list-grid, .cards, .mobile-cards, .card-list, .expense-cards, .inventory-cards, .diet-list, table";
-const EXCLUDED_SIBLING_SELECTOR =
-  '[role="tablist"], .inventory-tabs, .inventory-stock-cat-bar, .date-nav-row, .diet-date-bar, .report-sticky-filter-banner';
-
-function isReducedMotionPreferred() {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-function findPaginationTargets(barEl) {
-  if (!barEl || !barEl.parentElement) return [];
-  const targets = [];
-  const addIfUnique = (el) => {
-    if (el && !targets.includes(el)) targets.push(el);
-  };
-
-  for (const dirProp of ["nextElementSibling", "previousElementSibling"]) {
-    let cursor = barEl[dirProp];
-    while (cursor) {
-      if (cursor.classList?.contains("pagination")) break;
-      if (cursor.matches?.(EXCLUDED_SIBLING_SELECTOR)) {
-        cursor = cursor[dirProp];
-        continue;
-      }
-      if (cursor.matches?.(CONTENT_SELECTOR)) {
-        addIfUnique(cursor);
-      } else if (cursor.querySelector?.(CONTENT_SELECTOR)) {
-        addIfUnique(cursor.querySelector(CONTENT_SELECTOR));
-      }
-      cursor = cursor[dirProp];
-    }
-  }
-
-  if (targets.length) return targets;
-
-  for (const dirProp of ["nextElementSibling", "previousElementSibling"]) {
-    const sib = barEl[dirProp];
-    if (
-      sib &&
-      !sib.classList?.contains("pagination") &&
-      !sib.classList?.contains("empty-card") &&
-      !sib.classList?.contains("page-heading") &&
-      !sib.matches?.(EXCLUDED_SIBLING_SELECTOR) &&
-      !["FORM", "H1", "H2", "H3", "HEADER"].includes(sib.tagName)
-    ) {
-      addIfUnique(sib);
-    }
-  }
-  return targets;
-}
-
 export default function Pagination({
   page,
   total,
@@ -78,11 +23,6 @@ export default function Pagination({
   const [pageDraft, setPageDraft] = useState(String(current));
   const [searchDraft, setSearchDraft] = useState(search || "");
   const searchTimerRef = useRef(null);
-  const rootRef = useRef(null);
-  const prevPageRef = useRef(current);
-  const prevResetKeyRef = useRef(resetKey);
-  const pendingSwipeRef = useRef(null);
-  const pageTimerRef = useRef(null);
 
   useEffect(() => {
     setPageDraft(String(current));
@@ -95,108 +35,13 @@ export default function Pagination({
   useEffect(() => {
     return () => {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-      if (pageTimerRef.current) clearTimeout(pageTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (prevResetKeyRef.current !== resetKey) {
-      prevResetKeyRef.current = resetKey;
-      prevPageRef.current = current;
-      pendingSwipeRef.current = null;
-      return;
-    }
-    const prev = prevPageRef.current;
-    if (current === prev) return;
-    const pending = pendingSwipeRef.current;
-    const dir =
-      pending && pending.page === current ? pending.dir : current > prev ? "next" : "prev";
-    prevPageRef.current = current;
-    pendingSwipeRef.current = null;
-
-    if (isReducedMotionPreferred()) return;
-    const targets = findPaginationTargets(rootRef.current);
-    const now = Date.now();
-    const inX = dir === "next" ? "32px" : "-32px";
-
-    for (const el of targets) {
-      if (typeof el.animate !== "function") continue;
-      if (
-        el.dataset?.lastSwipePage === String(current) &&
-        now - Number(el.dataset?.lastSwipeAt || 0) < 120
-      ) {
-        continue;
-      }
-      el.dataset.lastSwipePage = String(current);
-      el.dataset.lastSwipeAt = String(now);
-      try {
-        el._paginationSwipeAnim?.cancel?.();
-      } catch {
-        // ignore
-      }
-      el._paginationSwipeAnim = el.animate(
-        [
-          { transform: `translateX(${inX})`, opacity: 0 },
-          { transform: "translateX(0)", opacity: 1 },
-        ],
-        {
-          duration: 240,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          fill: "none",
-        },
-      );
-    }
-  }, [current]);
 
   const navigateToPage = (nextPage) => {
     const clamped = Math.min(Math.max(1, Number(nextPage) || 1), pages);
     if (clamped === current) return;
-
-    if (pageTimerRef.current) {
-      clearTimeout(pageTimerRef.current);
-      pageTimerRef.current = null;
-    }
-
-    const dir = clamped > current ? "next" : "prev";
-    pendingSwipeRef.current = { page: clamped, dir };
-
-    if (isReducedMotionPreferred()) {
-      setPage(clamped);
-      return;
-    }
-
-    const targets = findPaginationTargets(rootRef.current).filter(
-      (el) => typeof el.animate === "function",
-    );
-    if (!targets.length) {
-      setPage(clamped);
-      return;
-    }
-
-    const outX = dir === "next" ? "-28px" : "28px";
-    for (const el of targets) {
-      try {
-        el._paginationSwipeAnim?.cancel?.();
-      } catch {
-        // ignore
-      }
-      el._paginationSwipeAnim = el.animate(
-        [
-          { transform: "translateX(0)", opacity: 1 },
-          { transform: `translateX(${outX})`, opacity: 0 },
-        ],
-        {
-          duration: 130,
-          easing: "cubic-bezier(0.4, 0, 1, 1)",
-          fill: "forwards",
-        },
-      );
-    }
-
-    pageTimerRef.current = setTimeout(() => {
-      pageTimerRef.current = null;
-      setPage(clamped);
-    }, 130);
+    setPage(clamped);
   };
 
   const commitPageDraft = () => {
@@ -288,7 +133,7 @@ export default function Pagination({
   const pageItems = getPageItems();
 
   return (
-    <div className="pagination" ref={rootRef}>
+    <div className="pagination">
       <div className="pagination-pages-row">
         <button
           type="button"
