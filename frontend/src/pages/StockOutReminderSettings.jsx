@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
-import { Clock, LocateFixed, Pencil, RotateCcw, Save, Trash2 } from "lucide-react";
+import { Bell, Clock, LocateFixed, Pencil, RotateCcw, Save, Trash2 } from "lucide-react";
 import Modal from "../components/Modal";
 import { api, showToast } from "../lib/api";
 import {
@@ -45,6 +45,7 @@ export default function StockOutReminderSettings() {
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
   const userChoseLocationRef = useRef(false);
+  const formSectionRef = useRef(null);
 
   const [rowsByMeal, setRowsByMeal] = useState(() =>
     Object.fromEntries(
@@ -175,6 +176,12 @@ export default function StockOutReminderSettings() {
     if (!fromEditButton) {
       userChoseLocationRef.current = Boolean(val);
       setAutoLocationHint("");
+    } else if (formSectionRef.current) {
+      const expandHeader = formSectionRef.current.querySelector(
+        ':scope > [data-section-header="true"][aria-expanded="false"]',
+      );
+      if (expandHeader) expandHeader.click();
+      formSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     setSelectedLocationId(val);
     applyLocationToForm(val, savedSchedules);
@@ -302,7 +309,12 @@ export default function StockOutReminderSettings() {
         </div>
       </div>
 
-      <form className="card form-stack" onSubmit={handleSave} style={{ marginBottom: 16 }}>
+      <section className="card" ref={formSectionRef} style={{ marginBottom: 16 }}>
+        <div className="sors-section-header">
+          <Bell size={18} />
+          <h2>Configure Reminder Times</h2>
+        </div>
+        <form className="form-stack" onSubmit={handleSave}>
         <label>
           <span className="sors-loc-label-row">
             <span>Location</span>
@@ -398,7 +410,8 @@ export default function StockOutReminderSettings() {
             <span>Reset to Defaults (11:00 AM / 9:00 PM)</span>
           </button>
         </div>
-      </form>
+        </form>
+      </section>
 
       <section className="card">
         <div className="sors-section-header">
