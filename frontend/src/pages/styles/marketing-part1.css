@@ -28,7 +28,7 @@
   color: #b91c1c;
   background: #fef2f2;
 }
-.marketing-page button:not(.primary):not(.marketing-item-remove-icon):not(.marketing-bulk-remove-btn) {
+.marketing-page button:not(.primary):not(.marketing-item-remove-icon):not(.marketing-bulk-remove-btn):not(.marketing-item-whatsapp-icon) {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 10px;
@@ -320,7 +320,8 @@
   margin-left: auto;
 }
 .marketing-list-page .marketing-item-edit-icon,
-.marketing-list-page .marketing-item-remove-icon {
+.marketing-list-page .marketing-item-remove-icon,
+.marketing-list-page .marketing-item-whatsapp-icon {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;

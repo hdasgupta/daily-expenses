@@ -1744,18 +1744,29 @@ export default function MarketingList({ navigate }) {
     [filteredRows, selectedIds],
   );
 
+  const purchasedShareRows = useMemo(
+    () => filteredRows.filter((row) => row.status === "purchased"),
+    [filteredRows],
+  );
+
+  const getShareLocationAndDate = () => {
+    const locName = form.locationId
+      ? locations.find((l) => String(l.id) === String(form.locationId))?.name || "Selected location"
+      : "All locations";
+    const dateText = form.purchaseDate ? formatLongDateWithWeekday(form.purchaseDate) : "All dates";
+    return { locName, dateText };
+  };
+
   const handleShareWhatsApp = () => {
     const itemsToShare = selectedShareRows.length ? selectedShareRows : filteredRows;
     if (!itemsToShare.length) {
       void shareOnWhatsApp("", "No marketing list items to share for this view.");
       return;
     }
-    const locName = form.locationId
-      ? locations.find((l) => String(l.id) === String(form.locationId))?.name || "Selected location"
-      : "All locations";
-    const dateText = form.purchaseDate ? formatLongDateWithWeekday(form.purchaseDate) : "All dates";
+    const { locName, dateText } = getShareLocationAndDate();
     const lines = [`*Marketing List — ${dateText}*`, `Location: ${locName}`, ""];
     let approxTotal = 0;
+    let purchasedTotal = 0;
     const groupedByCategory = new Map();
     itemsToShare.forEach((row) => {
       const catName = String(row.category_name || "Uncategorized").trim() || "Uncategorized";
@@ -1771,29 +1782,95 @@ export default function MarketingList({ navigate }) {
       if (catIdx > 0) lines.push("");
       lines.push(`*${catName}*`);
       catRows.forEach((row, idx) => {
-        const qty =
-          row.status === "purchased"
-            ? (row.purchased_quantity ?? row.quantity ?? "")
-            : (row.quantity ?? "");
-        const unit =
-          row.status === "purchased"
-            ? row.purchased_unit_name || row.unit_name || ""
-            : row.unit_name || "";
+        const isPurchased = row.status === "purchased";
+        const qty = isPurchased
+          ? (row.purchased_quantity ?? row.quantity ?? "")
+          : (row.quantity ?? "");
+        const unit = isPurchased
+          ? row.purchased_unit_name || row.unit_name || ""
+          : row.unit_name || "";
+        const actualCost = isPurchased ? Number(row.expense_price || 0) : 0;
         const approx = getEffectiveRowApproximateCost(row, rows, units);
-        if (approx !== null && approx > 0) approxTotal += approx;
+        if (isPurchased && actualCost > 0) {
+          purchasedTotal += actualCost;
+        } else if (approx !== null && approx > 0) {
+          approxTotal += approx;
+        }
         const qtyText = [qty, unit].filter(Boolean).join(" ");
-        const costText = approx !== null && approx > 0 ? ` (~₹${approx.toFixed(0)})` : "";
-        const statusTag = row.status === "purchased" ? " [Purchased]" : "";
+        const costText =
+          isPurchased && actualCost > 0
+            ? ` (₹${actualCost.toFixed(2)})`
+            : approx !== null && approx > 0
+              ? ` (~₹${approx.toFixed(0)})`
+              : "";
+        const statusTag = isPurchased ? " [Purchased]" : "";
         lines.push(
           `${idx + 1}. ${row.item_name || "Item"}${qtyText ? ` — ${qtyText}` : ""}${costText}${statusTag}`,
         );
       });
     });
-    if (approxTotal > 0) {
-      lines.push("", `Total items: ${itemsToShare.length} | Approx: ₹${approxTotal.toFixed(2)}`);
-    } else {
-      lines.push("", `Total items: ${itemsToShare.length}`);
+    const summaryParts = [`Total items: ${itemsToShare.length}`];
+    if (purchasedTotal > 0) summaryParts.push(`Purchased: ₹${purchasedTotal.toFixed(2)}`);
+    if (approxTotal > 0) summaryParts.push(`Approx: ₹${approxTotal.toFixed(2)}`);
+    lines.push("", summaryParts.join(" | "));
+    void shareOnWhatsApp(lines.join("\n"));
+  };
+
+  const handleSharePurchasedWhatsApp = () => {
+    if (!purchasedShareRows.length) {
+      void shareOnWhatsApp("", "No purchased items to share for this view.");
+      return;
     }
+    const { locName, dateText } = getShareLocationAndDate();
+    const lines = [`*Purchased Items — ${dateText}*`, `Location: ${locName}`, ""];
+    let purchasedTotal = 0;
+    const groupedByCategory = new Map();
+    purchasedShareRows.forEach((row) => {
+      const catName = String(row.category_name || "Uncategorized").trim() || "Uncategorized";
+      if (!groupedByCategory.has(catName)) {
+        groupedByCategory.set(catName, []);
+      }
+      groupedByCategory.get(catName).push(row);
+    });
+    const sortedCategories = Array.from(groupedByCategory.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0]),
+    );
+    sortedCategories.forEach(([catName, catRows], catIdx) => {
+      if (catIdx > 0) lines.push("");
+      lines.push(`*${catName}*`);
+      catRows.forEach((row, idx) => {
+        const qty = row.purchased_quantity ?? row.quantity ?? "";
+        const unit = row.purchased_unit_name || row.unit_name || "";
+        const cost = Number(row.expense_price || 0);
+        if (cost > 0) purchasedTotal += cost;
+        const qtyText = [qty, unit].filter(Boolean).join(" ");
+        const costText = cost > 0 ? ` — ₹${cost.toFixed(2)}` : "";
+        lines.push(`${idx + 1}. ${row.item_name || "Item"}${qtyText ? ` (${qtyText})` : ""}${costText}`);
+      });
+    });
+    lines.push(
+      "",
+      `Purchased items: ${purchasedShareRows.length} | Total cost: ₹${purchasedTotal.toFixed(2)}`,
+    );
+    void shareOnWhatsApp(lines.join("\n"));
+  };
+
+  const handleSharePurchasedItemWhatsApp = (row) => {
+    if (!row) return;
+    const { locName, dateText } = getShareLocationAndDate();
+    const itemDate = row.purchase_date ? formatLongDateWithWeekday(row.purchase_date) : dateText;
+    const itemLocation = row.location_name || locName;
+    const qty = row.purchased_quantity ?? row.quantity ?? "";
+    const unit = row.purchased_unit_name || row.unit_name || "";
+    const qtyText = [qty, unit].filter(Boolean).join(" ");
+    const cost = Number(row.expense_price || 0);
+    const lines = [
+      `*Purchased Item — ${itemDate}*`,
+      `Location: ${itemLocation}`,
+      `Category: ${row.category_name || "Uncategorized"}`,
+      `Item: ${row.item_name || "Item"}${qtyText ? ` (${qtyText})` : ""}`,
+      `Cost: ₹${cost.toFixed(2)}`,
+    ];
     void shareOnWhatsApp(lines.join("\n"));
   };
 
@@ -2373,6 +2450,16 @@ export default function MarketingList({ navigate }) {
                 {selectedShareRows.length ? `WhatsApp (${selectedShareRows.length})` : "WhatsApp"}
               </span>
             </button>
+            <button
+              type="button"
+              className="secondary whatsapp-share-btn"
+              disabled={!purchasedShareRows.length}
+              onClick={handleSharePurchasedWhatsApp}
+              title="Share purchased items with cost on WhatsApp"
+            >
+              <WhatsAppIcon size={15} />
+              <span>Purchased ({purchasedShareRows.length})</span>
+            </button>
             <div className="marketing-list-legend">
               <span>
                 <i className="status-dot pending-dot" /> Pending
@@ -2487,6 +2574,15 @@ export default function MarketingList({ navigate }) {
                               <Pencil size={16} />
                             </button>
                           )}
+                          <button
+                            type="button"
+                            className="marketing-item-whatsapp-icon"
+                            onClick={() => handleSharePurchasedItemWhatsApp(row)}
+                            aria-label={`Share ${row.item_name || "purchased item"} with cost on WhatsApp`}
+                            title="Share purchased item with cost on WhatsApp"
+                          >
+                            <WhatsAppIcon size={15} />
+                          </button>
                           <button
                             type="button"
                             className="marketing-item-detail-icon"

@@ -2,6 +2,17 @@
   color: var(--primary, #2563eb);
   background: var(--soft);
 }
+.marketing-page.marketing-list-page button.marketing-item-whatsapp-icon {
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.12);
+  border-color: rgba(22, 163, 74, 0.38);
+  padding: 0;
+}
+.marketing-page.marketing-list-page button.marketing-item-whatsapp-icon:hover {
+  color: #ffffff;
+  background: #16a34a;
+  border-color: #16a34a;
+}
 .marketing-page.marketing-list-page button.marketing-item-remove-icon {
   color: #ffffff;
   background: #dc2626;
