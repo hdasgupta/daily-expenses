@@ -1164,7 +1164,6 @@ export default function Inventory({ user }) {
       <section
         className="card"
         style={{ touchAction: "pan-y" }}
-        data-page-anim={stockSwipeAnim["data-page-anim"]}
         onTouchStart={handleSectionTouchStart(stockSwipeRef)}
         onTouchEnd={handleSectionTouchEnd(
           stockSwipeRef,
@@ -1281,8 +1280,9 @@ export default function Inventory({ user }) {
           ]}
         />
 
-        {visibleStockRows.length ? (
-          <div className="inventory-table-wrap">
+        <div data-page-anim={stockSwipeAnim["data-page-anim"]}>
+          {visibleStockRows.length ? (
+            <div className="inventory-table-wrap">
             <table className="inventory-table inventory-stock-table">
               <thead>
                 <tr>
@@ -1459,7 +1459,8 @@ export default function Inventory({ user }) {
                   ? "No in-stock items match your filters."
                   : "No low-stock or out-of-stock items."}
           </p>
-        )}
+          )}
+        </div>
 
         <Pagination
           resetKey={activeTab}
