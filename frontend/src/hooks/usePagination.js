@@ -49,7 +49,7 @@ export function usePagination(module, defaultSort = null, defaultDirection = "as
   useEffect(() => {
     let active = true;
     api(`/pagination/${encodeURIComponent(module)}`, {
-      loadingMessage: "Loading pagination settings…",
+      silent: true,
     })
       .then((saved) => {
         if (!active || !saved) return;

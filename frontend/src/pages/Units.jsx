@@ -22,7 +22,7 @@ export default function Units() {
     if (!pagination.ready) return;
     const result = await api(
       `/units?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "name")}&sortDirection=${pagination.sortDirection}`,
-      { loadingMessage: "Loading units…" },
+      { silent: true },
     );
     setRows(result.rows);
     setTotal(result.total);

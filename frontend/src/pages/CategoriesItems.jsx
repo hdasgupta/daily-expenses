@@ -44,7 +44,7 @@ export default function CategoriesItems() {
     if (!categoryId || !pagination.ready) return;
     const result = await api(
       `/items?categoryId=${categoryId}&page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "name")}&sortDirection=${pagination.sortDirection}`,
-      { loadingMessage: "Loading items…" },
+      { silent: true },
     );
     setItems(result.rows);
     setTotal(result.total);

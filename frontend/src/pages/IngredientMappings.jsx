@@ -50,7 +50,7 @@ export default function IngredientMappings() {
 
   const loadSeqRef = useRef(0);
 
-  const loadMappings = async ({ silent = false } = {}) => {
+  const loadMappings = async ({ silent = true } = {}) => {
     if (!pagination.ready) return;
     const reqId = ++loadSeqRef.current;
     const params = new URLSearchParams({

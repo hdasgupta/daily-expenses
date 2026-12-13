@@ -1213,7 +1213,7 @@ export default function Expense() {
         pagination.sortColumn || "expense_date",
       )}&sortDirection=${pagination.sortDirection}`,
       {
-        loadingMessage: "Loading expenses…",
+        silent: true,
       },
     );
 

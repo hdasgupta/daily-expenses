@@ -38,7 +38,7 @@ export default function Users() {
     if (!pagination.ready) return;
     const data = await api(
       `/users?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "full_name")}&sortDirection=${pagination.sortDirection}`,
-      { loadingMessage: "Loading users…" },
+      { silent: true },
     );
     setRows(data.rows);
     setTotal(data.total);

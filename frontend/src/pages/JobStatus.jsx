@@ -508,7 +508,7 @@ export default function JobStatus({ user, navigate }) {
     };
   }, []);
 
-  const load = async ({ silent = false } = {}) => {
+  const load = async ({ silent = true } = {}) => {
     if (!pagination.ready || loadInFlightRef.current) return;
     loadInFlightRef.current = true;
 

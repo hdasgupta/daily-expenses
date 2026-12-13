@@ -40,7 +40,7 @@ export default function Survivors() {
   const load = async () => {
     const result = await api(
       `/survivors?page=${page}&pageSize=${pagination.pageSize}&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(pagination.sortColumn || "full_name")}&sortDirection=${pagination.sortDirection}`,
-      { loadingMessage: "Loading survivors…" },
+      { silent: true },
     );
     setRows(result.rows);
     setTotal(result.total);
