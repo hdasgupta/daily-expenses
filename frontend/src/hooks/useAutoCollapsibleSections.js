@@ -63,6 +63,55 @@ function findSectionHeader(container) {
   return null;
 }
 
+
+const STICKY_BANNER_SELECTOR =
+  ".expense-sticky-date-banner, .report-sticky-filter-banner, .marketing-sticky-date-banner, .diet-sticky-date-banner, .recipe-sticky-filter-banner";
+
+function expandAndScrollToForm(root) {
+  if (!root) return;
+  const customToggle = root.querySelector(".collapsible-form-toggle");
+  let targetEl = null;
+  let didExpand = false;
+
+  if (customToggle) {
+    targetEl = customToggle.closest(".card, form, section") || customToggle.parentElement || customToggle;
+    if (customToggle.getAttribute("aria-expanded") === "false") {
+      customToggle.click();
+      didExpand = true;
+    }
+  } else {
+    const autoSection =
+      root.querySelector('[data-auto-collapsible="true"]') ||
+      root.querySelector("form, .card, .page-heading");
+    if (autoSection) {
+      targetEl = autoSection;
+      const autoHeader = autoSection.querySelector(':scope > [data-section-header="true"]');
+      if (autoHeader && autoHeader.getAttribute("aria-expanded") === "false") {
+        autoHeader.click();
+        didExpand = true;
+      }
+    }
+  }
+
+  if (!targetEl) return;
+
+  const scrollToTarget = () => {
+    const headerEl = document.querySelector(".site-header");
+    const headerHeight = headerEl ? headerEl.getBoundingClientRect().height : 0;
+    const rect = targetEl.getBoundingClientRect();
+    const top = Math.max(0, window.scrollY + rect.top - headerHeight - 10);
+    window.scrollTo({ top, behavior: "smooth" });
+  };
+
+  if (didExpand) {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(scrollToTarget);
+    });
+  } else {
+    scrollToTarget();
+  }
+}
+
 export function useAutoCollapsibleSections(mainRef, path) {
   useEffect(() => {
     const root = mainRef?.current;
@@ -135,6 +184,13 @@ export function useAutoCollapsibleSections(mainRef, path) {
     };
 
     const onClick = (e) => {
+      const stickyBanner = e.target?.closest?.(STICKY_BANNER_SELECTOR);
+      if (stickyBanner && root.contains(stickyBanner)) {
+        if (e.target.closest("button, a, input, select, textarea")) return;
+        expandAndScrollToForm(root);
+        return;
+      }
+
       const header = e.target?.closest?.("[data-section-header='true']");
       if (!header || !root.contains(header)) return;
       const interactive = e.target.closest("button, a, input, select, textarea, label");

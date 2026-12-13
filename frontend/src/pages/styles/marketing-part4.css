@@ -318,6 +318,7 @@
 }
 
 .marketing-sticky-date-banner {
+  cursor: pointer;
   position: fixed;
   left: 50%;
   transform: translateX(-50%);

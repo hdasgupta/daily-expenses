@@ -306,6 +306,7 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
 }
 
 .expense-sticky-date-banner {
+  cursor: pointer;
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
@@ -329,6 +330,7 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
 }
 
 .report-sticky-filter-banner {
+  cursor: pointer;
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
