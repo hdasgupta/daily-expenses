@@ -451,7 +451,7 @@ export default function FoodChart() {
   const [stockOutModalData, setStockOutModalData] = usePersistedModalState("stockOutModalData", null);
   const [foodChartStockOuts, setFoodChartStockOuts] = useState([]);
   const [ingStockOutOpen, setIngStockOutOpen] = usePersistedModalState("ingStockOutOpen", false);
-  const [ingStockOutForm, setIngStockOutForm] = useState({
+  const [ingStockOutForm, setIngStockOutForm] = usePersistedModalState("ingStockOutForm", {
     categoryId: "",
     itemId: "",
     quantity: "",
@@ -479,7 +479,7 @@ export default function FoodChart() {
   const [batchLiveStockByItemId, setBatchLiveStockByItemId] = useState({});
   const [stockWarningModal, setStockWarningModal] = usePersistedModalState("stockWarningModal", null);
   const [editServingsTarget, setEditServingsTarget] = usePersistedModalState("editServingsTarget", null);
-  const [editServingsValue, setEditServingsValue] = useState("");
+  const [editServingsValue, setEditServingsValue] = usePersistedModalState("editServingsValue", "");
   const [editServingsSaving, setEditServingsSaving] = useState(false);
   const [removeEntryTarget, setRemoveEntryTarget] = usePersistedModalState("removeEntryTarget", null);
   const [removeEntryBusy, setRemoveEntryBusy] = useState(false);
@@ -1571,6 +1571,18 @@ export default function FoodChart() {
     }
   };
 
+  useEffect(() => {
+    if (editServingsTarget?.entry && editServingsValue === "") {
+      setEditServingsValue(String(editServingsTarget.entry.servings || 2));
+    }
+  }, [editServingsTarget, editServingsValue]);
+
+  const closeEditServings = () => {
+    if (editServingsSaving) return;
+    setEditServingsTarget(null);
+    setEditServingsValue("");
+  };
+
   const edit = (entry) => {
     const resolved = resolveEntryRecipe(entry, recipesMap);
     setEditServingsTarget({
@@ -1599,6 +1611,7 @@ export default function FoodChart() {
       );
       setError("");
       setEditServingsTarget(null);
+      setEditServingsValue("");
     } catch (err) {
       setError(err.message || "Unable to update recipe");
     } finally {
@@ -3186,14 +3199,14 @@ export default function FoodChart() {
       <Modal
         open={Boolean(editServingsTarget)}
         title="Edit Servings"
-        onClose={() => !editServingsSaving && setEditServingsTarget(null)}
+        onClose={closeEditServings}
         footer={
           <>
             <button
               type="button"
               className="secondary"
               disabled={editServingsSaving}
-              onClick={() => setEditServingsTarget(null)}
+              onClick={closeEditServings}
             >
               Cancel
             </button>
