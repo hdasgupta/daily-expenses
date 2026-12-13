@@ -2775,7 +2775,7 @@ export default function MarketingList({ navigate }) {
           sortOptions={sortOptions}
         />
       </section>
-      {detailItemPresence.mounted && (
+      {detailItemPresence.mounted && detailItemPresence.value && (
         <div
           className={`marketing-confirm-overlay${detailItemPresence.closing ? " is-closing" : ""}`}
           onMouseDown={(event) => {
@@ -2795,7 +2795,7 @@ export default function MarketingList({ navigate }) {
                 </div>
                 <div>
                   <h2 id="marketing-expense-detail-title">
-                    {detailItem.item_name || "Purchased Item"}
+                    {detailItemPresence.value.item_name || "Purchased Item"}
                   </h2>
                   <p className="marketing-expense-detail-subtitle">
                     {detailItemPresence.value?.category_name || "Uncategorized"} ·{" "}
@@ -2825,8 +2825,8 @@ export default function MarketingList({ navigate }) {
                   <strong>
                     {displayDate(
                       detailExpense?.expense_date ||
-                        detailItem.expense_date ||
-                        detailItem.purchase_date,
+                        detailItemPresence.value.expense_date ||
+                        detailItemPresence.value.purchase_date,
                     )}
                   </strong>
                 </div>
@@ -2839,8 +2839,8 @@ export default function MarketingList({ navigate }) {
                 <div className="marketing-expense-detail-cell">
                   <span>Purchased Quantity</span>
                   <strong>
-                    {detailItem.purchased_quantity ?? detailItemPresence.value?.quantity ?? "—"}{" "}
-                    {detailItem.purchased_unit_name || detailItemPresence.value?.unit_name || ""}
+                    {detailItemPresence.value.purchased_quantity ?? detailItemPresence.value?.quantity ?? "—"}{" "}
+                    {detailItemPresence.value.purchased_unit_name || detailItemPresence.value?.unit_name || ""}
                   </strong>
                 </div>
                 {Number(detailItemPresence.value?.approximate_cost) > 0 && (
@@ -2855,8 +2855,8 @@ export default function MarketingList({ navigate }) {
                     ₹
                     {Number(
                       detailExpense?.total_cost ??
-                        detailItem.expense_total_cost ??
-                        detailItem.expense_price ??
+                        detailItemPresence.value.expense_total_cost ??
+                        detailItemPresence.value.expense_price ??
                         0,
                     ).toFixed(2)}
                   </strong>
@@ -2864,7 +2864,7 @@ export default function MarketingList({ navigate }) {
                 <div className="marketing-expense-detail-cell">
                   <span>Payment Mode</span>
                   <strong className="marketing-expense-capitalize">
-                    {detailExpense?.expense_type || detailItem.expense_type || "Cash / Recorded"}
+                    {detailExpense?.expense_type || detailItemPresence.value.expense_type || "Cash / Recorded"}
                   </strong>
                 </div>
                 {detailItemPresence.value?.expense_id && (
@@ -2874,37 +2874,37 @@ export default function MarketingList({ navigate }) {
                   </div>
                 )}
                 {(detailExpense?.category ||
-                  detailItem.expense_category_name ||
+                  detailItemPresence.value.expense_category_name ||
                   detailExpense?.item ||
                   detailExpense?.other_item) && (
                   <div className="marketing-expense-detail-cell">
                     <span>Expense Entry</span>
                     <strong>
                       {detailExpense?.category ||
-                        detailItem.expense_category_name ||
-                        detailItem.category_name}{" "}
+                        detailItemPresence.value.expense_category_name ||
+                        detailItemPresence.value.category_name}{" "}
                       ·{" "}
                       {detailExpense?.item ||
                         detailExpense?.other_item ||
-                        detailItem.expense_item_name ||
-                        detailItem.expense_other_item ||
+                        detailItemPresence.value.expense_item_name ||
+                        detailItemPresence.value.expense_other_item ||
                         "Total"}
                     </strong>
                   </div>
                 )}
-                {(detailItem.purchased_by_name || detailExpense?.created_by_name) && (
+                {(detailItemPresence.value.purchased_by_name || detailExpense?.created_by_name) && (
                   <div className="marketing-expense-detail-cell">
                     <span>Recorded By</span>
                     <strong>
-                      {detailItem.purchased_by_name || detailExpense?.created_by_name}
+                      {detailItemPresence.value.purchased_by_name || detailExpense?.created_by_name}
                     </strong>
                   </div>
                 )}
-                {displayDateTime(detailExpense?.created_at || detailItem.updated_at) && (
+                {displayDateTime(detailExpense?.created_at || detailItemPresence.value.updated_at) && (
                   <div className="marketing-expense-detail-cell">
                     <span>Purchased On</span>
                     <strong>
-                      {displayDateTime(detailExpense?.created_at || detailItem.updated_at)}
+                      {displayDateTime(detailExpense?.created_at || detailItemPresence.value.updated_at)}
                     </strong>
                   </div>
                 )}
@@ -2933,11 +2933,11 @@ export default function MarketingList({ navigate }) {
                 </div>
               )}
 
-              {(detailExpense?.comment || detailItem.expense_comment) && (
+              {(detailExpense?.comment || detailItemPresence.value.expense_comment) && (
                 <div className="marketing-expense-detail-section">
                   <h3>Expense Comment / Notes</h3>
                   <div className="marketing-expense-detail-comment">
-                    {detailExpense?.comment || detailItem.expense_comment}
+                    {detailExpense?.comment || detailItemPresence.value.expense_comment}
                   </div>
                 </div>
               )}
@@ -2963,7 +2963,7 @@ export default function MarketingList({ navigate }) {
             </div>
 
             <div className="marketing-confirm-actions">
-              {(detailExpense?.proof_key || detailItem.expense_proof_key) &&
+              {(detailExpense?.proof_key || detailItemPresence.value.expense_proof_key) &&
                 detailItemPresence.value?.expense_id && (
                   <button
                     type="button"
@@ -3000,7 +3000,7 @@ export default function MarketingList({ navigate }) {
             <h2 id="marketing-confirm-title">Permanently delete item?</h2>
             <p id="marketing-confirm-description">
               Are you sure you want to permanently delete{" "}
-              <strong>{pendingRemoval.item_name || "this item"}</strong> from the marketing list?
+              <strong>{pendingRemovalPresence.value?.item_name || "this item"}</strong> from the marketing list?
               This cannot be undone. Purchased items cannot be deleted.
             </p>
             <div className="marketing-confirm-actions">

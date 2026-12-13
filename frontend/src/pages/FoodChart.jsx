@@ -255,10 +255,10 @@ function RecipeViewer({
           </div>
         ) : null}
         <p className="diet-muted">
-          {activeRecipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
-          {recipe.cookMinutes || 0} min · Planned servings {activeEntry.servings}
-          {recipe.approxRecipePrice != null
-            ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
+          {activeRecipe.category} · {activeRecipe.region} · Prep {activeRecipe.prepMinutes || 0} min · Cook{" "}
+          {activeRecipe.cookMinutes || 0} min · Planned servings {activeEntry.servings}
+          {activeRecipe.approxRecipePrice != null
+            ? ` · ₹${Number(activeRecipe.approxRecipePrice).toFixed(2)}`
             : ""}
         </p>
         <h3>Ingredients</h3>
@@ -397,7 +397,7 @@ function RecipeViewer({
         </div>
         <h3>Preparation</h3>
         <ol className="diet-steps">
-          {(recipe.steps || []).map((x, i) => (
+          {(activeRecipe.steps || []).map((x, i) => (
             <li key={i}>
               <strong>{x.section || `Step ${i + 1}`}</strong>
               <span className="diet-time">{x.minutes || 0} min</span>
@@ -405,10 +405,10 @@ function RecipeViewer({
             </li>
           ))}
         </ol>
-        {recipe.notes && (
+        {activeRecipe.notes && (
           <>
             <h3>Notes</h3>
-            <p>{recipe.notes}</p>
+            <p>{activeRecipe.notes}</p>
           </>
         )}
         <RecipeYouTubeVideo recipeName={activeRecipe.name} />

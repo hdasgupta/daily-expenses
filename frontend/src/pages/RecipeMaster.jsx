@@ -164,10 +164,10 @@ function RecipeDetails({
           </div>
         )}
         <p className="diet-muted">
-          {activeRecipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
-          {recipe.cookMinutes || 0} min · Serves {activeRecipe.servings || 2}
-          {recipe.approxRecipePrice != null
-            ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
+          {activeRecipe.category} · {activeRecipe.region} · Prep {activeRecipe.prepMinutes || 0} min · Cook{" "}
+          {activeRecipe.cookMinutes || 0} min · Serves {activeRecipe.servings || 2}
+          {activeRecipe.approxRecipePrice != null
+            ? ` · ₹${Number(activeRecipe.approxRecipePrice).toFixed(2)}`
             : ""}
         </p>
         <h3>Ingredients</h3>
@@ -213,7 +213,7 @@ function RecipeDetails({
         </div>
         <h3>Preparation</h3>
         <ol className="diet-steps">
-          {(recipe.steps || []).map((step, i) => (
+          {(activeRecipe.steps || []).map((step, i) => (
             <li key={i}>
               <strong>{step.section || `Step ${i + 1}`}</strong>
               <span className="diet-time">{step.minutes || 0} min</span>
@@ -221,10 +221,10 @@ function RecipeDetails({
             </li>
           ))}
         </ol>
-        {recipe.notes && (
+        {activeRecipe.notes && (
           <>
             <h3>Notes</h3>
-            <p>{recipe.notes}</p>
+            <p>{activeRecipe.notes}</p>
           </>
         )}
         <RecipeYouTubeVideo recipeName={activeRecipe.name} />
