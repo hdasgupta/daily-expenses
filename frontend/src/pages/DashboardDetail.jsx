@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import {
@@ -715,7 +716,7 @@ export default function DashboardDetail({ navigate, user }) {
   ]);
   const [savingPreset, setSavingPreset] = useState(false);
 
-  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = usePersistedModalState("scheduleOpen", false);
 
   const [scheduleBusy, setScheduleBusy] = useState(false);
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import {
   ArrowRight,
   Calendar,
@@ -51,7 +52,7 @@ const PERIOD_CARDS = [
 ];
 
 export default function RecipeCostHub({ navigate }) {
-  const [mappingModalOpen, setMappingModalOpen] = useState(false);
+  const [mappingModalOpen, setMappingModalOpen] = usePersistedModalState("mappingModalOpen", false);
   const [mappingLoading, setMappingLoading] = useState(false);
   const [mappingSaving, setMappingSaving] = useState(false);
   const [mappingError, setMappingError] = useState("");

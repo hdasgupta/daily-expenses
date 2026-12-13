@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { ChevronDown, ChevronRight, Edit3, MapPin, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
@@ -34,7 +35,7 @@ export default function Survivors() {
     if (editingId) setFormCollapsed(false);
   }, [editingId]);
   const [pincodeMessage, setPincodeMessage] = useState("");
-  const [deleteId, setDeleteId] = useState(null);
+  const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
 
   const load = async () => {
     const result = await api(

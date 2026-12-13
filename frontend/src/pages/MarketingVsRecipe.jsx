@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import {
   Calendar,
   ChevronDown,
@@ -97,7 +98,7 @@ export default function MarketingVsRecipe() {
   ]);
   const [mktPage, setMktPage] = useState(1);
   const mktPagination = usePagination("marketing_vs_recipe", "itemName", "asc");
-  const [selectedRecipeModal, setSelectedRecipeModal] = useState(null);
+  const [selectedRecipeModal, setSelectedRecipeModal] = usePersistedModalState("selectedRecipeModal", null);
   const [loading, setLoading] = useState(false);
 
   const { weekStart, weekEnd, days } = useMemo(

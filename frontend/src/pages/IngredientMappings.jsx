@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import {
   Ban,
   CheckCircle2,
@@ -38,13 +39,13 @@ export default function IngredientMappings() {
   });
   const [dbItems, setDbItems] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [catModalOpen, setCatModalOpen] = usePersistedModalState("catModalOpen", false);
   const [savingCatId, setSavingCatId] = useState("");
   const [savingKey, setSavingKey] = useState("");
   const [autoMapping, setAutoMapping] = useState(false);
 
   // Searchable item picker modal state
-  const [pickerRow, setPickerRow] = useState(null);
+  const [pickerRow, setPickerRow] = usePersistedModalState("pickerRow", null);
   const [pickerSearch, setPickerSearch] = useState("");
 
   const loadSeqRef = useRef(0);

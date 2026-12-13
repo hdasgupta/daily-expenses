@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { indexRecipes, extractCategories, searchAndRankRecipes } from "../lib/recipeSearch";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
@@ -670,8 +671,8 @@ export default function RecipeMaster({ user }) {
   const [sortColumn, setSortColumn] = useState("usageCount");
   const [sortDirection, setSortDirection] = useState("desc");
   const [visibleCount, setVisibleCount] = useState(30);
-  const [viewer, setViewer] = useState(null);
-  const [stockOutModalOpen, setStockOutModalOpen] = useState(false);
+  const [viewer, setViewer] = usePersistedModalState("viewer", null);
+  const [stockOutModalOpen, setStockOutModalOpen] = usePersistedModalState("stockOutModalOpen", false);
   const [stockOutModalRecipe, setStockOutModalRecipe] = useState("");
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
   const [stockOutModalData, setStockOutModalData] = useState(null);

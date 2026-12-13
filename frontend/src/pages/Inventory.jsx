@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import {
   AlertTriangle,
   ArrowDownCircle,
@@ -198,11 +199,11 @@ export default function Inventory({ user }) {
   const [txnError, setTxnError] = useState("");
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [deleteStockOutTarget, setDeleteStockOutTarget] = useState(null);
+  const [deleteStockOutTarget, setDeleteStockOutTarget] = usePersistedModalState("deleteStockOutTarget", null);
   const [deletingStockOutId, setDeletingStockOutId] = useState("");
   const [pinningId, setPinningId] = useState("");
   const [recipeCategories, setRecipeCategories] = useState([]);
-  const [recipeCatModalOpen, setRecipeCatModalOpen] = useState(false);
+  const [recipeCatModalOpen, setRecipeCatModalOpen] = usePersistedModalState("recipeCatModalOpen", false);
   const [savingRecipeCatId, setSavingRecipeCatId] = useState("");
   const [todayRecipes, setTodayRecipes] = useState([]);
   const [stockOutMeal, setStockOutMeal] = useState("");
@@ -214,7 +215,7 @@ export default function Inventory({ user }) {
   const userChoseLocationRef = useRef(false);
 
   // Stock Movement Modal
-  const [txnModalOpen, setTxnModalOpen] = useState(false);
+  const [txnModalOpen, setTxnModalOpen] = usePersistedModalState("txnModalOpen", false);
   const [txnForm, setTxnForm] = useState({
     locationId: "",
     categoryId: "",
@@ -229,14 +230,14 @@ export default function Inventory({ user }) {
   const [savingTxn, setSavingTxn] = useState(false);
 
   // Reorder Level Modal
-  const [reorderModal, setReorderModal] = useState(null);
+  const [reorderModal, setReorderModal] = usePersistedModalState("reorderModal", null);
   const [reorderInput, setReorderInput] = useState("");
   const [savingReorder, setSavingReorder] = useState(false);
-  const [orderModal, setOrderModal] = useState(null);
+  const [orderModal, setOrderModal] = usePersistedModalState("orderModal", null);
   const [orderDate, setOrderDate] = useState(todayKolkata());
   const [orderQty, setOrderQty] = useState("1");
   const [savingOrder, setSavingOrder] = useState(false);
-  const [catVisModalOpen, setCatVisModalOpen] = useState(false);
+  const [catVisModalOpen, setCatVisModalOpen] = usePersistedModalState("catVisModalOpen", false);
   const [savingCatId, setSavingCatId] = useState("");
   const [visCat, setVisCat] = useState(null);
   const [visItems, setVisItems] = useState([]);

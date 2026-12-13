@@ -1,5 +1,6 @@
 import "./marketing.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import {
   AlertTriangle,
   Calendar,
@@ -524,7 +525,7 @@ export default function MarketingList({ navigate }) {
   const [autoCostHint, setAutoCostHint] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [purchasedEditRow, setPurchasedEditRow] = useState(null);
+  const [purchasedEditRow, setPurchasedEditRow] = usePersistedModalState("purchasedEditRow", null);
   const [purchasedEditForm, setPurchasedEditForm] = useState({
     quantity: "",
     unitId: "",
@@ -620,9 +621,9 @@ export default function MarketingList({ navigate }) {
       setSavingPurchasedEdit(false);
     }
   };
-  const [pendingRemoval, setPendingRemoval] = useState(null);
+  const [pendingRemoval, setPendingRemoval] = usePersistedModalState("pendingRemoval", null);
   const [removing, setRemoving] = useState(false);
-  const [detailItem, setDetailItem] = useState(null);
+  const [detailItem, setDetailItem] = usePersistedModalState("detailItem", null);
   const [detailExpense, setDetailExpense] = useState(null);
   const [loadingDetailExpense, setLoadingDetailExpense] = useState(false);
   const [proofViewerUrl, setProofViewerUrl] = useState("");
@@ -634,7 +635,7 @@ export default function MarketingList({ navigate }) {
   const [pendingBulkRemoval, setPendingBulkRemoval] = useState(false);
   const [removingBulk, setRemovingBulk] = useState(false);
   const [changeDateModalOpen, setChangeDateModalOpen] = useState(false);
-  const [weeklyAuditOpen, setWeeklyAuditOpen] = useState(false);
+  const [weeklyAuditOpen, setWeeklyAuditOpen] = usePersistedModalState("weeklyAuditOpen", false);
   const [weeklyQtyEdits, setWeeklyQtyEdits] = useState({});
   const [auditBusyId, setAuditBusyId] = useState(null);
   const [acceptedWeeklyMap, setAcceptedWeeklyMap] = useState({});

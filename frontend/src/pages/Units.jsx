@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Edit3, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
@@ -13,9 +14,9 @@ export default function Units() {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage });
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = usePersistedModalState("modal", null);
   const [name, setName] = useState("");
-  const [deleteId, setDeleteId] = useState(null);
+  const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
 
   const load = async () => {
     if (!pagination.ready) return;

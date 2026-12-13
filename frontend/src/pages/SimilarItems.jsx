@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Check, Edit3, Layers, Link2, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { api, showToast } from "../lib/api";
 import Modal from "../components/Modal";
@@ -12,14 +13,14 @@ export default function SimilarItems() {
   const [search, setSearch] = useState("");
 
   // Modal state for creating/editing a similar items group
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = usePersistedModalState("modalOpen", false);
   const [editingGroupId, setEditingGroupId] = useState(null);
   const [groupName, setGroupName] = useState("");
   const [canonicalItemId, setCanonicalItemId] = useState("");
   const [selectedIds, setSelectedIds] = useState([]);
   const [itemFilter, setItemFilter] = useState("");
   const [saving, setSaving] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = usePersistedModalState("deleteTarget", null);
 
   const loadData = async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);

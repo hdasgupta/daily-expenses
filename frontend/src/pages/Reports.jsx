@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   Bar,
@@ -526,13 +527,13 @@ export default function Reports({ user, navigate }) {
 
   const [survivors, setSurvivors] = useState([]);
 
-  const [filterModal, setFilterModal] = useState(false);
+  const [filterModal, setFilterModal] = usePersistedModalState("filterModal", false);
 
   const [filterType, setFilterType] = useState("");
 
-  const [sortModal, setSortModal] = useState(false);
+  const [sortModal, setSortModal] = usePersistedModalState("sortModal", false);
 
-  const [groupModal, setGroupModal] = useState(false);
+  const [groupModal, setGroupModal] = usePersistedModalState("groupModal", false);
 
   const [sortColumn, setSortColumn] = useState("");
 
@@ -540,9 +541,9 @@ export default function Reports({ user, navigate }) {
 
   const [groupColumn, setGroupColumn] = useState("");
 
-  const [saveModal, setSaveModal] = useState(false);
+  const [saveModal, setSaveModal] = usePersistedModalState("saveModal", false);
 
-  const [loadModal, setLoadModal] = useState(false);
+  const [loadModal, setLoadModal] = usePersistedModalState("loadModal", false);
 
   const [selectionName, setSelectionName] = useState("");
 
@@ -595,7 +596,7 @@ export default function Reports({ user, navigate }) {
     disabled: !loadModal,
   });
 
-  const [shareModal, setShareModal] = useState(false);
+  const [shareModal, setShareModal] = usePersistedModalState("shareModal", false);
   const [shareSelectionTarget, setShareSelectionTarget] = useState(null);
   const [shareableManagers, setShareableManagers] = useState([]);
   const [selectedManagerIds, setSelectedManagerIds] = useState([]);
@@ -603,7 +604,7 @@ export default function Reports({ user, navigate }) {
   const [showChart, setShowChart] = useState(true);
 
   const [proofViewer, setProofViewer] = useState(null);
-  const [scheduleEmailModal, setScheduleEmailModal] = useState(false);
+  const [scheduleEmailModal, setScheduleEmailModal] = usePersistedModalState("scheduleEmailModal", false);
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
   const [scheduleName, setScheduleName] = useState("");

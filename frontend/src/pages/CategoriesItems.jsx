@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Edit3, Plus, RotateCcw, Tags, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
@@ -21,15 +22,15 @@ export default function CategoriesItems() {
     setPage,
     disabled: !categoryId,
   });
-  const [categoryModal, setCategoryModal] = useState(null);
+  const [categoryModal, setCategoryModal] = usePersistedModalState("categoryModal", null);
   const [categoryName, setCategoryName] = useState("");
   const [categoryShowInInventory, setCategoryShowInInventory] = useState(true);
-  const [itemModal, setItemModal] = useState(null);
+  const [itemModal, setItemModal] = usePersistedModalState("itemModal", null);
   const [itemName, setItemName] = useState("");
   const [itemCategoryId, setItemCategoryId] = useState("");
   const [itemShowInInventory, setItemShowInInventory] = useState(true);
-  const [deleteCategoryId, setDeleteCategoryId] = useState(null);
-  const [deleteItemId, setDeleteItemId] = useState(null);
+  const [deleteCategoryId, setDeleteCategoryId] = usePersistedModalState("deleteCategoryId", null);
+  const [deleteItemId, setDeleteItemId] = usePersistedModalState("deleteItemId", null);
 
   const loadCategories = () =>
     api("/categories", { loadingMessage: "Loading categories…" }).then(setCategories);

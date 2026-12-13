@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import {
   Calendar,
   Check,
@@ -811,13 +812,13 @@ export default function Expense() {
     stopPropagationOnSwipe: true,
   });
 
-  const [proofExpense, setProofExpense] = useState(null);
+  const [proofExpense, setProofExpense] = usePersistedModalState("proofExpense", null);
   const isSelectedDateLocked = isOneWeekOldOrOlder(form.expenseDate || date);
   const [proofFile, setProofFile] = useState(null);
   const [proofViewerUrl, setProofViewerUrl] = useState("");
   const [proofViewerExpenseId, setProofViewerExpenseId] = useState(null);
-  const [deleteId, setDeleteId] = useState(null);
-  const [dedupeModalOpen, setDedupeModalOpen] = useState(false);
+  const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
+  const [dedupeModalOpen, setDedupeModalOpen] = usePersistedModalState("dedupeModalOpen", false);
   const [dedupeLoading, setDedupeLoading] = useState(false);
   const [dedupeSaving, setDedupeSaving] = useState(false);
   const [dedupeData, setDedupeData] = useState(null);

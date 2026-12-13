@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import {
   BarChart3,
   CheckCircle2,
@@ -488,11 +489,11 @@ export default function JobStatus({ user, navigate }) {
   const [oneTimeEmailSearch, setOneTimeEmailSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const [editingJob, setEditingJob] = useState(null);
+  const [editingJob, setEditingJob] = usePersistedModalState("editingJob", null);
   const [editBusy, setEditBusy] = useState(false);
-  const [deletingJob, setDeletingJob] = useState(null);
+  const [deletingJob, setDeletingJob] = usePersistedModalState("deletingJob", null);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const [deletingOneTimeJob, setDeletingOneTimeJob] = useState(null);
+  const [deletingOneTimeJob, setDeletingOneTimeJob] = usePersistedModalState("deletingOneTimeJob", null);
   const [oneTimeDeleteBusy, setOneTimeDeleteBusy] = useState(false);
   const followUpTimerRef = useRef(null);
   const loadInFlightRef = useRef(false);

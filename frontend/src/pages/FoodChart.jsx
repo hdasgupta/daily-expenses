@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useCollapsibleMap, useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import {
   AlertTriangle,
@@ -443,13 +444,13 @@ export default function FoodChart() {
   const [meal, setMeal] = useState("Breakfast");
   const [query, setQuery] = useState("");
   const [pickerCategory, setPickerCategory] = useState("All");
-  const [viewer, setViewer] = useState(null);
-  const [stockOutModalOpen, setStockOutModalOpen] = useState(false);
+  const [viewer, setViewer] = usePersistedModalState("viewer", null);
+  const [stockOutModalOpen, setStockOutModalOpen] = usePersistedModalState("stockOutModalOpen", false);
   const [stockOutModalRecipe, setStockOutModalRecipe] = useState("");
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
   const [stockOutModalData, setStockOutModalData] = useState(null);
   const [foodChartStockOuts, setFoodChartStockOuts] = useState([]);
-  const [ingStockOutOpen, setIngStockOutOpen] = useState(false);
+  const [ingStockOutOpen, setIngStockOutOpen] = usePersistedModalState("ingStockOutOpen", false);
   const [ingStockOutForm, setIngStockOutForm] = useState({
     categoryId: "",
     itemId: "",
@@ -462,7 +463,7 @@ export default function FoodChart() {
   });
   const [ingStockOutItems, setIngStockOutItems] = useState([]);
   const [savingIngStockOut, setSavingIngStockOut] = useState(false);
-  const [batchInvOpen, setBatchInvOpen] = useState(false);
+  const [batchInvOpen, setBatchInvOpen] = usePersistedModalState("batchInvOpen", false);
   const [batchInvLoading, setBatchInvLoading] = useState(false);
   const [batchInvSaving, setBatchInvSaving] = useState(false);
   const [batchInvMeta, setBatchInvMeta] = useState({
@@ -474,11 +475,11 @@ export default function FoodChart() {
   const [batchInvRows, setBatchInvRows] = useState([]);
   const [batchItemsByCat, setBatchItemsByCat] = useState({});
   const [batchLiveStockByItemId, setBatchLiveStockByItemId] = useState({});
-  const [stockWarningModal, setStockWarningModal] = useState(null);
-  const [editServingsTarget, setEditServingsTarget] = useState(null);
+  const [stockWarningModal, setStockWarningModal] = usePersistedModalState("stockWarningModal", null);
+  const [editServingsTarget, setEditServingsTarget] = usePersistedModalState("editServingsTarget", null);
   const [editServingsValue, setEditServingsValue] = useState("");
   const [editServingsSaving, setEditServingsSaving] = useState(false);
-  const [removeEntryTarget, setRemoveEntryTarget] = useState(null);
+  const [removeEntryTarget, setRemoveEntryTarget] = usePersistedModalState("removeEntryTarget", null);
   const [removeEntryBusy, setRemoveEntryBusy] = useState(false);
 
   const resolveUnitIdForFoodChartItem = (targetItemId) => {
@@ -934,7 +935,7 @@ export default function FoodChart() {
   const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);
   const [addIngredient, setAddIngredient] = useState(null);
   const [addingToMarketing, setAddingToMarketing] = useState(false);
-  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = usePersistedModalState("confirmResetOpen", false);
   const [resetting, setResetting] = useState(false);
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);

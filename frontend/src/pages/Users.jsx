@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { ChevronDown, ChevronRight, Edit3, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import Pagination from "../components/Pagination";
@@ -31,7 +32,7 @@ export default function Users() {
   useEffect(() => {
     if (editingId) setFormCollapsed(false);
   }, [editingId]);
-  const [deleteId, setDeleteId] = useState(null);
+  const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
 
   const load = async () => {
     if (!pagination.ready) return;

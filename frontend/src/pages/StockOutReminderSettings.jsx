@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { Clock, LocateFixed, Pencil, RotateCcw, Save, Trash2 } from "lucide-react";
 import Modal from "../components/Modal";
 import { api, showToast } from "../lib/api";
@@ -44,7 +45,7 @@ export default function StockOutReminderSettings() {
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [confirmRemove, setConfirmRemove] = useState(null);
+  const [confirmRemove, setConfirmRemove] = usePersistedModalState("confirmRemove", null);
 
   const applyLocationToForm = useCallback((locId, schedulesList) => {
     const cleanLoc = locId ? String(locId) : "";
