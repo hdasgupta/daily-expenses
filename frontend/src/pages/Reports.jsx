@@ -597,20 +597,29 @@ export default function Reports({ user, navigate }) {
   });
 
   const [shareModal, setShareModal] = usePersistedModalState("shareModal", false);
-  const [shareSelectionTarget, setShareSelectionTarget] = usePersistedModalState("shareSelectionTarget", null);
+  const [shareSelectionTarget, setShareSelectionTarget] = usePersistedModalState(
+    "shareSelectionTarget",
+    null,
+  );
   const [shareableManagers, setShareableManagers] = useState([]);
   const [selectedManagerIds, setSelectedManagerIds] = useState([]);
 
   const [showChart, setShowChart] = useState(true);
 
   const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
-  const [scheduleEmailModal, setScheduleEmailModal] = usePersistedModalState("scheduleEmailModal", false);
+  const [scheduleEmailModal, setScheduleEmailModal] = usePersistedModalState(
+    "scheduleEmailModal",
+    false,
+  );
   const [scheduleDate, setScheduleDate] = usePersistedModalState("scheduleDate", "");
   const [scheduleTime, setScheduleTime] = usePersistedModalState("scheduleTime", "");
   const [scheduleName, setScheduleName] = usePersistedModalState("scheduleName", "");
   const [scheduleBusy, setScheduleBusy] = useState(false);
   const [scheduleManagers, setScheduleManagers] = useState([]);
-  const [selectedScheduleManagerIds, setSelectedScheduleManagerIds] = usePersistedModalState("selectedScheduleManagerIds", []);
+  const [selectedScheduleManagerIds, setSelectedScheduleManagerIds] = usePersistedModalState(
+    "selectedScheduleManagerIds",
+    [],
+  );
   const [scheduleManagersLoading, setScheduleManagersLoading] = useState(false);
 
   useEffect(() => {
@@ -652,9 +661,12 @@ export default function Reports({ user, navigate }) {
         const pages = Math.ceil((Number(firstPage?.total) || 0) / 50);
         const rows = [...(firstPage?.rows || [])];
         for (let p = 2; p <= pages; p += 1) {
-          const next = await api(`/users?page=${p}&pageSize=50&sortColumn=full_name&sortDirection=asc`, {
-            silent: true,
-          });
+          const next = await api(
+            `/users?page=${p}&pageSize=50&sortColumn=full_name&sortDirection=asc`,
+            {
+              silent: true,
+            },
+          );
           rows.push(...(next?.rows || []));
         }
         if (!cancelled) {
@@ -1391,7 +1403,9 @@ export default function Reports({ user, navigate }) {
           const pages = Math.ceil((Number(firstPage?.total) || 0) / 50);
           const rest = await Promise.all(
             Array.from({ length: Math.max(0, pages - 1) }, (_, index) =>
-              api(`/users?page=${index + 2}&pageSize=50&sortColumn=full_name&sortDirection=asc`, { loadingMessage: "Loading managers…" }),
+              api(`/users?page=${index + 2}&pageSize=50&sortColumn=full_name&sortDirection=asc`, {
+                loadingMessage: "Loading managers…",
+              }),
             ),
           );
           const rows = [

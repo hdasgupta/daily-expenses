@@ -98,7 +98,10 @@ export default function MarketingVsRecipe() {
   ]);
   const [mktPage, setMktPage] = useState(1);
   const mktPagination = usePagination("marketing_vs_recipe", "itemName", "asc");
-  const [selectedRecipeModal, setSelectedRecipeModal] = usePersistedModalState("selectedRecipeModal", null);
+  const [selectedRecipeModal, setSelectedRecipeModal] = usePersistedModalState(
+    "selectedRecipeModal",
+    null,
+  );
   const [loading, setLoading] = useState(false);
 
   const { weekStart, weekEnd, days } = useMemo(

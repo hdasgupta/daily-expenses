@@ -190,10 +190,11 @@ function RecipeViewer({
   isAlreadyInMeal = false,
   addingSaving = false,
 }) {
-  const { mounted, closing, value: activePair } = useAnimatedPresence(
-    entry && recipe ? { entry, recipe } : null,
-    190,
-  );
+  const {
+    mounted,
+    closing,
+    value: activePair,
+  } = useAnimatedPresence(entry && recipe ? { entry, recipe } : null, 190);
   if (!mounted || !activePair) return null;
   const activeEntry = activePair.entry;
   const activeRecipe = activePair.recipe;
@@ -255,8 +256,8 @@ function RecipeViewer({
           </div>
         ) : null}
         <p className="diet-muted">
-          {activeRecipe.category} · {activeRecipe.region} · Prep {activeRecipe.prepMinutes || 0} min · Cook{" "}
-          {activeRecipe.cookMinutes || 0} min · Planned servings {activeEntry.servings}
+          {activeRecipe.category} · {activeRecipe.region} · Prep {activeRecipe.prepMinutes || 0} min
+          · Cook {activeRecipe.cookMinutes || 0} min · Planned servings {activeEntry.servings}
           {activeRecipe.approxRecipePrice != null
             ? ` · ₹${Number(activeRecipe.approxRecipePrice).toFixed(2)}`
             : ""}
@@ -456,10 +457,19 @@ export default function FoodChart() {
   const [query, setQuery] = usePersistedModalState("addingQuery", "");
   const [pickerCategory, setPickerCategory] = usePersistedModalState("addingPickerCategory", "All");
   const [viewer, setViewer] = usePersistedModalState("viewer", null);
-  const [stockOutModalOpen, setStockOutModalOpen] = usePersistedModalState("stockOutModalOpen", false);
-  const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState("stockOutModalRecipe", "");
+  const [stockOutModalOpen, setStockOutModalOpen] = usePersistedModalState(
+    "stockOutModalOpen",
+    false,
+  );
+  const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState(
+    "stockOutModalRecipe",
+    "",
+  );
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
-  const [stockOutModalData, setStockOutModalData] = usePersistedModalState("stockOutModalData", null);
+  const [stockOutModalData, setStockOutModalData] = usePersistedModalState(
+    "stockOutModalData",
+    null,
+  );
   const [foodChartStockOuts, setFoodChartStockOuts] = useState([]);
   const [ingStockOutOpen, setIngStockOutOpen] = usePersistedModalState("ingStockOutOpen", false);
   const [ingStockOutForm, setIngStockOutForm] = usePersistedModalState("ingStockOutForm", {
@@ -488,11 +498,20 @@ export default function FoodChart() {
   batchInvRowsRef.current = batchInvRows;
   const [batchItemsByCat, setBatchItemsByCat] = useState({});
   const [batchLiveStockByItemId, setBatchLiveStockByItemId] = useState({});
-  const [stockWarningModal, setStockWarningModal] = usePersistedModalState("stockWarningModal", null);
-  const [editServingsTarget, setEditServingsTarget] = usePersistedModalState("editServingsTarget", null);
+  const [stockWarningModal, setStockWarningModal] = usePersistedModalState(
+    "stockWarningModal",
+    null,
+  );
+  const [editServingsTarget, setEditServingsTarget] = usePersistedModalState(
+    "editServingsTarget",
+    null,
+  );
   const [editServingsValue, setEditServingsValue] = usePersistedModalState("editServingsValue", "");
   const [editServingsSaving, setEditServingsSaving] = useState(false);
-  const [removeEntryTarget, setRemoveEntryTarget] = usePersistedModalState("removeEntryTarget", null);
+  const [removeEntryTarget, setRemoveEntryTarget] = usePersistedModalState(
+    "removeEntryTarget",
+    null,
+  );
   const [removeEntryBusy, setRemoveEntryBusy] = useState(false);
 
   const resolveUnitIdForFoodChartItem = (targetItemId) => {
@@ -649,7 +668,9 @@ export default function FoodChart() {
             String(s.recipeName || "")
               .trim()
               .toLowerCase() === recLower &&
-            (!s.foodTiming || !mealLower || String(s.foodTiming).trim().toLowerCase() === mealLower),
+            (!s.foodTiming ||
+              !mealLower ||
+              String(s.foodTiming).trim().toLowerCase() === mealLower),
         );
         const registeredItemIds = new Set(
           registeredForRecipe.map((s) => String(s.itemId || "")).filter(Boolean),
@@ -2619,9 +2640,13 @@ export default function FoodChart() {
       {addingPresence.mounted && (
         <div
           className={`diet-modal-backdrop${addingPresence.closing ? " is-closing" : ""}`}
-          onMouseDown={(e) => !addingPresence.closing && e.target === e.currentTarget && setAdding(false)}
+          onMouseDown={(e) =>
+            !addingPresence.closing && e.target === e.currentTarget && setAdding(false)
+          }
         >
-          <section className={`diet-modal diet-picker${addingPresence.closing ? " is-closing" : ""}`}>
+          <section
+            className={`diet-modal diet-picker${addingPresence.closing ? " is-closing" : ""}`}
+          >
             <header>
               <div>
                 <h2>Add Recipe</h2>

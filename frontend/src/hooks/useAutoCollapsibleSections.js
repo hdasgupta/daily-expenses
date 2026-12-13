@@ -63,7 +63,6 @@ function findSectionHeader(container) {
   return null;
 }
 
-
 const STICKY_BANNER_SELECTOR =
   ".expense-sticky-date-banner, .report-sticky-filter-banner, .marketing-sticky-date-banner, .diet-sticky-date-banner, .recipe-sticky-filter-banner";
 
@@ -74,7 +73,8 @@ function expandAndScrollToForm(root) {
   let didExpand = false;
 
   if (customToggle) {
-    targetEl = customToggle.closest(".card, form, section") || customToggle.parentElement || customToggle;
+    targetEl =
+      customToggle.closest(".card, form, section") || customToggle.parentElement || customToggle;
     if (customToggle.getAttribute("aria-expanded") === "false") {
       customToggle.click();
       didExpand = true;

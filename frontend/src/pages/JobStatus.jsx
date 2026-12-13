@@ -493,7 +493,10 @@ export default function JobStatus({ user, navigate }) {
   const [editBusy, setEditBusy] = useState(false);
   const [deletingJob, setDeletingJob] = usePersistedModalState("deletingJob", null);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const [deletingOneTimeJob, setDeletingOneTimeJob] = usePersistedModalState("deletingOneTimeJob", null);
+  const [deletingOneTimeJob, setDeletingOneTimeJob] = usePersistedModalState(
+    "deletingOneTimeJob",
+    null,
+  );
   const [oneTimeDeleteBusy, setOneTimeDeleteBusy] = useState(false);
   const followUpTimerRef = useRef(null);
   const loadInFlightRef = useRef(false);

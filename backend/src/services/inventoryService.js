@@ -2560,7 +2560,8 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     }
   }
 
-  const marketingCfg = locByMeal[MARKETING_REMINDER_KEY] || globalByMeal[MARKETING_REMINDER_KEY] || null;
+  const marketingCfg =
+    locByMeal[MARKETING_REMINDER_KEY] || globalByMeal[MARKETING_REMINDER_KEY] || null;
   const marketingReminderTime =
     marketingCfg?.reminderTime || DEFAULT_REMINDER_MEAL_TIMES[MARKETING_REMINDER_KEY];
   const marketingEnabled = marketingCfg ? marketingCfg.enabled !== false : true;
@@ -2784,10 +2785,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
       : null;
 
   return {
-    due:
-      missingMeals.length > 0 ||
-      Boolean(marketingReminder) ||
-      Boolean(pinnedLowStockReminder),
+    due: missingMeals.length > 0 || Boolean(marketingReminder) || Boolean(pinnedLowStockReminder),
     today: todayStr,
     hour,
     currentTime: currentHm,

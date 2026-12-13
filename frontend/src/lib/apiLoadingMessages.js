@@ -10,7 +10,8 @@ export function inferLoadingMessage(path, method = "GET") {
 
   if (cleanPath.startsWith("/marketing-list")) {
     if (cleanPath.includes("/purchased")) return "Marking marketing list items as purchased…";
-    if (cleanPath.includes("/weekly-acceptances")) return "Adding weekly menu items to marketing list…";
+    if (cleanPath.includes("/weekly-acceptances"))
+      return "Adding weekly menu items to marketing list…";
     if (cleanPath.includes("/remove-bulk")) return "Removing selected marketing list items…";
     if (cleanPath.includes("/change-date-bulk")) return "Updating purchase date…";
     if (verb === "POST") return "Saving item to marketing list…";
@@ -38,7 +39,8 @@ export function inferLoadingMessage(path, method = "GET") {
   }
 
   if (cleanPath.startsWith("/food-chart")) {
-    if (cleanPath.startsWith("/food-chart/auto-add-week")) return "Auto-adding weekly diet chart recipes…";
+    if (cleanPath.startsWith("/food-chart/auto-add-week"))
+      return "Auto-adding weekly diet chart recipes…";
     if (cleanPath.startsWith("/food-chart/auto-add")) return "Auto-adding diet chart recipes…";
     if (verb === "POST") return "Adding recipe to diet chart…";
     if (verb === "PUT") return "Updating diet chart servings…";
@@ -60,7 +62,8 @@ export function inferLoadingMessage(path, method = "GET") {
   if (cleanPath.startsWith("/inventory")) {
     if (cleanPath.startsWith("/inventory/pin")) return "Updating pin status…";
     if (verb === "GET") {
-      if (queryLower.includes("mode=stock-out-reminder-schedules")) return "Loading reminder times…";
+      if (queryLower.includes("mode=stock-out-reminder-schedules"))
+        return "Loading reminder times…";
       if (queryLower.includes("mode=stock-out-history")) return "Loading stock-out history…";
       return "Loading inventory…";
     }

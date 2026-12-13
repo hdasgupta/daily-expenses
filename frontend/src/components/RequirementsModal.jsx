@@ -305,10 +305,7 @@ function renderBlocks(blocks, keyPrefix, { isSearching, collapsedIds, onToggle }
             const entryId = `${keyPrefix}-li-${index}-${itemIdx}`;
             const isCollapsed = !isSearching && collapsedIds.has(entryId);
             return (
-              <li
-                key={entryId}
-                className={item.nested ? "requirements-nested-item" : ""}
-              >
+              <li key={entryId} className={item.nested ? "requirements-nested-item" : ""}>
                 <CollapsibleEntry id={entryId} isCollapsed={isCollapsed} onToggle={onToggle}>
                   {renderInlineMarkdown(item.text, entryId)}
                 </CollapsibleEntry>

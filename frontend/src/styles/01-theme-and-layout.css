@@ -87,8 +87,12 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background-image: var(--bg-ambient-glow), var(--bg-pattern-image);
-  background-size: 100% 100%, 72px 72px;
-  background-position: 0 0, 0 0;
+  background-size:
+    100% 100%,
+    72px 72px;
+  background-position:
+    0 0,
+    0 0;
   background-repeat: no-repeat, repeat;
 }
 input,
@@ -205,7 +209,10 @@ html.dark {
 }
 .app-version-badge.app-version-button {
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
 }
 .app-version-badge.app-version-button:hover,
 .app-version-badge.app-version-button:focus-visible {

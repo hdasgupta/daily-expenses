@@ -673,15 +673,24 @@ export default function MarketingList({ navigate }) {
   const [detailExpense, setDetailExpense] = useState(null);
   const [loadingDetailExpense, setLoadingDetailExpense] = useState(false);
   const [proofViewerUrl, setProofViewerUrl] = useState("");
-  const [proofViewerExpenseId, setProofViewerExpenseId] = usePersistedModalState("proofViewerExpenseId", null);
+  const [proofViewerExpenseId, setProofViewerExpenseId] = usePersistedModalState(
+    "proofViewerExpenseId",
+    null,
+  );
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState([]);
-  const [pendingBulkRemoval, setPendingBulkRemoval] = usePersistedModalState("pendingBulkRemoval", false);
+  const [pendingBulkRemoval, setPendingBulkRemoval] = usePersistedModalState(
+    "pendingBulkRemoval",
+    false,
+  );
   const bulkRemovalPresence = useAnimatedPresence(pendingBulkRemoval, 190);
   const [removingBulk, setRemovingBulk] = useState(false);
-  const [changeDateModalOpen, setChangeDateModalOpen] = usePersistedModalState("changeDateModalOpen", false);
+  const [changeDateModalOpen, setChangeDateModalOpen] = usePersistedModalState(
+    "changeDateModalOpen",
+    false,
+  );
   const changeDatePresence = useAnimatedPresence(changeDateModalOpen, 190);
   const [weeklyAuditOpen, setWeeklyAuditOpen] = usePersistedModalState("weeklyAuditOpen", false);
   const weeklyAuditPresence = useAnimatedPresence(weeklyAuditOpen, 190);
@@ -1881,11 +1890,7 @@ export default function MarketingList({ navigate }) {
           : row.unit_name || "";
         const approx = getEffectiveRowApproximateCost(row, rows, units);
         const itemCost =
-          approx !== null && approx > 0
-            ? approx
-            : isPurchased
-              ? Number(row.expense_price || 0)
-              : 0;
+          approx !== null && approx > 0 ? approx : isPurchased ? Number(row.expense_price || 0) : 0;
         if (isPurchased && itemCost > 0) {
           purchasedTotal += itemCost;
         } else if (itemCost > 0) {
@@ -1936,7 +1941,9 @@ export default function MarketingList({ navigate }) {
         if (cost > 0) purchasedTotal += cost;
         const qtyText = [qty, unit].filter(Boolean).join(" ");
         const costText = cost > 0 ? ` — ₹${cost.toFixed(2)}` : "";
-        lines.push(`${idx + 1}. ${row.item_name || "Item"}${qtyText ? ` (${qtyText})` : ""}${costText}`);
+        lines.push(
+          `${idx + 1}. ${row.item_name || "Item"}${qtyText ? ` (${qtyText})` : ""}${costText}`,
+        );
       });
     });
     lines.push(
@@ -1968,7 +1975,9 @@ export default function MarketingList({ navigate }) {
 
   const siblingPurchasedItems = useMemo(() => {
     if (!detailItem?.expense_id) return [];
-    return rows.filter((r) => String(r.expense_id || "") === String(detailItemPresence.value?.expense_id));
+    return rows.filter(
+      (r) => String(r.expense_id || "") === String(detailItemPresence.value?.expense_id),
+    );
   }, [rows, detailItem]);
 
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
@@ -2833,20 +2842,27 @@ export default function MarketingList({ navigate }) {
                 <div className="marketing-expense-detail-cell">
                   <span>Planned Quantity</span>
                   <strong>
-                    {detailItemPresence.value?.quantity ?? "—"} {detailItemPresence.value?.unit_name || ""}
+                    {detailItemPresence.value?.quantity ?? "—"}{" "}
+                    {detailItemPresence.value?.unit_name || ""}
                   </strong>
                 </div>
                 <div className="marketing-expense-detail-cell">
                   <span>Purchased Quantity</span>
                   <strong>
-                    {detailItemPresence.value.purchased_quantity ?? detailItemPresence.value?.quantity ?? "—"}{" "}
-                    {detailItemPresence.value.purchased_unit_name || detailItemPresence.value?.unit_name || ""}
+                    {detailItemPresence.value.purchased_quantity ??
+                      detailItemPresence.value?.quantity ??
+                      "—"}{" "}
+                    {detailItemPresence.value.purchased_unit_name ||
+                      detailItemPresence.value?.unit_name ||
+                      ""}
                   </strong>
                 </div>
                 {Number(detailItemPresence.value?.approximate_cost) > 0 && (
                   <div className="marketing-expense-detail-cell">
                     <span>Item Cost</span>
-                    <strong>₹{Number(detailItemPresence.value?.approximate_cost).toFixed(2)}</strong>
+                    <strong>
+                      ₹{Number(detailItemPresence.value?.approximate_cost).toFixed(2)}
+                    </strong>
                   </div>
                 )}
                 <div className="marketing-expense-detail-cell">
@@ -2864,7 +2880,9 @@ export default function MarketingList({ navigate }) {
                 <div className="marketing-expense-detail-cell">
                   <span>Payment Mode</span>
                   <strong className="marketing-expense-capitalize">
-                    {detailExpense?.expense_type || detailItemPresence.value.expense_type || "Cash / Recorded"}
+                    {detailExpense?.expense_type ||
+                      detailItemPresence.value.expense_type ||
+                      "Cash / Recorded"}
                   </strong>
                 </div>
                 {detailItemPresence.value?.expense_id && (
@@ -2900,11 +2918,15 @@ export default function MarketingList({ navigate }) {
                     </strong>
                   </div>
                 )}
-                {displayDateTime(detailExpense?.created_at || detailItemPresence.value.updated_at) && (
+                {displayDateTime(
+                  detailExpense?.created_at || detailItemPresence.value.updated_at,
+                ) && (
                   <div className="marketing-expense-detail-cell">
                     <span>Purchased On</span>
                     <strong>
-                      {displayDateTime(detailExpense?.created_at || detailItemPresence.value.updated_at)}
+                      {displayDateTime(
+                        detailExpense?.created_at || detailItemPresence.value.updated_at,
+                      )}
                     </strong>
                   </div>
                 )}
@@ -3000,8 +3022,8 @@ export default function MarketingList({ navigate }) {
             <h2 id="marketing-confirm-title">Permanently delete item?</h2>
             <p id="marketing-confirm-description">
               Are you sure you want to permanently delete{" "}
-              <strong>{pendingRemovalPresence.value?.item_name || "this item"}</strong> from the marketing list?
-              This cannot be undone. Purchased items cannot be deleted.
+              <strong>{pendingRemovalPresence.value?.item_name || "this item"}</strong> from the
+              marketing list? This cannot be undone. Purchased items cannot be deleted.
             </p>
             <div className="marketing-confirm-actions">
               <button type="button" onClick={() => setPendingRemoval(null)} disabled={removing}>

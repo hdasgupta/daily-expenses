@@ -385,7 +385,8 @@ export default function StockOutReminderModal({ user, navigate }) {
           <div className="sorm-hint-footer">
             <Clock size={13} />
             <span>
-              Customize reminder times per location under <strong>Metadata → Reminder Times</strong>.
+              Customize reminder times per location under <strong>Metadata → Reminder Times</strong>
+              .
             </span>
           </div>
         </div>

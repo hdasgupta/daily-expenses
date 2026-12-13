@@ -941,7 +941,9 @@
   border: 1px solid var(--line);
   background: var(--panel, rgba(15, 23, 42, 0.5));
   color: var(--text);
-  transition: transform 0.14s ease, filter 0.14s ease;
+  transition:
+    transform 0.14s ease,
+    filter 0.14s ease;
 }
 .sorm-open-btn:hover {
   filter: brightness(1.1);

@@ -199,11 +199,17 @@ export default function Inventory({ user }) {
   const [txnError, setTxnError] = useState("");
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [deleteStockOutTarget, setDeleteStockOutTarget] = usePersistedModalState("deleteStockOutTarget", null);
+  const [deleteStockOutTarget, setDeleteStockOutTarget] = usePersistedModalState(
+    "deleteStockOutTarget",
+    null,
+  );
   const [deletingStockOutId, setDeletingStockOutId] = useState("");
   const [pinningId, setPinningId] = useState("");
   const [recipeCategories, setRecipeCategories] = useState([]);
-  const [recipeCatModalOpen, setRecipeCatModalOpen] = usePersistedModalState("recipeCatModalOpen", false);
+  const [recipeCatModalOpen, setRecipeCatModalOpen] = usePersistedModalState(
+    "recipeCatModalOpen",
+    false,
+  );
   const [savingRecipeCatId, setSavingRecipeCatId] = useState("");
   const [todayRecipes, setTodayRecipes] = useState([]);
   const [stockOutMeal, setStockOutMeal] = usePersistedModalState("stockOutMeal", "");

@@ -42,7 +42,6 @@ function resolveCommitTimestampVersion() {
   return formatIstCommitVersion(new Date());
 }
 
-
 function readRequirementsMarkdown() {
   try {
     return fs.readFileSync(path.resolve(process.cwd(), "..", "REQUIREMENTS.md"), "utf8");

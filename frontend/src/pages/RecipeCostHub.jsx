@@ -109,7 +109,9 @@ export default function RecipeCostHub({ navigate }) {
     (async () => {
       try {
         const [catsRes, mapRes] = await Promise.all([
-          categories.length ? Promise.resolve(categories) : api("/meta/categories", { silent: true }),
+          categories.length
+            ? Promise.resolve(categories)
+            : api("/meta/categories", { silent: true }),
           api("/weekly-recipe-cost/special-mapping", { silent: true }),
         ]);
         if (cancelled) return;

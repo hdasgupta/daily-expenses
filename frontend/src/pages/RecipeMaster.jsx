@@ -164,8 +164,8 @@ function RecipeDetails({
           </div>
         )}
         <p className="diet-muted">
-          {activeRecipe.category} · {activeRecipe.region} · Prep {activeRecipe.prepMinutes || 0} min · Cook{" "}
-          {activeRecipe.cookMinutes || 0} min · Serves {activeRecipe.servings || 2}
+          {activeRecipe.category} · {activeRecipe.region} · Prep {activeRecipe.prepMinutes || 0} min
+          · Cook {activeRecipe.cookMinutes || 0} min · Serves {activeRecipe.servings || 2}
           {activeRecipe.approxRecipePrice != null
             ? ` · ₹${Number(activeRecipe.approxRecipePrice).toFixed(2)}`
             : ""}
@@ -369,8 +369,8 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
           <div>
             <h2>Add recipe to Diet Chart</h2>
             <p className="diet-muted">
-              Add <strong>{activeRecipe.name}</strong> to the diet chart for the selected date, location,
-              and meal time.
+              Add <strong>{activeRecipe.name}</strong> to the diet chart for the selected date,
+              location, and meal time.
             </p>
           </div>
           <button
@@ -454,8 +454,8 @@ function AddToFoodChartModal({ recipe, locations, onClose, onSubmit, saving, err
           </select>
           {scheduledMeals.size >= MEAL_OPTIONS.length && (
             <small className="diet-auto-location-hint" style={{ color: "var(--danger, #dc2626)" }}>
-              {activeRecipe.name} is already scheduled for all meal times on {form.date}. Choose another
-              date.
+              {activeRecipe.name} is already scheduled for all meal times on {form.date}. Choose
+              another date.
             </small>
           )}
           {scheduledMeals.size > 0 && scheduledMeals.size < MEAL_OPTIONS.length && (
@@ -677,10 +677,19 @@ export default function RecipeMaster({ user }) {
   const [sortDirection, setSortDirection] = useState("desc");
   const [visibleCount, setVisibleCount] = useState(30);
   const [viewer, setViewer] = usePersistedModalState("viewer", null);
-  const [stockOutModalOpen, setStockOutModalOpen] = usePersistedModalState("stockOutModalOpen", false);
-  const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState("stockOutModalRecipe", "");
+  const [stockOutModalOpen, setStockOutModalOpen] = usePersistedModalState(
+    "stockOutModalOpen",
+    false,
+  );
+  const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState(
+    "stockOutModalRecipe",
+    "",
+  );
   const [stockOutModalLoading, setStockOutModalLoading] = useState(false);
-  const [stockOutModalData, setStockOutModalData] = usePersistedModalState("stockOutModalData", null);
+  const [stockOutModalData, setStockOutModalData] = usePersistedModalState(
+    "stockOutModalData",
+    null,
+  );
   const [feedbackBusyId, setFeedbackBusyId] = useState("");
 
   const toggleRecipeFeedback = async (recipe) => {

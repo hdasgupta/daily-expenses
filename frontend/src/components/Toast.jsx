@@ -63,9 +63,12 @@ export default function Toast() {
   useEffect(() => {
     if (!activeId || isPaused) return undefined;
     startedAtRef.current = Date.now();
-    const timer = window.setTimeout(() => {
-      setQueue((current) => current.slice(1));
-    }, Math.max(50, remainingRef.current));
+    const timer = window.setTimeout(
+      () => {
+        setQueue((current) => current.slice(1));
+      },
+      Math.max(50, remainingRef.current),
+    );
 
     return () => {
       window.clearTimeout(timer);

@@ -28,7 +28,10 @@
   color: #b91c1c;
   background: #fef2f2;
 }
-.marketing-page button:not(.primary):not(.marketing-item-remove-icon):not(.marketing-bulk-remove-btn):not(.marketing-item-whatsapp-icon) {
+.marketing-page
+  button:not(.primary):not(.marketing-item-remove-icon):not(.marketing-bulk-remove-btn):not(
+    .marketing-item-whatsapp-icon
+  ) {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 10px;

@@ -313,7 +313,8 @@ export default function StockOutReminderSettings() {
         <div>
           <h1>Reminder Times</h1>
           <p className="muted">
-            Configure location-wise popup reminder times (IST) for Diet Chart stock-outs, unpurchased Marketing List items, and pinned low/out-of-stock Inventory items.
+            Configure location-wise popup reminder times (IST) for Diet Chart stock-outs,
+            unpurchased Marketing List items, and pinned low/out-of-stock Inventory items.
           </p>
         </div>
       </div>
@@ -324,101 +325,101 @@ export default function StockOutReminderSettings() {
           <h2>Configure Reminder Times</h2>
         </div>
         <form className="form-stack" onSubmit={handleSave}>
-        <label>
-          <span className="sors-loc-label-row">
-            <span>Location</span>
+          <label>
+            <span className="sors-loc-label-row">
+              <span>Location</span>
+              <button
+                type="button"
+                className="secondary sors-gps-btn"
+                disabled={detectingGps || !locations.length || saving}
+                onClick={() => void handleUseGps()}
+              >
+                <LocateFixed size={13} /> {detectingGps ? "Detecting…" : "Use Nearest (GPS)"}
+              </button>
+            </span>
+            <select
+              required
+              value={selectedLocationId}
+              onChange={(e) => handleLocationChange(e.target.value)}
+              disabled={loading || saving || !locations.length}
+            >
+              {!locations.length ? (
+                <option value="">No locations available</option>
+              ) : (
+                locations.map((loc) => (
+                  <option key={loc.id} value={String(loc.id)}>
+                    {formatLocationOptionLabel(loc)}
+                  </option>
+                ))
+              )}
+            </select>
+            {autoLocationHint ? (
+              <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
+            ) : null}
+          </label>
+
+          <div className="sors-meal-list">
+            {MEALS.map((meal) => {
+              const cfg = rowsByMeal[meal] || {
+                reminderTime: DEFAULT_TIMES[meal],
+                enabled: true,
+              };
+              return (
+                <div className="sors-meal-row" key={meal}>
+                  <div className="sors-meal-top">
+                    <strong>{REMINDER_LABELS[meal] || meal}</strong>
+                    <label className={`sors-switch${cfg.enabled !== false ? " is-on" : ""}`}>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        aria-label={`${meal} reminder active`}
+                        checked={cfg.enabled !== false}
+                        disabled={loading || saving || !selectedLocationId}
+                        onChange={(e) => handleMealChange(meal, { enabled: e.target.checked })}
+                      />
+                      <span className="sors-switch-track" aria-hidden="true">
+                        <span className="sors-switch-thumb" />
+                      </span>
+                      <span className="sors-switch-text">
+                        {cfg.enabled !== false ? "Active" : "Paused"}
+                      </span>
+                    </label>
+                  </div>
+                  <div className="sors-meal-time">
+                    <input
+                      type="time"
+                      required
+                      aria-label={`${meal} popup check time`}
+                      value={cfg.reminderTime}
+                      disabled={loading || saving || !selectedLocationId}
+                      onChange={(e) => handleMealChange(meal, { reminderTime: e.target.value })}
+                    />
+                    <span className="muted sors-time-12h">{formatHm12h(cfg.reminderTime)} IST</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="sors-actions">
+            <button
+              type="submit"
+              className="primary"
+              disabled={loading || saving || !selectedLocationId}
+            >
+              <Save size={15} />
+              <span>{saving ? "Saving…" : "Save Reminder Times"}</span>
+            </button>
             <button
               type="button"
-              className="secondary sors-gps-btn"
-              disabled={detectingGps || !locations.length || saving}
-              onClick={() => void handleUseGps()}
+              className="secondary"
+              disabled={loading || saving || !selectedLocationId}
+              onClick={handleResetDefaults}
             >
-              <LocateFixed size={13} /> {detectingGps ? "Detecting…" : "Use Nearest (GPS)"}
+              <RotateCcw size={15} />
+              <span>Reset to Defaults (11:00 AM / 9:00 PM)</span>
             </button>
-          </span>
-          <select
-            required
-            value={selectedLocationId}
-            onChange={(e) => handleLocationChange(e.target.value)}
-            disabled={loading || saving || !locations.length}
-          >
-            {!locations.length ? (
-              <option value="">No locations available</option>
-            ) : (
-              locations.map((loc) => (
-                <option key={loc.id} value={String(loc.id)}>
-                  {formatLocationOptionLabel(loc)}
-                </option>
-              ))
-            )}
-          </select>
-          {autoLocationHint ? (
-            <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
-          ) : null}
-        </label>
-
-        <div className="sors-meal-list">
-          {MEALS.map((meal) => {
-            const cfg = rowsByMeal[meal] || {
-              reminderTime: DEFAULT_TIMES[meal],
-              enabled: true,
-            };
-            return (
-              <div className="sors-meal-row" key={meal}>
-                <div className="sors-meal-top">
-                  <strong>{REMINDER_LABELS[meal] || meal}</strong>
-                  <label className={`sors-switch${cfg.enabled !== false ? " is-on" : ""}`}>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      aria-label={`${meal} reminder active`}
-                      checked={cfg.enabled !== false}
-                      disabled={loading || saving || !selectedLocationId}
-                      onChange={(e) => handleMealChange(meal, { enabled: e.target.checked })}
-                    />
-                    <span className="sors-switch-track" aria-hidden="true">
-                      <span className="sors-switch-thumb" />
-                    </span>
-                    <span className="sors-switch-text">
-                      {cfg.enabled !== false ? "Active" : "Paused"}
-                    </span>
-                  </label>
-                </div>
-                <div className="sors-meal-time">
-                  <input
-                    type="time"
-                    required
-                    aria-label={`${meal} popup check time`}
-                    value={cfg.reminderTime}
-                    disabled={loading || saving || !selectedLocationId}
-                    onChange={(e) => handleMealChange(meal, { reminderTime: e.target.value })}
-                  />
-                  <span className="muted sors-time-12h">{formatHm12h(cfg.reminderTime)} IST</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="sors-actions">
-          <button
-            type="submit"
-            className="primary"
-            disabled={loading || saving || !selectedLocationId}
-          >
-            <Save size={15} />
-            <span>{saving ? "Saving…" : "Save Reminder Times"}</span>
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={loading || saving || !selectedLocationId}
-            onClick={handleResetDefaults}
-          >
-            <RotateCcw size={15} />
-            <span>Reset to Defaults (11:00 AM / 9:00 PM)</span>
-          </button>
-        </div>
+          </div>
         </form>
       </section>
 

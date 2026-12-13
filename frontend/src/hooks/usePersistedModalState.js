@@ -22,8 +22,7 @@ export function usePersistedModalState(key, initialValue) {
   useEffect(() => {
     try {
       const storageKey = getStorageKey(key);
-      const isEmpty =
-        state === false || state === null || state === undefined || state === "";
+      const isEmpty = state === false || state === null || state === undefined || state === "";
       if (isEmpty) {
         window.localStorage.removeItem(storageKey);
       } else {
