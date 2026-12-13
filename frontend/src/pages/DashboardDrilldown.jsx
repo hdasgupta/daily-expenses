@@ -2,8 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Filter } from "lucide-react";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 import { api } from "../lib/api";
+import Pagination from "../components/Pagination";
 import ProofViewer from "../components/ProofViewer";
+import { usePagination } from "../hooks/usePagination";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
+import { useSwipePagination } from "../hooks/useSwipePagination";
 
 function money(value) {
   return `₹${Number(value || 0).toFixed(2)}`;
@@ -83,6 +86,8 @@ export default function DashboardDrilldown({ navigate }) {
   const [loading, setLoading] = useState(true);
 
   const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
+  const [page, setPage] = useState(1);
+  const pagination = usePagination("dashboard_drilldown", "expense_date", "desc");
 
   const headerAnchorRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(headerAnchorRef, [
@@ -155,6 +160,84 @@ export default function DashboardDrilldown({ navigate }) {
       .finally(() => setLoading(false));
   }, [reportKey, encoded]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [reportKey, encoded, pagination.search, pagination.pageSize]);
+
+  const filteredAndSortedRows = useMemo(() => {
+    const rawRows = Array.isArray(data?.rows) ? data.rows : [];
+    const term = String(pagination.search || "")
+      .trim()
+      .toLowerCase();
+
+    const filtered = term
+      ? rawRows.filter((row) =>
+          [
+            row.expense_date,
+            dateValue(row.expense_date),
+            row.category,
+            row.item,
+            row.survivor,
+            formatExpenseType(row.expense_type ?? row.expenseType),
+            row.expense_amount ?? row.total_cost,
+            row.share_price ?? row.share,
+            row.comment,
+          ]
+            .map((v) => String(v ?? "").toLowerCase())
+            .some((v) => v.includes(term)),
+        )
+      : [...rawRows];
+
+    const col = pagination.sortColumn || "expense_date";
+    const dir = pagination.sortDirection === "asc" ? 1 : -1;
+
+    filtered.sort((a, b) => {
+      if (col === "expense_amount") {
+        const diff =
+          (Number(a?.expense_amount ?? a?.total_cost ?? 0) -
+            Number(b?.expense_amount ?? b?.total_cost ?? 0)) *
+          dir;
+        if (diff !== 0) return diff;
+      } else if (col === "share_price") {
+        const aShare = a?.share_price != null ? Number(a.share_price) : 0;
+        const bShare = b?.share_price != null ? Number(b.share_price) : 0;
+        const diff = (aShare - bShare) * dir;
+        if (diff !== 0) return diff;
+      } else if (col === "expense_date") {
+        const cmp = String(a?.expense_date || "").localeCompare(String(b?.expense_date || "")) * dir;
+        if (cmp !== 0) return cmp;
+      } else {
+        const cmp =
+          String(a?.[col] || "").localeCompare(String(b?.[col] || ""), undefined, {
+            sensitivity: "base",
+          }) * dir;
+        if (cmp !== 0) return cmp;
+      }
+      return (Number(b?.expense_id ?? b?.id ?? 0) - Number(a?.expense_id ?? a?.id ?? 0)) * (col === "expense_date" ? dir : 1);
+    });
+
+    return filtered;
+  }, [data?.rows, pagination.search, pagination.sortColumn, pagination.sortDirection]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredAndSortedRows.length / Math.max(1, Number(pagination.pageSize) || 10)),
+  );
+  const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+
+  const pagedRows = useMemo(() => {
+    const size = Math.max(1, Number(pagination.pageSize) || 10);
+    const start = (safePage - 1) * size;
+    return filteredAndSortedRows.slice(start, start + size);
+  }, [filteredAndSortedRows, safePage, pagination.pageSize]);
+
+  const swipeProps = useSwipePagination({
+    page: safePage,
+    total: filteredAndSortedRows.length,
+    pageSize: pagination.pageSize,
+    setPage,
+  });
+
   const openProof = (row) => {
     const expId = row.expense_id || row.id || null;
     if (!row.proof_url && !expId) {
@@ -202,17 +285,47 @@ export default function DashboardDrilldown({ navigate }) {
       {loading ? <div className="empty-card">Loading matching expense data…</div> : null}
 
       {!loading && data ? (
-        <div className="card dashboard-drilldown-card">
+        <div
+          className="card dashboard-drilldown-card"
+          style={swipeProps.style}
+          onTouchStart={swipeProps.onTouchStart}
+          onTouchEnd={swipeProps.onTouchEnd}
+        >
           <div className="card-title" ref={headerAnchorRef}>
             <strong>{data.title}</strong>
 
             <span>
-              {data.rows?.length || 0} raw row(s) · total expense {money(data.total)}
+              {pagination.search
+                ? `${filteredAndSortedRows.length} of ${data.rows?.length || 0}`
+                : data.rows?.length || 0}{" "}
+              raw row(s) · total expense {money(data.total)}
             </span>
           </div>
 
           {data.rows?.length ? (
-            <div className="table-scroll">
+            <>
+              <Pagination
+                page={safePage}
+                total={filteredAndSortedRows.length}
+                pageSize={pagination.pageSize}
+                setPage={setPage}
+                setPageSize={pagination.setPageSize}
+                search={pagination.search}
+                setSearch={pagination.setSearch}
+                sortColumn={pagination.sortColumn}
+                sortDirection={pagination.sortDirection}
+                setSort={pagination.setSort}
+                sortOptions={[
+                  { value: "expense_date", label: "Date" },
+                  { value: "category", label: "Category" },
+                  { value: "item", label: "Item" },
+                  { value: "survivor", label: "Survivor" },
+                  { value: "expense_type", label: "Expense type" },
+                  { value: "expense_amount", label: "Expense" },
+                  { value: "share_price", label: "Share" },
+                ]}
+              />
+              <div className="table-scroll" data-page-anim={swipeProps["data-page-anim"]}>
               <table className="data-table dashboard-drilldown-table">
                 <thead>
                   <tr>
@@ -229,7 +342,14 @@ export default function DashboardDrilldown({ navigate }) {
                 </thead>
 
                 <tbody>
-                  {data.rows.map((row, index) => (
+                  {pagedRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="muted">
+                        No matching expense rows for &ldquo;{pagination.search}&rdquo;.
+                      </td>
+                    </tr>
+                  ) : (
+                    pagedRows.map((row, index) => (
                     <tr key={`${row.expense_id || row.id || index}-${index}`}>
                       <td>{dateValue(row.expense_date)}</td>
 
@@ -288,10 +408,33 @@ export default function DashboardDrilldown({ navigate }) {
                         )}
                       </td>
                     </tr>
-                  ))}
+                    ))
+                  )}
                 </tbody>
               </table>
-            </div>
+              </div>
+              <Pagination
+                page={safePage}
+                total={filteredAndSortedRows.length}
+                pageSize={pagination.pageSize}
+                setPage={setPage}
+                setPageSize={pagination.setPageSize}
+                search={pagination.search}
+                setSearch={pagination.setSearch}
+                sortColumn={pagination.sortColumn}
+                sortDirection={pagination.sortDirection}
+                setSort={pagination.setSort}
+                sortOptions={[
+                  { value: "expense_date", label: "Date" },
+                  { value: "category", label: "Category" },
+                  { value: "item", label: "Item" },
+                  { value: "survivor", label: "Survivor" },
+                  { value: "expense_type", label: "Expense type" },
+                  { value: "expense_amount", label: "Expense" },
+                  { value: "share_price", label: "Share" },
+                ]}
+              />
+            </>
           ) : (
             <div className="empty-card">No matching expense data.</div>
           )}
