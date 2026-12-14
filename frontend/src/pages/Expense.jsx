@@ -17,7 +17,7 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
-import { api } from "../lib/api";
+import { api, assetUrl } from "../lib/api";
 import { scanUnlinkedGpayPdfs } from "../lib/gpayPdfMatcher";
 import {
   describeAutoMatchReason,
@@ -857,6 +857,7 @@ export default function Expense() {
   const isSelectedDateLocked = isOneWeekOldOrOlder(form.expenseDate || date);
   const [proofFile, setProofFile] = useState(null);
   const [proofViewerUrl, setProofViewerUrl] = useState("");
+  const [proofViewerTitle, setProofViewerTitle] = useState("");
   const [proofViewerExpenseId, setProofViewerExpenseId] = usePersistedModalState(
     "proofViewerExpenseId",
     null,
@@ -1565,7 +1566,17 @@ export default function Expense() {
   const openProof = (row) => {
     if (!row?.id) return;
     setProofViewerExpenseId(row.id);
+    setProofViewerTitle("");
     setProofViewerUrl("");
+  };
+
+  const openUnlinkedPdfPreview = (file) => {
+    if (!file?.key) return;
+    setProofViewerExpenseId(null);
+    setProofViewerTitle(file.key.split("/").pop() || "Unlinked PDF");
+    setProofViewerUrl(
+      assetUrl(`/expenses/proofs/unlinked-pdf-file?key=${encodeURIComponent(file.key)}`),
+    );
   };
 
   useEffect(() => {
@@ -2850,6 +2861,7 @@ export default function Expense() {
                     <th>Match / Status</th>
                     <th>Size</th>
                     <th>Last Modified</th>
+                    <th>View</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2879,6 +2891,17 @@ export default function Expense() {
                       <td style={{ whiteSpace: "nowrap" }}>
                         {f.lastModified ? formatDateKolkata(f.lastModified) : "—"}
                       </td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        <button
+                          type="button"
+                          className="icon-button"
+                          title={`View ${f.key}`}
+                          aria-label={`View ${f.key}`}
+                          onClick={() => openUnlinkedPdfPreview(f)}
+                        >
+                          <Eye size={15} />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -2898,12 +2921,19 @@ export default function Expense() {
       <ProofViewer
         expenseId={proofViewerExpenseId}
         url={proofViewerUrl}
-        title={proofViewerExpenseId ? `Expense #${proofViewerExpenseId} Proof` : "Expense proof"}
+        title={
+          proofViewerExpenseId
+            ? `Expense #${proofViewerExpenseId} Proof`
+            : proofViewerTitle || "Expense proof"
+        }
         fileName={
-          proofViewerExpenseId ? `expense-proof-${proofViewerExpenseId}.pdf` : "expense-proof.pdf"
+          proofViewerExpenseId
+            ? `expense-proof-${proofViewerExpenseId}.pdf`
+            : proofViewerTitle || "expense-proof.pdf"
         }
         onClose={() => {
           setProofViewerExpenseId(null);
+          setProofViewerTitle("");
           setProofViewerUrl("");
         }}
       />

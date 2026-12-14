@@ -220,7 +220,12 @@ export default function ProofViewer({
           contentType = (res.headers.get("content-type") || "").toLowerCase();
           arrayBuffer = await res.arrayBuffer();
         } else if (url) {
-          const res = await fetch(url);
+          const token = localStorage.getItem("token");
+          const headers = {};
+          if (token && (url.startsWith(getApiBaseUrl()) || url.startsWith("/"))) {
+            headers.Authorization = `Bearer ${token}`;
+          }
+          const res = await fetch(url, { headers });
           if (!res.ok) {
             throw new Error(`Unable to fetch proof (${res.status})`);
           }
