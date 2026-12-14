@@ -556,7 +556,7 @@ export default function MarketingList({ navigate }) {
     const targetLoc = String(form.locationId || "").trim();
     if (!targetDate) return { ids, names };
     for (const row of rows) {
-      if (!row || row.status === "removed") continue;
+      if (!row || row.status !== "pending") continue;
       if (editing && String(row.id) === String(editing.id)) continue;
       const rowDate = toKolkataIsoDate(row.purchase_date);
       if (rowDate !== targetDate) continue;
@@ -582,6 +582,31 @@ export default function MarketingList({ navigate }) {
       toKolkataIsoDate(row.expense_date) === today ||
       toKolkataIsoDate(row.updated_at) === today
     );
+  };
+
+  const reorderPurchasedItem = (row) => {
+    if (!row) return;
+    setError("");
+    setEditing(null);
+    userEditedCostRef.current = Boolean(row.approximate_cost != null && Number(row.approximate_cost) > 0);
+    setAutoCostHint("");
+    setForm((current) => ({
+      ...empty(),
+      categoryId: String(row.category_id || ""),
+      itemId: String(row.item_id || ""),
+      itemName: row.item_name || "",
+      quantity: formatQuantityInputValue(row.purchased_quantity ?? row.quantity ?? ""),
+      unitId: String(row.purchased_unit_id || row.unit_id || ""),
+      approximateCost:
+        row.approximate_cost != null ? formatCostInputValue(row.approximate_cost) : "",
+      purchaseDate: toKolkataIsoDate(row.purchase_date) || current.purchaseDate,
+      locationId: String(row.location_id || current.locationId || ""),
+    }));
+    setFormCollapsed(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    showToast(`Prefilled "${row.item_name || "item"}" for re-order on the same day and location.`);
   };
 
   const openPurchasedEdit = (row) => {
@@ -2680,6 +2705,17 @@ export default function MarketingList({ navigate }) {
                       )}
                       {status === "purchased" && (
                         <div className="marketing-item-icon-actions">
+                          {!rowLocked && (
+                            <button
+                              type="button"
+                              className="marketing-item-edit-icon"
+                              onClick={() => reorderPurchasedItem(row)}
+                              aria-label={`Re-order ${row.item_name || "purchased item"}`}
+                              title="Re-order for same day & location"
+                            >
+                              <RotateCcw size={16} />
+                            </button>
+                          )}
                           {isSameDayPurchased(row) && !rowLocked && (
                             <button
                               type="button"
