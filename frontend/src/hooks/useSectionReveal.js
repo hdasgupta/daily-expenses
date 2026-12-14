@@ -1,5 +1,15 @@
 import { useEffect } from "react";
 
+const FORM_OR_FILTER_SELECTOR = [
+  "form",
+  ".filter-card",
+  ".filter-bar",
+  ".report-filter-card",
+  ".mvr-filter-card",
+  ".dashboard-detail-filter-bar",
+  ".toolbar",
+].join(", ");
+
 const ATOMIC_SECTION_SELECTOR = [
   ".page-heading",
   ".card",
@@ -11,7 +21,7 @@ const ATOMIC_SECTION_SELECTOR = [
   ".empty-card",
   ".notice",
   ".pagination-bar",
-  "form",
+  FORM_OR_FILTER_SELECTOR,
   "table",
 ].join(", ");
 
@@ -43,21 +53,27 @@ function isVisualElement(el) {
   return true;
 }
 
-function collectPageSections(root) {
-  let container = root;
-  for (let depth = 0; depth < 2; depth += 1) {
-    const children = Array.from(container.children).filter(isVisualElement);
-    if (
-      children.length === 1 &&
-      !children[0].matches(ATOMIC_SECTION_SELECTOR) &&
-      children[0].children.length > 0
-    ) {
-      container = children[0];
-    } else {
-      break;
-    }
+function expandSectionNode(el, depth = 0) {
+  if (!isVisualElement(el)) return [];
+  if (el.matches(ATOMIC_SECTION_SELECTOR) || depth >= 3) {
+    return [el];
   }
-  return Array.from(container.children).filter(isVisualElement);
+  const children = Array.from(el.children).filter(isVisualElement);
+  if (!children.length) return [el];
+  const hasNestedSectionOrForm = children.some(
+    (child) =>
+      child.matches(ATOMIC_SECTION_SELECTOR) ||
+      Boolean(child.querySelector(FORM_OR_FILTER_SELECTOR)),
+  );
+  if (children.length === 1 || hasNestedSectionOrForm) {
+    return children.flatMap((child) => expandSectionNode(child, depth + 1));
+  }
+  return [el];
+}
+
+function collectPageSections(root) {
+  const topChildren = Array.from(root.children).filter(isVisualElement);
+  return topChildren.flatMap((child) => expandSectionNode(child, 0));
 }
 
 /**
