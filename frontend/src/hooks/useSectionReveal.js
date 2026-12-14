@@ -84,7 +84,7 @@ export function useSectionReveal(mainRef, path) {
             el.style.transitionDelay = "";
           };
           el.addEventListener("transitionend", clearDelay, { once: true });
-          setTimeout(clearDelay, delayMs + 550);
+          setTimeout(clearDelay, delayMs + 780);
         });
       });
     };
@@ -102,10 +102,10 @@ export function useSectionReveal(mainRef, path) {
       for (const el of candidates) {
         processed.add(el);
         const rect = el.getBoundingClientRect();
-        const isInOrAboveViewport = rect.top < viewportHeight * 0.96 && rect.bottom > 0;
+        const isInOrAboveViewport = rect.top < viewportHeight * 0.88 && rect.bottom > 0;
 
         if (isInOrAboveViewport) {
-          revealElement(el, Math.min(visibleIndex, 8) * 75);
+          revealElement(el, Math.min(visibleIndex, 8) * 110);
           visibleIndex += 1;
         } else {
           el.classList.add("section-reveal-pending");
@@ -132,11 +132,11 @@ export function useSectionReveal(mainRef, path) {
               if (!entry.isIntersecting) continue;
               const target = entry.target;
               observer?.unobserve(target);
-              revealElement(target, Math.min(batchIndex, 4) * 60);
+              revealElement(target, Math.min(batchIndex, 4) * 90);
               batchIndex += 1;
             }
           },
-          { threshold: 0.06, rootMargin: "0px 0px -20px 0px" },
+          { threshold: 0.18, rootMargin: "0px 0px -12% 0px" },
         );
       }
 
