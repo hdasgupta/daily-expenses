@@ -429,12 +429,34 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
 .dashboard-matrix-table th:first-child,
 .dashboard-matrix-table td:first-child {
   width: 1%;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
   position: sticky;
   left: 0;
   z-index: 2;
   background: var(--card, #ffffff);
   box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
+}
+.dashboard-matrix-table tbody td.dashboard-matrix-type-col {
+  padding: 8px 6px;
+  vertical-align: middle;
+}
+.dashboard-matrix-table tbody td.dashboard-matrix-type-col .dashboard-matrix-type-inner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.dashboard-matrix-table tbody td.dashboard-matrix-type-col strong {
+  display: inline-block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: normal;
+  max-height: 84px;
+  line-height: 1.15;
+  font-size: 0.78rem;
+  text-align: center;
 }
 
 /* Global auto-collapsible section cards */

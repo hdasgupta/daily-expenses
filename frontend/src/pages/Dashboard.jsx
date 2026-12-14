@@ -559,9 +559,9 @@ export default function Dashboard({ navigate, user }) {
                 const RowIcon = row.icon;
                 return (
                   <tr key={row.id}>
-                    <td>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                        <RowIcon size={16} style={{ color: "var(--primary)", flexShrink: 0 }} />
+                    <td className="dashboard-matrix-type-col">
+                      <span className="dashboard-matrix-type-inner">
+                        <RowIcon size={15} style={{ color: "var(--primary)", flexShrink: 0 }} />
                         <strong>{row.label}</strong>
                       </span>
                     </td>
