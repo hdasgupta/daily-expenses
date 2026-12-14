@@ -1,6 +1,6 @@
 import { dateMinusDays, todayIso } from "../utils/dates.js";
 import {
-  deductFoodChartDayFromInventory,
+  deductDietChartDayFromInventory,
   deleteTodayStockOutTransaction,
   getInventoryUserPreferences,
   getLastStockOutForRecipe,
@@ -10,8 +10,8 @@ import {
   setCategoryRecipeFlag,
   setInventoryBalancePin,
   listInventoryBalances,
-  listFoodChartRecipesForDate,
-  listFoodChartStockOuts,
+  listDietChartRecipesForDate,
+  listDietChartStockOuts,
   listInventoryTransactions,
   listRecipeCategories,
   listStockOutReminderSchedules,
@@ -28,8 +28,8 @@ import {
 export async function listBalances(req, res) {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
-  if (req.query.mode === "food-chart-stock-outs") {
-    return getFoodChartStockOuts(req, res);
+  if (req.query.mode === "diet-chart-stock-outs") {
+    return getDietChartStockOuts(req, res);
   }
   if (req.query.mode === "recipe-last-stock-out") {
     return getRecipeLastStockOut(req, res);
@@ -152,9 +152,9 @@ export async function syncPurchases(req, res) {
   res.json(result);
 }
 
-export async function deductFoodChart(req, res) {
+export async function deductDietChart(req, res) {
   const b = req.body || {};
-  const result = await deductFoodChartDayFromInventory({
+  const result = await deductDietChartDayFromInventory({
     date: b.date,
     locationId: b.locationId,
     userId: req.user?.id || null,
@@ -233,11 +233,11 @@ export async function updateRecipeCategoryFlag(req, res) {
   res.json(row);
 }
 
-export async function getTodayFoodChartRecipes(req, res) {
+export async function getTodayDietChartRecipes(req, res) {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.json(
-    await listFoodChartRecipesForDate({
+    await listDietChartRecipesForDate({
       date: req.query.date,
       locationId: req.query.locationId,
     }),
@@ -255,11 +255,11 @@ export async function getRecipeLastStockOut(req, res) {
   );
 }
 
-export async function getFoodChartStockOuts(req, res) {
+export async function getDietChartStockOuts(req, res) {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
   res.json(
-    await listFoodChartStockOuts({
+    await listDietChartStockOuts({
       date: req.query.date,
       locationId: req.query.locationId,
     }),

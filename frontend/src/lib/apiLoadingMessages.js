@@ -42,14 +42,14 @@ export function inferLoadingMessage(path, method = "GET") {
     return "Loading expenses for selected date…";
   }
 
-  if (cleanPath.startsWith("/food-chart")) {
-    if (cleanPath.startsWith("/food-chart/auto-add-week"))
+  if (cleanPath.startsWith("/diet-chart")) {
+    if (cleanPath.startsWith("/diet-chart/auto-add-week"))
       return "Auto-adding weekly diet chart recipes…";
-    if (cleanPath.startsWith("/food-chart/auto-add")) return "Auto-adding diet chart recipes…";
+    if (cleanPath.startsWith("/diet-chart/auto-add")) return "Auto-adding diet chart recipes…";
     if (verb === "POST") return "Adding recipe to diet chart…";
     if (verb === "PUT") return "Updating diet chart servings…";
     if (verb === "DELETE") {
-      return /^\/food-chart\/\d+/.test(cleanPath)
+      return /^\/diet-chart\/\d+/.test(cleanPath)
         ? "Removing recipe from diet chart…"
         : "Clearing diet chart entries…";
     }

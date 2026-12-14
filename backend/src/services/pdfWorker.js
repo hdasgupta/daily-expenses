@@ -8,7 +8,7 @@ import { buildYearlyEmailReportPdfInProcess } from "./yearlyEmailReportPdfServic
 import { buildDashboardPdfInProcess } from "./dashboardPdfService.js";
 import { imageToPdfInProcess } from "./proofPdfRender.js";
 import { buildSurvivorMonthlyReportPdfInProcess } from "./survivorMonthlyReportPdfService.js";
-import { buildWeeklyFoodChartPdfInProcess } from "./weeklyFoodChartPdfService.js";
+import { buildWeeklyDietChartPdfInProcess } from "./weeklyDietChartPdfService.js";
 
 const { type, payload } = workerData;
 
@@ -42,8 +42,8 @@ try {
     case "survivor-monthly":
       pdf = await buildSurvivorMonthlyReportPdfInProcess(payload.report);
       break;
-    case "weekly-food-chart":
-      pdf = await buildWeeklyFoodChartPdfInProcess(payload || {});
+    case "weekly-diet-chart":
+      pdf = await buildWeeklyDietChartPdfInProcess(payload || {});
       break;
     default:
       throw new Error(`Unknown PDF worker task: ${type}`);

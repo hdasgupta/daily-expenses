@@ -1183,7 +1183,7 @@ export async function syncRecentPurchasesToInventory({
   return { syncedCount };
 }
 
-export async function deductFoodChartDayFromInventory({ date, locationId = "", userId = null }) {
+export async function deductDietChartDayFromInventory({ date, locationId = "", userId = null }) {
   await ensureInventorySchema();
   const cleanDate = String(date || "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
@@ -1693,7 +1693,7 @@ export async function setCategoryRecipeFlag({ categoryId, isRecipeCategory }) {
   return res.rows?.[0] || null;
 }
 
-export async function listFoodChartRecipesForDate({ date, locationId = "" } = {}) {
+export async function listDietChartRecipesForDate({ date, locationId = "" } = {}) {
   const cleanDate =
     date && /^\d{4}-\d{2}-\d{2}$/.test(String(date).slice(0, 10))
       ? String(date).slice(0, 10)
@@ -1906,7 +1906,7 @@ export async function getLastStockOutForRecipe({ recipeName, locationId = "" } =
   };
 }
 
-export async function listFoodChartStockOuts({ date, locationId = "" } = {}) {
+export async function listDietChartStockOuts({ date, locationId = "" } = {}) {
   await ensureInventorySchema();
   const cleanDate =
     date && /^\d{4}-\d{2}-\d{2}$/.test(String(date).slice(0, 10))

@@ -54,10 +54,10 @@ export function createMarketingInventoryRouter() {
     inventoryController.syncPurchases,
   );
   router.post(
-    "/inventory/deduct-food-chart",
+    "/inventory/deduct-diet-chart",
     auth,
     permit("add-expense"),
-    inventoryController.deductFoodChart,
+    inventoryController.deductDietChart,
   );
   router.put(
     "/inventory/category-visibility",
@@ -106,7 +106,7 @@ export function createMarketingInventoryRouter() {
     "/inventory/today-recipes",
     auth,
     permit("add-expense"),
-    inventoryController.getTodayFoodChartRecipes,
+    inventoryController.getTodayDietChartRecipes,
   );
   router.get(
     "/inventory/recipe-last-stock-out",
@@ -115,10 +115,10 @@ export function createMarketingInventoryRouter() {
     inventoryController.getRecipeLastStockOut,
   );
   router.get(
-    "/inventory/food-chart-stock-outs",
+    "/inventory/diet-chart-stock-outs",
     auth,
     permit("add-expense"),
-    inventoryController.getFoodChartStockOuts,
+    inventoryController.getDietChartStockOuts,
   );
   router.post(
     "/inventory/recipe-stock-out-batch",

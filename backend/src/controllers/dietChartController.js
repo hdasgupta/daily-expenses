@@ -1,5 +1,5 @@
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
-import { buildWeeklyFoodChartPdf } from "../services/weeklyFoodChartPdfService.js";
+import { buildWeeklyDietChartPdf } from "../services/weeklyDietChartPdfService.js";
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
 import { recordLocationGpsSelection } from "./marketingController.js";
@@ -389,7 +389,7 @@ export const createRecipe = readOnlyRecipeResponse;
 export const updateRecipe = readOnlyRecipeResponse;
 export const deleteRecipe = readOnlyRecipeResponse;
 
-export async function listFoodChart(req, res) {
+export async function listDietChart(req, res) {
   res.set("Cache-Control", "private, no-cache");
   const date = String(req.query.date || "").slice(0, 10);
   const startDate = String(req.query.startDate || "").slice(0, 10);
@@ -460,10 +460,10 @@ export async function listFoodChart(req, res) {
   res.json(rows);
 }
 
-const ONE_WEEK_FOOD_CHART_LOCK_ERROR =
+const ONE_WEEK_DIET_CHART_LOCK_ERROR =
   "Food chart entries that are 1 week old or older cannot be edited.";
 
-export async function addFoodChartEntry(req, res) {
+export async function addDietChartEntry(req, res) {
   const b = req.body || {};
   const date = String(b.date || "").slice(0, 10);
   const meal = String(b.meal || "");
@@ -478,7 +478,7 @@ export async function addFoodChartEntry(req, res) {
     return res.status(400).json({ error: "Date, meal and recipe are required" });
   }
   if (isOneWeekOldOrOlder(date)) {
-    return res.status(403).json({ error: ONE_WEEK_FOOD_CHART_LOCK_ERROR });
+    return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
   }
   const snapshot = staticRecipes.find((recipe) => String(recipe.id) === String(b.recipeId));
   if (!snapshot) {
@@ -528,7 +528,7 @@ export async function addFoodChartEntry(req, res) {
       userId: req.user?.id,
       latitude: b.latitude ?? b.lat,
       longitude: b.longitude ?? b.lng,
-      source: "food-chart-add",
+      source: "diet-chart-add",
     }).catch(() => {});
   }
 
@@ -539,7 +539,7 @@ export async function addFoodChartEntry(req, res) {
   });
 }
 
-export async function updateFoodChartEntry(req, res) {
+export async function updateDietChartEntry(req, res) {
   const servings = Math.max(0.25, Number(req.body?.servings) || 0);
   if (!servings) return res.status(400).json({ error: "A valid serving quantity is required" });
   const existing = await q("SELECT chart_date FROM public.food_chart_entries WHERE id = $1", [
@@ -547,7 +547,7 @@ export async function updateFoodChartEntry(req, res) {
   ]);
   if (!existing.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
   if (isOneWeekOldOrOlder(existing.rows[0].chart_date)) {
-    return res.status(403).json({ error: ONE_WEEK_FOOD_CHART_LOCK_ERROR });
+    return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
   }
   const result = await q(
     `UPDATE public.food_chart_entries
@@ -564,13 +564,13 @@ export async function updateFoodChartEntry(req, res) {
   });
 }
 
-export async function removeFoodChartEntry(req, res) {
+export async function removeDietChartEntry(req, res) {
   const existing = await q("SELECT chart_date FROM public.food_chart_entries WHERE id = $1", [
     req.params.id,
   ]);
   if (!existing.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
   if (isOneWeekOldOrOlder(existing.rows[0].chart_date)) {
-    return res.status(403).json({ error: ONE_WEEK_FOOD_CHART_LOCK_ERROR });
+    return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
   }
   const result = await q("DELETE FROM public.food_chart_entries WHERE id=$1 RETURNING id", [
     req.params.id,
@@ -579,13 +579,13 @@ export async function removeFoodChartEntry(req, res) {
   res.json({ ok: true, id: result.rows[0].id });
 }
 
-export async function resetFoodChartEntries(req, res) {
+export async function resetDietChartEntries(req, res) {
   const date = String(req.query?.date ?? req.body?.date ?? "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return res.status(400).json({ error: "A valid date (YYYY-MM-DD) is required" });
   }
   if (isOneWeekOldOrOlder(date)) {
-    return res.status(403).json({ error: ONE_WEEK_FOOD_CHART_LOCK_ERROR });
+    return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
   }
   const rawLocationId = String(req.query?.locationId ?? req.body?.locationId ?? "").trim();
   const locationId = /^\d+$/.test(rawLocationId) ? rawLocationId : "";
@@ -680,7 +680,7 @@ const WEEKDAY_NAMES = [
 ];
 const MEAL_ORDER = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
 
-export async function autoAddFoodChartRecipes(req, res) {
+export async function autoAddDietChartRecipes(req, res) {
   const b = req.body || {};
   const date = String(b.date || "").slice(0, 10);
   const locationId = /^\d+$/.test(String(b.locationId || "").trim())
@@ -692,7 +692,7 @@ export async function autoAddFoodChartRecipes(req, res) {
     return res.status(400).json({ error: "A valid chart date is required" });
   }
   if (isOneWeekOldOrOlder(date)) {
-    return res.status(403).json({ error: ONE_WEEK_FOOD_CHART_LOCK_ERROR });
+    return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
   }
 
   const parsedDate = new Date(`${date}T00:00:00Z`);
@@ -823,7 +823,7 @@ export async function autoAddFoodChartRecipes(req, res) {
       userId: req.user?.id,
       latitude: b.latitude ?? b.lat,
       longitude: b.longitude ?? b.lng,
-      source: "food_chart_auto_add",
+      source: "diet_chart_auto_add",
     });
   }
 
@@ -878,7 +878,7 @@ function countMatchedAvailableIngredients(recipe, availableTokens) {
   return { matched, ratio: matched / total };
 }
 
-export async function getFoodChartWeekStatus(req, res) {
+export async function getDietChartWeekStatus(req, res) {
   res.set("Cache-Control", "private, no-cache");
   const date = String(req.query.date || "").slice(0, 10);
   const locationId = /^\d+$/.test(String(req.query.locationId || "").trim())
@@ -905,7 +905,7 @@ export async function getFoodChartWeekStatus(req, res) {
   });
 }
 
-export async function autoAddWeeklyFoodChartRecipes(req, res) {
+export async function autoAddWeeklyDietChartRecipes(req, res) {
   const b = req.body || {};
   const date = String(b.date || "").slice(0, 10);
   const locationId = /^\d+$/.test(String(b.locationId || "").trim())
@@ -918,7 +918,7 @@ export async function autoAddWeeklyFoodChartRecipes(req, res) {
 
   const { weekStart, weekEnd, weekDates } = getSundayToSaturdayBounds(date);
   if (weekDates.some((d) => isOneWeekOldOrOlder(d))) {
-    return res.status(403).json({ error: ONE_WEEK_FOOD_CHART_LOCK_ERROR });
+    return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
   }
 
   const existingRes = await q(
@@ -1084,7 +1084,7 @@ export async function autoAddWeeklyFoodChartRecipes(req, res) {
       userId: req.user?.id,
       latitude: b.latitude ?? b.lat,
       longitude: b.longitude ?? b.lng,
-      source: "food_chart_weekly_auto_add",
+      source: "diet_chart_weekly_auto_add",
     });
   }
 
@@ -1097,7 +1097,7 @@ export async function autoAddWeeklyFoodChartRecipes(req, res) {
   });
 }
 
-export async function exportWeeklyFoodChartPdf(req, res) {
+export async function exportWeeklyDietChartPdf(req, res) {
   const b = req.body || {};
   const rawDate = String(b.date || req.query?.date || todayIso()).slice(0, 10);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayIso();
@@ -1148,7 +1148,7 @@ export async function exportWeeklyFoodChartPdf(req, res) {
     recipe: normalizeRecipeSnapshot(row.recipe, row.recipeId),
   }));
 
-  const pdfBuffer = await buildWeeklyFoodChartPdf({
+  const pdfBuffer = await buildWeeklyDietChartPdf({
     weekStart,
     weekEnd,
     weekDates,
@@ -1159,7 +1159,7 @@ export async function exportWeeklyFoodChartPdf(req, res) {
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader(
     "Content-Disposition",
-    `attachment; filename="weekly-food-chart-${weekStart}-to-${weekEnd}.pdf"`,
+    `attachment; filename="weekly-diet-chart-${weekStart}-to-${weekEnd}.pdf"`,
   );
   res.send(pdfBuffer);
 }

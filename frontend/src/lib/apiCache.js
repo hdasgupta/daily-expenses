@@ -28,7 +28,7 @@ export function invalidateCacheForMutation(path) {
     return;
   }
   if (
-    cleanPath.startsWith("/food-chart") ||
+    cleanPath.startsWith("/diet-chart") ||
     cleanPath.startsWith("/recipes") ||
     cleanPath.startsWith("/inventory")
   ) {

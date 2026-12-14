@@ -227,7 +227,7 @@ export async function getWeeklyRecipeCost({
     stockOutBatchItemsRes,
     purchasedApproxRes,
     expenseApproxRes,
-    foodChartRes,
+    dietChartRes,
     specialMealExpensesRes,
   ] = await Promise.all([
     q(
@@ -399,7 +399,7 @@ export async function getWeeklyRecipeCost({
 
   // Group food_chart_entries by date first (matching FoodChart dayRecipeSummary)
   const dayMap = new Map();
-  for (const row of foodChartRes?.rows || []) {
+  for (const row of dietChartRes?.rows || []) {
     const d = String(row.chart_date || "").slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
     if (!dayMap.has(d)) {
