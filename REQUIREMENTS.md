@@ -37,7 +37,7 @@
 
 #### Add Expense (`/add-expense`)
 - **FR-EXP-01**: Create, edit, delete, and list expenses with date, category, item, unit, quantity, total cost, payment/location metadata, and survivor cost-sharing (`expense_shares`).
-- **FR-EXP-02**: Upload, view, and stream expense proofs (images/PDFs) stored in S3/R2 (`POST /expenses/:id/proof`, `GET /expenses/:id/proof-url`, `GET /expenses/:id/proof-file`).
+- **FR-EXP-02**: Upload, view, and stream expense proofs (images/PDFs) stored in S3/R2 (`POST /expenses/:id/proof`, `GET /expenses/:id/proof-url`, `GET /expenses/:id/proof-file`); uploading a new proof removes the replaced `proof_key` from the S3 bucket when no other expense references it.
 - **FR-EXP-03**: Deduplicate PDF proofs (`GET /expenses/proofs/duplicate-pdfs`, `POST /expenses/proofs/deduplicate-pdfs`):
   - Detect duplicate PDF proofs by content hash/signature and allow cleanup.
   - Display **Proof PDFs Holding Multiple Expenses** (PDFs linked to >= 2 expenses) in a dedicated table with a **View** action, plus per-group/per-PDF subtotals and overall grand total rows in the **Duplicate PDF Proofs in S3** modal.
