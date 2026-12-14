@@ -110,6 +110,26 @@ function getWarmOcrWorker() {
   return warmWorkerPromise;
 }
 
+function releaseCanvas(canvas) {
+  if (!canvas) return;
+  try {
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch {}
+}
+
+async function terminateWarmOcrWorker() {
+  const pending = warmWorkerPromise;
+  warmWorkerPromise = null;
+  if (!pending) return;
+  try {
+    const { worker } = await pending;
+    if (worker && typeof worker.terminate === "function") {
+      await worker.terminate();
+    }
+  } catch {}
+}
+
 async function recognizeCanvasFast(canvas) {
   const { worker, Tesseract } = await getWarmOcrWorker();
   if (worker && typeof worker.recognize === "function") {
@@ -169,6 +189,7 @@ function buildPureHeroDigitsCanvas(img) {
   srcCtx.drawImage(img, 0, 0, w, h);
 
   const imgData = srcCtx.getImageData(0, 0, w, h).data;
+  releaseCanvas(srcCanvas);
   const lum = new Float32Array(w * h);
   const chroma = new Float32Array(w * h);
   for (let i = 0, p = 0; i < imgData.length; i += 4, p += 1) {
@@ -356,6 +377,7 @@ function buildPureHeroDigitsCanvas(img) {
   outCtx.imageSmoothingEnabled = true;
   outCtx.imageSmoothingQuality = "high";
   outCtx.drawImage(cropCanvas, 0, 0, cw, ch, padX, padY, scaledW, scaledH);
+  releaseCanvas(cropCanvas);
   return outCanvas;
 }
 
@@ -574,38 +596,41 @@ async function detectAmountFromScreenshot(file) {
   return detectAmountFromImage(img);
 }
 
-async function detectAmountFromImage(img) {
-
+async function detectAmountFromImage(img, precomputedFullText = "") {
   // Step 1: Isolate the pure hero digits canvas (with the shorter superscript '₹' column removed!)
   let heroCandidate = null;
   const pureDigitsCanvas = buildPureHeroDigitsCanvas(img);
   if (pureDigitsCanvas) {
-    if (typeof window !== "undefined" && "TextDetector" in window) {
-      try {
-        const detector = new window.TextDetector();
-        const blocks = await detector.detect(pureDigitsCanvas);
-        const joined = (blocks || [])
-          .map((b) => String(b?.rawValue || "").trim())
-          .filter(Boolean)
-          .join("")
-          .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2");
-        const joinedVal = parseStrictCurrencyNumber(joined);
-        if (joinedVal !== null) heroCandidate = joinedVal;
-      } catch {
-        // Continue to Tesseract worker
+    try {
+      if (typeof window !== "undefined" && "TextDetector" in window) {
+        try {
+          const detector = new window.TextDetector();
+          const blocks = await detector.detect(pureDigitsCanvas);
+          const joined = (blocks || [])
+            .map((b) => String(b?.rawValue || "").trim())
+            .filter(Boolean)
+            .join("")
+            .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2");
+          const joinedVal = parseStrictCurrencyNumber(joined);
+          if (joinedVal !== null) heroCandidate = joinedVal;
+        } catch {
+          // Continue to Tesseract worker
+        }
       }
-    }
 
-    if (heroCandidate === null) {
-      const pureResult = await recognizeCanvasFast(pureDigitsCanvas);
-      const pureText = String(pureResult?.data?.text || "")
-        .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2")
-        .trim();
-      const tokenMatch = pureText.match(/([1-9][0-9,]*(?:\.[0-9]{1,2})?)/);
-      if (tokenMatch) {
-        const val = parseStrictCurrencyNumber(tokenMatch[1]);
-        if (val !== null) heroCandidate = val;
+      if (heroCandidate === null) {
+        const pureResult = await recognizeCanvasFast(pureDigitsCanvas);
+        const pureText = String(pureResult?.data?.text || "")
+          .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2")
+          .trim();
+        const tokenMatch = pureText.match(/([1-9][0-9,]*(?:\.[0-9]{1,2})?)/);
+        if (tokenMatch) {
+          const val = parseStrictCurrencyNumber(tokenMatch[1]);
+          if (val !== null) heroCandidate = val;
+        }
       }
+    } finally {
+      releaseCanvas(pureDigitsCanvas);
     }
   }
 
@@ -616,14 +641,21 @@ async function detectAmountFromImage(img) {
   }
 
   // Step 2: Full-receipt OCR fallback / cross-verification (catches '₹' misread as leading 1/2/3/7, e.g. 2532.72 -> 532.72)
-  const fallbackWidth = Math.max(480, Math.min(720, (img.naturalWidth || img.width || 380) * 2));
-  const fallbackCanvas = buildNormalizedCanvas(
-    img,
-    { x: 0.03, y: 0.04, w: 0.94, h: 0.78 },
-    fallbackWidth,
-  );
-  const fullResult = await recognizeCanvasFast(fallbackCanvas);
-  const fullText = fullResult?.data?.text || "";
+  let fullText = String(precomputedFullText || "");
+  if (!fullText) {
+    const fallbackWidth = Math.max(480, Math.min(720, (img.naturalWidth || img.width || 380) * 2));
+    const fallbackCanvas = buildNormalizedCanvas(
+      img,
+      { x: 0.03, y: 0.04, w: 0.94, h: 0.78 },
+      fallbackWidth,
+    );
+    try {
+      const fullResult = await recognizeCanvasFast(fallbackCanvas);
+      fullText = fullResult?.data?.text || "";
+    } finally {
+      releaseCanvas(fallbackCanvas);
+    }
+  }
   const billAmount = extractBillAmountFromText(fullText);
   const fallbackVal = extractAmountFromFullText(fullText);
   const cleanedHero = stripMisreadRupeePrefixAgainstBill(heroCandidate, billAmount);
@@ -1662,8 +1694,21 @@ export default function Expense() {
         missingExpenses,
         recognizeCanvas: recognizeCanvasFast,
         extractAmountFromImage: detectAmountFromImage,
+        resetOcrWorker: terminateWarmOcrWorker,
         onProgress: ({ current, total }) => {
           setUnlinkedScanProgress(`Scanning GPay PDF ${current} / ${total}…`);
+        },
+        onFileScanned: ({ index, file: updatedFile, remappableCount }) => {
+          setUnlinkedData((prev) => {
+            if (!prev?.files) return prev;
+            const nextFiles = [...prev.files];
+            nextFiles[index] = updatedFile;
+            return {
+              ...prev,
+              files: nextFiles,
+              remappableCount,
+            };
+          });
         },
       });
       setUnlinkedData((prev) =>

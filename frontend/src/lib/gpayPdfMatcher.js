@@ -96,30 +96,54 @@ export function extractPaymentDateFromText(rawText) {
   return "";
 }
 
-async function renderPdfPage1ToCanvas(arrayBuffer) {
-  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-  const pdfDoc = await loadingTask.promise;
+function releaseCanvas(canvas) {
+  if (!canvas) return;
   try {
-    const page = await pdfDoc.getPage(1);
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch {}
+}
+
+async function renderPdfPage1ToCanvas(arrayBuffer) {
+  const loadingTask = pdfjsLib.getDocument({
+    data: arrayBuffer,
+    disableAutoFetch: true,
+    disableStream: true,
+  });
+  let pdfDoc = null;
+  let page = null;
+  try {
+    pdfDoc = await loadingTask.promise;
+    page = await pdfDoc.getPage(1);
     const baseViewport = page.getViewport({ scale: 1.0 });
     const maxDim = Math.max(baseViewport.width || 1, baseViewport.height || 1, 1);
-    // Cap canvas dimension to <= 1200px so mobile browsers never hit OOM during batch OCR
-    const scale = Math.min(1.5, 1200 / maxDim);
+    // Keep canvas <= 900px max dimension so mobile browsers stay well below OOM limits
+    const scale = Math.min(1.25, 900 / maxDim);
     const viewport = page.getViewport({ scale });
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.floor(viewport.width));
     canvas.height = Math.max(1, Math.floor(viewport.height));
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     await page.render({ canvasContext: ctx, viewport }).promise;
-    page.cleanup();
     return canvas;
   } finally {
-    await pdfDoc.destroy();
+    try {
+      if (page) page.cleanup();
+    } catch {}
+    try {
+      if (pdfDoc) {
+        await pdfDoc.cleanup();
+        await pdfDoc.destroy();
+      }
+    } catch {}
+    try {
+      await loadingTask.destroy();
+    } catch {}
   }
 }
 
-function yieldToGc() {
-  return new Promise((resolve) => setTimeout(resolve, 40));
+function yieldToGc(ms = 60) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function scanUnlinkedGpayPdfs({
@@ -127,7 +151,9 @@ export async function scanUnlinkedGpayPdfs({
   missingExpenses = [],
   recognizeCanvas,
   extractAmountFromImage,
+  resetOcrWorker,
   onProgress,
+  onFileScanned,
 }) {
   const usedExpenseIds = new Set(
     files.filter((f) => f.canRemap && f.remapExpense?.id).map((f) => Number(f.remapExpense.id)),
@@ -147,19 +173,21 @@ export async function scanUnlinkedGpayPdfs({
     if (typeof onProgress === "function") {
       onProgress({ current: step + 1, total: toScanIndices.length, key: file.key });
     }
+
     let pageCanvas = null;
+    let arrayBuffer = null;
     try {
-      let arrayBuffer = await fetchApiArrayBuffer(
+      arrayBuffer = await fetchApiArrayBuffer(
         `/expenses/proofs/unlinked-pdf-file?key=${encodeURIComponent(file.key)}`,
       );
       pageCanvas = await renderPdfPage1ToCanvas(arrayBuffer);
       arrayBuffer = null;
 
-      // Run OCR sequentially to keep mobile Chrome renderer memory low
+      // Run OCR sequentially and reuse fullText so we never run full-page OCR twice
       const ocrRes = await recognizeCanvas(pageCanvas);
       const fullText = ocrRes?.data?.text || "";
       const ocrDate = extractPaymentDateFromText(fullText);
-      const ocrAmount = await extractAmountFromImage(pageCanvas);
+      const ocrAmount = await extractAmountFromImage(pageCanvas, fullText);
 
       if (ocrDate && ocrAmount != null) {
         const match = missingExpenses.find(
@@ -183,14 +211,14 @@ export async function scanUnlinkedGpayPdfs({
               itemName: match.itemName || "Expense",
             },
           };
-          continue;
+        } else {
+          updatedFiles[idx] = {
+            ...file,
+            ocrDate,
+            ocrAmount,
+            statusNote: `GPay OCR: ${ocrDate} · ₹${Number(ocrAmount).toFixed(2)} (no missing-proof match)`,
+          };
         }
-        updatedFiles[idx] = {
-          ...file,
-          ocrDate,
-          ocrAmount,
-          statusNote: `GPay OCR: ${ocrDate} · ₹${Number(ocrAmount).toFixed(2)} (no missing-proof match)`,
-        };
       } else {
         updatedFiles[idx] = {
           ...file,
@@ -207,13 +235,31 @@ export async function scanUnlinkedGpayPdfs({
         statusNote: `OCR scan failed: ${err?.message || "Unable to read PDF"}`,
       };
     } finally {
-      if (pageCanvas) {
-        pageCanvas.width = 0;
-        pageCanvas.height = 0;
-        pageCanvas = null;
+      arrayBuffer = null;
+      releaseCanvas(pageCanvas);
+      pageCanvas = null;
+
+      const currentRemappable = updatedFiles.filter(
+        (f) => f.canRemap && f.remapExpense?.id,
+      ).length;
+      if (typeof onFileScanned === "function") {
+        onFileScanned({
+          index: idx,
+          file: updatedFiles[idx],
+          remappableCount: currentRemappable,
+        });
       }
-      await yieldToGc();
+
+      // Periodically terminate Tesseract worker to free WASM heap on mobile browsers
+      if ((step + 1) % 4 === 0 && typeof resetOcrWorker === "function") {
+        await resetOcrWorker();
+      }
+      await yieldToGc(60);
     }
+  }
+
+  if (typeof resetOcrWorker === "function") {
+    await resetOcrWorker();
   }
 
   const remappableCount = updatedFiles.filter((f) => f.canRemap && f.remapExpense?.id).length;
