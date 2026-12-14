@@ -67,7 +67,7 @@ import Users from "../pages/Users";
 import JobStatus from "../pages/JobStatus";
 import MarketingList from "../pages/MarketingList";
 import MarketingLocations from "../pages/MarketingLocations";
-import StockOutReminderSettings from "../pages/StockOutReminderSettings";
+import ReminderTimes from "../pages/ReminderTimes";
 import FoodChart from "../pages/FoodChart";
 import MarketingVsRecipe from "../pages/MarketingVsRecipe";
 import RecipeMaster from "../pages/RecipeMaster";
@@ -191,7 +191,7 @@ export const routes = {
   },
   "/marketing-list": { component: MarketingList, permission: "add-expense" },
   "/marketing-locations": { component: MarketingLocations, permission: "add-expense" },
-  "/stock-out-reminder-times": { component: StockOutReminderSettings, permission: "add-expense" },
+  "/stock-out-reminder-times": { component: ReminderTimes, permission: "add-expense" },
   "/food-chart": { component: FoodChart, permission: "add-expense" },
   "/recipe-vs-stock": { component: MarketingVsRecipe, permission: "add-expense" },
   "/marketing-vs-recipe": { component: MarketingVsRecipe, permission: "add-expense" },

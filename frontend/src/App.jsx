@@ -4,7 +4,7 @@ import Loader from "./components/Loader";
 import Toast from "./components/Toast";
 import ScreenMagnifier from "./components/ScreenMagnifier";
 import MandatoryFieldFeedback from "./components/MandatoryFieldFeedback";
-import StockOutReminderModal from "./components/StockOutReminderModal";
+import ReminderModal from "./components/ReminderModal";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import Login from "./pages/Login";
 import { api } from "./lib/api";
@@ -473,7 +473,7 @@ export default function App() {
       <ScreenMagnifier />
       <MandatoryFieldFeedback />
 
-      <StockOutReminderModal user={user} navigate={navigate} />
+      <ReminderModal user={user} navigate={navigate} />
       <Layout
         user={user}
         path={path}
