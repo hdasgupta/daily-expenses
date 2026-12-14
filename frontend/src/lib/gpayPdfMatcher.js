@@ -324,15 +324,25 @@ function yieldToGc(ms = 60) {
 export async function scanUnlinkedGpayPdfs({
   files = [],
   missingExpenses = [],
+  mappedExpenses = [],
   recognizeCanvas,
   extractAmountFromImage,
   resetOcrWorker,
   onProgress,
   onFileScanned,
 }) {
-  const usedExpenseIds = new Set(
-    files.filter((f) => f.canRemap && f.remapExpense?.id).map((f) => Number(f.remapExpense.id)),
-  );
+  const usedExpenseIds = new Set();
+  for (const f of files) {
+    if (!f.canRemap) continue;
+    const list = Array.isArray(f.remapExpenses) && f.remapExpenses.length
+      ? f.remapExpenses
+      : f.remapExpense?.id
+        ? [f.remapExpense]
+        : [];
+    for (const exp of list) {
+      if (exp?.id) usedExpenseIds.add(Number(exp.id));
+    }
+  }
   const updatedFiles = [...files];
 
   const toScanIndices = [];
@@ -396,33 +406,55 @@ export async function scanUnlinkedGpayPdfs({
         extractAmountFallbackFromText(fullText);
 
       if (ocrDate && ocrAmount != null) {
-        const match = missingExpenses.find(
+        const unmappedMatches = missingExpenses.filter(
           (exp) =>
             !usedExpenseIds.has(Number(exp.id)) &&
             String(exp.expenseDate || "").slice(0, 10) === ocrDate &&
             Math.abs(Number(exp.amount || 0) - Number(ocrAmount)) < 0.01,
         );
-        if (match) {
-          usedExpenseIds.add(Number(match.id));
+        const mappedMatches = mappedExpenses.filter(
+          (exp) =>
+            String(exp.expenseDate || "").slice(0, 10) === ocrDate &&
+            Math.abs(Number(exp.amount || 0) - Number(ocrAmount)) < 0.01,
+        );
+        if (unmappedMatches.length === 1) {
+          const match = unmappedMatches[0];
+          const mappedObj = {
+            id: Number(match.id),
+            expenseDate: match.expenseDate,
+            amount: Number(match.amount || 0),
+            itemName: match.itemName || "Expense",
+          };
+          usedExpenseIds.add(mappedObj.id);
           updatedFiles[idx] = {
             ...file,
             canRemap: true,
             ocrDate,
             ocrAmount,
             statusNote: `Matched by GPay (${ocrDate} · ₹${Number(ocrAmount).toFixed(2)})`,
-            remapExpense: {
-              id: Number(match.id),
-              expenseDate: match.expenseDate,
-              amount: Number(match.amount || 0),
-              itemName: match.itemName || "Expense",
-            },
+            remapExpense: mappedObj,
+            remapExpenses: [mappedObj],
+          };
+        } else if (unmappedMatches.length > 1) {
+          updatedFiles[idx] = {
+            ...file,
+            ocrDate,
+            ocrAmount,
+            statusNote: `GPay OCR: ${ocrDate} · ₹${Number(ocrAmount).toFixed(2)} (${unmappedMatches.length} similar unmapped expenses found)`,
+          };
+        } else if (mappedMatches.length > 0) {
+          updatedFiles[idx] = {
+            ...file,
+            ocrDate,
+            ocrAmount,
+            statusNote: `GPay OCR: ${ocrDate} · ₹${Number(ocrAmount).toFixed(2)} (similar expense already mapped)`,
           };
         } else {
           updatedFiles[idx] = {
             ...file,
             ocrDate,
             ocrAmount,
-            statusNote: `GPay OCR: ${ocrDate} · ₹${Number(ocrAmount).toFixed(2)} (no missing-proof match)`,
+            statusNote: `GPay OCR: ${ocrDate} · ₹${Number(ocrAmount).toFixed(2)} (no expenses to map)`,
           };
         }
       } else {

@@ -471,20 +471,33 @@ export async function listExpensesByDateForProofMapping(dateStr) {
 }
 
 export async function listMissingProofExpenses() {
-  const res = await q(
-    `SELECT e.id,
-            e.expense_date::text AS "expenseDate",
-            e.total_cost::float8 AS amount,
-            e.expense_type AS "expenseType",
-            COALESCE(i.name, e.other_item, c.name, 'Expense') AS "itemName",
-            COALESCE(c.name, '') AS "categoryName"
-       FROM public.expenses e
-       LEFT JOIN public.categories c ON c.id = e.category_id
-       LEFT JOIN public.items i ON i.id = e.item_id
-      WHERE e.proof_key IS NULL OR TRIM(e.proof_key) = ''
-      ORDER BY e.expense_date DESC, e.id DESC`,
-  );
-  return { expenses: res.rows || [] };
+  const [missingRes, mappedRes] = await Promise.all([
+    q(
+      `SELECT e.id,
+              e.expense_date::text AS "expenseDate",
+              e.total_cost::float8 AS amount,
+              e.expense_type AS "expenseType",
+              COALESCE(i.name, e.other_item, c.name, 'Expense') AS "itemName",
+              COALESCE(c.name, '') AS "categoryName"
+         FROM public.expenses e
+         LEFT JOIN public.categories c ON c.id = e.category_id
+         LEFT JOIN public.items i ON i.id = e.item_id
+        WHERE e.proof_key IS NULL OR TRIM(e.proof_key) = ''
+        ORDER BY e.expense_date DESC, e.id DESC`,
+    ),
+    q(
+      `SELECT e.id,
+              e.expense_date::text AS "expenseDate",
+              e.total_cost::float8 AS amount
+         FROM public.expenses e
+        WHERE e.proof_key IS NOT NULL AND TRIM(e.proof_key) <> ''
+        ORDER BY e.expense_date DESC, e.id DESC`,
+    ),
+  ]);
+  return {
+    expenses: missingRes.rows || [],
+    mappedExpenses: mappedRes.rows || [],
+  };
 }
 
 export async function remapUnlinkedS3Pdfs({ keys = null, mappings = null } = {}) {
@@ -493,15 +506,16 @@ export async function remapUnlinkedS3Pdfs({ keys = null, mappings = null } = {})
 
   let targets = [];
   if (Array.isArray(mappings) && mappings.length > 0) {
-    const seenKeys = new Set();
+    const seenPairs = new Set();
     const seenExpenseIds = new Set();
     for (const m of mappings) {
       const key = String(m?.key || "").trim();
       const expenseId = Number(m?.expenseId);
       if (!key || !Number.isInteger(expenseId) || expenseId <= 0) continue;
       if (!unlinkedKeySet.has(key)) continue;
-      if (seenKeys.has(key) || seenExpenseIds.has(expenseId)) continue;
-      seenKeys.add(key);
+      const pairKey = `${key}::${expenseId}`;
+      if (seenPairs.has(pairKey) || seenExpenseIds.has(expenseId)) continue;
+      seenPairs.add(pairKey);
       seenExpenseIds.add(expenseId);
       targets.push({ key, expenseId });
     }

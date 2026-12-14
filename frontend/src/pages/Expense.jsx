@@ -110,6 +110,14 @@ function getWarmOcrWorker() {
   return warmWorkerPromise;
 }
 
+function getFileRemapExpenses(file) {
+  if (!file?.canRemap) return [];
+  if (Array.isArray(file.remapExpenses) && file.remapExpenses.length) {
+    return file.remapExpenses.filter((e) => e?.id);
+  }
+  return file.remapExpense?.id ? [file.remapExpense] : [];
+}
+
 function releaseCanvas(canvas) {
   if (!canvas) return;
   try {
@@ -884,7 +892,7 @@ export default function Expense() {
     loading: false,
     error: "",
     expenses: [],
-    selectedExpenseId: null,
+    selectedExpenseIds: [],
   });
   const [formError, setFormError] = useState("");
   const [proofInputKey, setProofInputKey] = useState(0);
@@ -1718,9 +1726,11 @@ export default function Expense() {
     try {
       const expRes = await api("/expenses/proofs/missing-proof-expenses", { silent: true });
       const missingExpenses = Array.isArray(expRes?.expenses) ? expRes.expenses : [];
+      const mappedExpenses = Array.isArray(expRes?.mappedExpenses) ? expRes.mappedExpenses : [];
       const result = await scanUnlinkedGpayPdfs({
         files: unlinkedData.files,
         missingExpenses,
+        mappedExpenses,
         recognizeCanvas: recognizeCanvasFast,
         extractAmountFromImage: detectAmountFromImage,
         resetOcrWorker: terminateWarmOcrWorker,
@@ -1797,7 +1807,7 @@ export default function Expense() {
       loading: true,
       error: "",
       expenses: [],
-      selectedExpenseId: pdfFile.remapExpense?.id || null,
+      selectedExpenseIds: getFileRemapExpenses(pdfFile).map((e) => Number(e.id)),
     });
     try {
       let expensesList = [];
@@ -1859,41 +1869,72 @@ export default function Expense() {
     }
   };
 
+  const toggleDateExpenseSelection = (expenseId) => {
+    const numId = Number(expenseId);
+    setDateExpensesModal((prev) => {
+      const exists = prev.selectedExpenseIds.includes(numId);
+      return {
+        ...prev,
+        selectedExpenseIds: exists
+          ? prev.selectedExpenseIds.filter((id) => id !== numId)
+          : [...prev.selectedExpenseIds, numId],
+      };
+    });
+  };
+
   const applyDateExpenseMapping = () => {
-    const { pdfFile, expenses, selectedExpenseId } = dateExpensesModal;
-    if (!pdfFile || !selectedExpenseId) return;
-    const picked = expenses.find((e) => Number(e.id) === Number(selectedExpenseId));
-    if (!picked || picked.hasProof) return;
+    const { pdfFile, expenses, selectedExpenseIds } = dateExpensesModal;
+    if (!pdfFile || !selectedExpenseIds.length) return;
+    const pickedSet = new Set(selectedExpenseIds.map((id) => Number(id)));
+    const pickedList = expenses
+      .filter((e) => pickedSet.has(Number(e.id)) && !e.hasProof)
+      .map((e) => ({
+        id: Number(e.id),
+        expenseDate: e.expenseDate,
+        amount: Number(e.amount || 0),
+        itemName: e.itemName || "Expense",
+      }));
+    if (!pickedList.length) return;
 
     const clearedKeys = [];
     setUnlinkedData((prev) => {
       if (!prev?.files) return prev;
       const nextFiles = prev.files.map((item) => {
         if (item.key === pdfFile.key) {
+          const totalAmt = pickedList.reduce((sum, e) => sum + Number(e.amount || 0), 0);
           return {
             ...item,
             canRemap: true,
-            statusNote: `Selected manually (${formatDateKolkata(picked.expenseDate)} · ₹${Number(picked.amount || 0).toFixed(2)})`,
-            remapExpense: {
-              id: Number(picked.id),
-              expenseDate: picked.expenseDate,
-              amount: Number(picked.amount || 0),
-              itemName: picked.itemName || "Expense",
-            },
+            statusNote:
+              pickedList.length === 1
+                ? `Selected manually (${formatDateKolkata(pickedList[0].expenseDate)} · ₹${Number(pickedList[0].amount || 0).toFixed(2)})`
+                : `Selected ${pickedList.length} expenses (${formatDateKolkata(pickedList[0].expenseDate)} · ₹${totalAmt.toFixed(2)})`,
+            remapExpense: pickedList[0],
+            remapExpenses: pickedList,
           };
         }
-        if (item.canRemap && Number(item.remapExpense?.id) === Number(picked.id)) {
-          clearedKeys.push(item.key);
+        const existingList = getFileRemapExpenses(item);
+        if (existingList.some((e) => pickedSet.has(Number(e.id)))) {
+          const remaining = existingList.filter((e) => !pickedSet.has(Number(e.id)));
+          if (!remaining.length) {
+            clearedKeys.push(item.key);
+            return {
+              ...item,
+              canRemap: false,
+              remapExpense: null,
+              remapExpenses: [],
+              statusNote: "Reassigned to another PDF",
+            };
+          }
           return {
             ...item,
-            canRemap: false,
-            remapExpense: null,
-            statusNote: "Reassigned to another PDF",
+            remapExpense: remaining[0],
+            remapExpenses: remaining,
           };
         }
         return item;
       });
-      const remappableCount = nextFiles.filter((f) => f.canRemap && f.remapExpense?.id).length;
+      const remappableCount = nextFiles.filter((f) => getFileRemapExpenses(f).length > 0).length;
       return { ...prev, files: nextFiles, remappableCount };
     });
 
@@ -1907,8 +1948,10 @@ export default function Expense() {
   const handleRemapUnlinkedPdfs = async () => {
     const selectedSet = new Set(selectedUnlinkedKeys);
     const mappings = (unlinkedData?.files || [])
-      .filter((f) => f.canRemap && f.remapExpense?.id && selectedSet.has(f.key))
-      .map((f) => ({ key: f.key, expenseId: f.remapExpense.id }));
+      .filter((f) => selectedSet.has(f.key) && getFileRemapExpenses(f).length > 0)
+      .flatMap((f) =>
+        getFileRemapExpenses(f).map((exp) => ({ key: f.key, expenseId: exp.id })),
+      );
     if (!mappings.length) return;
     setUnlinkedRemapping(true);
     setUnlinkedError("");
@@ -3067,20 +3110,29 @@ export default function Expense() {
                         <td>{idx + 1}</td>
                         <td style={{ wordBreak: "break-all", fontSize: "0.82rem" }}>{f.key}</td>
                         <td style={{ fontSize: "0.82rem" }}>
-                          {f.canRemap && f.remapExpense ? (
-                            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                              <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
-                                Remap → Expense #{f.remapExpense.id}
-                              </span>
-                              <span className="muted">
-                                {formatDateKolkata(f.remapExpense.expenseDate)} · ₹
-                                {Number(f.remapExpense.amount || 0).toFixed(2)} ·{" "}
-                                {f.remapExpense.itemName}
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="muted">{f.statusNote || "Orphaned"}</span>
-                          )}
+                          {(() => {
+                            const mappedList = getFileRemapExpenses(f);
+                            if (!mappedList.length) {
+                              return <span className="muted">{f.statusNote || "Orphaned"}</span>;
+                            }
+                            return (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                                <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
+                                  {mappedList.length === 1
+                                    ? `Remap → Expense #${mappedList[0].id}`
+                                    : `Remap → ${mappedList.length} Expenses (${mappedList
+                                        .map((e) => `#${e.id}`)
+                                        .join(", ")})`}
+                                </span>
+                                {mappedList.map((exp) => (
+                                  <span key={exp.id} className="muted">
+                                    #{exp.id} · {formatDateKolkata(exp.expenseDate)} · ₹
+                                    {Number(exp.amount || 0).toFixed(2)} · {exp.itemName}
+                                  </span>
+                                ))}
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td style={{ whiteSpace: "nowrap" }}>
                           {Math.max(1, Math.round(Number(f.sizeBytes || 0) / 1024))} KB
@@ -3150,17 +3202,11 @@ export default function Expense() {
               type="button"
               className="primary"
               disabled={
-                dateExpensesModal.loading ||
-                !dateExpensesModal.selectedExpenseId ||
-                Boolean(
-                  dateExpensesModal.expenses.find(
-                    (e) => Number(e.id) === Number(dateExpensesModal.selectedExpenseId),
-                  )?.hasProof,
-                )
+                dateExpensesModal.loading || !dateExpensesModal.selectedExpenseIds.length
               }
               onClick={applyDateExpenseMapping}
             >
-              Map to PDF
+              Map to PDF ({dateExpensesModal.selectedExpenseIds.length})
             </button>
           </>
         }
@@ -3227,16 +3273,14 @@ export default function Expense() {
                 </thead>
                 <tbody>
                   {dateExpensesModal.expenses.map((exp) => {
-                    const isSelected =
-                      Number(dateExpensesModal.selectedExpenseId) === Number(exp.id);
+                    const isSelected = dateExpensesModal.selectedExpenseIds.includes(Number(exp.id));
                     const isExactAmount =
                       dateExpensesModal.pdfFile?.ocrAmount != null &&
                       Math.abs(Number(exp.amount || 0) - Number(dateExpensesModal.pdfFile.ocrAmount)) < 0.01;
                     const assignedElsewhere = (unlinkedData?.files || []).find(
                       (other) =>
                         other.key !== dateExpensesModal.pdfFile?.key &&
-                        other.canRemap &&
-                        Number(other.remapExpense?.id) === Number(exp.id),
+                        getFileRemapExpenses(other).some((e) => Number(e.id) === Number(exp.id)),
                     );
                     return (
                       <tr
@@ -3247,25 +3291,16 @@ export default function Expense() {
                         }}
                         onClick={() => {
                           if (!exp.hasProof) {
-                            setDateExpensesModal((prev) => ({
-                              ...prev,
-                              selectedExpenseId: exp.id,
-                            }));
+                            toggleDateExpenseSelection(exp.id);
                           }
                         }}
                       >
-                        <td style={{ textAlign: "center" }}>
+                        <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
                           <input
-                            type="radio"
-                            name="date-expense-pick"
+                            type="checkbox"
                             disabled={exp.hasProof}
                             checked={isSelected}
-                            onChange={() =>
-                              setDateExpensesModal((prev) => ({
-                                ...prev,
-                                selectedExpenseId: exp.id,
-                              }))
-                            }
+                            onChange={() => toggleDateExpenseSelection(exp.id)}
                           />
                         </td>
                         <td style={{ whiteSpace: "nowrap" }}>#{exp.id}</td>
