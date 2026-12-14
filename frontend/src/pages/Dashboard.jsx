@@ -162,7 +162,6 @@ export default function Dashboard({ navigate, user }) {
   const [presetName, setPresetName] = useState("");
   const [savingPreset, setSavingPreset] = useState(false);
   const [applyingAll, setApplyingAll] = useState(false);
-  const [savedByReport, setSavedByReport] = useState({});
 
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("dashboard-home", false);
   const filterCardRef = useRef(null);
@@ -193,7 +192,6 @@ export default function Dashboard({ navigate, user }) {
         allSaved && typeof allSaved.filtersByReport === "object" && allSaved.filtersByReport
           ? allSaved.filtersByReport
           : {};
-      setSavedByReport(byReport);
       Object.entries(byReport).forEach(([rk, val]) => {
         writeCachedDashboardFilters(user?.id, rk, val);
       });
@@ -337,12 +335,7 @@ export default function Dashboard({ navigate, user }) {
             : `Cleared filters across all ${reports.length} dashboard reports.`,
         },
       });
-      const nextByReport = {};
-      reports.forEach((r) => {
-        writeCachedDashboardFilters(user?.id, r.key, payload);
-        nextByReport[r.key] = { reportKey: r.key, ...payload };
-      });
-      setSavedByReport(nextByReport);
+      reports.forEach((r) => writeCachedDashboardFilters(user?.id, r.key, payload));
       updateHomeCache(payload.categories, payload.survivors);
     } finally {
       setApplyingAll(false);
@@ -576,38 +569,17 @@ export default function Dashboard({ navigate, user }) {
                       const key = `${col.id}${row.suffix}`;
                       const report = reportByKey.get(key);
                       if (!report) return <td key={col.id} />;
-                      const saved =
-                        savedByReport[report.key] || readCachedDashboardFilters(user?.id, report.key);
-                      const catCount = saved?.categories?.length || 0;
-                      const survCount = saved?.survivors?.length || 0;
-                      const hasSavedFilter = catCount > 0 || survCount > 0;
-                      const filterSummaryTitle = hasSavedFilter
-                        ? `${report.label} (${catCount} categories, ${survCount} survivors filtered)`
-                        : report.label;
                       return (
                         <td key={col.id} style={{ textAlign: "center" }}>
-                          <div className="dashboard-matrix-cell-inner">
-                            <button
-                              type="button"
-                              className="icon-button soft dashboard-matrix-link-btn"
-                              title={filterSummaryTitle}
-                              aria-label={`Open ${report.label}`}
-                              onClick={() => navigate(`/dashboard/report/${report.key}`)}
-                            >
-                              <ExternalLink size={16} />
-                            </button>
-                            {hasSavedFilter ? (
-                              <span
-                                className="dashboard-matrix-filter-badge"
-                                title={filterSummaryTitle}
-                              >
-                                <Filter size={10} />
-                                {catCount > 0 ? `${catCount}c` : ""}
-                                {catCount > 0 && survCount > 0 ? "·" : ""}
-                                {survCount > 0 ? `${survCount}s` : ""}
-                              </span>
-                            ) : null}
-                          </div>
+                          <button
+                            type="button"
+                            className="icon-button soft dashboard-matrix-link-btn"
+                            title={report.label}
+                            aria-label={`Open ${report.label}`}
+                            onClick={() => navigate(`/dashboard/report/${report.key}`)}
+                          >
+                            <ExternalLink size={16} />
+                          </button>
                         </td>
                       );
                     })}
