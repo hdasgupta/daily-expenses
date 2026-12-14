@@ -637,7 +637,11 @@ async function detectAmountFromScreenshot(file) {
   return detectAmountFromImage(img);
 }
 
-async function detectAmountFromImage(img, precomputedFullText = "", recognizeFn = recognizeCanvasFast) {
+async function detectAmountFromImage(
+  img,
+  precomputedFullText = "",
+  recognizeFn = recognizeCanvasFast,
+) {
   // Step 1: Isolate the pure hero digits canvas (with the shorter superscript '₹' column removed!)
   let heroCandidate = null;
   const pureDigitsCanvas = buildPureHeroDigitsCanvas(img);
@@ -909,7 +913,10 @@ export default function Expense() {
   const [dedupeSaving, setDedupeSaving] = useState(false);
   const [dedupeData, setDedupeData] = useState(null);
   const [dedupeError, setDedupeError] = useState("");
-  const [unlinkedModalOpen, setUnlinkedModalOpen] = usePersistedModalState("unlinkedModalOpen", false);
+  const [unlinkedModalOpen, setUnlinkedModalOpen] = usePersistedModalState(
+    "unlinkedModalOpen",
+    false,
+  );
   const [unlinkedLoading, setUnlinkedLoading] = useState(false);
   const [unlinkedDeleting, setUnlinkedDeleting] = useState(false);
   const [unlinkedRemapping, setUnlinkedRemapping] = useState(false);
@@ -1696,14 +1703,13 @@ export default function Expense() {
         if (!cancelled) {
           setUnlinkedData(res || null);
           setSelectedUnlinkedKeys(
-            (res?.files || [])
-              .filter((f) => f.canRemap && f.remapExpense?.id)
-              .map((f) => f.key),
+            (res?.files || []).filter((f) => f.canRemap && f.remapExpense?.id).map((f) => f.key),
           );
         }
       })
       .catch((err) => {
-        if (!cancelled) setUnlinkedError(err?.message || "Failed to scan S3 bucket for unlinked PDFs.");
+        if (!cancelled)
+          setUnlinkedError(err?.message || "Failed to scan S3 bucket for unlinked PDFs.");
       })
       .finally(() => {
         if (!cancelled) setUnlinkedLoading(false);
@@ -1762,14 +1768,13 @@ export default function Expense() {
       const missingExpenses = Array.isArray(expRes?.expenses) ? expRes.expenses : [];
       const mappedExpenses = Array.isArray(expRes?.mappedExpenses) ? expRes.mappedExpenses : [];
       const toScanCount = (unlinkedData.files || []).filter((f) => !f.canRemap).length;
-      const cores = typeof navigator !== "undefined" ? Number(navigator.hardwareConcurrency || 0) : 0;
+      const cores =
+        typeof navigator !== "undefined" ? Number(navigator.hardwareConcurrency || 0) : 0;
       const isMobile =
         typeof navigator !== "undefined" && /Mobi|Android/i.test(navigator.userAgent || "");
       const desiredThreads = isMobile ? 5 : Math.min(10, Math.max(5, cores || 8));
       const concurrency = Math.max(1, Math.min(desiredThreads, toScanCount || 1));
-      setUnlinkedScanProgress(
-        `Starting ${concurrency} OCR thread${concurrency > 1 ? "s" : ""}…`,
-      );
+      setUnlinkedScanProgress(`Starting ${concurrency} OCR thread${concurrency > 1 ? "s" : ""}…`);
       const result = await scanUnlinkedGpayPdfs({
         files: unlinkedData.files,
         missingExpenses,
@@ -1999,9 +2004,7 @@ export default function Expense() {
     const selectedSet = new Set(selectedUnlinkedKeys);
     const mappings = (unlinkedData?.files || [])
       .filter((f) => selectedSet.has(f.key) && getFileRemapExpenses(f).length > 0)
-      .flatMap((f) =>
-        getFileRemapExpenses(f).map((exp) => ({ key: f.key, expenseId: exp.id })),
-      );
+      .flatMap((f) => getFileRemapExpenses(f).map((exp) => ({ key: f.key, expenseId: exp.id })));
     if (!mappings.length) return;
     setUnlinkedRemapping(true);
     setUnlinkedError("");
@@ -3026,7 +3029,10 @@ export default function Expense() {
         open={unlinkedModalOpen}
         title="Unlinked PDFs in S3"
         onClose={() =>
-          !unlinkedDeleting && !unlinkedRemapping && !unlinkedScanningOcr && setUnlinkedModalOpen(false)
+          !unlinkedDeleting &&
+          !unlinkedRemapping &&
+          !unlinkedScanningOcr &&
+          setUnlinkedModalOpen(false)
         }
         footer={
           <>
@@ -3251,9 +3257,7 @@ export default function Expense() {
             <button
               type="button"
               className="primary"
-              disabled={
-                dateExpensesModal.loading || !dateExpensesModal.selectedExpenseIds.length
-              }
+              disabled={dateExpensesModal.loading || !dateExpensesModal.selectedExpenseIds.length}
               onClick={applyDateExpenseMapping}
             >
               Map to PDF ({dateExpensesModal.selectedExpenseIds.length})
@@ -3287,7 +3291,13 @@ export default function Expense() {
               <button
                 type="button"
                 className="secondary"
-                style={{ padding: "4px 8px", fontSize: "0.76rem", display: "inline-flex", alignItems: "center", gap: "4px" }}
+                style={{
+                  padding: "4px 8px",
+                  fontSize: "0.76rem",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
                 onClick={() => openUnlinkedPdfPreview(dateExpensesModal.pdfFile)}
               >
                 <Eye size={13} />
@@ -3323,10 +3333,14 @@ export default function Expense() {
                 </thead>
                 <tbody>
                   {dateExpensesModal.expenses.map((exp) => {
-                    const isSelected = dateExpensesModal.selectedExpenseIds.includes(Number(exp.id));
+                    const isSelected = dateExpensesModal.selectedExpenseIds.includes(
+                      Number(exp.id),
+                    );
                     const isExactAmount =
                       dateExpensesModal.pdfFile?.ocrAmount != null &&
-                      Math.abs(Number(exp.amount || 0) - Number(dateExpensesModal.pdfFile.ocrAmount)) < 0.01;
+                      Math.abs(
+                        Number(exp.amount || 0) - Number(dateExpensesModal.pdfFile.ocrAmount),
+                      ) < 0.01;
                     const assignedElsewhere = (unlinkedData?.files || []).find(
                       (other) =>
                         other.key !== dateExpensesModal.pdfFile?.key &&

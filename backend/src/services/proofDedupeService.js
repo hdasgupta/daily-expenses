@@ -353,13 +353,21 @@ export async function findUnlinkedS3Pdfs() {
   const linkedKeys = new Set(
     (linkedRes.rows || []).map((r) => String(r.proof_key || "").trim()).filter(Boolean),
   );
-  const pdfObjects = allObjects.filter((obj) => String(obj.key || "").toLowerCase().endsWith(".pdf"));
+  const pdfObjects = allObjects.filter((obj) =>
+    String(obj.key || "")
+      .toLowerCase()
+      .endsWith(".pdf"),
+  );
   const rawUnlinked = pdfObjects
     .filter((obj) => !linkedKeys.has(String(obj.key || "").trim()))
     .sort((a, b) => String(a.key).localeCompare(String(b.key)));
 
   const candidateIds = Array.from(
-    new Set(rawUnlinked.map((obj) => parseExpenseIdFromProofKey(obj.key)).filter((id) => Number.isInteger(id) && id > 0)),
+    new Set(
+      rawUnlinked
+        .map((obj) => parseExpenseIdFromProofKey(obj.key))
+        .filter((id) => Number.isInteger(id) && id > 0),
+    ),
   );
 
   const expenseById = new Map();
@@ -438,7 +446,9 @@ export async function findUnlinkedS3Pdfs() {
 }
 
 export async function listExpensesByDateForProofMapping(dateStr) {
-  const cleanDate = String(dateStr || "").trim().slice(0, 10);
+  const cleanDate = String(dateStr || "")
+    .trim()
+    .slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
     const err = new Error("A valid YYYY-MM-DD date is required.");
     err.statusCode = 400;
@@ -564,9 +574,7 @@ export async function remapUnlinkedS3Pdfs({ keys = null, mappings = null } = {})
 export async function deleteUnlinkedS3Pdfs({ keys = null } = {}) {
   const scan = await findUnlinkedS3Pdfs();
   const keyFilter = Array.isArray(keys) ? new Set(keys.map((k) => String(k || "").trim())) : null;
-  const targets = keyFilter
-    ? scan.files.filter((f) => keyFilter.has(f.key))
-    : scan.files;
+  const targets = keyFilter ? scan.files.filter((f) => keyFilter.has(f.key)) : scan.files;
 
   let deletedFiles = 0;
   let bytesFreed = 0;

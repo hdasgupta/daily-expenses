@@ -28,10 +28,8 @@ export function inferLoadingMessage(path, method = "GET") {
 
   if (cleanPath.startsWith("/expenses")) {
     if (cleanPath.includes("/proof")) {
-      if (cleanPath.includes("/delete-unlinked-pdfs"))
-        return "Deleting unlinked S3 PDFs…";
-      if (cleanPath.includes("/remap-unlinked-pdfs"))
-        return "Remapping unlinked S3 PDFs…";
+      if (cleanPath.includes("/delete-unlinked-pdfs")) return "Deleting unlinked S3 PDFs…";
+      if (cleanPath.includes("/remap-unlinked-pdfs")) return "Remapping unlinked S3 PDFs…";
       if (verb === "GET") return "Loading expense proof…";
       if (verb === "DELETE") return "Removing expense proof…";
       return "Uploading expense proof document…";

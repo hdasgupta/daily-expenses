@@ -22,10 +22,9 @@ export async function uploadExpenseProof(expenseId, file) {
   await setProofKey(expenseId, key);
   if (oldProofKey && oldProofKey !== key) {
     try {
-      const stillUsed = await q(
-        `SELECT 1 FROM public.expenses WHERE proof_key = $1 LIMIT 1`,
-        [oldProofKey],
-      );
+      const stillUsed = await q(`SELECT 1 FROM public.expenses WHERE proof_key = $1 LIMIT 1`, [
+        oldProofKey,
+      ]);
       if (Number(stillUsed.rowCount || 0) === 0) {
         await deleteObject(oldProofKey);
       }

@@ -58,10 +58,7 @@ export function extractPaymentDateFromText(rawText) {
     .replace(/\b(?:Sapt|5ept|Sep1|Sepl|Sepf)\b/gi, "Sept")
     .replace(/\b(?:Auaust|Auqust|Augu5t|Augus1|Au9ust)\b/gi, "August")
     // Fix OCR reading leading day "1" as "l", "I", or "|" before a month name
-    .replace(
-      /(^|[\s,(])([lI|])\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/gi,
-      "$11 $3",
-    )
+    .replace(/(^|[\s,(])([lI|])\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/gi, "$11 $3")
     // Fix OCR reading "2026" as "2O26", "202b", etc.
     .replace(/\b2[0Oo]2([0-9bBsS])\b/g, (_, d) => {
       const fixed = d === "b" || d === "B" ? "6" : d === "s" || d === "S" ? "5" : d;
@@ -70,9 +67,10 @@ export function extractPaymentDateFromText(rawText) {
     .replace(/\s+/g, " ");
 
   // 1. "14 Dec 2026", "26 Sept 2026, 5:06 pm", "22? August 2026", "1Oct 2026"
-  const dmyWord = /\b(\d{1,2})\s*[^\w\n]{0,2}\s*(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[.,]?\s*(\d{2,4})\b/i.exec(
-    text,
-  );
+  const dmyWord =
+    /\b(\d{1,2})\s*[^\w\n]{0,2}\s*(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[.,]?\s*(\d{2,4})\b/i.exec(
+      text,
+    );
   if (dmyWord) {
     const iso = toIsoIfValid(
       Number(dmyWord[3]),
@@ -83,9 +81,10 @@ export function extractPaymentDateFromText(rawText) {
   }
 
   // 2. "Dec 14, 2026" or "Sept 26, 2026"
-  const mdyWord = /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})\s*[.,]?\s*(\d{2,4})\b/i.exec(
-    text,
-  );
+  const mdyWord =
+    /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})\s*[.,]?\s*(\d{2,4})\b/i.exec(
+      text,
+    );
   if (mdyWord) {
     const iso = toIsoIfValid(
       Number(mdyWord[3]),

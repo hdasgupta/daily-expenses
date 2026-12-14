@@ -171,9 +171,7 @@ export function useSectionReveal(mainRef, path) {
 
       const orderedVisible = sortByVisualOrder(visibleEntries);
       const stepMs =
-        orderedVisible.length <= 4
-          ? 220
-          : Math.max(130, Math.round(950 / orderedVisible.length));
+        orderedVisible.length <= 4 ? 220 : Math.max(130, Math.round(950 / orderedVisible.length));
 
       orderedVisible.forEach(({ el }, idx) => {
         revealElement(el, idx * stepMs);
