@@ -315,6 +315,7 @@ export default function Layout({
   children,
 }) {
   const [open, setOpen] = useState(false);
+  const drawerRef = useRef(null);
   const mainContentRef = useRef(null);
   useAutoCollapsibleSections(mainContentRef, path);
   useSectionReveal(mainContentRef, path);
@@ -354,6 +355,94 @@ export default function Layout({
     setOpen(false);
     setAccountMenuOpen(false);
   }, [path]);
+
+  useEffect(() => {
+    const drawerEl = drawerRef.current;
+    if (!drawerEl) return undefined;
+
+    const getDrawerItems = () =>
+      Array.from(drawerEl.querySelectorAll(".drawer-group button, .drawer-foot"));
+
+    if (!open) {
+      getDrawerItems().forEach((el) => {
+        el.classList.remove("drawer-item-pending", "drawer-item-visible");
+        el.style.animationDelay = "";
+      });
+      return undefined;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) return undefined;
+
+    let cancelled = false;
+    let observer = null;
+    const processed = new WeakSet();
+
+    const revealDrawerItem = (el, delayMs = 0) => {
+      if (!el || cancelled) return;
+      el.classList.remove("drawer-item-visible");
+      el.classList.add("drawer-item-pending");
+      void el.offsetWidth;
+      el.style.animationDelay = delayMs > 0 ? `${delayMs}ms` : "";
+      el.classList.remove("drawer-item-pending");
+      el.classList.add("drawer-item-visible");
+      const clearDelay = () => {
+        el.style.animationDelay = "";
+      };
+      el.addEventListener("animationend", clearDelay, { once: true });
+      setTimeout(clearDelay, delayMs + 650);
+    };
+
+    const items = getDrawerItems();
+    items.forEach((el) => {
+      el.classList.remove("drawer-item-visible");
+      el.classList.add("drawer-item-pending");
+    });
+
+    const startTimer = setTimeout(() => {
+      if (cancelled) return;
+      const drawerRect = drawerEl.getBoundingClientRect();
+      const visibleCutoff = drawerRect.bottom - 12;
+      let visibleIdx = 0;
+
+      if (typeof window.IntersectionObserver === "function") {
+        observer = new window.IntersectionObserver(
+          (entries) => {
+            const entering = entries
+              .filter((entry) => entry.isIntersecting)
+              .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            entering.forEach((entry, idx) => {
+              observer?.unobserve(entry.target);
+              revealDrawerItem(entry.target, idx * 65);
+            });
+          },
+          { root: drawerEl, threshold: 0.15, rootMargin: "0px 0px -8% 0px" },
+        );
+      }
+
+      for (const el of items) {
+        processed.add(el);
+        const rect = el.getBoundingClientRect();
+        if (rect.top < visibleCutoff && rect.bottom > drawerRect.top) {
+          revealDrawerItem(el, visibleIdx * 65);
+          visibleIdx += 1;
+        } else if (observer) {
+          observer.observe(el);
+        } else {
+          revealDrawerItem(el, 0);
+        }
+      }
+    }, 90);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(startTimer);
+      if (observer) observer.disconnect();
+    };
+  }, [open]);
 
   const toggleTheme = () => setDark((value) => !value);
 
@@ -609,7 +698,7 @@ export default function Layout({
 
       {open ? <div className="drawer-backdrop" onClick={() => setOpen(false)} /> : null}
 
-      <aside className={`navigation-drawer ${open ? "open" : ""}`}>
+      <aside ref={drawerRef} className={`navigation-drawer ${open ? "open" : ""}`}>
         <div className="drawer-title">Navigation</div>
 
         {groupedNavigation.map((groupEntry) => {
