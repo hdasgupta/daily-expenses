@@ -53,7 +53,7 @@ export function extractPaymentDateFromText(rawText) {
     .replace(/\b0ct\b/gi, "Oct")
     .replace(/\s+/g, " ");
 
-  // 1. "14 Dec 2026", "14 Dec, 2026", "14 December 2026" (standard Google Pay format)
+  // 1. "14 Dec 2026", "26 Sept 2026, 5:06 pm", "14 December 2026"
   const dmyWord = /\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*,?\s*(\d{2,4})\b/i.exec(
     text,
   );
@@ -66,7 +66,7 @@ export function extractPaymentDateFromText(rawText) {
     if (iso) return iso;
   }
 
-  // 2. "Dec 14, 2026" or "December 14 2026"
+  // 2. "Dec 14, 2026" or "Sept 26, 2026"
   const mdyWord = /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})\s*,?\s*(\d{2,4})\b/i.exec(
     text,
   );
@@ -96,12 +96,115 @@ export function extractPaymentDateFromText(rawText) {
   return "";
 }
 
+function extractAmountFallbackFromText(rawText) {
+  const text = String(rawText || "");
+  const m = /payment\s+of\s+[₹$%?ftzFrR]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+completed/i.exec(
+    text,
+  );
+  if (m) {
+    const val = Number(m[1].replace(/,/g, ""));
+    if (Number.isFinite(val) && val > 0 && val <= 10000000) return val;
+  }
+  return null;
+}
+
 function releaseCanvas(canvas) {
   if (!canvas) return;
   try {
     canvas.width = 0;
     canvas.height = 0;
   } catch {}
+}
+
+/**
+ * Strips wide white A4 margins and the top "Expense proof" PDF header so embedded
+ * dark-mode or light-mode GPay phone screenshots are detected at true contrast.
+ */
+function cropPdfScreenshotContent(srcCanvas) {
+  const w = srcCanvas.width;
+  const h = srcCanvas.height;
+  if (!w || !h) return srcCanvas;
+
+  const ctx = srcCanvas.getContext("2d", { willReadFrequently: true });
+  const data = ctx.getImageData(0, 0, w, h).data;
+
+  // Skip top 6% ("Expense proof" header) and bottom 2% when locating the embedded screenshot box
+  const yScanStart = Math.floor(h * 0.06);
+  const yScanEnd = Math.floor(h * 0.98);
+  let minX = w;
+  let maxX = -1;
+  let minY = h;
+  let maxY = -1;
+
+  for (let y = yScanStart; y < yScanEnd; y += 2) {
+    let rowNonWhite = 0;
+    let rowFirstX = w;
+    let rowLastX = -1;
+    for (let x = 0; x < w; x += 2) {
+      const idx = (y * w + x) * 4;
+      if (data[idx] < 240 || data[idx + 1] < 240 || data[idx + 2] < 240) {
+        rowNonWhite += 1;
+        if (x < rowFirstX) rowFirstX = x;
+        if (x > rowLastX) rowLastX = x;
+      }
+    }
+    if (rowNonWhite >= 8) {
+      if (rowFirstX < minX) minX = rowFirstX;
+      if (rowLastX > maxX) maxX = rowLastX;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+
+  const boxW = maxX - minX + 1;
+  const boxH = maxY - minY + 1;
+  if (boxW < 80 || boxH < 80) return srcCanvas;
+  if (boxW >= w * 0.94 && boxH >= h * 0.94) return srcCanvas;
+
+  const cropped = document.createElement("canvas");
+  cropped.width = boxW;
+  cropped.height = boxH;
+  const cropCtx = cropped.getContext("2d", { willReadFrequently: true });
+  cropCtx.drawImage(srcCanvas, minX, minY, boxW, boxH, 0, 0, boxW, boxH);
+  releaseCanvas(srcCanvas);
+  return cropped;
+}
+
+/**
+ * Produces a black-on-white canvas for full-text OCR when the cropped screenshot is dark-mode.
+ * Returns null if the screenshot is already light-mode (caller can OCR the cropped canvas directly).
+ */
+function buildInvertedDarkCanvasIfNeeded(srcCanvas) {
+  const w = srcCanvas.width;
+  const h = srcCanvas.height;
+  if (!w || !h) return null;
+  const ctx = srcCanvas.getContext("2d", { willReadFrequently: true });
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+
+  let lumSum = 0;
+  let samples = 0;
+  for (let i = 0; i < d.length; i += 16) {
+    lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    samples += 1;
+  }
+  const avgLum = lumSum / Math.max(samples, 1);
+  if (avgLum >= 125) return null;
+
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const outCtx = out.getContext("2d", { willReadFrequently: true });
+  const outImg = outCtx.createImageData(w, h);
+  const dst = outImg.data;
+  for (let i = 0; i < d.length; i += 4) {
+    dst[i] = 255 - d[i];
+    dst[i + 1] = 255 - d[i + 1];
+    dst[i + 2] = 255 - d[i + 2];
+    dst[i + 3] = 255;
+  }
+  outCtx.putImageData(outImg, 0, 0);
+  return out;
 }
 
 async function renderPdfPage1ToCanvas(arrayBuffer) {
@@ -117,15 +220,15 @@ async function renderPdfPage1ToCanvas(arrayBuffer) {
     page = await pdfDoc.getPage(1);
     const baseViewport = page.getViewport({ scale: 1.0 });
     const maxDim = Math.max(baseViewport.width || 1, baseViewport.height || 1, 1);
-    // Keep canvas <= 900px max dimension so mobile browsers stay well below OOM limits
-    const scale = Math.min(1.25, 900 / maxDim);
+    // Keep canvas <= 1000px max dimension so mobile browsers stay well below OOM limits
+    const scale = Math.min(1.4, 1000 / maxDim);
     const viewport = page.getViewport({ scale });
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.floor(viewport.width));
     canvas.height = Math.max(1, Math.floor(viewport.height));
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     await page.render({ canvasContext: ctx, viewport }).promise;
-    return canvas;
+    return cropPdfScreenshotContent(canvas);
   } finally {
     try {
       if (page) page.cleanup();
@@ -175,6 +278,7 @@ export async function scanUnlinkedGpayPdfs({
     }
 
     let pageCanvas = null;
+    let invertedCanvas = null;
     let arrayBuffer = null;
     try {
       arrayBuffer = await fetchApiArrayBuffer(
@@ -183,11 +287,17 @@ export async function scanUnlinkedGpayPdfs({
       pageCanvas = await renderPdfPage1ToCanvas(arrayBuffer);
       arrayBuffer = null;
 
-      // Run OCR sequentially and reuse fullText so we never run full-page OCR twice
-      const ocrRes = await recognizeCanvas(pageCanvas);
+      // Invert dark-mode GPay screenshots to black-on-white for accurate full-text OCR
+      invertedCanvas = buildInvertedDarkCanvasIfNeeded(pageCanvas);
+      const ocrRes = await recognizeCanvas(invertedCanvas || pageCanvas);
+      releaseCanvas(invertedCanvas);
+      invertedCanvas = null;
+
       const fullText = ocrRes?.data?.text || "";
       const ocrDate = extractPaymentDateFromText(fullText);
-      const ocrAmount = await extractAmountFromImage(pageCanvas, fullText);
+      const ocrAmount =
+        (await extractAmountFromImage(pageCanvas, fullText)) ??
+        extractAmountFallbackFromText(fullText);
 
       if (ocrDate && ocrAmount != null) {
         const match = missingExpenses.find(
@@ -236,6 +346,8 @@ export async function scanUnlinkedGpayPdfs({
       };
     } finally {
       arrayBuffer = null;
+      releaseCanvas(invertedCanvas);
+      invertedCanvas = null;
       releaseCanvas(pageCanvas);
       pageCanvas = null;
 
@@ -250,7 +362,6 @@ export async function scanUnlinkedGpayPdfs({
         });
       }
 
-      // Periodically terminate Tesseract worker to free WASM heap on mobile browsers
       if ((step + 1) % 4 === 0 && typeof resetOcrWorker === "function") {
         await resetOcrWorker();
       }
