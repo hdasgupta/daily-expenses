@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Hourglass } from "lucide-react";
 
 function getWaitingStepStatement(primaryMessage, elapsedSeconds) {
@@ -34,6 +34,14 @@ export default function Loader() {
   const [message, setMessage] = useState("Connecting to server…");
   const [customStep, setCustomStep] = useState("");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const prevActiveRef = useRef(0);
+
+  useEffect(() => {
+    if (prevActiveRef.current > 0 && active === 0) {
+      window.dispatchEvent(new CustomEvent("app:loader:hidden"));
+    }
+    prevActiveRef.current = active;
+  }, [active]);
 
   useEffect(() => {
     const onStart = (event) => {

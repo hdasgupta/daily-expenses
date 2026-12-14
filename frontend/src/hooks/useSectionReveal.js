@@ -161,22 +161,38 @@ export function useSectionReveal(mainRef, path) {
       }
     };
 
+    const tryFinishAfterLoaderGone = () => {
+      if (initialLoadDone || cancelled) return;
+      if (document.querySelector(".loader-overlay")) return;
+      window.requestAnimationFrame(() => {
+        if (!initialLoadDone && !cancelled && !document.querySelector(".loader-overlay")) {
+          finishInitialLoad();
+        }
+      });
+    };
+
     const onApiEnd = () => {
       if (initialLoadDone || cancelled) return;
       activeRequests = Math.max(0, activeRequests - 1);
-      if (sawApiStart && activeRequests === 0) {
-        window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(finishInitialLoad);
-        });
+      if (sawApiStart && activeRequests === 0 && !document.querySelector(".loader-overlay")) {
+        tryFinishAfterLoaderGone();
+      }
+    };
+
+    const onLoaderHidden = () => {
+      if (initialLoadDone || cancelled) return;
+      if (!sawApiStart || activeRequests === 0) {
+        tryFinishAfterLoaderGone();
       }
     };
 
     window.addEventListener("app:api:start", onApiStart);
     window.addEventListener("app:api:end", onApiEnd);
+    window.addEventListener("app:loader:hidden", onLoaderHidden);
 
     // If the route makes no blocking API calls on mount, reveal after initial render settles
     noApiTimer = setTimeout(() => {
-      if (!sawApiStart && !initialLoadDone) {
+      if (!sawApiStart && !initialLoadDone && !document.querySelector(".loader-overlay")) {
         finishInitialLoad();
       }
     }, 140);
@@ -194,6 +210,7 @@ export function useSectionReveal(mainRef, path) {
       if (safetyTimer) clearTimeout(safetyTimer);
       window.removeEventListener("app:api:start", onApiStart);
       window.removeEventListener("app:api:end", onApiEnd);
+      window.removeEventListener("app:loader:hidden", onLoaderHidden);
       if (observer) observer.disconnect();
       if (mutationObserver) mutationObserver.disconnect();
       root.classList.remove("page-loading-blank");
