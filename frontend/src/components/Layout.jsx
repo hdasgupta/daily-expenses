@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import autoAnimate from "@formkit/auto-animate";
 import { useAutoCollapsibleSections } from "../hooks/useAutoCollapsibleSections";
 import { useSectionReveal } from "../hooks/useSectionReveal";
+import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../lib/autoAnimatePlugins";
+
+const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 500 });
 import { APP_VERSION } from "../lib/appVersion";
 import RequirementsModal from "./RequirementsModal";
 
@@ -360,13 +363,19 @@ export default function Layout({
     const drawerEl = drawerRef.current;
     if (!drawerEl) return undefined;
 
+    if (!drawerEl.dataset.drawerAutoAnimated) {
+      drawerEl.dataset.drawerAutoAnimated = "true";
+      autoAnimate(drawerEl, drawerSlidePlugin);
+    }
+
     const getDrawerItems = () =>
       Array.from(drawerEl.querySelectorAll(".drawer-group button, .drawer-foot"));
 
     if (!open) {
       getDrawerItems().forEach((el) => {
-        el.classList.remove("drawer-item-pending", "drawer-item-visible");
-        el.style.animationDelay = "";
+        el.classList.remove("drawer-item-pending");
+        delete el.dataset.revealWaitScroll;
+        delete el.dataset.revealDelay;
       });
       return undefined;
     }
@@ -379,26 +388,30 @@ export default function Layout({
 
     let cancelled = false;
     let observer = null;
-    const processed = new WeakSet();
 
     const revealDrawerItem = (el, delayMs = 0) => {
       if (!el || cancelled) return;
-      el.classList.remove("drawer-item-visible");
-      el.classList.add("drawer-item-pending");
-      void el.offsetWidth;
-      el.style.animationDelay = delayMs > 0 ? `${delayMs}ms` : "";
+      delete el.dataset.revealWaitScroll;
+      el.dataset.revealDelay = String(delayMs);
       el.classList.remove("drawer-item-pending");
-      el.classList.add("drawer-item-visible");
+      const anim = animateSlideFromLeft(el, {
+        offsetX: -28,
+        duration: 500,
+        delay: delayMs,
+      });
       const clearDelay = () => {
-        el.style.animationDelay = "";
+        delete el.dataset.revealDelay;
       };
-      el.addEventListener("animationend", clearDelay, { once: true });
-      setTimeout(clearDelay, delayMs + 650);
+      if (anim && typeof anim.finished?.then === "function") {
+        anim.finished.then(clearDelay).catch(clearDelay);
+      } else {
+        setTimeout(clearDelay, delayMs + 550);
+      }
     };
 
     const items = getDrawerItems();
     items.forEach((el) => {
-      el.classList.remove("drawer-item-visible");
+      el.dataset.revealWaitScroll = "true";
       el.classList.add("drawer-item-pending");
     });
 
@@ -424,7 +437,6 @@ export default function Layout({
       }
 
       for (const el of items) {
-        processed.add(el);
         const rect = el.getBoundingClientRect();
         if (rect.top < visibleCutoff && rect.bottom > drawerRect.top) {
           revealDrawerItem(el, visibleIdx * 65);
@@ -710,7 +722,7 @@ export default function Layout({
               ref={(el) => {
                 if (el && !el.dataset.autoAnimated) {
                   el.dataset.autoAnimated = "true";
-                  autoAnimate(el);
+                  autoAnimate(el, drawerSlidePlugin);
                 }
               }}
             >

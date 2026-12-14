@@ -519,50 +519,16 @@ textarea:focus {
   visibility: hidden;
 }
 
-@keyframes drawerItemSlideInFromLeft {
-  0% {
-    opacity: 0;
-    transform: translateX(-28px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 .drawer-item-pending {
   opacity: 0;
   transform: translateX(-28px);
   will-change: opacity, transform;
 }
 
-.drawer-item-visible {
-  opacity: 1;
-  transform: none;
-  animation: drawerItemSlideInFromLeft 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes sectionSlideInFromLeft {
-  0% {
-    opacity: 0;
-    transform: translateX(-36px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 .section-reveal-pending {
   opacity: 0;
   transform: translateX(-36px);
   will-change: opacity, transform;
-}
-
-.section-reveal-visible {
-  opacity: 1;
-  transform: none;
-  animation: sectionSlideInFromLeft 0.62s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -572,9 +538,7 @@ textarea:focus {
     visibility: visible;
   }
   .drawer-item-pending,
-  .drawer-item-visible,
-  .section-reveal-pending,
-  .section-reveal-visible {
+  .section-reveal-pending {
     opacity: 1;
     transform: none;
     transition: none;

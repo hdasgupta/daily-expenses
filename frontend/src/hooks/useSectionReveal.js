@@ -1,4 +1,13 @@
 import { useEffect } from "react";
+import autoAnimate from "@formkit/auto-animate";
+import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../lib/autoAnimatePlugins";
+
+const SECTION_OFFSET_X = -36;
+const SECTION_DURATION_MS = 620;
+const sectionSlidePlugin = createSlideFromLeftPlugin({
+  offsetX: SECTION_OFFSET_X,
+  duration: SECTION_DURATION_MS,
+});
 
 const FORM_OR_FILTER_SELECTOR = [
   "form",
@@ -78,8 +87,8 @@ function collectPageSections(root) {
 
 /**
  * Keeps the page blank behind the global Loader during initial route loading,
- * then slides visible sections in sequentially and reveals below-the-fold sections
- * on manual scroll via IntersectionObserver.
+ * then slides visible sections in sequentially via @formkit/auto-animate's custom
+ * slide-from-left plugin and reveals below-the-fold sections on scroll.
  */
 export function useSectionReveal(mainRef, path) {
   useEffect(() => {
@@ -105,22 +114,37 @@ export function useSectionReveal(mainRef, path) {
     let noApiTimer = null;
     let safetyTimer = null;
     const processed = new WeakSet();
+    const animatedParents = new WeakSet();
 
     root.classList.add("page-loading-blank");
 
+    const attachAutoAnimateToParent = (parent) => {
+      if (!parent || animatedParents.has(parent)) return;
+      animatedParents.add(parent);
+      if (!parent.dataset.sectionAutoAnimated) {
+        parent.dataset.sectionAutoAnimated = "true";
+        autoAnimate(parent, sectionSlidePlugin);
+      }
+    };
+
     const revealElement = (el, delayMs = 0) => {
       if (!el || cancelled) return;
-      el.classList.remove("section-reveal-visible");
-      el.classList.add("section-reveal-pending");
-      void el.offsetWidth;
-      el.style.animationDelay = delayMs > 0 ? `${delayMs}ms` : "";
+      delete el.dataset.revealWaitScroll;
+      el.dataset.revealDelay = String(delayMs);
       el.classList.remove("section-reveal-pending");
-      el.classList.add("section-reveal-visible");
-      const clearDelay = () => {
-        el.style.animationDelay = "";
+      const anim = animateSlideFromLeft(el, {
+        offsetX: SECTION_OFFSET_X,
+        duration: SECTION_DURATION_MS,
+        delay: delayMs,
+      });
+      const clearDelayAttr = () => {
+        delete el.dataset.revealDelay;
       };
-      el.addEventListener("animationend", clearDelay, { once: true });
-      setTimeout(clearDelay, delayMs + 800);
+      if (anim && typeof anim.finished?.then === "function") {
+        anim.finished.then(clearDelayAttr).catch(clearDelayAttr);
+      } else {
+        setTimeout(clearDelayAttr, delayMs + SECTION_DURATION_MS + 50);
+      }
     };
 
     const scanAndObserveSections = () => {
@@ -133,6 +157,7 @@ export function useSectionReveal(mainRef, path) {
       const hiddenEntries = [];
 
       for (const el of candidates) {
+        attachAutoAnimateToParent(el.parentElement);
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) continue;
         processed.add(el);
@@ -156,6 +181,7 @@ export function useSectionReveal(mainRef, path) {
 
       const orderedHidden = sortByVisualOrder(hiddenEntries);
       for (const { el } of orderedHidden) {
+        el.dataset.revealWaitScroll = "true";
         el.classList.add("section-reveal-pending");
         if (observer) {
           observer.observe(el);
@@ -193,6 +219,7 @@ export function useSectionReveal(mainRef, path) {
       }
 
       root.classList.remove("page-loading-blank");
+      attachAutoAnimateToParent(root);
       scanAndObserveSections();
 
       mutationObserver = new MutationObserver(() => {
@@ -266,9 +293,10 @@ export function useSectionReveal(mainRef, path) {
       if (observer) observer.disconnect();
       if (mutationObserver) mutationObserver.disconnect();
       root.classList.remove("page-loading-blank");
-      root.querySelectorAll(".section-reveal-pending, .section-reveal-visible").forEach((el) => {
-        el.classList.remove("section-reveal-pending", "section-reveal-visible");
-        el.style.animationDelay = "";
+      root.querySelectorAll(".section-reveal-pending").forEach((el) => {
+        el.classList.remove("section-reveal-pending");
+        delete el.dataset.revealWaitScroll;
+        delete el.dataset.revealDelay;
       });
     };
   }, [mainRef, path]);
