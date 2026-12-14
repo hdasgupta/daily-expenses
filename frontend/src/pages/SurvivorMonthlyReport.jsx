@@ -142,7 +142,12 @@ export default function SurvivorMonthlyReport() {
       .then((entries) => {
         if (cancelled || !Array.isArray(entries)) return;
         const grouped = {};
+        const todayStr = todayKolkata();
         entries.forEach((entry) => {
+          const entryDate = String(entry?.date || entry?.chart_date || "").slice(0, 10);
+          const isPast = Boolean(entryDate && entryDate < todayStr);
+          const hasStockOut = Boolean(entry?.hasStockOut || entry?.alreadyDeducted);
+          if (!isPast && !hasStockOut) return;
           const mealKey = String(entry?.meal || "").trim();
           const recipeName = String(
             entry?.recipe?.name || entry?.recipe_name || entry?.recipeName || "Recipe",

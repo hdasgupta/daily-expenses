@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Calendar,
+  CalendarX2,
+  Check,
   Clock,
   MapPin,
   ShoppingCart,
@@ -22,17 +24,18 @@ function buildReminderSignature(data) {
   const pinnedSig = (data?.pinnedLowStockReminder?.items || [])
     .map((it) => `${it.id || it.itemName}:${it.status}:${it.quantityOnHand ?? ""}`)
     .join(",");
-  return `${mealSig}::${mktSig}::${pinnedSig}`;
+  const noRecipeSig = (data?.noRecipeReminder?.missingDates || []).join(",");
+  return `${mealSig}::${mktSig}::${pinnedSig}::${noRecipeSig}`;
 }
 
-function getPinnedSeenKey(user, today) {
+function getDailyReadKey(prefix, user, today) {
   const uid = user?.id != null ? String(user.id) : "anon";
   const day = String(today || "").trim();
-  return day ? `sors_pinned_seen:${uid}:${day}` : "";
+  return day ? `${prefix}:${uid}:${day}` : "";
 }
 
-function hasSeenPinnedToday(user, today) {
-  const key = getPinnedSeenKey(user, today);
+function hasReadSectionToday(prefix, user, today) {
+  const key = getDailyReadKey(prefix, user, today);
   if (!key) return false;
   try {
     return window.localStorage.getItem(key) === "1";
@@ -41,14 +44,41 @@ function hasSeenPinnedToday(user, today) {
   }
 }
 
-function markPinnedSeenToday(user, today) {
-  const key = getPinnedSeenKey(user, today);
+function markSectionReadToday(prefix, user, today) {
+  const key = getDailyReadKey(prefix, user, today);
   if (!key) return;
   try {
     window.localStorage.setItem(key, "1");
   } catch {
     // ignore storage errors
   }
+}
+
+function hasSeenPinnedToday(user, today) {
+  return hasReadSectionToday("sors_pinned_seen", user, today);
+}
+
+function markPinnedSeenToday(user, today) {
+  markSectionReadToday("sors_pinned_seen", user, today);
+}
+
+function hasReadNoRecipeToday(user, today) {
+  return hasReadSectionToday("sors_no_recipe_read", user, today);
+}
+
+function markNoRecipeReadToday(user, today) {
+  markSectionReadToday("sors_no_recipe_read", user, today);
+}
+
+function formatReadableDateWithWeekday(isoDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || "").trim());
+  if (!m) return isoDate || "";
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return dt.toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 }
 
 function formatQtyUnit(qty, unitName) {
@@ -96,9 +126,16 @@ export default function StockOutReminderModal({ user, navigate }) {
         !hasSeenPinnedToday(user, res?.today)
           ? res.pinnedLowStockReminder
           : null;
+      const effectiveNoRecipe =
+        Array.isArray(res?.noRecipeReminder?.missingDates) &&
+        res.noRecipeReminder.missingDates.length > 0 &&
+        !hasReadNoRecipeToday(user, res?.today)
+          ? res.noRecipeReminder
+          : null;
       const filteredRes = {
         ...res,
         pinnedLowStockReminder: effectivePinned,
+        noRecipeReminder: effectiveNoRecipe,
       };
       const hasMissingMeals =
         Array.isArray(filteredRes?.missingMeals) && filteredRes.missingMeals.length > 0;
@@ -106,8 +143,12 @@ export default function StockOutReminderModal({ user, navigate }) {
         Array.isArray(filteredRes?.marketingReminder?.items) &&
         filteredRes.marketingReminder.items.length > 0;
       const hasPinnedLowStock = Boolean(effectivePinned);
+      const hasNoRecipe = Boolean(effectiveNoRecipe);
 
-      if (filteredRes?.due && (hasMissingMeals || hasMarketingPending || hasPinnedLowStock)) {
+      if (
+        filteredRes?.due &&
+        (hasMissingMeals || hasMarketingPending || hasPinnedLowStock || hasNoRecipe)
+      ) {
         const sig = buildReminderSignature(filteredRes);
         if (sig && sig !== stockOutReminderDismissedSigRef.current) {
           setStockOutReminder(filteredRes);
@@ -155,50 +196,74 @@ export default function StockOutReminderModal({ user, navigate }) {
       stockOutReminderDismissedSigRef.current = "";
       void checkStockOutReminder();
     };
-    const onBeforeUnload = () => {
-      const current = openReminderRef.current;
-      if (current?.pinnedLowStockReminder?.items?.length && current?.today) {
-        markPinnedSeenToday(user, current.today);
-      }
-    };
     window.addEventListener("app:reminder-schedules-updated", onSchedulesUpdated);
-    window.addEventListener("beforeunload", onBeforeUnload);
     return () => {
       cancelled = true;
       window.clearInterval(intervalId);
       window.removeEventListener("app:reminder-schedules-updated", onSchedulesUpdated);
-      window.removeEventListener("beforeunload", onBeforeUnload);
     };
   }, [user]);
 
   const missingMeals = stockOutReminder?.missingMeals || [];
   const marketingItems = stockOutReminder?.marketingReminder?.items || [];
   const pinnedLowStockItems = stockOutReminder?.pinnedLowStockReminder?.items || [];
+  const noRecipeDates = stockOutReminder?.noRecipeReminder?.missingDates || [];
   const hasMissingMeals = missingMeals.length > 0;
   const hasMarketingPending = marketingItems.length > 0;
   const hasPinnedLowStock = pinnedLowStockItems.length > 0;
+  const hasNoRecipe = noRecipeDates.length > 0;
 
   const dismiss = () => {
-    if (hasPinnedLowStock && stockOutReminder?.today) {
-      markPinnedSeenToday(user, stockOutReminder.today);
-    }
     stockOutReminderDismissedSigRef.current = buildReminderSignature(stockOutReminder);
     setStockOutReminder(null);
   };
 
+  const markSectionRead = (sectionKey) => {
+    if (!stockOutReminder) return;
+    if (sectionKey === "pinned" && stockOutReminder.today) {
+      markPinnedSeenToday(user, stockOutReminder.today);
+    } else if (sectionKey === "noRecipe" && stockOutReminder.today) {
+      markNoRecipeReadToday(user, stockOutReminder.today);
+    }
+    const nextReminder = {
+      ...stockOutReminder,
+      pinnedLowStockReminder:
+        sectionKey === "pinned" ? null : stockOutReminder.pinnedLowStockReminder,
+      noRecipeReminder:
+        sectionKey === "noRecipe" ? null : stockOutReminder.noRecipeReminder,
+    };
+    const stillHasContent =
+      (nextReminder.missingMeals?.length || 0) > 0 ||
+      (nextReminder.marketingReminder?.items?.length || 0) > 0 ||
+      (nextReminder.pinnedLowStockReminder?.items?.length || 0) > 0 ||
+      (nextReminder.noRecipeReminder?.missingDates?.length || 0) > 0;
+
+    if (!stillHasContent) {
+      stockOutReminderDismissedSigRef.current = "";
+      setStockOutReminder(null);
+    } else {
+      setStockOutReminder(nextReminder);
+    }
+  };
+
   const activeCategoryCount =
-    (hasMissingMeals ? 1 : 0) + (hasMarketingPending ? 1 : 0) + (hasPinnedLowStock ? 1 : 0);
+    (hasMissingMeals ? 1 : 0) +
+    (hasMarketingPending ? 1 : 0) +
+    (hasPinnedLowStock ? 1 : 0) +
+    (hasNoRecipe ? 1 : 0);
 
   const title =
     activeCategoryCount > 1
-      ? hasMissingMeals && hasMarketingPending && !hasPinnedLowStock
+      ? hasMissingMeals && hasMarketingPending && !hasPinnedLowStock && !hasNoRecipe
         ? "Today's Stock Out & Marketing Reminder"
         : "Today's Reminders"
       : hasMarketingPending
         ? "Today's Unpurchased Marketing List Reminder"
         : hasPinnedLowStock
           ? "Pinned Low & Out of Stock Reminder"
-          : "Today's Diet Chart Stock Out Reminder";
+          : hasNoRecipe
+            ? "No Recipes Planned Reminder"
+            : "Today's Diet Chart Stock Out Reminder";
 
   return (
     <Modal
@@ -378,6 +443,69 @@ export default function StockOutReminderModal({ user, navigate }) {
                     </div>
                   );
                 })}
+              </div>
+              <div className="sorm-section-footer">
+                <button
+                  type="button"
+                  className="sorm-read-btn is-stock"
+                  aria-label="Mark Pinned Low & Out of Stock as read"
+                  onClick={() => markSectionRead("pinned")}
+                >
+                  <Check size={14} />
+                  <span>Read</span>
+                </button>
+              </div>
+            </section>
+          ) : null}
+
+          {hasNoRecipe ? (
+            <section className="sorm-section is-no-recipe">
+              <header className="sorm-section-head">
+                <div className="sorm-section-title">
+                  <span className="sorm-icon-badge is-no-recipe">
+                    <CalendarX2 size={15} />
+                  </span>
+                  <div>
+                    <h3>No Recipes Planned (Next 7 Days)</h3>
+                    <p>
+                      Days within the next 1 week with no Diet Chart recipes
+                      {stockOutReminder.noRecipeReminder?.reminderTimeLabel
+                        ? ` · From ${stockOutReminder.noRecipeReminder.reminderTimeLabel}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="sorm-section-actions">
+                  <span className="sorm-count-pill is-no-recipe">{noRecipeDates.length}</span>
+                  <button
+                    type="button"
+                    className="sorm-open-btn is-no-recipe"
+                    onClick={() => {
+                      dismiss();
+                      navigate("/food-chart");
+                    }}
+                  >
+                    Open
+                  </button>
+                </div>
+              </header>
+              <div className="sorm-date-chips">
+                {noRecipeDates.map((iso) => (
+                  <span className="sorm-date-chip" key={iso}>
+                    {formatReadableDateWithWeekday(iso)}
+                  </span>
+                ))}
+              </div>
+              <div className="sorm-section-footer">
+                <button
+                  type="button"
+                  className="sorm-read-btn is-no-recipe"
+                  aria-label="Mark No Recipes Planned as read"
+                  onClick={() => markSectionRead("noRecipe")}
+                >
+                  <Check size={14} />
+                  <span>Read</span>
+                </button>
               </div>
             </section>
           ) : null}

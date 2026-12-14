@@ -28,7 +28,9 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
   );
   const monthEnd = boundsRes.rows[0]?.month_end || monthStart;
 
-  const [shareRes, mealRes, locRes] = await Promise.all([
+  const today = todayIso();
+
+  const [shareRes, mealRes, stockOutRes, locRes] = await Promise.all([
     q(
       `SELECT s.id AS survivor_id,
               s.full_name AS survivor_name,
@@ -54,6 +56,17 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
         WHERE chart_date BETWEEN $1::date AND $2::date
           AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)
         ORDER BY chart_date ASC, meal ASC, sort_order ASC, id ASC`,
+      [monthStart, monthEnd, cleanLoc],
+    ),
+    q(
+      `SELECT t.txn_date::text AS txn_date,
+              LOWER(TRIM(COALESCE(t.food_timing, ''))) AS food_timing,
+              LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_name
+         FROM public.inventory_transactions t
+        WHERE t.txn_type = 'stock_out'
+          AND t.txn_date BETWEEN $1::date AND $2::date
+          AND TRIM(COALESCE(t.recipe_name, '')) <> ''
+          AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)`,
       [monthStart, monthEnd, cleanLoc],
     ),
     cleanLoc
@@ -139,14 +152,29 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
     dinner: "Dinner",
   };
 
+  const alreadyDeductedKeys = new Set(
+    (stockOutRes.rows || []).map((r) => `${r.txn_date}|${r.food_timing}|${r.recipe_name}`),
+  );
+  let filteredMealEntries = 0;
+
   for (const m of mealRes.rows || []) {
-    mealDates.add(m.chart_date);
     const canonicalMeal =
       mealCanonical[String(m.meal || "").trim().toLowerCase()] || String(m.meal || "").trim();
+    const rName = String(m.recipe_name || "Recipe").trim();
+    const dateStr = String(m.chart_date || "");
+    const mealLower = canonicalMeal.toLowerCase();
+    const recLower = rName.toLowerCase();
+    const isPast = Boolean(dateStr && dateStr < today);
+    const hasStockOut =
+      alreadyDeductedKeys.has(`${dateStr}|${mealLower}|${recLower}`) ||
+      alreadyDeductedKeys.has(`${dateStr}||${recLower}`);
+    if (!isPast && !hasStockOut) continue;
+
+    filteredMealEntries += 1;
+    mealDates.add(m.chart_date);
     if (Object.prototype.hasOwnProperty.call(byMeal, canonicalMeal)) {
       byMeal[canonicalMeal] += 1;
     }
-    const rName = String(m.recipe_name || "Recipe").trim();
     recipeCounts.set(rName, (recipeCounts.get(rName) || 0) + 1);
     if (Object.prototype.hasOwnProperty.call(recipeCountsByMeal, canonicalMeal)) {
       const mealMap = recipeCountsByMeal[canonicalMeal];
@@ -181,7 +209,7 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
     },
     meals: {
       plannedDays: mealDates.size,
-      totalEntries: (mealRes.rows || []).length,
+      totalEntries: filteredMealEntries,
       byMeal,
       topRecipes,
       topRecipesByMeal,

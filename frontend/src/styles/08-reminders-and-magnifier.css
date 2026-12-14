@@ -973,3 +973,84 @@
   min-width: 110px;
 }
 
+.sorm-section.is-no-recipe {
+  border-left-color: #f59e0b;
+}
+.sorm-icon-badge.is-no-recipe {
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+.dark .sorm-icon-badge.is-no-recipe {
+  color: #fbbf24;
+}
+.sorm-count-pill.is-no-recipe {
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+.dark .sorm-count-pill.is-no-recipe {
+  color: #fbbf24;
+}
+.sorm-open-btn.is-no-recipe {
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #d97706;
+}
+.dark .sorm-open-btn.is-no-recipe {
+  color: #fbbf24;
+}
+.sorm-date-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sorm-date-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  color: #b45309;
+}
+.dark .sorm-date-chip {
+  color: #fcd34d;
+}
+.sorm-section-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+.sorm-read-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--panel, rgba(15, 23, 42, 0.5));
+  color: var(--text);
+  transition:
+    transform 0.14s ease,
+    filter 0.14s ease;
+}
+.sorm-read-btn:hover {
+  filter: brightness(1.08);
+}
+.sorm-read-btn.is-stock {
+  border-color: rgba(239, 68, 68, 0.38);
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+.dark .sorm-read-btn.is-stock {
+  color: #f87171;
+}
+.sorm-read-btn.is-no-recipe {
+  border-color: rgba(245, 158, 11, 0.38);
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+}
+.dark .sorm-read-btn.is-no-recipe {
+  color: #fbbf24;
+}
