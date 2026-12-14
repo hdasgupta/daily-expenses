@@ -36,8 +36,11 @@ import WhatsAppIcon from "../components/WhatsAppIcon";
 import Modal from "../components/Modal";
 import SmartMultiSelect from "../components/SmartMultiSelect";
 import {
+  findMatchingPresetId,
   readCachedDashboardFilters,
+  readCachedDashboardPresets,
   writeCachedDashboardFilters,
+  writeCachedDashboardPresets,
 } from "../lib/dashboardFilters";
 import ScheduledReportForm from "../components/ScheduledReportForm";
 import { getDashboardReports } from "./Dashboard";
@@ -461,7 +464,7 @@ export default function DashboardDetail({ navigate, user }) {
   const [survivorFilters, setSurvivorFilters] = useState(
     () => readCachedDashboardFilters(user?.id, reportKey).survivors,
   );
-  const [filterPresets, setFilterPresets] = useState([]);
+  const [filterPresets, setFilterPresets] = useState(() => readCachedDashboardPresets(user?.id));
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("dashboard-detail", false);
@@ -517,10 +520,16 @@ export default function DashboardDetail({ navigate, user }) {
     setSurvivorFilters(cached.survivors);
     load();
 
+    const cachedPresets = readCachedDashboardPresets(user?.id);
+    if (cachedPresets.length) {
+      setFilterPresets(cachedPresets);
+    }
+
     api("/dashboard/filter-presets", { silent: true })
       .then((list) => {
-        if (!cancelled) {
-          setFilterPresets(Array.isArray(list) ? list : []);
+        if (!cancelled && Array.isArray(list)) {
+          setFilterPresets(list);
+          writeCachedDashboardPresets(user?.id, list);
         }
       })
       .catch(() => {});
@@ -549,6 +558,11 @@ export default function DashboardDetail({ navigate, user }) {
       cancelled = true;
     };
   }, [reportKey, user?.id]);
+
+  useEffect(() => {
+    const matchedId = findMatchingPresetId(filterPresets, categoryFilters, survivorFilters);
+    setSelectedPresetId(matchedId);
+  }, [filterPresets, categoryFilters, survivorFilters]);
 
   useEffect(() => {
     return () => {
@@ -610,7 +624,9 @@ export default function DashboardDetail({ navigate, user }) {
           const filtered = prev.filter(
             (p) => String(p.id) !== String(saved.id) && p.name !== saved.name,
           );
-          return [...filtered, saved].sort((a, b) => a.name.localeCompare(b.name));
+          const next = [...filtered, saved].sort((a, b) => a.name.localeCompare(b.name));
+          writeCachedDashboardPresets(user?.id, next);
+          return next;
         });
         setSelectedPresetId(String(saved.id));
       }
@@ -626,7 +642,11 @@ export default function DashboardDetail({ navigate, user }) {
       method: "DELETE",
       toast: { type: "success", message: `Removed filter "${target?.name || "preset"}".` },
     });
-    setFilterPresets((prev) => prev.filter((p) => String(p.id) !== String(selectedPresetId)));
+    setFilterPresets((prev) => {
+      const next = prev.filter((p) => String(p.id) !== String(selectedPresetId));
+      writeCachedDashboardPresets(user?.id, next);
+      return next;
+    });
     setSelectedPresetId("");
   };
 

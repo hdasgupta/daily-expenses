@@ -20,7 +20,13 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api";
 import SmartMultiSelect from "../components/SmartMultiSelect";
-import { readCachedDashboardFilters, writeCachedDashboardFilters } from "../lib/dashboardFilters";
+import {
+  findMatchingPresetId,
+  readCachedDashboardFilters,
+  readCachedDashboardPresets,
+  writeCachedDashboardFilters,
+  writeCachedDashboardPresets,
+} from "../lib/dashboardFilters";
 import { useCollapsibleState } from "../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../hooks/useStickyFilterBanner";
 
@@ -151,7 +157,7 @@ export default function Dashboard({ navigate, user }) {
   const [survivorFilters, setSurvivorFilters] = useState(
     () => readCachedDashboardFilters(user?.id, "__home__").survivors,
   );
-  const [filterPresets, setFilterPresets] = useState([]);
+  const [filterPresets, setFilterPresets] = useState(() => readCachedDashboardPresets(user?.id));
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
   const [savingPreset, setSavingPreset] = useState(false);
@@ -179,7 +185,10 @@ export default function Dashboard({ navigate, user }) {
       if (cancelled) return;
       setCategories(asArray(catData));
       setSurvivors(asArray(survData));
-      setFilterPresets(Array.isArray(presetList) ? presetList : []);
+      if (Array.isArray(presetList)) {
+        setFilterPresets(presetList);
+        writeCachedDashboardPresets(user?.id, presetList);
+      }
       const byReport =
         allSaved && typeof allSaved.filtersByReport === "object" && allSaved.filtersByReport
           ? allSaved.filtersByReport
@@ -208,6 +217,11 @@ export default function Dashboard({ navigate, user }) {
       cancelled = true;
     };
   }, [user?.id]);
+
+  useEffect(() => {
+    const matchedId = findMatchingPresetId(filterPresets, categoryFilters, survivorFilters);
+    setSelectedPresetId(matchedId);
+  }, [filterPresets, categoryFilters, survivorFilters]);
 
   const categoryOptions = useMemo(
     () => categories.map((c) => ({ id: String(c.id), label: c.name })),
@@ -275,7 +289,9 @@ export default function Dashboard({ navigate, user }) {
           const filtered = prev.filter(
             (p) => String(p.id) !== String(saved.id) && p.name !== saved.name,
           );
-          return [...filtered, saved].sort((a, b) => a.name.localeCompare(b.name));
+          const next = [...filtered, saved].sort((a, b) => a.name.localeCompare(b.name));
+          writeCachedDashboardPresets(user?.id, next);
+          return next;
         });
         setSelectedPresetId(String(saved.id));
       }
@@ -291,7 +307,11 @@ export default function Dashboard({ navigate, user }) {
       method: "DELETE",
       toast: { type: "success", message: `Removed filter "${target?.name || "preset"}".` },
     });
-    setFilterPresets((prev) => prev.filter((p) => String(p.id) !== String(selectedPresetId)));
+    setFilterPresets((prev) => {
+      const next = prev.filter((p) => String(p.id) !== String(selectedPresetId));
+      writeCachedDashboardPresets(user?.id, next);
+      return next;
+    });
     setSelectedPresetId("");
   };
 

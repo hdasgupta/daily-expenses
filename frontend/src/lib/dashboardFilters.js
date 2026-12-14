@@ -2,7 +2,12 @@ function dashboardFilterCacheKey(userId, reportKey) {
   return `dashboard_filters:${userId || "anon"}:${reportKey || ""}`;
 }
 
+function dashboardPresetsCacheKey(userId) {
+  return `dashboard_filter_presets:${userId || "anon"}`;
+}
+
 export function readCachedDashboardFilters(userId, reportKey) {
+  if (!reportKey) return { categories: [], survivors: [] };
   try {
     const raw = localStorage.getItem(dashboardFilterCacheKey(userId, reportKey));
     if (!raw) return { categories: [], survivors: [] };
@@ -21,6 +26,7 @@ export function readCachedDashboardFilters(userId, reportKey) {
 }
 
 export function writeCachedDashboardFilters(userId, reportKey, filters) {
+  if (!reportKey) return;
   try {
     localStorage.setItem(
       dashboardFilterCacheKey(userId, reportKey),
@@ -36,4 +42,41 @@ export function writeCachedDashboardFilters(userId, reportKey, filters) {
   } catch {
     // ignore storage errors
   }
+}
+
+export function readCachedDashboardPresets(userId) {
+  try {
+    const raw = localStorage.getItem(dashboardPresetsCacheKey(userId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeCachedDashboardPresets(userId, presets) {
+  try {
+    localStorage.setItem(
+      dashboardPresetsCacheKey(userId),
+      JSON.stringify(Array.isArray(presets) ? presets : []),
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function normalizedIdKey(list) {
+  return [...new Set((Array.isArray(list) ? list : []).map(String).filter(Boolean))].sort().join(",");
+}
+
+export function findMatchingPresetId(presets, categories, survivors) {
+  if (!Array.isArray(presets) || !presets.length) return "";
+  const catKey = normalizedIdKey(categories);
+  const survKey = normalizedIdKey(survivors);
+  if (!catKey && !survKey) return "";
+  const match = presets.find(
+    (p) => normalizedIdKey(p?.categories) === catKey && normalizedIdKey(p?.survivors) === survKey,
+  );
+  return match?.id != null ? String(match.id) : "";
 }
