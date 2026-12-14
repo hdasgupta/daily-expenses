@@ -2187,7 +2187,9 @@ export default function Reports({ user, navigate }) {
       >
         <form id="save-report-form" className="form-stack" onSubmit={saveSelection}>
           <label>
-            <span>Selection name <RequiredStar /></span>
+            <span>
+              Selection name <RequiredStar />
+            </span>
             <input
               required
               autoFocus
@@ -2199,7 +2201,11 @@ export default function Reports({ user, navigate }) {
       </Modal>
 
       <Modal open={loadModal} title="Load report selection" onClose={() => setLoadModal(false)}>
-        <div style={selectionSwipeProps.style} onTouchStart={selectionSwipeProps.onTouchStart} onTouchEnd={selectionSwipeProps.onTouchEnd}>
+        <div
+          style={selectionSwipeProps.style}
+          onTouchStart={selectionSwipeProps.onTouchStart}
+          onTouchEnd={selectionSwipeProps.onTouchEnd}
+        >
           {selections.length > 0 ? (
             <Pagination
               page={selectionPage}
@@ -2475,7 +2481,9 @@ export default function Reports({ user, navigate }) {
 
           <div className="two-col">
             <label>
-              <span>Date <RequiredStar /></span>
+              <span>
+                Date <RequiredStar />
+              </span>
               <input
                 type="date"
                 value={scheduleDate}
@@ -2485,7 +2493,9 @@ export default function Reports({ user, navigate }) {
             </label>
 
             <label>
-              <span>Time <RequiredStar /></span>
+              <span>
+                Time <RequiredStar />
+              </span>
               <input
                 type="time"
                 value={scheduleTime}
@@ -2844,7 +2854,12 @@ function ReportContent({
   }
 
   return (
-    <div className="report-content" style={reportSwipeProps.style} onTouchStart={reportSwipeProps.onTouchStart} onTouchEnd={reportSwipeProps.onTouchEnd}>
+    <div
+      className="report-content"
+      style={reportSwipeProps.style}
+      onTouchStart={reportSwipeProps.onTouchStart}
+      onTouchEnd={reportSwipeProps.onTouchEnd}
+    >
       <div className="summary-card">
         <div>
           <span>Result type</span>

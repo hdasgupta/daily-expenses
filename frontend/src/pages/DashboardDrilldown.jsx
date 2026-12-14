@@ -204,7 +204,8 @@ export default function DashboardDrilldown({ navigate }) {
         const diff = (aShare - bShare) * dir;
         if (diff !== 0) return diff;
       } else if (col === "expense_date") {
-        const cmp = String(a?.expense_date || "").localeCompare(String(b?.expense_date || "")) * dir;
+        const cmp =
+          String(a?.expense_date || "").localeCompare(String(b?.expense_date || "")) * dir;
         if (cmp !== 0) return cmp;
       } else {
         const cmp =
@@ -213,7 +214,10 @@ export default function DashboardDrilldown({ navigate }) {
           }) * dir;
         if (cmp !== 0) return cmp;
       }
-      return (Number(b?.expense_id ?? b?.id ?? 0) - Number(a?.expense_id ?? a?.id ?? 0)) * (col === "expense_date" ? dir : 1);
+      return (
+        (Number(b?.expense_id ?? b?.id ?? 0) - Number(a?.expense_id ?? a?.id ?? 0)) *
+        (col === "expense_date" ? dir : 1)
+      );
     });
 
     return filtered;
@@ -326,92 +330,94 @@ export default function DashboardDrilldown({ navigate }) {
                 ]}
               />
               <div className="table-scroll">
-              <table className="data-table dashboard-drilldown-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Category</th>
-                    <th>Item</th>
-                    <th>Survivor</th>
-                    <th>Expense type</th>
-                    <th className="number-cell">Expense</th>
-                    <th className="number-cell">Share</th>
-                    <th>Comment</th>
-                    <th>Proof</th>
-                  </tr>
-                </thead>
-
-                <tbody ref={swipeProps.rowsRef}>
-                  {pagedRows.length === 0 ? (
+                <table className="data-table dashboard-drilldown-table">
+                  <thead>
                     <tr>
-                      <td colSpan={9} className="muted">
-                        No matching expense rows for &ldquo;{pagination.search}&rdquo;.
-                      </td>
+                      <th>Date</th>
+                      <th>Category</th>
+                      <th>Item</th>
+                      <th>Survivor</th>
+                      <th>Expense type</th>
+                      <th className="number-cell">Expense</th>
+                      <th className="number-cell">Share</th>
+                      <th>Comment</th>
+                      <th>Proof</th>
                     </tr>
-                  ) : (
-                    pagedRows.map((row, index) => (
-                    <tr key={`${row.expense_id || row.id || index}-${index}`}>
-                      <td>{dateValue(row.expense_date)}</td>
+                  </thead>
 
-                      <td>{row.category || "—"}</td>
+                  <tbody ref={swipeProps.rowsRef}>
+                    {pagedRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="muted">
+                          No matching expense rows for &ldquo;{pagination.search}&rdquo;.
+                        </td>
+                      </tr>
+                    ) : (
+                      pagedRows.map((row, index) => (
+                        <tr key={`${row.expense_id || row.id || index}-${index}`}>
+                          <td>{dateValue(row.expense_date)}</td>
 
-                      <td>{row.item || "—"}</td>
+                          <td>{row.category || "—"}</td>
 
-                      <td>{row.survivor || "—"}</td>
+                          <td>{row.item || "—"}</td>
 
-                      <td>{formatExpenseType(row.expense_type ?? row.expenseType)}</td>
+                          <td>{row.survivor || "—"}</td>
 
-                      <td className="number-cell">{money(row.expense_amount ?? row.total_cost)}</td>
+                          <td>{formatExpenseType(row.expense_type ?? row.expenseType)}</td>
 
-                      <td className="number-cell" style={{ whiteSpace: "pre-line" }}>
-                        {row.share_price != null
-                          ? money(row.share_price)
-                          : row.share
-                            ? String(row.share)
-                                .replace(/,\s*(?=[^,\n]+:\s*₹)/g, "\n")
-                                .split(/\r?\n/)
-                                .map((line, idx, arr) => (
-                                  <span key={idx}>
-                                    {line}
-                                    {idx < arr.length - 1 ? <br /> : null}
-                                  </span>
-                                ))
-                            : "—"}
-                      </td>
+                          <td className="number-cell">
+                            {money(row.expense_amount ?? row.total_cost)}
+                          </td>
 
-                      <td style={{ whiteSpace: "pre-line" }}>
-                        {row.comment
-                          ? String(row.comment)
-                              .split(/\r?\n/)
-                              .map((line, idx, arr) => (
-                                <span key={idx}>
-                                  {line}
-                                  {idx < arr.length - 1 ? <br /> : null}
-                                </span>
-                              ))
-                          : "—"}
-                      </td>
+                          <td className="number-cell" style={{ whiteSpace: "pre-line" }}>
+                            {row.share_price != null
+                              ? money(row.share_price)
+                              : row.share
+                                ? String(row.share)
+                                    .replace(/,\s*(?=[^,\n]+:\s*₹)/g, "\n")
+                                    .split(/\r?\n/)
+                                    .map((line, idx, arr) => (
+                                      <span key={idx}>
+                                        {line}
+                                        {idx < arr.length - 1 ? <br /> : null}
+                                      </span>
+                                    ))
+                                : "—"}
+                          </td>
 
-                      <td>
-                        {row.proof_url ? (
-                          <button
-                            className="icon-button soft"
-                            type="button"
-                            title="Open proof"
-                            aria-label="Open proof"
-                            onClick={() => openProof(row)}
-                          >
-                            <ExternalLink size={15} />
-                          </button>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                    </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                          <td style={{ whiteSpace: "pre-line" }}>
+                            {row.comment
+                              ? String(row.comment)
+                                  .split(/\r?\n/)
+                                  .map((line, idx, arr) => (
+                                    <span key={idx}>
+                                      {line}
+                                      {idx < arr.length - 1 ? <br /> : null}
+                                    </span>
+                                  ))
+                              : "—"}
+                          </td>
+
+                          <td>
+                            {row.proof_url ? (
+                              <button
+                                className="icon-button soft"
+                                type="button"
+                                title="Open proof"
+                                aria-label="Open proof"
+                                onClick={() => openProof(row)}
+                              >
+                                <ExternalLink size={15} />
+                              </button>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
               <Pagination
                 page={safePage}

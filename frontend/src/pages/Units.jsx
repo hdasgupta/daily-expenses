@@ -14,7 +14,13 @@ export default function Units() {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, dataKey: rows });
+  const swipeProps = useSwipePagination({
+    page,
+    total,
+    pageSize: pagination.pageSize,
+    setPage,
+    dataKey: rows,
+  });
   const [modal, setModal] = usePersistedModalState("modal", null);
   const [name, setName] = usePersistedModalState("modalName", "");
   const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
@@ -70,7 +76,11 @@ export default function Units() {
   };
 
   return (
-    <section style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
+    <section
+      style={swipeProps.style}
+      onTouchStart={swipeProps.onTouchStart}
+      onTouchEnd={swipeProps.onTouchEnd}
+    >
       <div className="page-heading">
         <div>
           <h1>Add Units</h1>
@@ -165,7 +175,9 @@ export default function Units() {
       >
         <form id="unit-form" className="form-stack" onSubmit={submit}>
           <label>
-            <span>Unit name <RequiredStar /></span>
+            <span>
+              Unit name <RequiredStar />
+            </span>
             <input required autoFocus value={name} onChange={(e) => setName(e.target.value)} />
           </label>
         </form>

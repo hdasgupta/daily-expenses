@@ -178,7 +178,9 @@ export default function AddIngredientToMarketingModal({
           {autoHint && <small className="diet-auto-location-hint">{autoHint}</small>}
         </label>
         <label>
-          <span>Item category <RequiredStar /></span>
+          <span>
+            Item category <RequiredStar />
+          </span>
           <select
             required
             value={form.categoryId}
@@ -197,7 +199,9 @@ export default function AddIngredientToMarketingModal({
           {categoryHint && <small className="diet-auto-location-hint">{categoryHint}</small>}
         </label>
         <label>
-          <span>Selected ingredient <RequiredStar /></span>
+          <span>
+            Selected ingredient <RequiredStar />
+          </span>
           <input
             required
             maxLength={200}

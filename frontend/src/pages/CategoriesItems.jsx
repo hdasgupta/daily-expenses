@@ -159,7 +159,11 @@ export default function CategoriesItems() {
   };
 
   return (
-    <section style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
+    <section
+      style={swipeProps.style}
+      onTouchStart={swipeProps.onTouchStart}
+      onTouchEnd={swipeProps.onTouchEnd}
+    >
       <div className="page-heading">
         <div>
           <h1>Categories & Items</h1>
@@ -310,7 +314,9 @@ export default function CategoriesItems() {
       >
         <form id="category-form" className="form-stack" onSubmit={submitCategory}>
           <label>
-            <span>Category name <RequiredStar /></span>
+            <span>
+              Category name <RequiredStar />
+            </span>
             <input
               required
               autoFocus
@@ -368,7 +374,9 @@ export default function CategoriesItems() {
       >
         <form id="item-form" className="form-stack" onSubmit={submitItem}>
           <label>
-            <span>Category <RequiredStar /></span>
+            <span>
+              Category <RequiredStar />
+            </span>
             <select
               required
               value={itemCategoryId}
@@ -382,7 +390,9 @@ export default function CategoriesItems() {
             </select>
           </label>
           <label>
-            <span>Item name <RequiredStar /></span>
+            <span>
+              Item name <RequiredStar />
+            </span>
             <input
               required
               autoFocus

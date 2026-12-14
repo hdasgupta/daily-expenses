@@ -330,7 +330,7 @@ export default function App() {
         <Loader />
         <Toast />
         <ScreenMagnifier />
-      <MandatoryFieldFeedback />
+        <MandatoryFieldFeedback />
 
         <div className="auth-loading">
           <div className="card">Checking your session…</div>
@@ -345,7 +345,7 @@ export default function App() {
         <Loader />
         <Toast />
         <ScreenMagnifier />
-      <MandatoryFieldFeedback />
+        <MandatoryFieldFeedback />
 
         <Login
           onLogin={handleLogin}
@@ -376,7 +376,7 @@ export default function App() {
         <Loader />
         <Toast />
         <ScreenMagnifier />
-      <MandatoryFieldFeedback />
+        <MandatoryFieldFeedback />
 
         <div className="auth-loading">
           <div

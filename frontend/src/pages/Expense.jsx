@@ -1638,7 +1638,9 @@ export default function Expense() {
         {!formCollapsed ? (
           <>
             <label ref={dateFieldRef}>
-              <span>Date of expense <RequiredStar /></span>
+              <span>
+                Date of expense <RequiredStar />
+              </span>
               <input
                 type="date"
                 max={today()}
@@ -1754,7 +1756,9 @@ export default function Expense() {
             </label>
 
             <label>
-              <span>Category <RequiredStar /></span>
+              <span>
+                Category <RequiredStar />
+              </span>
               <select
                 value={form.categoryId}
                 required
@@ -1801,7 +1805,9 @@ export default function Expense() {
 
             {form.itemId === OTHER_ITEM ? (
               <label>
-                <span>Other item <RequiredStar /></span>
+                <span>
+                  Other item <RequiredStar />
+                </span>
                 <input
                   required
                   value={form.otherItem}
@@ -1861,7 +1867,9 @@ export default function Expense() {
             </label>
 
             <label>
-              <span>Total cost <RequiredStar /></span>
+              <span>
+                Total cost <RequiredStar />
+              </span>
               <input
                 required
                 type="number"
@@ -1914,7 +1922,9 @@ export default function Expense() {
               {form.shares.map((share, index) => (
                 <div className="share-row" key={`${share.survivorId}-${index}`}>
                   <label>
-                    <span>Survivor <RequiredStar /></span>
+                    <span>
+                      Survivor <RequiredStar />
+                    </span>
                     <select
                       required
                       value={share.survivorId}
@@ -2290,7 +2300,9 @@ export default function Expense() {
       >
         <form id="proof-form" className="form-stack" onSubmit={submitProof}>
           <label>
-            <span>Proof file <RequiredStar /></span>
+            <span>
+              Proof file <RequiredStar />
+            </span>
             <input
               key={proofExpense?.id || "proof-modal-input"}
               ref={modalProofInputRef}

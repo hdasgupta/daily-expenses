@@ -25,7 +25,13 @@ export default function Users() {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, dataKey: rows });
+  const swipeProps = useSwipePagination({
+    page,
+    total,
+    pageSize: pagination.pageSize,
+    setPage,
+    dataKey: rows,
+  });
   const [roles, setRoles] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
@@ -89,7 +95,11 @@ export default function Users() {
   };
 
   return (
-    <section style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
+    <section
+      style={swipeProps.style}
+      onTouchStart={swipeProps.onTouchStart}
+      onTouchEnd={swipeProps.onTouchEnd}
+    >
       <div className="page-heading">
         <div>
           <h1>Add Users</h1>
@@ -111,7 +121,9 @@ export default function Users() {
         {!formCollapsed ? (
           <>
             <label>
-              <span>Full name <RequiredStar /></span>
+              <span>
+                Full name <RequiredStar />
+              </span>
               <input
                 required
                 value={form.fullName}
@@ -119,7 +131,9 @@ export default function Users() {
               />
             </label>
             <label>
-              <span>Email / login ID <RequiredStar /></span>
+              <span>
+                Email / login ID <RequiredStar />
+              </span>
               <input
                 required
                 type="email"
@@ -128,7 +142,9 @@ export default function Users() {
               />
             </label>
             <label>
-              <span>Role <RequiredStar /></span>
+              <span>
+                Role <RequiredStar />
+              </span>
               <select
                 required
                 value={form.role}

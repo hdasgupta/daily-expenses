@@ -28,7 +28,13 @@ export default function Survivors() {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
-  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, dataKey: rows });
+  const swipeProps = useSwipePagination({
+    page,
+    total,
+    pageSize: pagination.pageSize,
+    setPage,
+    dataKey: rows,
+  });
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-survivor", false);
@@ -132,7 +138,11 @@ export default function Survivors() {
   };
 
   return (
-    <section style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
+    <section
+      style={swipeProps.style}
+      onTouchStart={swipeProps.onTouchStart}
+      onTouchEnd={swipeProps.onTouchEnd}
+    >
       <div className="page-heading">
         <div>
           <h1>Add Survivors</h1>
@@ -154,7 +164,9 @@ export default function Survivors() {
         {!formCollapsed ? (
           <>
             <label>
-              <span>Full name <RequiredStar /></span>
+              <span>
+                Full name <RequiredStar />
+              </span>
               <input
                 required
                 value={form.fullName}

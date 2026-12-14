@@ -309,7 +309,9 @@ export default function RecipeFrequency({ user }) {
         unitId: String(unitId),
       });
       if (locationId) qs.set("locationId", String(locationId));
-      const res = await api(`/recipe-frequency?${qs.toString()}`, { silent: initialLoadedRef.current });
+      const res = await api(`/recipe-frequency?${qs.toString()}`, {
+        silent: initialLoadedRef.current,
+      });
       initialLoadedRef.current = true;
       setData(res);
     } catch (err) {

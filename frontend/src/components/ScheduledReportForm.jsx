@@ -122,7 +122,9 @@ export default function ScheduledReportForm({
       </div>
 
       <label>
-        <span>Schedule name <RequiredStar /></span>
+        <span>
+          Schedule name <RequiredStar />
+        </span>
         <input
           value={form.name}
           maxLength={150}
@@ -139,7 +141,9 @@ export default function ScheduledReportForm({
           <span className="field-note">The delivery period matches this dashboard report.</span>
         </label>
         <label>
-          <span>Send time <RequiredStar /></span>
+          <span>
+            Send time <RequiredStar />
+          </span>
           <input
             type="time"
             value={form.time}

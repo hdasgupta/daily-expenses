@@ -139,7 +139,9 @@ export default function BulkUpload({ type }) {
         }}
       >
         <label>
-          <span>CSV file <RequiredStar /></span>
+          <span>
+            CSV file <RequiredStar />
+          </span>
           <input
             required
             type="file"

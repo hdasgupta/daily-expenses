@@ -2,7 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import RequiredStar from "../components/RequiredStar";
 import { usePersistedModalState } from "../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../hooks/useAnimatedPresence";
-import { indexRecipes, extractCategories, extractRegions, searchAndRankRecipes } from "../lib/recipeSearch";
+import {
+  indexRecipes,
+  extractCategories,
+  extractRegions,
+  searchAndRankRecipes,
+} from "../lib/recipeSearch";
 import { resolveIngredientStockStatus } from "../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../components/AddIngredientToMarketingModal";
 import RecipeLastStockOutModal from "../components/RecipeLastStockOutModal";

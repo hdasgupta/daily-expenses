@@ -320,8 +320,8 @@ export default function ReminderTimes() {
           <h1>Reminder Times</h1>
           <p className="muted">
             Configure location-wise popup reminder times (IST) for Diet Chart stock-outs,
-            unpurchased Marketing List items, pinned low/out-of-stock Inventory items, and days
-            with no planned Diet Chart recipes (next 7 days).
+            unpurchased Marketing List items, pinned low/out-of-stock Inventory items, and days with
+            no planned Diet Chart recipes (next 7 days).
           </p>
         </div>
       </div>
@@ -334,7 +334,9 @@ export default function ReminderTimes() {
         <form className="form-stack" onSubmit={handleSave}>
           <label>
             <span className="sors-loc-label-row">
-              <span>Location <RequiredStar /></span>
+              <span>
+                Location <RequiredStar />
+              </span>
               <button
                 type="button"
                 className="secondary sors-gps-btn"
@@ -374,7 +376,9 @@ export default function ReminderTimes() {
               return (
                 <div className="sors-meal-row" key={meal}>
                   <div className="sors-meal-top">
-                    <strong>{REMINDER_LABELS[meal] || meal} <RequiredStar /></strong>
+                    <strong>
+                      {REMINDER_LABELS[meal] || meal} <RequiredStar />
+                    </strong>
                     <label className={`sors-switch${cfg.enabled !== false ? " is-on" : ""}`}>
                       <input
                         type="checkbox"
@@ -440,7 +444,8 @@ export default function ReminderTimes() {
         ) : groupedSavedRows.length === 0 ? (
           <p className="muted">
             No custom location schedules saved yet. Defaults apply (Breakfast &amp; Lunch at 11:00
-            AM; Evening Snacks, Dinner, Marketing List, Pinned Low Stock &amp; No Recipes at 9:00 PM).
+            AM; Evening Snacks, Dinner, Marketing List, Pinned Low Stock &amp; No Recipes at 9:00
+            PM).
           </p>
         ) : (
           <div className="table-wrap sors-schedules-wrap">

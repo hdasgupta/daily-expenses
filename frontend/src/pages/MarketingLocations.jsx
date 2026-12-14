@@ -235,7 +235,12 @@ export default function MarketingLocations() {
   };
 
   return (
-    <div className="marketing-page marketing-locations-page" style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
+    <div
+      className="marketing-page marketing-locations-page"
+      style={swipeProps.style}
+      onTouchStart={swipeProps.onTouchStart}
+      onTouchEnd={swipeProps.onTouchEnd}
+    >
       <div className="page-heading">
         <div>
           <h1>Add Location</h1>
@@ -268,7 +273,9 @@ export default function MarketingLocations() {
         {!formCollapsed ? (
           <>
             <label>
-              <span>Location name <RequiredStar /></span>
+              <span>
+                Location name <RequiredStar />
+              </span>
               <input
                 required
                 maxLength={120}

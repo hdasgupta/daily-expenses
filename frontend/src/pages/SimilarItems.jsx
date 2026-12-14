@@ -355,7 +355,9 @@ export default function SimilarItems() {
       >
         <form id="similar-items-form" className="form-grid" onSubmit={submitGroup}>
           <label>
-            <span>Group Name <RequiredStar /></span>
+            <span>
+              Group Name <RequiredStar />
+            </span>
             <input
               required
               placeholder="e.g. Mustard Oil / Potato / Sugar"
@@ -364,7 +366,9 @@ export default function SimilarItems() {
             />
           </label>
           <label>
-            <span>Primary (Unified) Item <RequiredStar /></span>
+            <span>
+              Primary (Unified) Item <RequiredStar />
+            </span>
             <select
               required
               value={canonicalItemId}

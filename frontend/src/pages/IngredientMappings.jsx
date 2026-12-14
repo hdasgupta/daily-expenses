@@ -28,7 +28,13 @@ export default function IngredientMappings() {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const swipeProps = useSwipePagination({ page, total, pageSize: pagination.pageSize, setPage, dataKey: rows });
+  const swipeProps = useSwipePagination({
+    page,
+    total,
+    pageSize: pagination.pageSize,
+    setPage,
+    dataKey: rows,
+  });
   const [statusFilter, setStatusFilter] = useState("all");
   const [summary, setSummary] = useState({
     totalUnique: 0,
@@ -144,7 +150,12 @@ export default function IngredientMappings() {
   };
 
   return (
-    <div className="page-stack" style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
+    <div
+      className="page-stack"
+      style={swipeProps.style}
+      onTouchStart={swipeProps.onTouchStart}
+      onTouchEnd={swipeProps.onTouchEnd}
+    >
       <div className="card">
         <div className="card-header-row">
           <div>

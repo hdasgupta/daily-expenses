@@ -229,8 +229,7 @@ export default function ReminderModal({ user, navigate }) {
       ...stockOutReminder,
       pinnedLowStockReminder:
         sectionKey === "pinned" ? null : stockOutReminder.pinnedLowStockReminder,
-      noRecipeReminder:
-        sectionKey === "noRecipe" ? null : stockOutReminder.noRecipeReminder,
+      noRecipeReminder: sectionKey === "noRecipe" ? null : stockOutReminder.noRecipeReminder,
     };
     const stillHasContent =
       (nextReminder.missingMeals?.length || 0) > 0 ||

@@ -67,7 +67,9 @@ export function writeCachedDashboardPresets(userId, presets) {
 }
 
 function normalizedIdKey(list) {
-  return [...new Set((Array.isArray(list) ? list : []).map(String).filter(Boolean))].sort().join(",");
+  return [...new Set((Array.isArray(list) ? list : []).map(String).filter(Boolean))]
+    .sort()
+    .join(",");
 }
 
 export function findMatchingPresetId(presets, categories, survivors) {

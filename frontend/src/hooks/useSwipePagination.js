@@ -24,8 +24,8 @@ export function useSwipePagination({
     const target = e.target;
     const isInsideModal = Boolean(
       e.currentTarget &&
-        typeof e.currentTarget.closest === "function" &&
-        e.currentTarget.closest(".modal-backdrop"),
+      typeof e.currentTarget.closest === "function" &&
+      e.currentTarget.closest(".modal-backdrop"),
     );
     if (
       target &&

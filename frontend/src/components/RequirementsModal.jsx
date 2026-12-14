@@ -447,8 +447,7 @@ export default function RequirementsModal({ open, onClose }) {
   }, [tree]);
 
   const isSearching = Boolean(query.trim());
-  const allCollapsed =
-    allToggleIds.length > 0 && allToggleIds.every((id) => collapsedIds.has(id));
+  const allCollapsed = allToggleIds.length > 0 && allToggleIds.every((id) => collapsedIds.has(id));
 
   const toggleAll = () => {
     if (allCollapsed) {

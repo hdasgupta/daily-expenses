@@ -238,7 +238,9 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
         {mode === "login" ? (
           <form className="form-stack" onSubmit={submitLogin}>
             <label>
-              <span>Email / login ID <RequiredStar /></span>
+              <span>
+                Email / login ID <RequiredStar />
+              </span>
               <input
                 autoFocus
                 type="email"
@@ -315,7 +317,9 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
             {!resetRequested ? (
               <form className="form-stack" onSubmit={requestOtp}>
                 <label>
-                  <span>Email <RequiredStar /></span>
+                  <span>
+                    Email <RequiredStar />
+                  </span>
                   <input
                     autoFocus
                     type="email"
@@ -346,7 +350,9 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
             ) : (
               <form className="form-stack" onSubmit={reset}>
                 <label>
-                  <span>Email <RequiredStar /></span>
+                  <span>
+                    Email <RequiredStar />
+                  </span>
                   <input
                     type="email"
                     required
@@ -356,7 +362,9 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
                 </label>
 
                 <label>
-                  <span>OTP <RequiredStar /></span>
+                  <span>
+                    OTP <RequiredStar />
+                  </span>
                   <input
                     inputMode="numeric"
                     maxLength={6}

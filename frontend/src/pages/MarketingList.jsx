@@ -2190,7 +2190,9 @@ export default function MarketingList({ navigate }) {
         {!formCollapsed ? (
           <>
             <label className="marketing-date-field" ref={dateFieldRef}>
-              <span>Date <RequiredStar /></span>
+              <span>
+                Date <RequiredStar />
+              </span>
               <input
                 required
                 type="date"
@@ -2251,7 +2253,9 @@ export default function MarketingList({ navigate }) {
             </label>
             <label>
               <span className="location-label-row">
-                <span>Shopping location <RequiredStar /></span>
+                <span>
+                  Shopping location <RequiredStar />
+                </span>
                 <button
                   type="button"
                   className="gps-auto-button"
@@ -2281,7 +2285,9 @@ export default function MarketingList({ navigate }) {
               {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
             </label>
             <label>
-              <span>Category <RequiredStar /></span>
+              <span>
+                Category <RequiredStar />
+              </span>
               <div className="marketing-category-row">
                 <select
                   required
@@ -2372,7 +2378,9 @@ export default function MarketingList({ navigate }) {
               </select>
             </label>
             <label>
-              <span>Item name <RequiredStar /></span>
+              <span>
+                Item name <RequiredStar />
+              </span>
               <input
                 required
                 value={form.itemName}
@@ -2478,7 +2486,9 @@ export default function MarketingList({ navigate }) {
       <section
         className="marketing-items-section"
         aria-labelledby="marketing-items-heading"
-        style={listSwipeProps.style} onTouchStart={listSwipeProps.onTouchStart} onTouchEnd={listSwipeProps.onTouchEnd}
+        style={listSwipeProps.style}
+        onTouchStart={listSwipeProps.onTouchStart}
+        onTouchEnd={listSwipeProps.onTouchEnd}
       >
         <div className="marketing-items-heading">
           <div>
@@ -3133,7 +3143,9 @@ export default function MarketingList({ navigate }) {
               </div>
             )}
             <label className="marketing-change-date-field">
-              <span>Select new date <RequiredStar /></span>
+              <span>
+                Select new date <RequiredStar />
+              </span>
               <input
                 type="date"
                 required

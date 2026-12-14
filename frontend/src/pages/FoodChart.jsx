@@ -2669,7 +2669,9 @@ export default function FoodChart() {
               </button>
             </header>
             <label>
-              <span>Meal section <RequiredStar /></span>
+              <span>
+                Meal section <RequiredStar />
+              </span>
               <select required value={meal} onChange={(e) => setMeal(e.target.value)}>
                 {meals.map((m) => (
                   <option key={m}>{m}</option>
@@ -2929,7 +2931,9 @@ export default function FoodChart() {
       >
         <form id="fc-ing-stock-out-form" className="form-grid" onSubmit={submitIngredientStockOut}>
           <label>
-            <span>Item <RequiredStar /></span>
+            <span>
+              Item <RequiredStar />
+            </span>
             <select
               required
               value={ingStockOutForm.itemId}
@@ -2975,7 +2979,9 @@ export default function FoodChart() {
             </select>
           </label>
           <label>
-            <span>Quantity <RequiredStar /></span>
+            <span>
+              Quantity <RequiredStar />
+            </span>
             <input
               type="number"
               step="0.001"
@@ -3062,8 +3068,12 @@ export default function FoodChart() {
               <table className="data-table fc-batch-inv-table">
                 <thead>
                   <tr>
-                    <th>Item <RequiredStar show={batchInvRows.some((r) => !r.isRegistered)} /></th>
-                    <th style={{ width: "74px" }}>Qty <RequiredStar show={batchInvRows.some((r) => !r.isRegistered)} /></th>
+                    <th>
+                      Item <RequiredStar show={batchInvRows.some((r) => !r.isRegistered)} />
+                    </th>
+                    <th style={{ width: "74px" }}>
+                      Qty <RequiredStar show={batchInvRows.some((r) => !r.isRegistered)} />
+                    </th>
                     <th style={{ width: "92px" }}>Unit</th>
                     <th style={{ width: "30px" }} />
                   </tr>
@@ -3298,7 +3308,9 @@ export default function FoodChart() {
             </p>
           ) : null}
           <label>
-            <span>How many servings should this recipe make? <RequiredStar /></span>
+            <span>
+              How many servings should this recipe make? <RequiredStar />
+            </span>
             <input
               type="number"
               min="0.5"

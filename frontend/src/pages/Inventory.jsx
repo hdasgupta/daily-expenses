@@ -1290,182 +1290,184 @@ export default function Inventory({ user }) {
         <div>
           {visibleStockRows.length ? (
             <div className="inventory-table-wrap">
-            <table className="inventory-table inventory-stock-table">
-              <thead>
-                <tr>
-                  <th className="inventory-col-item">Item</th>
-                  {!stockLocationTab && !locationId ? (
-                    <th className="inventory-col-location">Location</th>
-                  ) : null}
-                  <th>On Hand</th>
-                  <th>Reorder Level</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody ref={stockSwipeAnim.rowsRef}>
-                {visibleStockRows.map((row) => (
-                  <tr key={row.id} className={row.is_pinned ? "inventory-row-pinned" : undefined}>
-                    <td className="inventory-col-item">
-                      <div className="inventory-item-name-cell">
-                        <button
-                          type="button"
-                          className={`inventory-pin-icon-btn${row.is_pinned ? " is-pinned" : ""}`}
-                          disabled={pinningId === String(row.id)}
-                          title={
-                            row.is_pinned
-                              ? "Unpin priority item"
-                              : "Pin item to top (stays on top across In Stock, Low Stock, and Out of Stock)"
-                          }
-                          aria-label={
-                            row.is_pinned ? `Unpin ${row.item_name}` : `Pin ${row.item_name}`
-                          }
-                          onClick={async () => {
-                            const nextPinned = !row.is_pinned;
-                            setPinningId(String(row.id));
-                            try {
-                              const updated = await api("/inventory/pin", {
-                                method: "PUT",
-                                body: JSON.stringify({ balanceId: row.id, pinned: nextPinned }),
-                                silent: true,
-                              });
-                              setRows((prev) =>
-                                prev.map((r) =>
-                                  String(r.id) === String(row.id)
-                                    ? {
-                                        ...r,
-                                        is_pinned: Boolean(updated?.is_pinned ?? nextPinned),
-                                        pinned_at: updated?.pinned_at || null,
-                                      }
-                                    : r,
-                                ),
-                              );
-                            } catch (err) {
-                              showToast(err.message || "Failed to update pin status.", "error");
-                            } finally {
-                              setPinningId("");
-                            }
-                          }}
-                        >
-                          {row.is_pinned ? <PinOff size={14} /> : <Pin size={14} />}
-                        </button>
-                        <div className="inventory-item-name-wrap">
-                          <strong>{row.item_name}</strong>
-                          {activeTab === "all" ? (
-                            <span
-                              className={`inventory-status-icon-badge is-${row.status || "in_stock"}`}
-                              title={
-                                row.status === "out_of_stock"
-                                  ? "Out of Stock"
-                                  : row.status === "low_stock"
-                                    ? "Low Stock"
-                                    : "In Stock"
-                              }
-                              aria-label={
-                                row.status === "out_of_stock"
-                                  ? "Out of Stock"
-                                  : row.status === "low_stock"
-                                    ? "Low Stock"
-                                    : "In Stock"
-                              }
-                            >
-                              {row.status === "out_of_stock" ? (
-                                <PackageX size={13} />
-                              ) : row.status === "low_stock" ? (
-                                <AlertTriangle size={13} />
-                              ) : (
-                                <Package size={13} />
-                              )}
-                            </span>
-                          ) : null}
-                          {row.category_name ? (
-                            <span className="inventory-cat-badge">{row.category_name}</span>
-                          ) : null}
-                        </div>
-                      </div>
-                    </td>
+              <table className="inventory-table inventory-stock-table">
+                <thead>
+                  <tr>
+                    <th className="inventory-col-item">Item</th>
                     {!stockLocationTab && !locationId ? (
-                      <td className="inventory-col-location">{row.location_name || "All"}</td>
+                      <th className="inventory-col-location">Location</th>
                     ) : null}
-                    <td>
-                      <strong>{formatInventoryAmount(row.quantity_on_hand, row.unit_name)}</strong>
-                    </td>
-                    <td>
-                      {row.reorder_level > 0
-                        ? formatInventoryAmount(row.reorder_level, row.unit_name)
-                        : "—"}
-                    </td>
-                    <td>
-                      <div className="inventory-row-actions">
-                        <button
-                          type="button"
-                          className="secondary inventory-mini-btn"
-                          onClick={() =>
-                            openMovementModal({
-                              locationId: row.location_id || "",
-                              categoryId: row.category_id,
-                              itemId: row.item_id,
-                              unitId: row.unit_id,
-                              txnType: "stock_in",
-                            })
-                          }
-                          title="Add stock"
-                        >
-                          <ArrowUpCircle size={13} /> In
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary inventory-mini-btn"
-                          onClick={() =>
-                            openMovementModal({
-                              locationId: row.location_id || "",
-                              categoryId: row.category_id,
-                              itemId: row.item_id,
-                              unitId: row.unit_id,
-                              txnType: "stock_out",
-                            })
-                          }
-                          title="Deduct stock"
-                        >
-                          <ArrowDownCircle size={13} /> Out
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary inventory-mini-btn"
-                          onClick={() => {
-                            setReorderModal(row);
-                            setReorderInput(String(row.reorder_level || 0));
-                          }}
-                          title="Set low-stock reorder level"
-                        >
-                          <SlidersHorizontal size={13} /> Reorder
-                        </button>
-                        {(row.status === "low_stock" || row.status === "out_of_stock") && (
+                    <th>On Hand</th>
+                    <th>Reorder Level</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody ref={stockSwipeAnim.rowsRef}>
+                  {visibleStockRows.map((row) => (
+                    <tr key={row.id} className={row.is_pinned ? "inventory-row-pinned" : undefined}>
+                      <td className="inventory-col-item">
+                        <div className="inventory-item-name-cell">
                           <button
                             type="button"
-                            className="primary inventory-mini-btn"
-                            onClick={() => openOrderModal(row)}
-                            title="Choose date and add to Marketing List"
+                            className={`inventory-pin-icon-btn${row.is_pinned ? " is-pinned" : ""}`}
+                            disabled={pinningId === String(row.id)}
+                            title={
+                              row.is_pinned
+                                ? "Unpin priority item"
+                                : "Pin item to top (stays on top across In Stock, Low Stock, and Out of Stock)"
+                            }
+                            aria-label={
+                              row.is_pinned ? `Unpin ${row.item_name}` : `Pin ${row.item_name}`
+                            }
+                            onClick={async () => {
+                              const nextPinned = !row.is_pinned;
+                              setPinningId(String(row.id));
+                              try {
+                                const updated = await api("/inventory/pin", {
+                                  method: "PUT",
+                                  body: JSON.stringify({ balanceId: row.id, pinned: nextPinned }),
+                                  silent: true,
+                                });
+                                setRows((prev) =>
+                                  prev.map((r) =>
+                                    String(r.id) === String(row.id)
+                                      ? {
+                                          ...r,
+                                          is_pinned: Boolean(updated?.is_pinned ?? nextPinned),
+                                          pinned_at: updated?.pinned_at || null,
+                                        }
+                                      : r,
+                                  ),
+                                );
+                              } catch (err) {
+                                showToast(err.message || "Failed to update pin status.", "error");
+                              } finally {
+                                setPinningId("");
+                              }
+                            }}
                           >
-                            <ShoppingBasket size={13} /> Order
+                            {row.is_pinned ? <PinOff size={14} /> : <Pin size={14} />}
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p style={{ color: "var(--muted)", margin: "8px 0" }}>
-            {rows.length === 0
-              ? 'No inventory items yet. Click "Record Stock Movement" to add stock.'
-              : activeTab === "all"
-                ? "No stock items match your filters."
-                : activeTab === "in_stock"
-                  ? "No in-stock items match your filters."
-                  : "No low-stock or out-of-stock items."}
-          </p>
+                          <div className="inventory-item-name-wrap">
+                            <strong>{row.item_name}</strong>
+                            {activeTab === "all" ? (
+                              <span
+                                className={`inventory-status-icon-badge is-${row.status || "in_stock"}`}
+                                title={
+                                  row.status === "out_of_stock"
+                                    ? "Out of Stock"
+                                    : row.status === "low_stock"
+                                      ? "Low Stock"
+                                      : "In Stock"
+                                }
+                                aria-label={
+                                  row.status === "out_of_stock"
+                                    ? "Out of Stock"
+                                    : row.status === "low_stock"
+                                      ? "Low Stock"
+                                      : "In Stock"
+                                }
+                              >
+                                {row.status === "out_of_stock" ? (
+                                  <PackageX size={13} />
+                                ) : row.status === "low_stock" ? (
+                                  <AlertTriangle size={13} />
+                                ) : (
+                                  <Package size={13} />
+                                )}
+                              </span>
+                            ) : null}
+                            {row.category_name ? (
+                              <span className="inventory-cat-badge">{row.category_name}</span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </td>
+                      {!stockLocationTab && !locationId ? (
+                        <td className="inventory-col-location">{row.location_name || "All"}</td>
+                      ) : null}
+                      <td>
+                        <strong>
+                          {formatInventoryAmount(row.quantity_on_hand, row.unit_name)}
+                        </strong>
+                      </td>
+                      <td>
+                        {row.reorder_level > 0
+                          ? formatInventoryAmount(row.reorder_level, row.unit_name)
+                          : "—"}
+                      </td>
+                      <td>
+                        <div className="inventory-row-actions">
+                          <button
+                            type="button"
+                            className="secondary inventory-mini-btn"
+                            onClick={() =>
+                              openMovementModal({
+                                locationId: row.location_id || "",
+                                categoryId: row.category_id,
+                                itemId: row.item_id,
+                                unitId: row.unit_id,
+                                txnType: "stock_in",
+                              })
+                            }
+                            title="Add stock"
+                          >
+                            <ArrowUpCircle size={13} /> In
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary inventory-mini-btn"
+                            onClick={() =>
+                              openMovementModal({
+                                locationId: row.location_id || "",
+                                categoryId: row.category_id,
+                                itemId: row.item_id,
+                                unitId: row.unit_id,
+                                txnType: "stock_out",
+                              })
+                            }
+                            title="Deduct stock"
+                          >
+                            <ArrowDownCircle size={13} /> Out
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary inventory-mini-btn"
+                            onClick={() => {
+                              setReorderModal(row);
+                              setReorderInput(String(row.reorder_level || 0));
+                            }}
+                            title="Set low-stock reorder level"
+                          >
+                            <SlidersHorizontal size={13} /> Reorder
+                          </button>
+                          {(row.status === "low_stock" || row.status === "out_of_stock") && (
+                            <button
+                              type="button"
+                              className="primary inventory-mini-btn"
+                              onClick={() => openOrderModal(row)}
+                              title="Choose date and add to Marketing List"
+                            >
+                              <ShoppingBasket size={13} /> Order
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p style={{ color: "var(--muted)", margin: "8px 0" }}>
+              {rows.length === 0
+                ? 'No inventory items yet. Click "Record Stock Movement" to add stock.'
+                : activeTab === "all"
+                  ? "No stock items match your filters."
+                  : activeTab === "in_stock"
+                    ? "No in-stock items match your filters."
+                    : "No low-stock or out-of-stock items."}
+            </p>
           )}
         </div>
 
@@ -1876,7 +1878,9 @@ export default function Inventory({ user }) {
             </select>
           </label>
           <label>
-            <span>Category <RequiredStar /></span>
+            <span>
+              Category <RequiredStar />
+            </span>
             <select
               required
               value={txnForm.categoryId}
@@ -1893,7 +1897,9 @@ export default function Inventory({ user }) {
             </select>
           </label>
           <label>
-            <span>Item <RequiredStar /></span>
+            <span>
+              Item <RequiredStar />
+            </span>
             <select
               required
               value={txnForm.itemId}
@@ -1922,7 +1928,9 @@ export default function Inventory({ user }) {
             </select>
           </label>
           <label>
-            <span>Quantity <RequiredStar /></span>
+            <span>
+              Quantity <RequiredStar />
+            </span>
             <input
               type="number"
               step="0.001"
@@ -2322,7 +2330,9 @@ export default function Inventory({ user }) {
       >
         <form id="inventory-order-form" className="form-grid" onSubmit={submitOrderToMarketingList}>
           <label>
-            <span>Purchase Date <RequiredStar /></span>
+            <span>
+              Purchase Date <RequiredStar />
+            </span>
             <input
               type="date"
               required
@@ -2334,7 +2344,9 @@ export default function Inventory({ user }) {
             ) : null}
           </label>
           <label>
-            <span>Quantity ({orderModal?.unit_name || "units"}) <RequiredStar /></span>
+            <span>
+              Quantity ({orderModal?.unit_name || "units"}) <RequiredStar />
+            </span>
             <input
               type="number"
               step="0.001"

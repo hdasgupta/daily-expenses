@@ -488,7 +488,11 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
   }, [locations, locationId, fromDate, toDate, pagination.search]);
 
   return (
-    <section style={swipeProps.style} onTouchStart={swipeProps.onTouchStart} onTouchEnd={swipeProps.onTouchEnd}>
+    <section
+      style={swipeProps.style}
+      onTouchStart={swipeProps.onTouchStart}
+      onTouchEnd={swipeProps.onTouchEnd}
+    >
       {showFloatingBanner ? (
         <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Filter size={15} />

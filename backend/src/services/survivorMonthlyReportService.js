@@ -159,7 +159,11 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
 
   for (const m of mealRes.rows || []) {
     const canonicalMeal =
-      mealCanonical[String(m.meal || "").trim().toLowerCase()] || String(m.meal || "").trim();
+      mealCanonical[
+        String(m.meal || "")
+          .trim()
+          .toLowerCase()
+      ] || String(m.meal || "").trim();
     const rName = String(m.recipe_name || "Recipe").trim();
     const dateStr = String(m.chart_date || "");
     const mealLower = canonicalMeal.toLowerCase();

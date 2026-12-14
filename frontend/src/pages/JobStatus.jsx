@@ -792,7 +792,12 @@ export default function JobStatus({ user, navigate }) {
         </button>
       </div>
 
-      <div className="card" style={{ marginBottom: 14, ...dashboardEmailSwipeProps.style }} onTouchStart={dashboardEmailSwipeProps.onTouchStart} onTouchEnd={dashboardEmailSwipeProps.onTouchEnd}>
+      <div
+        className="card"
+        style={{ marginBottom: 14, ...dashboardEmailSwipeProps.style }}
+        onTouchStart={dashboardEmailSwipeProps.onTouchStart}
+        onTouchEnd={dashboardEmailSwipeProps.onTouchEnd}
+      >
         <div className="card-title">
           <strong>Scheduled dashboard emails</strong>
 
@@ -946,7 +951,12 @@ export default function JobStatus({ user, navigate }) {
         ) : null}
       </div>
 
-      <div className="card" style={{ marginBottom: 14, ...oneTimeEmailSwipeProps.style }} onTouchStart={oneTimeEmailSwipeProps.onTouchStart} onTouchEnd={oneTimeEmailSwipeProps.onTouchEnd}>
+      <div
+        className="card"
+        style={{ marginBottom: 14, ...oneTimeEmailSwipeProps.style }}
+        onTouchStart={oneTimeEmailSwipeProps.onTouchStart}
+        onTouchEnd={oneTimeEmailSwipeProps.onTouchEnd}
+      >
         <div className="card-title">
           <strong>One-time report PDF emails</strong>
           <span>
@@ -1148,7 +1158,11 @@ export default function JobStatus({ user, navigate }) {
         </div>
       ) : null}
 
-      <div style={historySwipeProps.style} onTouchStart={historySwipeProps.onTouchStart} onTouchEnd={historySwipeProps.onTouchEnd}>
+      <div
+        style={historySwipeProps.style}
+        onTouchStart={historySwipeProps.onTouchStart}
+        onTouchEnd={historySwipeProps.onTouchEnd}
+      >
         <Pagination page={page} setPage={setPage} total={total} {...pagination} sortOptions={[]} />
 
         <div className="card">
