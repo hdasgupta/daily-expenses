@@ -1,21 +1,24 @@
 import { useEffect } from "react";
 
-const REVEAL_SELECTOR = [
+const ATOMIC_SECTION_SELECTOR = [
   ".page-heading",
   ".card",
-  "section.marketing-items-section",
-  "section.mvr-panel",
+  ".auth-card",
   ".sors-card",
   ".summary-grid",
   ".kpi-grid",
   ".table-wrap",
   ".empty-card",
-  ".auth-card",
+  ".notice",
+  ".pagination-bar",
+  "form",
+  "table",
 ].join(", ");
 
 const SKIP_SELECTOR = [
   ".modal-backdrop",
   "[role='dialog']",
+  ".proof-viewer-backdrop",
   ".expense-sticky-date-banner",
   ".report-sticky-filter-banner",
   ".marketing-sticky-date-banner",
@@ -31,15 +34,30 @@ function sortByVisualOrder(elementsWithRects) {
   });
 }
 
-function isTopLevelSection(el, root) {
-  if (!el || el === root) return false;
-  if (el.closest(SKIP_SELECTOR)) return false;
-  let parent = el.parentElement;
-  while (parent && parent !== root) {
-    if (parent.matches(REVEAL_SELECTOR)) return false;
-    parent = parent.parentElement;
-  }
+function isVisualElement(el) {
+  if (!el || el.nodeType !== 1) return false;
+  if (el.tagName === "STYLE" || el.tagName === "SCRIPT" || el.tagName === "NOSCRIPT") return false;
+  if (el.matches(SKIP_SELECTOR) || el.closest(SKIP_SELECTOR)) return false;
+  const style = window.getComputedStyle(el);
+  if (style.display === "none") return false;
   return true;
+}
+
+function collectPageSections(root) {
+  let container = root;
+  for (let depth = 0; depth < 2; depth += 1) {
+    const children = Array.from(container.children).filter(isVisualElement);
+    if (
+      children.length === 1 &&
+      !children[0].matches(ATOMIC_SECTION_SELECTOR) &&
+      children[0].children.length > 0
+    ) {
+      container = children[0];
+    } else {
+      break;
+    }
+  }
+  return Array.from(container.children).filter(isVisualElement);
 }
 
 /**
@@ -99,9 +117,7 @@ export function useSectionReveal(mainRef, path) {
 
     const scanAndObserveSections = () => {
       if (cancelled) return;
-      const candidates = Array.from(root.querySelectorAll(REVEAL_SELECTOR)).filter(
-        (el) => !processed.has(el) && isTopLevelSection(el, root),
-      );
+      const candidates = collectPageSections(root).filter((el) => !processed.has(el));
       if (!candidates.length) return;
 
       const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 800;
