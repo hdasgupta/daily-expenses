@@ -49,14 +49,25 @@ function toIsoIfValid(yearNum, monthNum, dayNum) {
 
 export function extractPaymentDateFromText(rawText) {
   const text = String(rawText || "")
-    .replace(/\b0ec\b/gi, "Dec")
-    .replace(/\b0ct\b/gi, "Oct")
+    // Fix common OCR month confusions
+    .replace(/\b(?:0ec|Oec)\b/gi, "Dec")
+    .replace(/\b(?:0ct|Ocf|0cf|Qct|Od)\b/gi, "Oct")
     .replace(/\bN0v\b/gi, "Nov")
-    .replace(/\b(?:Sapt|5ept|Sep1|Sepl)\b/gi, "Sept")
+    .replace(/\b(?:Sapt|5ept|Sep1|Sepl|Sepf)\b/gi, "Sept")
     .replace(/\bAugu5t\b/gi, "August")
+    // Fix OCR reading leading day "1" as "l", "I", or "|" before a month name
+    .replace(
+      /(^|[\s,(])([lI|])\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/gi,
+      "$11 $3",
+    )
+    // Fix OCR reading "2026" as "2O26", "202b", etc.
+    .replace(/\b2[0Oo]2([0-9bBsS])\b/g, (_, d) => {
+      const fixed = d === "b" || d === "B" ? "6" : d === "s" || d === "S" ? "5" : d;
+      return `202${fixed}`;
+    })
     .replace(/\s+/g, " ");
 
-  // 1. "14 Dec 2026", "26 Sept 2026, 5:06 pm", "26Sept 2026", "14 December 2026"
+  // 1. "14 Dec 2026", "26 Sept 2026, 5:06 pm", "1 Oct 2026", "1Oct2026"
   const dmyWord = /\b(\d{1,2})\s*(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[.,]?\s*(\d{2,4})\b/i.exec(
     text,
   );
@@ -212,8 +223,6 @@ function buildOcrPreparedCanvas(srcCanvas) {
     for (let i = 0; i < d.length; i += 4) {
       for (let c = 0; c < 3; c += 1) {
         const inv = 255 - d[i + c];
-        // Map dark-mode background (~220-240 inverted) to pure white (255)
-        // and grey/white text (~0-90 inverted) to crisp dark (0-90)
         const stretched = Math.round(((inv - 20) * 255) / 200);
         d[i + c] = stretched < 0 ? 0 : stretched > 255 ? 255 : stretched;
       }
@@ -226,15 +235,16 @@ function buildOcrPreparedCanvas(srcCanvas) {
 }
 
 /**
- * Crops and upscales the middle date/status band (y: 12%..62%) when full-page OCR misses the date.
+ * Crops a specific vertical band of the black-on-white OCR canvas, upscales 2x,
+ * and binarizes it to pure black-on-white so small date text is 30-40px tall with zero background noise.
  */
-function buildDateBandFallbackCanvas(ocrCanvas) {
+function buildBinarizedBandCanvas(ocrCanvas, yStartRatio, yEndRatio) {
   const w = ocrCanvas.width;
   const h = ocrCanvas.height;
   if (!w || !h) return null;
-  const sy = Math.floor(h * 0.12);
-  const sh = Math.max(40, Math.floor(h * 0.5));
-  const scale = w < 850 ? 1.5 : 1;
+  const sy = Math.floor(h * yStartRatio);
+  const sh = Math.max(30, Math.floor(h * (yEndRatio - yStartRatio)));
+  const scale = w < 900 ? 2 : 1.5;
   const tw = Math.max(1, Math.round(w * scale));
   const th = Math.max(1, Math.round(sh * scale));
 
@@ -245,6 +255,18 @@ function buildDateBandFallbackCanvas(ocrCanvas) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(ocrCanvas, 0, sy, w, sh, 0, 0, tw, th);
+
+  const img = ctx.getImageData(0, 0, tw, th);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const v = lum < 175 ? 0 : 255;
+    d[i] = v;
+    d[i + 1] = v;
+    d[i + 2] = v;
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
   return band;
 }
 
@@ -336,9 +358,24 @@ export async function scanUnlinkedGpayPdfs({
       let fullText = ocrRes?.data?.text || "";
       let ocrDate = extractPaymentDateFromText(fullText);
 
-      // Fallback: if date was missed, OCR the upscaled middle date/status band
+      // Fallback 1: tight binarized 2x strip around "Completed / Date" (y: 29%..45%)
       if (!ocrDate) {
-        bandCanvas = buildDateBandFallbackCanvas(targetForOcr);
+        bandCanvas = buildBinarizedBandCanvas(targetForOcr, 0.29, 0.45);
+        if (bandCanvas) {
+          const bandRes = await recognizeCanvas(bandCanvas);
+          releaseCanvas(bandCanvas);
+          bandCanvas = null;
+          const bandText = bandRes?.data?.text || "";
+          ocrDate = extractPaymentDateFromText(bandText);
+          if (bandText) {
+            fullText = `${fullText}\n${bandText}`;
+          }
+        }
+      }
+
+      // Fallback 2: upper band (y: 8%..30%) for alternate GPay receipt layouts
+      if (!ocrDate) {
+        bandCanvas = buildBinarizedBandCanvas(targetForOcr, 0.08, 0.3);
         if (bandCanvas) {
           const bandRes = await recognizeCanvas(bandCanvas);
           releaseCanvas(bandCanvas);
