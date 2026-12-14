@@ -47,6 +47,18 @@ export function createExpenseRouter(upload) {
     permit("add-expense"),
     expenseController.remapUnlinkedPdfProofs,
   );
+  router.get(
+    "/expenses/proofs/missing-proof-expenses",
+    auth,
+    permit("add-expense"),
+    expenseController.listMissingProofs,
+  );
+  router.get(
+    "/expenses/proofs/unlinked-pdf-file",
+    auth,
+    permit("add-expense"),
+    expenseController.unlinkedPdfFile,
+  );
   router.get("/expenses/:id/proof-url", auth, permit("add-expense"), expenseController.proofUrl);
   router.get(
     "/expenses/:id/proof-file",

@@ -382,6 +382,28 @@ export function assetUrl(path) {
   return `${baseUrl}${path}`;
 }
 
+export async function fetchApiArrayBuffer(path) {
+  const token = localStorage.getItem("token");
+  const headers = {
+    "X-Timezone": getIndiaTimezone(),
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(`${baseUrl}${path}`, { headers });
+  if (!res.ok) {
+    let msg = `Request failed (${res.status})`;
+    try {
+      const data = await res.json();
+      if (data?.error) msg = data.error;
+    } catch {
+      // ignore non-JSON error
+    }
+    throw new Error(msg);
+  }
+  return res.arrayBuffer();
+}
+
 function getIndiaTimezone() {
   try {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;

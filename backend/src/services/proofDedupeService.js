@@ -433,12 +433,47 @@ export async function findUnlinkedS3Pdfs() {
   };
 }
 
-export async function remapUnlinkedS3Pdfs({ keys = null } = {}) {
-  const scan = await findUnlinkedS3Pdfs();
-  const keyFilter = Array.isArray(keys) ? new Set(keys.map((k) => String(k || "").trim())) : null;
-  const targets = scan.files.filter(
-    (f) => f.canRemap && f.remapExpense?.id && (!keyFilter || keyFilter.has(f.key)),
+export async function listMissingProofExpenses() {
+  const res = await q(
+    `SELECT e.id,
+            e.expense_date::text AS "expenseDate",
+            e.total_cost::float8 AS amount,
+            e.expense_type AS "expenseType",
+            COALESCE(i.name, e.other_item, c.name, 'Expense') AS "itemName",
+            COALESCE(c.name, '') AS "categoryName"
+       FROM public.expenses e
+       LEFT JOIN public.categories c ON c.id = e.category_id
+       LEFT JOIN public.items i ON i.id = e.item_id
+      WHERE e.proof_key IS NULL OR TRIM(e.proof_key) = ''
+      ORDER BY e.expense_date DESC, e.id DESC`,
   );
+  return { expenses: res.rows || [] };
+}
+
+export async function remapUnlinkedS3Pdfs({ keys = null, mappings = null } = {}) {
+  const scan = await findUnlinkedS3Pdfs();
+  const unlinkedKeySet = new Set(scan.files.map((f) => f.key));
+
+  let targets = [];
+  if (Array.isArray(mappings) && mappings.length > 0) {
+    const seenKeys = new Set();
+    const seenExpenseIds = new Set();
+    for (const m of mappings) {
+      const key = String(m?.key || "").trim();
+      const expenseId = Number(m?.expenseId);
+      if (!key || !Number.isInteger(expenseId) || expenseId <= 0) continue;
+      if (!unlinkedKeySet.has(key)) continue;
+      if (seenKeys.has(key) || seenExpenseIds.has(expenseId)) continue;
+      seenKeys.add(key);
+      seenExpenseIds.add(expenseId);
+      targets.push({ key, expenseId });
+    }
+  } else {
+    const keyFilter = Array.isArray(keys) ? new Set(keys.map((k) => String(k || "").trim())) : null;
+    targets = scan.files
+      .filter((f) => f.canRemap && f.remapExpense?.id && (!keyFilter || keyFilter.has(f.key)))
+      .map((f) => ({ key: f.key, expenseId: f.remapExpense.id }));
+  }
 
   let remappedCount = 0;
   const failedKeys = [];
@@ -450,7 +485,7 @@ export async function remapUnlinkedS3Pdfs({ keys = null } = {}) {
                 updated_at = now()
           WHERE id = $2::bigint
             AND (proof_key IS NULL OR TRIM(proof_key) = '')`,
-        [item.key, item.remapExpense.id],
+        [item.key, item.expenseId],
       );
       if (Number(upd.rowCount || 0) > 0) {
         remappedCount += 1;
@@ -458,7 +493,7 @@ export async function remapUnlinkedS3Pdfs({ keys = null } = {}) {
     } catch (err) {
       console.warn("Failed to remap unlinked S3 PDF", {
         key: item.key,
-        expenseId: item.remapExpense?.id,
+        expenseId: item.expenseId,
         error: err?.message || String(err),
       });
       failedKeys.push(item.key);

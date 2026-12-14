@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { scanUnlinkedGpayPdfs } from "../lib/gpayPdfMatcher";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -568,6 +569,10 @@ function extractAmountFromFullText(rawText) {
 
 async function detectAmountFromScreenshot(file) {
   const img = await loadImageElement(file);
+  return detectAmountFromImage(img);
+}
+
+async function detectAmountFromImage(img) {
 
   // Step 1: Isolate the pure hero digits canvas (with the shorter superscript '₹' column removed!)
   let heroCandidate = null;
@@ -832,6 +837,8 @@ export default function Expense() {
   const [unlinkedLoading, setUnlinkedLoading] = useState(false);
   const [unlinkedDeleting, setUnlinkedDeleting] = useState(false);
   const [unlinkedRemapping, setUnlinkedRemapping] = useState(false);
+  const [unlinkedScanningOcr, setUnlinkedScanningOcr] = useState(false);
+  const [unlinkedScanProgress, setUnlinkedScanProgress] = useState("");
   const [unlinkedData, setUnlinkedData] = useState(null);
   const [unlinkedError, setUnlinkedError] = useState("");
   const [formError, setFormError] = useState("");
@@ -1640,17 +1647,62 @@ export default function Expense() {
     }
   };
 
+  const handleAutoMatchGpayPdfs = async () => {
+    if (!unlinkedData?.files?.length) return;
+    setUnlinkedScanningOcr(true);
+    setUnlinkedError("");
+    setUnlinkedScanProgress("Loading missing-proof expenses…");
+    try {
+      const expRes = await api("/expenses/proofs/missing-proof-expenses", { silent: true });
+      const missingExpenses = Array.isArray(expRes?.expenses) ? expRes.expenses : [];
+      const result = await scanUnlinkedGpayPdfs({
+        files: unlinkedData.files,
+        missingExpenses,
+        recognizeCanvas: recognizeCanvasFast,
+        extractAmountFromImage: detectAmountFromImage,
+        onProgress: ({ current, total }) => {
+          setUnlinkedScanProgress(`Scanning GPay PDF ${current} / ${total}…`);
+        },
+      });
+      setUnlinkedData((prev) =>
+        prev
+          ? {
+              ...prev,
+              files: result.files,
+              remappableCount: result.remappableCount,
+            }
+          : prev,
+      );
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: result.remappableCount > 0 ? "success" : "info",
+            message:
+              result.remappableCount > 0
+                ? `Found ${result.remappableCount} remappable PDF(s). Review and click Remap.`
+                : "No matching missing-proof expenses found from GPay PDF screenshots.",
+          },
+        }),
+      );
+    } catch (err) {
+      setUnlinkedError(err?.message || "Failed to scan GPay PDF screenshots.");
+    } finally {
+      setUnlinkedScanningOcr(false);
+      setUnlinkedScanProgress("");
+    }
+  };
+
   const handleRemapUnlinkedPdfs = async () => {
-    const remappableKeys = (unlinkedData?.files || [])
-      .filter((f) => f.canRemap)
-      .map((f) => f.key);
-    if (!remappableKeys.length) return;
+    const mappings = (unlinkedData?.files || [])
+      .filter((f) => f.canRemap && f.remapExpense?.id)
+      .map((f) => ({ key: f.key, expenseId: f.remapExpense.id }));
+    if (!mappings.length) return;
     setUnlinkedRemapping(true);
     setUnlinkedError("");
     try {
       const res = await api("/expenses/proofs/remap-unlinked-pdfs", {
         method: "POST",
-        body: JSON.stringify({ keys: remappableKeys }),
+        body: JSON.stringify({ mappings }),
         loadingMessage: "Remapping unlinked S3 PDFs…",
       });
       window.dispatchEvent(
@@ -2662,22 +2714,40 @@ export default function Expense() {
       <Modal
         open={unlinkedModalOpen}
         title="Unlinked PDFs in S3"
-        onClose={() => !unlinkedDeleting && !unlinkedRemapping && setUnlinkedModalOpen(false)}
+        onClose={() =>
+          !unlinkedDeleting && !unlinkedRemapping && !unlinkedScanningOcr && setUnlinkedModalOpen(false)
+        }
         footer={
           <>
             <button
               type="button"
               className="secondary"
-              disabled={unlinkedDeleting || unlinkedRemapping}
+              disabled={unlinkedDeleting || unlinkedRemapping || unlinkedScanningOcr}
               onClick={() => setUnlinkedModalOpen(false)}
             >
               Close
             </button>
+            {unlinkedData?.files?.some((f) => !f.canRemap) ? (
+              <button
+                type="button"
+                className="secondary"
+                disabled={
+                  unlinkedLoading || unlinkedDeleting || unlinkedRemapping || unlinkedScanningOcr
+                }
+                onClick={() => void handleAutoMatchGpayPdfs()}
+              >
+                {unlinkedScanningOcr
+                  ? unlinkedScanProgress || "Scanning GPay PDFs…"
+                  : "Auto-Match GPay PDFs"}
+              </button>
+            ) : null}
             {Number(unlinkedData?.remappableCount || 0) > 0 ? (
               <button
                 type="button"
                 className="primary"
-                disabled={unlinkedLoading || unlinkedDeleting || unlinkedRemapping}
+                disabled={
+                  unlinkedLoading || unlinkedDeleting || unlinkedRemapping || unlinkedScanningOcr
+                }
                 onClick={() => void handleRemapUnlinkedPdfs()}
               >
                 {unlinkedRemapping
@@ -2689,7 +2759,9 @@ export default function Expense() {
               <button
                 type="button"
                 className="danger"
-                disabled={unlinkedLoading || unlinkedDeleting || unlinkedRemapping}
+                disabled={
+                  unlinkedLoading || unlinkedDeleting || unlinkedRemapping || unlinkedScanningOcr
+                }
                 onClick={() => void handleConfirmDeleteUnlinkedPdfs()}
               >
                 {unlinkedDeleting

@@ -40,8 +40,8 @@
 - **FR-EXP-02**: Upload, view, and stream expense proofs (images/PDFs) stored in S3/R2 (`POST /expenses/:id/proof`, `GET /expenses/:id/proof-url`, `GET /expenses/:id/proof-file`); uploading a new proof removes the replaced `proof_key` from the S3 bucket when no other expense references it.
 - **FR-EXP-03**: Deduplicate PDF proofs (`GET /expenses/proofs/duplicate-pdfs`, `POST /expenses/proofs/deduplicate-pdfs`):
   - Detect duplicate PDF proofs by content hash/signature and allow cleanup.
-- **FR-EXP-04**: Clean & remap unlinked S3 PDFs (`GET /expenses/proofs/unlinked-pdfs`, `POST /expenses/proofs/remap-unlinked-pdfs`, `POST /expenses/proofs/delete-unlinked-pdfs`):
-  - Scan the S3 bucket for PDF objects not referenced by any `expenses.proof_key`, match `expense-proofs/<expenseId>/...` keys against existing expenses missing a `proof_key` (selecting the newest upload per expense), and provide **Remap** (re-linking back to matched expenses and refreshing the list) alongside **Delete All** with server-side re-verification before deletion.
+- **FR-EXP-04**: Clean & remap unlinked S3 PDFs (`GET /expenses/proofs/unlinked-pdfs`, `GET /expenses/proofs/missing-proof-expenses`, `GET /expenses/proofs/unlinked-pdf-file`, `POST /expenses/proofs/remap-unlinked-pdfs`, `POST /expenses/proofs/delete-unlinked-pdfs`):
+  - Scan the S3 bucket for PDF objects not referenced by any `expenses.proof_key`, match `expense-proofs/<expenseId>/...` keys against existing expenses missing a `proof_key` (selecting the newest upload per expense), and provide **Auto-Match GPay PDFs** (`gpayPdfMatcher.js` rendering page 1 via `pdfjs-dist` + Tesseract OCR to extract GPay payment date & amount and match 1-to-1 against missing-proof expenses), **Remap** (re-linking back to matched expenses and refreshing the list), and **Delete All** with server-side re-verification before deletion.
   - Display **Proof PDFs Holding Multiple Expenses** (PDFs linked to >= 2 expenses) in a dedicated table with a **View** action, plus per-group/per-PDF subtotals and overall grand total rows in the **Duplicate PDF Proofs in S3** modal.
 
 #### Inventory Management (`/inventory`)

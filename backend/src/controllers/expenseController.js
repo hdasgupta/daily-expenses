@@ -5,12 +5,13 @@ import {
   deleteExpense,
 } from "../services/expenseService.js";
 import { uploadExpenseProof } from "../services/proofService.js";
-import { getObjectBuffer, headObjectMeta, signedObjectUrl } from "../services/storageService.js";
+import { getObjectBuffer, headObjectMeta, isStorageConfigured, signedObjectUrl } from "../services/storageService.js";
 import {
   deduplicatePdfProofs,
   deleteUnlinkedS3Pdfs,
   findDuplicatePdfProofs,
   findUnlinkedS3Pdfs,
+  listMissingProofExpenses,
   remapUnlinkedS3Pdfs,
 } from "../services/proofDedupeService.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
@@ -118,6 +119,27 @@ export async function removeUnlinkedPdfProofs(req, res) {
 
 export async function remapUnlinkedPdfProofs(req, res) {
   const keys = Array.isArray(req.body?.keys) ? req.body.keys : null;
-  const result = await remapUnlinkedS3Pdfs({ keys });
+  const mappings = Array.isArray(req.body?.mappings) ? req.body.mappings : null;
+  const result = await remapUnlinkedS3Pdfs({ keys, mappings });
   res.json(result);
+}
+
+export async function listMissingProofs(req, res) {
+  const result = await listMissingProofExpenses();
+  res.json(result);
+}
+
+export async function unlinkedPdfFile(req, res) {
+  const key = String(req.query.key || "").trim();
+  if (!key || !key.toLowerCase().endsWith(".pdf")) {
+    return res.status(400).json({ error: "A valid PDF S3 key is required." });
+  }
+  if (!isStorageConfigured()) {
+    return res.status(503).json({ error: "Storage is not configured" });
+  }
+  const buffer = await getObjectBuffer(key);
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", 'inline; filename="unlinked-proof.pdf"');
+  res.setHeader("Cache-Control", "private, max-age=300");
+  res.send(buffer);
 }
