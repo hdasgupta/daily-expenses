@@ -539,7 +539,7 @@ export async function addDietChartEntry(req, res) {
   });
 }
 
-export async function updateFoodChartEntry(req, res) {
+export async function updateDietChartEntry(req, res) {
   const servings = Math.max(0.25, Number(req.body?.servings) || 0);
   if (!servings) return res.status(400).json({ error: "A valid serving quantity is required" });
   const existing = await q("SELECT chart_date FROM public.food_chart_entries WHERE id = $1", [
