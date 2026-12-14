@@ -292,3 +292,46 @@
   font-size: 0.82rem;
   text-align: center;
 }
+
+.smr-meal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.smr-meal-reset-btn {
+  padding: 5px 10px;
+  font-size: 0.82rem;
+}
+
+.smr-meal-stat.is-clickable {
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.12s ease,
+    box-shadow 0.16s ease;
+}
+
+.smr-meal-stat.is-clickable:hover {
+  border-color: var(--primary);
+  background: var(--soft);
+}
+
+.smr-meal-stat.is-clickable.is-active {
+  border-color: var(--primary);
+  background: var(--soft-strong);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.smr-meal-stat.is-clickable.is-active span {
+  color: var(--primary);
+  font-weight: 600;
+}

@@ -8,6 +8,7 @@ import {
   Download,
   Filter,
   LocateFixed,
+  RotateCcw,
   Users,
   Utensils,
   Wallet,
@@ -53,6 +54,7 @@ export default function SurvivorMonthlyReport() {
   const userChoseLocationRef = useRef(false);
 
   const [report, setReport] = useState(null);
+  const [selectedMealFilter, setSelectedMealFilter] = useState("");
   const [loading, setLoading] = useState(false);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState(
     "survivor-monthly-report",
@@ -585,28 +587,62 @@ export default function SurvivorMonthlyReport() {
         </section>
 
         <section className="card">
-          <h2 style={{ marginTop: 0 }}>Monthly Meal Summary</h2>
-          <div className="smr-meal-grid">
-            {Object.entries(report?.meals?.byMeal || {}).map(([meal, cnt]) => (
-              <div className="smr-meal-stat" key={meal}>
-                <span>{meal}</span>
-                <strong>{cnt} recipes</strong>
-              </div>
-            ))}
+          <div className="smr-meal-header">
+            <h2 style={{ margin: 0 }}>
+              Monthly Meal Summary{selectedMealFilter ? ` · ${selectedMealFilter}` : ""}
+            </h2>
+            {selectedMealFilter ? (
+              <button
+                type="button"
+                className="secondary smr-meal-reset-btn"
+                onClick={() => setSelectedMealFilter("")}
+              >
+                <RotateCcw size={14} />
+                Reset
+              </button>
+            ) : null}
           </div>
-          {report?.meals?.topRecipes?.length ? (
-            <div className="smr-recipe-pills">
-              {report.meals.topRecipes.map((r) => (
-                <span className="smr-recipe-pill" key={r.name}>
-                  {r.name} ({r.count}x)
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p style={{ color: "var(--muted)", margin: 0 }}>
-              No meals planned in Diet Chart for this month.
-            </p>
-          )}
+          <div className="smr-meal-grid">
+            {Object.entries(report?.meals?.byMeal || {}).map(([meal, cnt]) => {
+              const isActive = selectedMealFilter === meal;
+              return (
+                <button
+                  type="button"
+                  key={meal}
+                  className={`smr-meal-stat is-clickable${isActive ? " is-active" : ""}`}
+                  aria-pressed={isActive}
+                  onClick={() => setSelectedMealFilter((prev) => (prev === meal ? "" : meal))}
+                  title={isActive ? `Clear ${meal} filter` : `Filter recipes by ${meal}`}
+                >
+                  <span>{meal}</span>
+                  <strong>{cnt} recipes</strong>
+                </button>
+              );
+            })}
+          </div>
+          {(() => {
+            const displayedRecipes = selectedMealFilter
+              ? report?.meals?.topRecipesByMeal?.[selectedMealFilter] || []
+              : report?.meals?.topRecipes || [];
+            if (displayedRecipes.length) {
+              return (
+                <div className="smr-recipe-pills">
+                  {displayedRecipes.map((r) => (
+                    <span className="smr-recipe-pill" key={r.name}>
+                      {r.name} ({r.count}x)
+                    </span>
+                  ))}
+                </div>
+              );
+            }
+            return (
+              <p style={{ color: "var(--muted)", margin: 0 }}>
+                {selectedMealFilter
+                  ? `No ${selectedMealFilter} recipes planned in Diet Chart for this month.`
+                  : "No meals planned in Diet Chart for this month."}
+              </p>
+            );
+          })()}
         </section>
       </div>
     </section>

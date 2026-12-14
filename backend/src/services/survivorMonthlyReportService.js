@@ -125,6 +125,12 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
     Dinner: 0,
   };
   const recipeCounts = new Map();
+  const recipeCountsByMeal = {
+    Breakfast: new Map(),
+    Lunch: new Map(),
+    "Evening Snacks": new Map(),
+    Dinner: new Map(),
+  };
 
   for (const m of mealRes.rows || []) {
     mealDates.add(m.chart_date);
@@ -133,12 +139,22 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
     }
     const rName = String(m.recipe_name || "Recipe").trim();
     recipeCounts.set(rName, (recipeCounts.get(rName) || 0) + 1);
+    if (Object.prototype.hasOwnProperty.call(recipeCountsByMeal, m.meal)) {
+      const mealMap = recipeCountsByMeal[m.meal];
+      mealMap.set(rName, (mealMap.get(rName) || 0) + 1);
+    }
   }
 
-  const topRecipes = [...recipeCounts.entries()]
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    .slice(0, 15);
+  const toTopList = (map) =>
+    [...map.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .slice(0, 15);
+
+  const topRecipes = toTopList(recipeCounts);
+  const topRecipesByMeal = Object.fromEntries(
+    Object.entries(recipeCountsByMeal).map(([mealName, map]) => [mealName, toTopList(map)]),
+  );
 
   return {
     month: ym,
@@ -159,6 +175,7 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
       totalEntries: (mealRes.rows || []).length,
       byMeal,
       topRecipes,
+      topRecipesByMeal,
     },
   };
 }
