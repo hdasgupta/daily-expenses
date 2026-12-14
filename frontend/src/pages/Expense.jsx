@@ -831,6 +831,7 @@ export default function Expense() {
   const [unlinkedModalOpen, setUnlinkedModalOpen] = usePersistedModalState("unlinkedModalOpen", false);
   const [unlinkedLoading, setUnlinkedLoading] = useState(false);
   const [unlinkedDeleting, setUnlinkedDeleting] = useState(false);
+  const [unlinkedRemapping, setUnlinkedRemapping] = useState(false);
   const [unlinkedData, setUnlinkedData] = useState(null);
   const [unlinkedError, setUnlinkedError] = useState("");
   const [formError, setFormError] = useState("");
@@ -1636,6 +1637,42 @@ export default function Expense() {
       setUnlinkedError(err?.message || "Failed to delete unlinked S3 PDFs.");
     } finally {
       setUnlinkedDeleting(false);
+    }
+  };
+
+  const handleRemapUnlinkedPdfs = async () => {
+    const remappableKeys = (unlinkedData?.files || [])
+      .filter((f) => f.canRemap)
+      .map((f) => f.key);
+    if (!remappableKeys.length) return;
+    setUnlinkedRemapping(true);
+    setUnlinkedError("");
+    try {
+      const res = await api("/expenses/proofs/remap-unlinked-pdfs", {
+        method: "POST",
+        body: JSON.stringify({ keys: remappableKeys }),
+        loadingMessage: "Remapping unlinked S3 PDFs…",
+      });
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "success",
+            message: `Remapped ${res?.remappedCount || 0} unlinked PDF(s) back to expenses.`,
+          },
+        }),
+      );
+      await loadExpenses();
+      const refreshed = await api("/expenses/proofs/unlinked-pdfs", { silent: true });
+      if (!refreshed?.files?.length) {
+        setUnlinkedModalOpen(false);
+        setUnlinkedData(null);
+      } else {
+        setUnlinkedData(refreshed);
+      }
+    } catch (err) {
+      setUnlinkedError(err?.message || "Failed to remap unlinked S3 PDFs.");
+    } finally {
+      setUnlinkedRemapping(false);
     }
   };
 
@@ -2625,22 +2662,34 @@ export default function Expense() {
       <Modal
         open={unlinkedModalOpen}
         title="Unlinked PDFs in S3"
-        onClose={() => !unlinkedDeleting && setUnlinkedModalOpen(false)}
+        onClose={() => !unlinkedDeleting && !unlinkedRemapping && setUnlinkedModalOpen(false)}
         footer={
           <>
             <button
               type="button"
               className="secondary"
-              disabled={unlinkedDeleting}
+              disabled={unlinkedDeleting || unlinkedRemapping}
               onClick={() => setUnlinkedModalOpen(false)}
             >
               Close
             </button>
+            {Number(unlinkedData?.remappableCount || 0) > 0 ? (
+              <button
+                type="button"
+                className="primary"
+                disabled={unlinkedLoading || unlinkedDeleting || unlinkedRemapping}
+                onClick={() => void handleRemapUnlinkedPdfs()}
+              >
+                {unlinkedRemapping
+                  ? "Remapping…"
+                  : `Remap (${unlinkedData.remappableCount})`}
+              </button>
+            ) : null}
             {unlinkedData?.files?.length ? (
               <button
                 type="button"
                 className="danger"
-                disabled={unlinkedLoading || unlinkedDeleting}
+                disabled={unlinkedLoading || unlinkedDeleting || unlinkedRemapping}
                 onClick={() => void handleConfirmDeleteUnlinkedPdfs()}
               >
                 {unlinkedDeleting
@@ -2668,8 +2717,10 @@ export default function Expense() {
             <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
               Found <strong>{unlinkedData.totalUnlinkedFiles}</strong> unlinked PDF file(s) out of{" "}
               <strong>{unlinkedData.scannedPdfs}</strong> S3 PDF(s) (
-              {Math.round((unlinkedData.totalBytesRecoverable || 0) / 1024)} KB recoverable). None
-              of these keys are referenced by any expense.
+              {Math.round((unlinkedData.totalBytesRecoverable || 0) / 1024)} KB recoverable).
+              {Number(unlinkedData.remappableCount || 0) > 0
+                ? ` ${unlinkedData.remappableCount} PDF(s) match expenses missing a proof and can be remapped.`
+                : " None of these keys are referenced by any expense."}
             </p>
             <div className="table-scroll">
               <table className="data-table">
@@ -2677,6 +2728,7 @@ export default function Expense() {
                   <tr>
                     <th>#</th>
                     <th>S3 Key</th>
+                    <th>Match / Status</th>
                     <th>Size</th>
                     <th>Last Modified</th>
                   </tr>
@@ -2686,6 +2738,22 @@ export default function Expense() {
                     <tr key={f.key}>
                       <td>{idx + 1}</td>
                       <td style={{ wordBreak: "break-all", fontSize: "0.82rem" }}>{f.key}</td>
+                      <td style={{ fontSize: "0.82rem" }}>
+                        {f.canRemap && f.remapExpense ? (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                            <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
+                              Remap → Expense #{f.remapExpense.id}
+                            </span>
+                            <span className="muted">
+                              {formatDateKolkata(f.remapExpense.expenseDate)} · ₹
+                              {Number(f.remapExpense.amount || 0).toFixed(2)} ·{" "}
+                              {f.remapExpense.itemName}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="muted">{f.statusNote || "Orphaned"}</span>
+                        )}
+                      </td>
                       <td style={{ whiteSpace: "nowrap" }}>
                         {Math.max(1, Math.round(Number(f.sizeBytes || 0) / 1024))} KB
                       </td>

@@ -324,6 +324,11 @@ export async function deduplicatePdfProofs({ hashes = null } = {}) {
   };
 }
 
+function parseExpenseIdFromProofKey(key) {
+  const m = /^expense-proofs\/(\d+)\/[^/]+\.pdf$/i.exec(String(key || "").trim());
+  return m ? Number(m[1]) : null;
+}
+
 export async function findUnlinkedS3Pdfs() {
   if (!isStorageConfigured()) {
     const err = new Error("S3-compatible storage is not configured.");
@@ -345,9 +350,76 @@ export async function findUnlinkedS3Pdfs() {
     (linkedRes.rows || []).map((r) => String(r.proof_key || "").trim()).filter(Boolean),
   );
   const pdfObjects = allObjects.filter((obj) => String(obj.key || "").toLowerCase().endsWith(".pdf"));
-  const files = pdfObjects
+  const rawUnlinked = pdfObjects
     .filter((obj) => !linkedKeys.has(String(obj.key || "").trim()))
     .sort((a, b) => String(a.key).localeCompare(String(b.key)));
+
+  const candidateIds = Array.from(
+    new Set(rawUnlinked.map((obj) => parseExpenseIdFromProofKey(obj.key)).filter((id) => Number.isInteger(id) && id > 0)),
+  );
+
+  const expenseById = new Map();
+  if (candidateIds.length > 0) {
+    const expRes = await q(
+      `SELECT e.id,
+              e.expense_date::text AS "expenseDate",
+              e.total_cost::float8 AS amount,
+              TRIM(COALESCE(e.proof_key, '')) AS "proofKey",
+              COALESCE(i.name, e.other_item, c.name, 'Expense') AS "itemName"
+         FROM public.expenses e
+         LEFT JOIN public.categories c ON c.id = e.category_id
+         LEFT JOIN public.items i ON i.id = e.item_id
+        WHERE e.id = ANY($1::bigint[])`,
+      [candidateIds],
+    );
+    for (const row of expRes.rows || []) {
+      expenseById.set(Number(row.id), row);
+    }
+  }
+
+  // When multiple unlinked PDFs exist for the same missing-proof expense, pick the newest one to remap.
+  const bestKeyForExpenseId = new Map();
+  for (const obj of rawUnlinked) {
+    const expId = parseExpenseIdFromProofKey(obj.key);
+    if (!expId) continue;
+    const exp = expenseById.get(expId);
+    if (!exp || exp.proofKey) continue;
+    const prev = bestKeyForExpenseId.get(expId);
+    if (!prev || String(obj.lastModified || "") > String(prev.lastModified || "")) {
+      bestKeyForExpenseId.set(expId, obj);
+    }
+  }
+
+  let remappableCount = 0;
+  const files = rawUnlinked.map((obj) => {
+    const expId = parseExpenseIdFromProofKey(obj.key);
+    const exp = expId ? expenseById.get(expId) : null;
+    const best = expId ? bestKeyForExpenseId.get(expId) : null;
+    const canRemap = Boolean(exp && !exp.proofKey && best && best.key === obj.key);
+    let statusNote = "Orphaned (expense not found)";
+    if (canRemap) {
+      remappableCount += 1;
+      statusNote = `Can remap to Expense #${exp.id}`;
+    } else if (exp && exp.proofKey) {
+      statusNote = `Expense #${exp.id} already has a proof`;
+    } else if (exp && !exp.proofKey) {
+      statusNote = `Older upload for Expense #${exp.id}`;
+    }
+    return {
+      ...obj,
+      parsedExpenseId: expId,
+      canRemap,
+      statusNote,
+      remapExpense: exp
+        ? {
+            id: Number(exp.id),
+            expenseDate: exp.expenseDate,
+            amount: Number(exp.amount || 0),
+            itemName: exp.itemName || "Expense",
+          }
+        : null,
+    };
+  });
 
   const totalBytesRecoverable = files.reduce((sum, f) => sum + Number(f.sizeBytes || 0), 0);
 
@@ -355,8 +427,47 @@ export async function findUnlinkedS3Pdfs() {
     scannedPdfs: pdfObjects.length,
     linkedPdfs: linkedKeys.size,
     totalUnlinkedFiles: files.length,
+    remappableCount,
     totalBytesRecoverable,
     files,
+  };
+}
+
+export async function remapUnlinkedS3Pdfs({ keys = null } = {}) {
+  const scan = await findUnlinkedS3Pdfs();
+  const keyFilter = Array.isArray(keys) ? new Set(keys.map((k) => String(k || "").trim())) : null;
+  const targets = scan.files.filter(
+    (f) => f.canRemap && f.remapExpense?.id && (!keyFilter || keyFilter.has(f.key)),
+  );
+
+  let remappedCount = 0;
+  const failedKeys = [];
+  for (const item of targets) {
+    try {
+      const upd = await q(
+        `UPDATE public.expenses
+            SET proof_key = $1,
+                updated_at = now()
+          WHERE id = $2::bigint
+            AND (proof_key IS NULL OR TRIM(proof_key) = '')`,
+        [item.key, item.remapExpense.id],
+      );
+      if (Number(upd.rowCount || 0) > 0) {
+        remappedCount += 1;
+      }
+    } catch (err) {
+      console.warn("Failed to remap unlinked S3 PDF", {
+        key: item.key,
+        expenseId: item.remapExpense?.id,
+        error: err?.message || String(err),
+      });
+      failedKeys.push(item.key);
+    }
+  }
+
+  return {
+    remappedCount,
+    failedKeys,
   };
 }
 

@@ -11,6 +11,7 @@ import {
   deleteUnlinkedS3Pdfs,
   findDuplicatePdfProofs,
   findUnlinkedS3Pdfs,
+  remapUnlinkedS3Pdfs,
 } from "../services/proofDedupeService.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 
@@ -112,5 +113,11 @@ export async function listUnlinkedPdfProofs(req, res) {
 export async function removeUnlinkedPdfProofs(req, res) {
   const keys = Array.isArray(req.body?.keys) ? req.body.keys : null;
   const result = await deleteUnlinkedS3Pdfs({ keys });
+  res.json(result);
+}
+
+export async function remapUnlinkedPdfProofs(req, res) {
+  const keys = Array.isArray(req.body?.keys) ? req.body.keys : null;
+  const result = await remapUnlinkedS3Pdfs({ keys });
   res.json(result);
 }
