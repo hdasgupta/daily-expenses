@@ -86,6 +86,9 @@ export function inferLoadingMessage(path, method = "GET") {
     return verb === "GET" ? "Loading recipe cost data…" : "Saving recipe cost settings…";
   }
 
+  if (cleanPath.startsWith("/dashboard/filters-all")) {
+    return "Applying filters to all dashboard reports…";
+  }
   if (cleanPath.startsWith("/dashboard/filter-presets")) {
     if (verb === "GET") return "Loading dashboard filter presets…";
     if (verb === "DELETE") return "Deleting dashboard filter preset…";

@@ -1,5 +1,5 @@
 import { q } from "../db/index.js";
-import { getDashboardDefinition } from "./dashboardReportService.js";
+import { getDashboardDefinition, getDashboardReportKeys } from "./dashboardReportService.js";
 
 let tableReadyPromise = null;
 
@@ -78,6 +78,35 @@ export async function saveUserDashboardFilters(userId, reportKey, payload = {}) 
 
   return {
     reportKey: key,
+    categories,
+    survivors,
+  };
+}
+
+export async function saveAllUserDashboardFilters(userId, payload = {}) {
+  await ensureDashboardUserFiltersTable();
+  const validKeys = new Set(getDashboardReportKeys());
+  const requestedKeys = Array.isArray(payload?.reportKeys)
+    ? payload.reportKeys.map((k) => String(k || "").trim()).filter((k) => validKeys.has(k))
+    : Array.from(validKeys);
+  const reportKeys = requestedKeys.length ? [...new Set(requestedKeys)] : Array.from(validKeys);
+  const categories = cleanIdArray(payload?.categories);
+  const survivors = cleanIdArray(payload?.survivors);
+
+  await q(
+    `INSERT INTO public.dashboard_user_filters (user_id, report_key, categories, survivors, updated_at)
+     SELECT $1, rk, $3::jsonb, $4::jsonb, now()
+       FROM unnest($2::varchar[]) AS rk
+     ON CONFLICT (user_id, report_key)
+     DO UPDATE SET
+       categories = EXCLUDED.categories,
+       survivors = EXCLUDED.survivors,
+       updated_at = now()`,
+    [userId, reportKeys, JSON.stringify(categories), JSON.stringify(survivors)],
+  );
+
+  return {
+    reportKeys,
     categories,
     survivors,
   };

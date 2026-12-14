@@ -301,6 +301,10 @@ function drilldownTitle(definition, selection) {
     : `${definition.label} · Drilldown`;
 }
 
+export function getDashboardReportKeys() {
+  return Object.keys(definitions);
+}
+
 export function getDashboardDefinition(reportKey) {
   return definitions[reportKey] || null;
 }

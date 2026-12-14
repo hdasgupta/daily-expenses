@@ -156,6 +156,12 @@ export function createAnalyticsReportRouter() {
     dashboardController.getFilters,
   );
   router.put(
+    "/dashboard/filters-all",
+    auth,
+    permit("dashboard"),
+    dashboardController.saveAllFilters,
+  );
+  router.put(
     "/dashboard/filters/:reportKey",
     auth,
     permit("dashboard"),

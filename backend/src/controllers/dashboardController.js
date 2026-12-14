@@ -5,6 +5,7 @@ import {
   getUserDashboardFilters,
   listUserDashboardFilterPresets,
   saveUserDashboardFilterPreset,
+  saveAllUserDashboardFilters,
   saveUserDashboardFilters,
 } from "../services/dashboardFilterService.js";
 
@@ -26,6 +27,10 @@ export async function getFilters(req, res) {
 
 export async function saveFilters(req, res) {
   res.json(await saveUserDashboardFilters(req.user.id, req.params.reportKey, req.body || {}));
+}
+
+export async function saveAllFilters(req, res) {
+  res.json(await saveAllUserDashboardFilters(req.user.id, req.body || {}));
 }
 
 export async function listFilterPresets(req, res) {
