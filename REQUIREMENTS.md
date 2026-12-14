@@ -81,7 +81,7 @@
 - **FR-RPT-02**: Save, share, and unshare report filter selections (`report-selections`), export PDF (`POST /reports/export-pdf`), email PDF (`POST /reports/email-pdf`), and schedule one-time report emails (`POST /reports/schedule-email`).
 
 #### Survivor Monthly Report (`/survivor-monthly-report`)
-- **FR-SMR-01**: View monthly expense allocations per survivor (`GET /survivor-monthly-report`) and export PDF (`POST /survivor-monthly-report/pdf`), with a frozen `Survivor` column in `.smr-matrix-table` and a frozen 90°-rotated `Survivor` column in `.smr-breakdown-table`.
+- **FR-SMR-01**: View monthly expense allocations per survivor (`GET /survivor-monthly-report`) and export PDF (`POST /survivor-monthly-report/pdf`), with a frozen 90°-rotated `Survivor` column in both `.smr-matrix-table` (**Survivor vs Category Total Cost**) and `.smr-breakdown-table` (**Per-Survivor Cost Breakdown**).
 - **FR-SMR-02**: Support horizontal touch swipe month navigation (`triggerMonthSwipe`, respecting horizontal scroll edges and capping at the current month) and double-tap/double-click to jump to the current month with unified swipe animation across all month-dependent sections (`.smr-month-content`).
 
 #### Dashboard (`/dashboard`, `/dashboard/report/:reportKey`, `/dashboard/drilldown/:reportKey`)

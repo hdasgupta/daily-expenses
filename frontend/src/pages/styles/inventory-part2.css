@@ -269,21 +269,26 @@
   background: #f59e0b;
 }
 
+.smr-matrix-table th:first-child,
+.smr-matrix-table td:first-child,
 .smr-breakdown-table th:first-child,
 .smr-breakdown-table td:first-child {
-  width: 40px;
-  min-width: 40px;
-  max-width: 40px;
+  width: 44px;
+  min-width: 44px;
+  max-width: 56px;
   padding: 8px 4px;
   text-align: center;
   vertical-align: middle;
 }
 
+.smr-matrix-table tbody td:first-child strong,
 .smr-breakdown-table tbody td:first-child strong {
   display: inline-block;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  white-space: nowrap;
+  white-space: normal;
+  max-height: 92px;
   line-height: 1.15;
   font-size: 0.82rem;
+  text-align: center;
 }
