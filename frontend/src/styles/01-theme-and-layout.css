@@ -518,6 +518,17 @@ textarea:focus {
   visibility: hidden;
 }
 
+@keyframes sectionSlideInFromLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .section-reveal-pending {
   opacity: 0;
   transform: translateX(-36px);
@@ -527,9 +538,7 @@ textarea:focus {
 .section-reveal-visible {
   opacity: 1;
   transform: none;
-  transition:
-    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sectionSlideInFromLeft 0.62s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -543,5 +552,6 @@ textarea:focus {
     opacity: 1;
     transform: none;
     transition: none;
+    animation: none;
   }
 }

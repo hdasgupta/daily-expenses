@@ -110,25 +110,17 @@ export function useSectionReveal(mainRef, path) {
 
     const revealElement = (el, delayMs = 0) => {
       if (!el || cancelled) return;
-      if (delayMs > 0) {
-        el.style.transitionDelay = `${delayMs}ms`;
-      } else {
-        el.style.transitionDelay = "";
-      }
+      el.classList.remove("section-reveal-visible");
       el.classList.add("section-reveal-pending");
-      window.requestAnimationFrame(() => {
-        if (cancelled) return;
-        window.requestAnimationFrame(() => {
-          if (cancelled) return;
-          el.classList.remove("section-reveal-pending");
-          el.classList.add("section-reveal-visible");
-          const clearDelay = () => {
-            el.style.transitionDelay = "";
-          };
-          el.addEventListener("transitionend", clearDelay, { once: true });
-          setTimeout(clearDelay, delayMs + 780);
-        });
-      });
+      void el.offsetWidth;
+      el.style.animationDelay = delayMs > 0 ? `${delayMs}ms` : "";
+      el.classList.remove("section-reveal-pending");
+      el.classList.add("section-reveal-visible");
+      const clearDelay = () => {
+        el.style.animationDelay = "";
+      };
+      el.addEventListener("animationend", clearDelay, { once: true });
+      setTimeout(clearDelay, delayMs + 800);
     };
 
     const scanAndObserveSections = () => {
@@ -141,8 +133,9 @@ export function useSectionReveal(mainRef, path) {
       const hiddenEntries = [];
 
       for (const el of candidates) {
-        processed.add(el);
         const rect = el.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) continue;
+        processed.add(el);
         const isInOrAboveViewport = rect.top < viewportHeight * 0.88 && rect.bottom > 0;
         if (isInOrAboveViewport) {
           visibleEntries.push({ el, rect });
@@ -275,7 +268,7 @@ export function useSectionReveal(mainRef, path) {
       root.classList.remove("page-loading-blank");
       root.querySelectorAll(".section-reveal-pending, .section-reveal-visible").forEach((el) => {
         el.classList.remove("section-reveal-pending", "section-reveal-visible");
-        el.style.transitionDelay = "";
+        el.style.animationDelay = "";
       });
     };
   }, [mainRef, path]);
