@@ -364,10 +364,12 @@ function buildNormalizedCanvas(
   crop = { x: 0.05, y: 0.08, w: 0.9, h: 0.75 },
   targetWidth = 380,
 ) {
-  const sx = Math.floor(img.naturalWidth * crop.x);
-  const sy = Math.floor(img.naturalHeight * crop.y);
-  const sw = Math.max(1, Math.floor(img.naturalWidth * crop.w));
-  const sh = Math.max(1, Math.floor(img.naturalHeight * crop.h));
+  const imgW = img.naturalWidth || img.width;
+  const imgH = img.naturalHeight || img.height;
+  const sx = Math.floor(imgW * crop.x);
+  const sy = Math.floor(imgH * crop.y);
+  const sw = Math.max(1, Math.floor(imgW * crop.w));
+  const sh = Math.max(1, Math.floor(imgH * crop.h));
 
   const scale = Math.min(2.5, Math.max(0.6, targetWidth / sw));
   const dw = Math.max(1, Math.round(sw * scale));
@@ -614,7 +616,7 @@ async function detectAmountFromImage(img) {
   }
 
   // Step 2: Full-receipt OCR fallback / cross-verification (catches '₹' misread as leading 1/2/3/7, e.g. 2532.72 -> 532.72)
-  const fallbackWidth = Math.max(480, Math.min(720, (img.naturalWidth || 380) * 2));
+  const fallbackWidth = Math.max(480, Math.min(720, (img.naturalWidth || img.width || 380) * 2));
   const fallbackCanvas = buildNormalizedCanvas(
     img,
     { x: 0.03, y: 0.04, w: 0.94, h: 0.78 },

@@ -101,26 +101,25 @@ async function renderPdfPage1ToCanvas(arrayBuffer) {
   const pdfDoc = await loadingTask.promise;
   try {
     const page = await pdfDoc.getPage(1);
-    const viewport = page.getViewport({ scale: 2.0 });
+    const baseViewport = page.getViewport({ scale: 1.0 });
+    const maxDim = Math.max(baseViewport.width || 1, baseViewport.height || 1, 1);
+    // Cap canvas dimension to <= 1200px so mobile browsers never hit OOM during batch OCR
+    const scale = Math.min(1.5, 1200 / maxDim);
+    const viewport = page.getViewport({ scale });
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.floor(viewport.width));
     canvas.height = Math.max(1, Math.floor(viewport.height));
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     await page.render({ canvasContext: ctx, viewport }).promise;
+    page.cleanup();
     return canvas;
   } finally {
     await pdfDoc.destroy();
   }
 }
 
-function canvasToImage(canvas) {
-  return new Promise((resolve, reject) => {
-    const dataUrl = canvas.toDataURL("image/png");
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = (err) => reject(err);
-    img.src = dataUrl;
-  });
+function yieldToGc() {
+  return new Promise((resolve) => setTimeout(resolve, 40));
 }
 
 export async function scanUnlinkedGpayPdfs({
@@ -148,18 +147,19 @@ export async function scanUnlinkedGpayPdfs({
     if (typeof onProgress === "function") {
       onProgress({ current: step + 1, total: toScanIndices.length, key: file.key });
     }
+    let pageCanvas = null;
     try {
-      const arrayBuffer = await fetchApiArrayBuffer(
+      let arrayBuffer = await fetchApiArrayBuffer(
         `/expenses/proofs/unlinked-pdf-file?key=${encodeURIComponent(file.key)}`,
       );
-      const pageCanvas = await renderPdfPage1ToCanvas(arrayBuffer);
-      const [ocrRes, pageImg] = await Promise.all([
-        recognizeCanvas(pageCanvas),
-        canvasToImage(pageCanvas),
-      ]);
+      pageCanvas = await renderPdfPage1ToCanvas(arrayBuffer);
+      arrayBuffer = null;
+
+      // Run OCR sequentially to keep mobile Chrome renderer memory low
+      const ocrRes = await recognizeCanvas(pageCanvas);
       const fullText = ocrRes?.data?.text || "";
       const ocrDate = extractPaymentDateFromText(fullText);
-      const ocrAmount = await extractAmountFromImage(pageImg);
+      const ocrAmount = await extractAmountFromImage(pageCanvas);
 
       if (ocrDate && ocrAmount != null) {
         const match = missingExpenses.find(
@@ -206,6 +206,13 @@ export async function scanUnlinkedGpayPdfs({
         ...file,
         statusNote: `OCR scan failed: ${err?.message || "Unable to read PDF"}`,
       };
+    } finally {
+      if (pageCanvas) {
+        pageCanvas.width = 0;
+        pageCanvas.height = 0;
+        pageCanvas = null;
+      }
+      await yieldToGc();
     }
   }
 
