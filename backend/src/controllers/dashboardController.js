@@ -2,6 +2,7 @@ import { buildDashboard } from "../services/dashboardService.js";
 import { runDashboardReport } from "../services/dashboardReportService.js";
 import {
   deleteUserDashboardFilterPreset,
+  getAllUserDashboardFilters,
   getUserDashboardFilters,
   listUserDashboardFilterPresets,
   saveUserDashboardFilterPreset,
@@ -27,6 +28,10 @@ export async function getFilters(req, res) {
 
 export async function saveFilters(req, res) {
   res.json(await saveUserDashboardFilters(req.user.id, req.params.reportKey, req.body || {}));
+}
+
+export async function getAllFilters(req, res) {
+  res.json(await getAllUserDashboardFilters(req.user.id));
 }
 
 export async function saveAllFilters(req, res) {

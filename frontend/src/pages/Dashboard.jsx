@@ -156,6 +156,7 @@ export default function Dashboard({ navigate, user }) {
   const [presetName, setPresetName] = useState("");
   const [savingPreset, setSavingPreset] = useState(false);
   const [applyingAll, setApplyingAll] = useState(false);
+  const [savedByReport, setSavedByReport] = useState({});
 
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("dashboard-home", false);
   const filterCardRef = useRef(null);
@@ -173,11 +174,34 @@ export default function Dashboard({ navigate, user }) {
       api("/meta/categories", { silent: true }).catch(() => []),
       api("/meta/survivors", { silent: true }).catch(() => []),
       api("/dashboard/filter-presets", { silent: true }).catch(() => []),
-    ]).then(([catData, survData, presetList]) => {
+      api("/dashboard/filters-all", { silent: true }).catch(() => null),
+    ]).then(([catData, survData, presetList, allSaved]) => {
       if (cancelled) return;
       setCategories(asArray(catData));
       setSurvivors(asArray(survData));
       setFilterPresets(Array.isArray(presetList) ? presetList : []);
+      const byReport =
+        allSaved && typeof allSaved.filtersByReport === "object" && allSaved.filtersByReport
+          ? allSaved.filtersByReport
+          : {};
+      setSavedByReport(byReport);
+      Object.entries(byReport).forEach(([rk, val]) => {
+        writeCachedDashboardFilters(user?.id, rk, val);
+      });
+      if (allSaved?.latest) {
+        const nextCat = Array.isArray(allSaved.latest.categories)
+          ? allSaved.latest.categories.map(String).filter(Boolean)
+          : [];
+        const nextSurv = Array.isArray(allSaved.latest.survivors)
+          ? allSaved.latest.survivors.map(String).filter(Boolean)
+          : [];
+        setCategoryFilters(nextCat);
+        setSurvivorFilters(nextSurv);
+        writeCachedDashboardFilters(user?.id, "__home__", {
+          categories: nextCat,
+          survivors: nextSurv,
+        });
+      }
     });
 
     return () => {
@@ -293,7 +317,12 @@ export default function Dashboard({ navigate, user }) {
             : `Cleared filters across all ${reports.length} dashboard reports.`,
         },
       });
-      reports.forEach((r) => writeCachedDashboardFilters(user?.id, r.key, payload));
+      const nextByReport = {};
+      reports.forEach((r) => {
+        writeCachedDashboardFilters(user?.id, r.key, payload);
+        nextByReport[r.key] = { reportKey: r.key, ...payload };
+      });
+      setSavedByReport(nextByReport);
       updateHomeCache(payload.categories, payload.survivors);
     } finally {
       setApplyingAll(false);
@@ -527,17 +556,38 @@ export default function Dashboard({ navigate, user }) {
                       const key = `${col.id}${row.suffix}`;
                       const report = reportByKey.get(key);
                       if (!report) return <td key={col.id} />;
+                      const saved =
+                        savedByReport[report.key] || readCachedDashboardFilters(user?.id, report.key);
+                      const catCount = saved?.categories?.length || 0;
+                      const survCount = saved?.survivors?.length || 0;
+                      const hasSavedFilter = catCount > 0 || survCount > 0;
+                      const filterSummaryTitle = hasSavedFilter
+                        ? `${report.label} (${catCount} categories, ${survCount} survivors filtered)`
+                        : report.label;
                       return (
                         <td key={col.id} style={{ textAlign: "center" }}>
-                          <button
-                            type="button"
-                            className="icon-button soft dashboard-matrix-link-btn"
-                            title={report.label}
-                            aria-label={`Open ${report.label}`}
-                            onClick={() => navigate(`/dashboard/report/${report.key}`)}
-                          >
-                            <ExternalLink size={16} />
-                          </button>
+                          <div className="dashboard-matrix-cell-inner">
+                            <button
+                              type="button"
+                              className="icon-button soft dashboard-matrix-link-btn"
+                              title={filterSummaryTitle}
+                              aria-label={`Open ${report.label}`}
+                              onClick={() => navigate(`/dashboard/report/${report.key}`)}
+                            >
+                              <ExternalLink size={16} />
+                            </button>
+                            {hasSavedFilter ? (
+                              <span
+                                className="dashboard-matrix-filter-badge"
+                                title={filterSummaryTitle}
+                              >
+                                <Filter size={10} />
+                                {catCount > 0 ? `${catCount}c` : ""}
+                                {catCount > 0 && survCount > 0 ? "·" : ""}
+                                {survCount > 0 ? `${survCount}s` : ""}
+                              </span>
+                            ) : null}
+                          </div>
                         </td>
                       );
                     })}

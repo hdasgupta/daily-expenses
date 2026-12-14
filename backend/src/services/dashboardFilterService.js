@@ -83,6 +83,37 @@ export async function saveUserDashboardFilters(userId, reportKey, payload = {}) 
   };
 }
 
+export async function getAllUserDashboardFilters(userId) {
+  await ensureDashboardUserFiltersTable();
+  const validKeys = new Set(getDashboardReportKeys());
+  const result = await q(
+    `SELECT report_key, categories, survivors, updated_at
+       FROM public.dashboard_user_filters
+      WHERE user_id = $1
+      ORDER BY updated_at DESC`,
+    [userId],
+  );
+
+  const filtersByReport = {};
+  let latest = null;
+  for (const row of result.rows) {
+    const key = String(row.report_key || "").trim();
+    if (!validKeys.has(key)) continue;
+    const entry = {
+      reportKey: key,
+      categories: cleanIdArray(row.categories),
+      survivors: cleanIdArray(row.survivors),
+      updatedAt: row.updated_at || null,
+    };
+    filtersByReport[key] = entry;
+    if (!latest && (entry.categories.length > 0 || entry.survivors.length > 0)) {
+      latest = entry;
+    }
+  }
+
+  return { filtersByReport, latest };
+}
+
 export async function saveAllUserDashboardFilters(userId, payload = {}) {
   await ensureDashboardUserFiltersTable();
   const validKeys = new Set(getDashboardReportKeys());
