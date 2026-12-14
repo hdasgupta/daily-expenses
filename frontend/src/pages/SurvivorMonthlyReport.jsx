@@ -42,6 +42,7 @@ function shiftMonth(ym, delta) {
 
 export default function SurvivorMonthlyReport() {
   const smrContentRef = useRef(null);
+  const initialLoadedRef = useRef(false);
   const [month, setMonth] = useState(() => todayKolkata().slice(0, 7));
   const triggerMonthSwipe = useSwipeTransition(month, smrContentRef);
   const [locations, setLocations] = useState([]);
@@ -113,7 +114,7 @@ export default function SurvivorMonthlyReport() {
       initialLoadedRef.current = true;
       setReport(data);
     } catch (e) {
-      showToast(e.message || "Unable to load survivor monthly report.", "error");
+      showToast("error", e.message || "Unable to load survivor monthly report.");
     } finally {
       setLoading(false);
     }
