@@ -49,12 +49,14 @@ function toIsoIfValid(yearNum, monthNum, dayNum) {
 
 export function extractPaymentDateFromText(rawText) {
   const text = String(rawText || "")
+    // Fix merged day+0ct/0ec like "10ct" -> "1 Oct", "10ec" -> "1 Dec"
+    .replace(/\b([123])0(ct|ec)\b/gi, "$1 O$2")
     // Fix common OCR month confusions
     .replace(/\b(?:0ec|Oec)\b/gi, "Dec")
-    .replace(/\b(?:0ct|Ocf|0cf|Qct|Od)\b/gi, "Oct")
+    .replace(/\b(?:0ct|Ocf|0cf|Qct|Ocl|Od)\b/gi, "Oct")
     .replace(/\bN0v\b/gi, "Nov")
     .replace(/\b(?:Sapt|5ept|Sep1|Sepl|Sepf)\b/gi, "Sept")
-    .replace(/\bAugu5t\b/gi, "August")
+    .replace(/\b(?:Auaust|Auqust|Augu5t|Augus1|Au9ust)\b/gi, "August")
     // Fix OCR reading leading day "1" as "l", "I", or "|" before a month name
     .replace(
       /(^|[\s,(])([lI|])\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/gi,
@@ -67,8 +69,8 @@ export function extractPaymentDateFromText(rawText) {
     })
     .replace(/\s+/g, " ");
 
-  // 1. "14 Dec 2026", "26 Sept 2026, 5:06 pm", "1 Oct 2026", "1Oct2026"
-  const dmyWord = /\b(\d{1,2})\s*(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[.,]?\s*(\d{2,4})\b/i.exec(
+  // 1. "14 Dec 2026", "26 Sept 2026, 5:06 pm", "22? August 2026", "1Oct 2026"
+  const dmyWord = /\b(\d{1,2})\s*[^\w\n]{0,2}\s*(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[.,]?\s*(\d{2,4})\b/i.exec(
     text,
   );
   if (dmyWord) {
@@ -170,16 +172,23 @@ function cropPdfScreenshotContent(srcCanvas) {
     }
   }
 
-  const boxW = maxX - minX + 1;
-  const boxH = maxY - minY + 1;
-  if (boxW < 80 || boxH < 80) return srcCanvas;
+  // Pad by 12px so bottom-line descenders (e.g., "g" in "August") are never clipped
+  const pad = 12;
+  const cropX = Math.max(0, minX - pad);
+  const cropY = Math.max(yScanStart, minY - pad);
+  const cropMaxX = Math.min(w - 1, maxX + pad);
+  const cropMaxY = Math.min(h - 1, maxY + pad);
+
+  const boxW = cropMaxX - cropX + 1;
+  const boxH = cropMaxY - cropY + 1;
+  if (maxX < 0 || boxW < 80 || boxH < 80) return srcCanvas;
   if (boxW >= w * 0.94 && boxH >= h * 0.94) return srcCanvas;
 
   const cropped = document.createElement("canvas");
   cropped.width = boxW;
   cropped.height = boxH;
   const cropCtx = cropped.getContext("2d", { willReadFrequently: true });
-  cropCtx.drawImage(srcCanvas, minX, minY, boxW, boxH, 0, 0, boxW, boxH);
+  cropCtx.drawImage(srcCanvas, cropX, cropY, boxW, boxH, 0, 0, boxW, boxH);
   releaseCanvas(srcCanvas);
   return cropped;
 }
@@ -358,24 +367,15 @@ export async function scanUnlinkedGpayPdfs({
       let fullText = ocrRes?.data?.text || "";
       let ocrDate = extractPaymentDateFromText(fullText);
 
-      // Fallback 1: tight binarized 2x strip around "Completed / Date" (y: 29%..45%)
-      if (!ocrDate) {
-        bandCanvas = buildBinarizedBandCanvas(targetForOcr, 0.29, 0.45);
-        if (bandCanvas) {
-          const bandRes = await recognizeCanvas(bandCanvas);
-          releaseCanvas(bandCanvas);
-          bandCanvas = null;
-          const bandText = bandRes?.data?.text || "";
-          ocrDate = extractPaymentDateFromText(bandText);
-          if (bandText) {
-            fullText = `${fullText}\n${bandText}`;
-          }
-        }
-      }
-
-      // Fallback 2: upper band (y: 8%..30%) for alternate GPay receipt layouts
-      if (!ocrDate) {
-        bandCanvas = buildBinarizedBandCanvas(targetForOcr, 0.08, 0.3);
+      // Fallback bands: dark-mode middle strip (29-45%), white-mode bottom strip (72-100%), upper strip (8-30%)
+      const fallbackBands = [
+        [0.29, 0.45],
+        [0.72, 1.0],
+        [0.08, 0.3],
+      ];
+      for (const [yStart, yEnd] of fallbackBands) {
+        if (ocrDate) break;
+        bandCanvas = buildBinarizedBandCanvas(targetForOcr, yStart, yEnd);
         if (bandCanvas) {
           const bandRes = await recognizeCanvas(bandCanvas);
           releaseCanvas(bandCanvas);

@@ -433,6 +433,43 @@ export async function findUnlinkedS3Pdfs() {
   };
 }
 
+export async function listExpensesByDateForProofMapping(dateStr) {
+  const cleanDate = String(dateStr || "").trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+    const err = new Error("A valid YYYY-MM-DD date is required.");
+    err.statusCode = 400;
+    throw err;
+  }
+  const res = await q(
+    `SELECT e.id,
+            e.expense_date::text AS "expenseDate",
+            e.total_cost::float8 AS amount,
+            e.expense_type AS "expenseType",
+            e.quantity::float8 AS quantity,
+            COALESCE(u.name, '') AS "unitName",
+            COALESCE(c.name, '') AS "categoryName",
+            COALESCE(i.name, e.other_item, c.name, 'Expense') AS "itemName",
+            COALESCE(ml.name, '') AS "locationName",
+            COALESCE(e.comment, '') AS comment,
+            TRIM(COALESCE(e.proof_key, '')) AS "proofKey"
+       FROM public.expenses e
+       LEFT JOIN public.categories c ON c.id = e.category_id
+       LEFT JOIN public.items i ON i.id = e.item_id
+       LEFT JOIN public.units u ON u.id = e.unit_id
+       LEFT JOIN public.marketing_locations ml ON ml.id = e.location_id
+      WHERE e.expense_date = $1::date
+      ORDER BY e.id ASC`,
+    [cleanDate],
+  );
+  const expenses = (res.rows || []).map((row) => ({
+    ...row,
+    id: Number(row.id),
+    amount: Number(row.amount || 0),
+    hasProof: Boolean(row.proofKey),
+  }));
+  return { date: cleanDate, expenses };
+}
+
 export async function listMissingProofExpenses() {
   const res = await q(
     `SELECT e.id,

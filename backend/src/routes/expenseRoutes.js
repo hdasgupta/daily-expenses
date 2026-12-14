@@ -54,6 +54,12 @@ export function createExpenseRouter(upload) {
     expenseController.listMissingProofs,
   );
   router.get(
+    "/expenses/proofs/expenses-by-date",
+    auth,
+    permit("add-expense"),
+    expenseController.listProofExpensesByDate,
+  );
+  router.get(
     "/expenses/proofs/unlinked-pdf-file",
     auth,
     permit("add-expense"),

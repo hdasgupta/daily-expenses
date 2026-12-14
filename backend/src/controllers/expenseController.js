@@ -11,6 +11,7 @@ import {
   deleteUnlinkedS3Pdfs,
   findDuplicatePdfProofs,
   findUnlinkedS3Pdfs,
+  listExpensesByDateForProofMapping,
   listMissingProofExpenses,
   remapUnlinkedS3Pdfs,
 } from "../services/proofDedupeService.js";
@@ -126,6 +127,11 @@ export async function remapUnlinkedPdfProofs(req, res) {
 
 export async function listMissingProofs(req, res) {
   const result = await listMissingProofExpenses();
+  res.json(result);
+}
+
+export async function listProofExpensesByDate(req, res) {
+  const result = await listExpensesByDateForProofMapping(req.query?.date);
   res.json(result);
 }
 

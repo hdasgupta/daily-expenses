@@ -876,6 +876,16 @@ export default function Expense() {
   const [unlinkedScanProgress, setUnlinkedScanProgress] = useState("");
   const [unlinkedData, setUnlinkedData] = useState(null);
   const [unlinkedError, setUnlinkedError] = useState("");
+  const [selectedUnlinkedKeys, setSelectedUnlinkedKeys] = useState([]);
+  const [dateExpensesModal, setDateExpensesModal] = useState({
+    open: false,
+    pdfFile: null,
+    date: "",
+    loading: false,
+    error: "",
+    expenses: [],
+    selectedExpenseId: null,
+  });
   const [formError, setFormError] = useState("");
   const [proofInputKey, setProofInputKey] = useState(0);
   const [scanningProof, setScanningProof] = useState(false);
@@ -1642,7 +1652,14 @@ export default function Expense() {
     setUnlinkedError("");
     api("/expenses/proofs/unlinked-pdfs", { silent: true })
       .then((res) => {
-        if (!cancelled) setUnlinkedData(res || null);
+        if (!cancelled) {
+          setUnlinkedData(res || null);
+          setSelectedUnlinkedKeys(
+            (res?.files || [])
+              .filter((f) => f.canRemap && f.remapExpense?.id)
+              .map((f) => f.key),
+          );
+        }
       })
       .catch((err) => {
         if (!cancelled) setUnlinkedError(err?.message || "Failed to scan S3 bucket for unlinked PDFs.");
@@ -1658,6 +1675,7 @@ export default function Expense() {
   const openUnlinkedPdfModal = () => {
     setUnlinkedData(null);
     setUnlinkedError("");
+    setSelectedUnlinkedKeys([]);
     setUnlinkedModalOpen(true);
   };
 
@@ -1710,6 +1728,11 @@ export default function Expense() {
           setUnlinkedScanProgress(`Scanning GPay PDF ${current} / ${total}…`);
         },
         onFileScanned: ({ index, file: updatedFile, remappableCount }) => {
+          if (updatedFile?.canRemap && updatedFile?.remapExpense?.id) {
+            setSelectedUnlinkedKeys((prevKeys) =>
+              prevKeys.includes(updatedFile.key) ? prevKeys : [...prevKeys, updatedFile.key],
+            );
+          }
           setUnlinkedData((prev) => {
             if (!prev?.files) return prev;
             const nextFiles = [...prev.files];
@@ -1750,9 +1773,100 @@ export default function Expense() {
     }
   };
 
-  const handleRemapUnlinkedPdfs = async () => {
-    const mappings = (unlinkedData?.files || [])
+  const toggleSelectUnlinkedKey = (key) => {
+    setSelectedUnlinkedKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+    );
+  };
+
+  const toggleSelectAllRemappable = () => {
+    const remappableKeys = (unlinkedData?.files || [])
       .filter((f) => f.canRemap && f.remapExpense?.id)
+      .map((f) => f.key);
+    if (!remappableKeys.length) return;
+    const allSelected = remappableKeys.every((k) => selectedUnlinkedKeys.includes(k));
+    setSelectedUnlinkedKeys(allSelected ? [] : remappableKeys);
+  };
+
+  const openDateExpensesModal = async (pdfFile) => {
+    if (!pdfFile?.ocrDate) return;
+    setDateExpensesModal({
+      open: true,
+      pdfFile,
+      date: pdfFile.ocrDate,
+      loading: true,
+      error: "",
+      expenses: [],
+      selectedExpenseId: pdfFile.remapExpense?.id || null,
+    });
+    try {
+      const res = await api(
+        `/expenses/proofs/expenses-by-date?date=${encodeURIComponent(pdfFile.ocrDate)}`,
+        { silent: true },
+      );
+      setDateExpensesModal((prev) => ({
+        ...prev,
+        loading: false,
+        expenses: Array.isArray(res?.expenses) ? res.expenses : [],
+      }));
+    } catch (err) {
+      setDateExpensesModal((prev) => ({
+        ...prev,
+        loading: false,
+        error: err?.message || "Failed to load expenses for this date.",
+      }));
+    }
+  };
+
+  const applyDateExpenseMapping = () => {
+    const { pdfFile, expenses, selectedExpenseId } = dateExpensesModal;
+    if (!pdfFile || !selectedExpenseId) return;
+    const picked = expenses.find((e) => Number(e.id) === Number(selectedExpenseId));
+    if (!picked || picked.hasProof) return;
+
+    const clearedKeys = [];
+    setUnlinkedData((prev) => {
+      if (!prev?.files) return prev;
+      const nextFiles = prev.files.map((item) => {
+        if (item.key === pdfFile.key) {
+          return {
+            ...item,
+            canRemap: true,
+            statusNote: `Selected manually (${formatDateKolkata(picked.expenseDate)} · ₹${Number(picked.amount || 0).toFixed(2)})`,
+            remapExpense: {
+              id: Number(picked.id),
+              expenseDate: picked.expenseDate,
+              amount: Number(picked.amount || 0),
+              itemName: picked.itemName || "Expense",
+            },
+          };
+        }
+        if (item.canRemap && Number(item.remapExpense?.id) === Number(picked.id)) {
+          clearedKeys.push(item.key);
+          return {
+            ...item,
+            canRemap: false,
+            remapExpense: null,
+            statusNote: "Reassigned to another PDF",
+          };
+        }
+        return item;
+      });
+      const remappableCount = nextFiles.filter((f) => f.canRemap && f.remapExpense?.id).length;
+      return { ...prev, files: nextFiles, remappableCount };
+    });
+
+    setSelectedUnlinkedKeys((prev) => {
+      const filtered = prev.filter((k) => !clearedKeys.includes(k));
+      return filtered.includes(pdfFile.key) ? filtered : [...filtered, pdfFile.key];
+    });
+    setDateExpensesModal((prev) => ({ ...prev, open: false }));
+  };
+
+  const handleRemapUnlinkedPdfs = async () => {
+    const selectedSet = new Set(selectedUnlinkedKeys);
+    const mappings = (unlinkedData?.files || [])
+      .filter((f) => f.canRemap && f.remapExpense?.id && selectedSet.has(f.key))
       .map((f) => ({ key: f.key, expenseId: f.remapExpense.id }));
     if (!mappings.length) return;
     setUnlinkedRemapping(true);
@@ -1778,6 +1892,11 @@ export default function Expense() {
         setUnlinkedData(null);
       } else {
         setUnlinkedData(refreshed);
+        setSelectedUnlinkedKeys(
+          (refreshed?.files || [])
+            .filter((f) => f.canRemap && f.remapExpense?.id)
+            .map((f) => f.key),
+        );
       }
     } catch (err) {
       setUnlinkedError(err?.message || "Failed to remap unlinked S3 PDFs.");
@@ -2804,13 +2923,24 @@ export default function Expense() {
                 type="button"
                 className="primary"
                 disabled={
-                  unlinkedLoading || unlinkedDeleting || unlinkedRemapping || unlinkedScanningOcr
+                  unlinkedLoading ||
+                  unlinkedDeleting ||
+                  unlinkedRemapping ||
+                  unlinkedScanningOcr ||
+                  !(unlinkedData?.files || []).some(
+                    (f) => f.canRemap && f.remapExpense?.id && selectedUnlinkedKeys.includes(f.key),
+                  )
                 }
                 onClick={() => void handleRemapUnlinkedPdfs()}
               >
                 {unlinkedRemapping
                   ? "Remapping…"
-                  : `Remap (${unlinkedData.remappableCount})`}
+                  : `Remap (${
+                      (unlinkedData?.files || []).filter(
+                        (f) =>
+                          f.canRemap && f.remapExpense?.id && selectedUnlinkedKeys.includes(f.key),
+                      ).length
+                    })`}
               </button>
             ) : null}
             {unlinkedData?.files?.length ? (
@@ -2856,59 +2986,299 @@ export default function Expense() {
               <table className="data-table">
                 <thead>
                   <tr>
+                    <th style={{ width: "34px", textAlign: "center" }}>
+                      <input
+                        type="checkbox"
+                        aria-label="Select all remappable PDFs"
+                        disabled={!Number(unlinkedData?.remappableCount || 0)}
+                        checked={
+                          Number(unlinkedData?.remappableCount || 0) > 0 &&
+                          (unlinkedData?.files || [])
+                            .filter((f) => f.canRemap && f.remapExpense?.id)
+                            .every((f) => selectedUnlinkedKeys.includes(f.key))
+                        }
+                        onChange={toggleSelectAllRemappable}
+                      />
+                    </th>
                     <th>#</th>
                     <th>S3 Key</th>
                     <th>Match / Status</th>
                     <th>Size</th>
                     <th>Last Modified</th>
-                    <th>View</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {unlinkedData.files.map((f, idx) => (
-                    <tr key={f.key}>
-                      <td>{idx + 1}</td>
-                      <td style={{ wordBreak: "break-all", fontSize: "0.82rem" }}>{f.key}</td>
-                      <td style={{ fontSize: "0.82rem" }}>
-                        {f.canRemap && f.remapExpense ? (
-                          <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                            <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
-                              Remap → Expense #{f.remapExpense.id}
-                            </span>
-                            <span className="muted">
-                              {formatDateKolkata(f.remapExpense.expenseDate)} · ₹
-                              {Number(f.remapExpense.amount || 0).toFixed(2)} ·{" "}
-                              {f.remapExpense.itemName}
-                            </span>
+                  {unlinkedData.files.map((f, idx) => {
+                    const isRemappable = Boolean(f.canRemap && f.remapExpense?.id);
+                    const isSelected = isRemappable && selectedUnlinkedKeys.includes(f.key);
+                    return (
+                      <tr key={f.key}>
+                        <td style={{ textAlign: "center" }}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${f.key} for remapping`}
+                            disabled={!isRemappable}
+                            checked={isSelected}
+                            onChange={() => toggleSelectUnlinkedKey(f.key)}
+                          />
+                        </td>
+                        <td>{idx + 1}</td>
+                        <td style={{ wordBreak: "break-all", fontSize: "0.82rem" }}>{f.key}</td>
+                        <td style={{ fontSize: "0.82rem" }}>
+                          {f.canRemap && f.remapExpense ? (
+                            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                              <span style={{ color: "var(--success, #16a34a)", fontWeight: 600 }}>
+                                Remap → Expense #{f.remapExpense.id}
+                              </span>
+                              <span className="muted">
+                                {formatDateKolkata(f.remapExpense.expenseDate)} · ₹
+                                {Number(f.remapExpense.amount || 0).toFixed(2)} ·{" "}
+                                {f.remapExpense.itemName}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="muted">{f.statusNote || "Orphaned"}</span>
+                          )}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          {Math.max(1, Math.round(Number(f.sizeBytes || 0) / 1024))} KB
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          {f.lastModified ? formatDateKolkata(f.lastModified) : "—"}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                            <button
+                              type="button"
+                              className="icon-button"
+                              title={`View ${f.key}`}
+                              aria-label={`View ${f.key}`}
+                              onClick={() => openUnlinkedPdfPreview(f)}
+                            >
+                              <Eye size={15} />
+                            </button>
+                            {f.ocrDate ? (
+                              <button
+                                type="button"
+                                className="secondary"
+                                style={{
+                                  padding: "4px 8px",
+                                  fontSize: "0.76rem",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                }}
+                                title={`Show all expenses on ${formatDateKolkata(f.ocrDate)}`}
+                                onClick={() => void openDateExpensesModal(f)}
+                              >
+                                <Calendar size={13} />
+                                <span>Expenses</span>
+                              </button>
+                            ) : null}
                           </div>
-                        ) : (
-                          <span className="muted">{f.statusNote || "Orphaned"}</span>
-                        )}
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>
-                        {Math.max(1, Math.round(Number(f.sizeBytes || 0) / 1024))} KB
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>
-                        {f.lastModified ? formatDateKolkata(f.lastModified) : "—"}
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>
-                        <button
-                          type="button"
-                          className="icon-button"
-                          title={`View ${f.key}`}
-                          aria-label={`View ${f.key}`}
-                          onClick={() => openUnlinkedPdfPreview(f)}
-                        >
-                          <Eye size={15} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={dateExpensesModal.open}
+        title={
+          dateExpensesModal.date
+            ? `Expenses on ${formatDateKolkata(dateExpensesModal.date)}`
+            : "Expenses on Proof Date"
+        }
+        onClose={() => setDateExpensesModal((prev) => ({ ...prev, open: false }))}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setDateExpensesModal((prev) => ({ ...prev, open: false }))}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={
+                dateExpensesModal.loading ||
+                !dateExpensesModal.selectedExpenseId ||
+                Boolean(
+                  dateExpensesModal.expenses.find(
+                    (e) => Number(e.id) === Number(dateExpensesModal.selectedExpenseId),
+                  )?.hasProof,
+                )
+              }
+              onClick={applyDateExpenseMapping}
+            >
+              Map to PDF
+            </button>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {dateExpensesModal.pdfFile ? (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "8px",
+                flexWrap: "wrap",
+                padding: "8px 10px",
+                borderRadius: "8px",
+                background: "var(--surface-alt, rgba(148,163,184,0.12))",
+                fontSize: "0.82rem",
+              }}
+            >
+              <div style={{ wordBreak: "break-all" }}>
+                <strong>PDF:</strong> {dateExpensesModal.pdfFile.key}
+                {dateExpensesModal.pdfFile.ocrAmount != null ? (
+                  <span style={{ marginLeft: "8px", fontWeight: 600 }}>
+                    · Detected Amount: ₹{Number(dateExpensesModal.pdfFile.ocrAmount).toFixed(2)}
+                  </span>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                className="secondary"
+                style={{ padding: "4px 8px", fontSize: "0.76rem", display: "inline-flex", alignItems: "center", gap: "4px" }}
+                onClick={() => openUnlinkedPdfPreview(dateExpensesModal.pdfFile)}
+              >
+                <Eye size={13} />
+                <span>View PDF</span>
+              </button>
+            </div>
+          ) : null}
+
+          {dateExpensesModal.loading ? (
+            <p className="muted" style={{ margin: 0 }}>
+              Loading expenses for {formatDateKolkata(dateExpensesModal.date)}…
+            </p>
+          ) : dateExpensesModal.error ? (
+            <div className="error-banner" style={{ margin: 0 }}>
+              {dateExpensesModal.error}
+            </div>
+          ) : !dateExpensesModal.expenses.length ? (
+            <p className="muted" style={{ margin: 0 }}>
+              No expenses found on {formatDateKolkata(dateExpensesModal.date)}.
+            </p>
+          ) : (
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: "36px" }}>Pick</th>
+                    <th>#ID</th>
+                    <th>Expense Details</th>
+                    <th>Amount</th>
+                    <th>Type</th>
+                    <th>Proof Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dateExpensesModal.expenses.map((exp) => {
+                    const isSelected =
+                      Number(dateExpensesModal.selectedExpenseId) === Number(exp.id);
+                    const isExactAmount =
+                      dateExpensesModal.pdfFile?.ocrAmount != null &&
+                      Math.abs(Number(exp.amount || 0) - Number(dateExpensesModal.pdfFile.ocrAmount)) < 0.01;
+                    const assignedElsewhere = (unlinkedData?.files || []).find(
+                      (other) =>
+                        other.key !== dateExpensesModal.pdfFile?.key &&
+                        other.canRemap &&
+                        Number(other.remapExpense?.id) === Number(exp.id),
+                    );
+                    return (
+                      <tr
+                        key={exp.id}
+                        style={{
+                          opacity: exp.hasProof ? 0.52 : 1,
+                          cursor: exp.hasProof ? "not-allowed" : "pointer",
+                        }}
+                        onClick={() => {
+                          if (!exp.hasProof) {
+                            setDateExpensesModal((prev) => ({
+                              ...prev,
+                              selectedExpenseId: exp.id,
+                            }));
+                          }
+                        }}
+                      >
+                        <td style={{ textAlign: "center" }}>
+                          <input
+                            type="radio"
+                            name="date-expense-pick"
+                            disabled={exp.hasProof}
+                            checked={isSelected}
+                            onChange={() =>
+                              setDateExpensesModal((prev) => ({
+                                ...prev,
+                                selectedExpenseId: exp.id,
+                              }))
+                            }
+                          />
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>#{exp.id}</td>
+                        <td style={{ fontSize: "0.82rem" }}>
+                          <div style={{ fontWeight: 600 }}>{exp.itemName}</div>
+                          <div className="muted">
+                            {[
+                              exp.categoryName,
+                              exp.quantity
+                                ? `${exp.quantity}${exp.unitName ? ` ${exp.unitName}` : ""}`
+                                : "",
+                              exp.locationName,
+                              exp.comment,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "—"}
+                          </div>
+                        </td>
+                        <td style={{ whiteSpace: "nowrap", fontWeight: isExactAmount ? 700 : 500 }}>
+                          ₹{Number(exp.amount || 0).toFixed(2)}
+                          {isExactAmount ? (
+                            <span
+                              style={{
+                                marginLeft: "6px",
+                                fontSize: "0.72rem",
+                                color: "var(--success, #16a34a)",
+                              }}
+                            >
+                              (Match)
+                            </span>
+                          ) : null}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap", fontSize: "0.82rem" }}>
+                          {exp.expenseType || "—"}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap", fontSize: "0.8rem" }}>
+                          {exp.hasProof ? (
+                            <span className="muted">Proof attached</span>
+                          ) : assignedElsewhere ? (
+                            <span style={{ color: "var(--warning, #d97706)" }}>
+                              Picked for another PDF
+                            </span>
+                          ) : (
+                            <span style={{ color: "var(--success, #16a34a)" }}>Unmapped</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </Modal>
 
       <ConfirmDialog
