@@ -23,6 +23,14 @@ const SKIP_SELECTOR = [
   ".recipe-sticky-filter-banner",
 ].join(", ");
 
+function sortByVisualOrder(elementsWithRects) {
+  return [...elementsWithRects].sort((a, b) => {
+    const rowDiff = Math.round(a.rect.top / 16) - Math.round(b.rect.top / 16);
+    if (rowDiff !== 0) return rowDiff;
+    return a.rect.left - b.rect.left;
+  });
+}
+
 function isTopLevelSection(el, root) {
   if (!el || el === root) return false;
   if (el.closest(SKIP_SELECTOR)) return false;
@@ -97,23 +105,37 @@ export function useSectionReveal(mainRef, path) {
       if (!candidates.length) return;
 
       const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 800;
-      let visibleIndex = 0;
+      const visibleEntries = [];
+      const hiddenEntries = [];
 
       for (const el of candidates) {
         processed.add(el);
         const rect = el.getBoundingClientRect();
         const isInOrAboveViewport = rect.top < viewportHeight * 0.88 && rect.bottom > 0;
-
         if (isInOrAboveViewport) {
-          revealElement(el, Math.min(visibleIndex, 8) * 110);
-          visibleIndex += 1;
+          visibleEntries.push({ el, rect });
         } else {
-          el.classList.add("section-reveal-pending");
-          if (observer) {
-            observer.observe(el);
-          } else {
-            revealElement(el, 0);
-          }
+          hiddenEntries.push({ el, rect });
+        }
+      }
+
+      const orderedVisible = sortByVisualOrder(visibleEntries);
+      const stepMs =
+        orderedVisible.length <= 4
+          ? 220
+          : Math.max(130, Math.round(950 / orderedVisible.length));
+
+      orderedVisible.forEach(({ el }, idx) => {
+        revealElement(el, idx * stepMs);
+      });
+
+      const orderedHidden = sortByVisualOrder(hiddenEntries);
+      for (const { el } of orderedHidden) {
+        el.classList.add("section-reveal-pending");
+        if (observer) {
+          observer.observe(el);
+        } else {
+          revealElement(el, 0);
         }
       }
     };
@@ -127,14 +149,19 @@ export function useSectionReveal(mainRef, path) {
       if (typeof window.IntersectionObserver === "function") {
         observer = new window.IntersectionObserver(
           (entries) => {
-            let batchIndex = 0;
-            for (const entry of entries) {
-              if (!entry.isIntersecting) continue;
-              const target = entry.target;
-              observer?.unobserve(target);
-              revealElement(target, Math.min(batchIndex, 4) * 90);
-              batchIndex += 1;
-            }
+            const intersecting = entries
+              .filter((entry) => entry.isIntersecting)
+              .map((entry) => ({
+                el: entry.target,
+                rect: entry.boundingClientRect || entry.target.getBoundingClientRect(),
+              }));
+            if (!intersecting.length) return;
+            const ordered = sortByVisualOrder(intersecting);
+            const batchStepMs = ordered.length <= 3 ? 190 : 140;
+            ordered.forEach(({ el }, idx) => {
+              observer?.unobserve(el);
+              revealElement(el, idx * batchStepMs);
+            });
           },
           { threshold: 0.18, rootMargin: "0px 0px -12% 0px" },
         );
