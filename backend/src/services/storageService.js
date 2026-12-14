@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -105,4 +106,30 @@ export async function deleteObject(key) {
   if (!key) return false;
   await client.send(new DeleteObjectCommand({ Bucket: env.s3Bucket, Key: key }));
   return true;
+}
+
+export async function listAllObjects(prefix = "") {
+  if (!client) throw new Error("S3-compatible storage is not configured");
+  const items = [];
+  let continuationToken;
+  do {
+    const res = await client.send(
+      new ListObjectsV2Command({
+        Bucket: env.s3Bucket,
+        Prefix: prefix || undefined,
+        ContinuationToken: continuationToken,
+      }),
+    );
+    for (const obj of res?.Contents || []) {
+      if (obj?.Key) {
+        items.push({
+          key: obj.Key,
+          sizeBytes: Number(obj.Size || 0),
+          lastModified: obj.LastModified ? obj.LastModified.toISOString() : null,
+        });
+      }
+    }
+    continuationToken = res?.IsTruncated ? res.NextContinuationToken : undefined;
+  } while (continuationToken);
+  return items;
 }

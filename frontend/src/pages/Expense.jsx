@@ -828,6 +828,11 @@ export default function Expense() {
   const [dedupeSaving, setDedupeSaving] = useState(false);
   const [dedupeData, setDedupeData] = useState(null);
   const [dedupeError, setDedupeError] = useState("");
+  const [unlinkedModalOpen, setUnlinkedModalOpen] = usePersistedModalState("unlinkedModalOpen", false);
+  const [unlinkedLoading, setUnlinkedLoading] = useState(false);
+  const [unlinkedDeleting, setUnlinkedDeleting] = useState(false);
+  const [unlinkedData, setUnlinkedData] = useState(null);
+  const [unlinkedError, setUnlinkedError] = useState("");
   const [formError, setFormError] = useState("");
   const [proofInputKey, setProofInputKey] = useState(0);
   const [scanningProof, setScanningProof] = useState(false);
@@ -911,7 +916,8 @@ export default function Expense() {
       Boolean(proofExpense) ||
       Boolean(proofViewerUrl || proofViewerExpenseId) ||
       Boolean(deleteId) ||
-      dedupeModalOpen
+      dedupeModalOpen ||
+      unlinkedModalOpen
     ) {
       touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
       return;
@@ -1576,6 +1582,63 @@ export default function Expense() {
     }
   };
 
+  useEffect(() => {
+    if (!unlinkedModalOpen) return;
+    let cancelled = false;
+    setUnlinkedLoading(true);
+    setUnlinkedError("");
+    api("/expenses/proofs/unlinked-pdfs", { silent: true })
+      .then((res) => {
+        if (!cancelled) setUnlinkedData(res || null);
+      })
+      .catch((err) => {
+        if (!cancelled) setUnlinkedError(err?.message || "Failed to scan S3 bucket for unlinked PDFs.");
+      })
+      .finally(() => {
+        if (!cancelled) setUnlinkedLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [unlinkedModalOpen]);
+
+  const openUnlinkedPdfModal = () => {
+    setUnlinkedData(null);
+    setUnlinkedError("");
+    setUnlinkedModalOpen(true);
+  };
+
+  const handleConfirmDeleteUnlinkedPdfs = async () => {
+    if (!unlinkedData?.files?.length) return;
+    setUnlinkedDeleting(true);
+    setUnlinkedError("");
+    try {
+      const res = await api("/expenses/proofs/delete-unlinked-pdfs", {
+        method: "POST",
+        body: JSON.stringify({
+          keys: unlinkedData.files.map((f) => f.key),
+        }),
+        loadingMessage: "Deleting unlinked S3 PDFs…",
+      });
+      setUnlinkedModalOpen(false);
+      setUnlinkedData(null);
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "success",
+            message: `Deleted ${res?.deletedFiles || 0} unlinked S3 PDF(s) (${Math.round(
+              (res?.bytesFreed || 0) / 1024,
+            )} KB freed).`,
+          },
+        }),
+      );
+    } catch (err) {
+      setUnlinkedError(err?.message || "Failed to delete unlinked S3 PDFs.");
+    } finally {
+      setUnlinkedDeleting(false);
+    }
+  };
+
   return (
     <section
       style={{ touchAction: "pan-y" }}
@@ -1612,6 +1675,14 @@ export default function Expense() {
             title="Scan S3 bucket for duplicate PDF proofs by content"
           >
             <FileText size={15} /> Deduplicate PDF Proofs
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => void openUnlinkedPdfModal()}
+            title="Scan S3 bucket for PDFs not linked to any expense and delete all"
+          >
+            <Trash2 size={15} /> Unlinked S3 PDFs
           </button>
         </div>
       </div>
@@ -2550,6 +2621,86 @@ export default function Expense() {
           </div>
         )}
       </Modal>
+
+      <Modal
+        open={unlinkedModalOpen}
+        title="Unlinked PDFs in S3"
+        onClose={() => !unlinkedDeleting && setUnlinkedModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={unlinkedDeleting}
+              onClick={() => setUnlinkedModalOpen(false)}
+            >
+              Close
+            </button>
+            {unlinkedData?.files?.length ? (
+              <button
+                type="button"
+                className="danger"
+                disabled={unlinkedLoading || unlinkedDeleting}
+                onClick={() => void handleConfirmDeleteUnlinkedPdfs()}
+              >
+                {unlinkedDeleting
+                  ? "Deleting…"
+                  : `Delete All (${unlinkedData.totalUnlinkedFiles || unlinkedData.files.length})`}
+              </button>
+            ) : null}
+          </>
+        }
+      >
+        {unlinkedLoading ? (
+          <p className="muted" style={{ margin: 0 }}>
+            Scanning S3 bucket for unlinked PDFs…
+          </p>
+        ) : unlinkedError ? (
+          <div className="error-banner" style={{ margin: 0 }}>
+            {unlinkedError}
+          </div>
+        ) : !unlinkedData?.files?.length ? (
+          <p className="muted" style={{ margin: 0 }}>
+            No unlinked PDFs found across {unlinkedData?.scannedPdfs || 0} S3 PDF(s).
+          </p>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+              Found <strong>{unlinkedData.totalUnlinkedFiles}</strong> unlinked PDF file(s) out of{" "}
+              <strong>{unlinkedData.scannedPdfs}</strong> S3 PDF(s) (
+              {Math.round((unlinkedData.totalBytesRecoverable || 0) / 1024)} KB recoverable). None
+              of these keys are referenced by any expense.
+            </p>
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>S3 Key</th>
+                    <th>Size</th>
+                    <th>Last Modified</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unlinkedData.files.map((f, idx) => (
+                    <tr key={f.key}>
+                      <td>{idx + 1}</td>
+                      <td style={{ wordBreak: "break-all", fontSize: "0.82rem" }}>{f.key}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {Math.max(1, Math.round(Number(f.sizeBytes || 0) / 1024))} KB
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {f.lastModified ? formatDateKolkata(f.lastModified) : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </Modal>
+
       <ConfirmDialog
         open={Boolean(deleteId)}
         message="This will permanently remove the expense and its survivor shares."

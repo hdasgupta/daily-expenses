@@ -6,7 +6,12 @@ import {
 } from "../services/expenseService.js";
 import { uploadExpenseProof } from "../services/proofService.js";
 import { getObjectBuffer, headObjectMeta, signedObjectUrl } from "../services/storageService.js";
-import { deduplicatePdfProofs, findDuplicatePdfProofs } from "../services/proofDedupeService.js";
+import {
+  deduplicatePdfProofs,
+  deleteUnlinkedS3Pdfs,
+  findDuplicatePdfProofs,
+  findUnlinkedS3Pdfs,
+} from "../services/proofDedupeService.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 
 const ONE_WEEK_EXPENSE_LOCK_ERROR = "Expenses that are 1 week old or older cannot be edited.";
@@ -96,5 +101,16 @@ export async function listDuplicatePdfProofs(req, res) {
 export async function removeDuplicatePdfProofs(req, res) {
   const hashes = Array.isArray(req.body?.hashes) ? req.body.hashes : null;
   const result = await deduplicatePdfProofs({ hashes });
+  res.json(result);
+}
+
+export async function listUnlinkedPdfProofs(req, res) {
+  const result = await findUnlinkedS3Pdfs();
+  res.json(result);
+}
+
+export async function removeUnlinkedPdfProofs(req, res) {
+  const keys = Array.isArray(req.body?.keys) ? req.body.keys : null;
+  const result = await deleteUnlinkedS3Pdfs({ keys });
   res.json(result);
 }

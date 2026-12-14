@@ -29,6 +29,18 @@ export function createExpenseRouter(upload) {
     permit("add-expense"),
     expenseController.removeDuplicatePdfProofs,
   );
+  router.get(
+    "/expenses/proofs/unlinked-pdfs",
+    auth,
+    permit("add-expense"),
+    expenseController.listUnlinkedPdfProofs,
+  );
+  router.post(
+    "/expenses/proofs/delete-unlinked-pdfs",
+    auth,
+    permit("add-expense"),
+    expenseController.removeUnlinkedPdfProofs,
+  );
   router.get("/expenses/:id/proof-url", auth, permit("add-expense"), expenseController.proofUrl);
   router.get(
     "/expenses/:id/proof-file",

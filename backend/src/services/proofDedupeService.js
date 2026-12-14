@@ -5,6 +5,7 @@ import {
   getObjectBuffer,
   headObjectMeta,
   isStorageConfigured,
+  listAllObjects,
 } from "./storageService.js";
 
 function isPdfMagic(buffer) {
@@ -320,5 +321,73 @@ export async function deduplicatePdfProofs({ hashes = null } = {}) {
     remappedExpenses,
     deletedFiles,
     bytesFreed,
+  };
+}
+
+export async function findUnlinkedS3Pdfs() {
+  if (!isStorageConfigured()) {
+    const err = new Error("S3-compatible storage is not configured.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const [allObjects, linkedRes] = await Promise.all([
+    listAllObjects(),
+    q(
+      `SELECT DISTINCT TRIM(proof_key) AS proof_key
+         FROM public.expenses
+        WHERE proof_key IS NOT NULL
+          AND TRIM(proof_key) <> ''`,
+    ),
+  ]);
+
+  const linkedKeys = new Set(
+    (linkedRes.rows || []).map((r) => String(r.proof_key || "").trim()).filter(Boolean),
+  );
+  const pdfObjects = allObjects.filter((obj) => String(obj.key || "").toLowerCase().endsWith(".pdf"));
+  const files = pdfObjects
+    .filter((obj) => !linkedKeys.has(String(obj.key || "").trim()))
+    .sort((a, b) => String(a.key).localeCompare(String(b.key)));
+
+  const totalBytesRecoverable = files.reduce((sum, f) => sum + Number(f.sizeBytes || 0), 0);
+
+  return {
+    scannedPdfs: pdfObjects.length,
+    linkedPdfs: linkedKeys.size,
+    totalUnlinkedFiles: files.length,
+    totalBytesRecoverable,
+    files,
+  };
+}
+
+export async function deleteUnlinkedS3Pdfs({ keys = null } = {}) {
+  const scan = await findUnlinkedS3Pdfs();
+  const keyFilter = Array.isArray(keys) ? new Set(keys.map((k) => String(k || "").trim())) : null;
+  const targets = keyFilter
+    ? scan.files.filter((f) => keyFilter.has(f.key))
+    : scan.files;
+
+  let deletedFiles = 0;
+  let bytesFreed = 0;
+  const failedKeys = [];
+
+  await mapInBatches(targets, 5, async (item) => {
+    try {
+      await deleteObject(item.key);
+      deletedFiles += 1;
+      bytesFreed += Number(item.sizeBytes || 0);
+    } catch (err) {
+      console.warn("Failed to delete unlinked S3 PDF", {
+        key: item.key,
+        error: err?.message || String(err),
+      });
+      failedKeys.push(item.key);
+    }
+  });
+
+  return {
+    deletedFiles,
+    bytesFreed,
+    failedKeys,
   };
 }
