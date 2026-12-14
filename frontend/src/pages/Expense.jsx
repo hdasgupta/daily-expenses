@@ -1800,14 +1800,55 @@ export default function Expense() {
       selectedExpenseId: pdfFile.remapExpense?.id || null,
     });
     try {
-      const res = await api(
-        `/expenses/proofs/expenses-by-date?date=${encodeURIComponent(pdfFile.ocrDate)}`,
-        { silent: true },
-      );
+      let expensesList = [];
+      try {
+        const res = await api(
+          `/expenses/proofs/expenses-by-date?date=${encodeURIComponent(pdfFile.ocrDate)}`,
+          { silent: true },
+        );
+        expensesList = Array.isArray(res?.expenses) ? res.expenses : [];
+      } catch (routeErr) {
+        const msg = String(routeErr?.message || "").toLowerCase();
+        if (!msg.includes("route not found") && !msg.includes("404")) {
+          throw routeErr;
+        }
+        // Fallback to existing GET /expenses?date=... if backend hasn't been redeployed yet
+        let page = 1;
+        let total = Infinity;
+        const collected = [];
+        while (collected.length < total && page <= 10) {
+          const listRes = await api(
+            `/expenses?date=${encodeURIComponent(pdfFile.ocrDate)}&page=${page}&pageSize=50&sortColumn=expense_date&sortDirection=asc`,
+            { silent: true },
+          );
+          const rows = Array.isArray(listRes?.rows) ? listRes.rows : [];
+          total = Number(listRes?.total || rows.length || 0);
+          collected.push(...rows);
+          if (!rows.length || rows.length < 50) break;
+          page += 1;
+        }
+        expensesList = collected.map((r) => {
+          const proofKey = String(r.proof_key || "").trim();
+          return {
+            id: Number(r.id),
+            expenseDate: String(r.expense_date || pdfFile.ocrDate).slice(0, 10),
+            amount: Number(r.total_cost || 0),
+            expenseType: r.expense_type || "",
+            quantity: r.quantity != null ? Number(r.quantity) : null,
+            unitName: r.unit || "",
+            categoryName: r.category || "",
+            itemName: r.item || r.other_item || r.category || "Expense",
+            locationName: r.location_name || "",
+            comment: r.comment || "",
+            proofKey,
+            hasProof: Boolean(proofKey),
+          };
+        });
+      }
       setDateExpensesModal((prev) => ({
         ...prev,
         loading: false,
-        expenses: Array.isArray(res?.expenses) ? res.expenses : [],
+        expenses: expensesList,
       }));
     } catch (err) {
       setDateExpensesModal((prev) => ({
