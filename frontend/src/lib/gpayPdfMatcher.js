@@ -326,6 +326,8 @@ export async function scanUnlinkedGpayPdfs({
   missingExpenses = [],
   mappedExpenses = [],
   recognizeCanvas,
+  createOcrWorkerPool,
+  concurrency = 5,
   extractAmountFromImage,
   resetOcrWorker,
   onProgress,
@@ -334,11 +336,12 @@ export async function scanUnlinkedGpayPdfs({
   const usedExpenseIds = new Set();
   for (const f of files) {
     if (!f.canRemap) continue;
-    const list = Array.isArray(f.remapExpenses) && f.remapExpenses.length
-      ? f.remapExpenses
-      : f.remapExpense?.id
-        ? [f.remapExpense]
-        : [];
+    const list =
+      Array.isArray(f.remapExpenses) && f.remapExpenses.length
+        ? f.remapExpenses
+        : f.remapExpense?.id
+          ? [f.remapExpense]
+          : [];
     for (const exp of list) {
       if (exp?.id) usedExpenseIds.add(Number(exp.id));
     }
@@ -352,13 +355,23 @@ export async function scanUnlinkedGpayPdfs({
     }
   }
 
-  for (let step = 0; step < toScanIndices.length; step += 1) {
-    const idx = toScanIndices[step];
-    const file = updatedFiles[idx];
-    if (typeof onProgress === "function") {
-      onProgress({ current: step + 1, total: toScanIndices.length, key: file.key });
-    }
+  if (!toScanIndices.length) {
+    const remappableCount = updatedFiles.filter(
+      (f) => f.canRemap && (f.remapExpenses?.length || f.remapExpense?.id),
+    ).length;
+    return { files: updatedFiles, remappableCount };
+  }
 
+  const threadCount = Math.max(1, Math.min(Number(concurrency) || 5, toScanIndices.length, 10));
+  const pool =
+    typeof createOcrWorkerPool === "function" ? await createOcrWorkerPool(threadCount) : null;
+  const activeThreads = pool?.size || 1;
+
+  let cursor = 0;
+  let completed = 0;
+
+  const processOne = async (idx, recognizeFn) => {
+    const file = updatedFiles[idx];
     let pageCanvas = null;
     let ocrCanvas = null;
     let bandCanvas = null;
@@ -372,7 +385,7 @@ export async function scanUnlinkedGpayPdfs({
 
       ocrCanvas = buildOcrPreparedCanvas(pageCanvas);
       const targetForOcr = ocrCanvas || pageCanvas;
-      const ocrRes = await recognizeCanvas(targetForOcr);
+      const ocrRes = await recognizeFn(targetForOcr);
 
       let fullText = ocrRes?.data?.text || "";
       let ocrDate = extractPaymentDateFromText(fullText);
@@ -387,7 +400,7 @@ export async function scanUnlinkedGpayPdfs({
         if (ocrDate) break;
         bandCanvas = buildBinarizedBandCanvas(targetForOcr, yStart, yEnd);
         if (bandCanvas) {
-          const bandRes = await recognizeCanvas(bandCanvas);
+          const bandRes = await recognizeFn(bandCanvas);
           releaseCanvas(bandCanvas);
           bandCanvas = null;
           const bandText = bandRes?.data?.text || "";
@@ -402,9 +415,10 @@ export async function scanUnlinkedGpayPdfs({
       ocrCanvas = null;
 
       const ocrAmount =
-        (await extractAmountFromImage(pageCanvas, fullText)) ??
+        (await extractAmountFromImage(pageCanvas, fullText, recognizeFn)) ??
         extractAmountFallbackFromText(fullText);
 
+      // Synchronous check+claim on usedExpenseIds avoids any race across concurrent workers
       if (ocrDate && ocrAmount != null) {
         const unmappedMatches = missingExpenses.filter(
           (exp) =>
@@ -481,9 +495,18 @@ export async function scanUnlinkedGpayPdfs({
       releaseCanvas(pageCanvas);
       pageCanvas = null;
 
+      completed += 1;
       const currentRemappable = updatedFiles.filter(
-        (f) => f.canRemap && f.remapExpense?.id,
+        (f) => f.canRemap && (f.remapExpenses?.length || f.remapExpense?.id),
       ).length;
+      if (typeof onProgress === "function") {
+        onProgress({
+          current: completed,
+          total: toScanIndices.length,
+          threads: activeThreads,
+          key: file.key,
+        });
+      }
       if (typeof onFileScanned === "function") {
         onFileScanned({
           index: idx,
@@ -491,18 +514,42 @@ export async function scanUnlinkedGpayPdfs({
           remappableCount: currentRemappable,
         });
       }
+    }
+  };
 
-      if ((step + 1) % 4 === 0 && typeof resetOcrWorker === "function") {
-        await resetOcrWorker();
-      }
-      await yieldToGc(60);
+  try {
+    if (typeof onProgress === "function") {
+      onProgress({
+        current: 0,
+        total: toScanIndices.length,
+        threads: activeThreads,
+        key: "",
+      });
+    }
+    const workers = Array.from({ length: activeThreads }, (_, workerIdx) =>
+      (async () => {
+        const recognizeFn = pool
+          ? (canvas) => pool.recognizeWith(workerIdx, canvas)
+          : recognizeCanvas;
+        while (cursor < toScanIndices.length) {
+          const nextIdx = toScanIndices[cursor];
+          cursor += 1;
+          await processOne(nextIdx, recognizeFn);
+          await yieldToGc(20);
+        }
+      })(),
+    );
+    await Promise.all(workers);
+  } finally {
+    if (pool && typeof pool.terminateAll === "function") {
+      await pool.terminateAll();
+    } else if (typeof resetOcrWorker === "function") {
+      await resetOcrWorker();
     }
   }
 
-  if (typeof resetOcrWorker === "function") {
-    await resetOcrWorker();
-  }
-
-  const remappableCount = updatedFiles.filter((f) => f.canRemap && f.remapExpense?.id).length;
+  const remappableCount = updatedFiles.filter(
+    (f) => f.canRemap && (f.remapExpenses?.length || f.remapExpense?.id),
+  ).length;
   return { files: updatedFiles, remappableCount };
 }

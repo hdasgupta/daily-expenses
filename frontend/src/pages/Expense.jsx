@@ -146,6 +146,39 @@ async function recognizeCanvasFast(canvas) {
   return Tesseract.recognize(canvas, "eng");
 }
 
+async function createOcrWorkerPool(poolSize = 5) {
+  const Tesseract = await loadTesseractScript();
+  const count = Math.max(1, Math.min(10, Number(poolSize) || 5));
+  if (typeof Tesseract.createWorker !== "function") {
+    return {
+      size: count,
+      recognizeWith: (_idx, canvas) => Tesseract.recognize(canvas, "eng"),
+      terminateAll: async () => {},
+    };
+  }
+  const workers = await Promise.all(
+    Array.from({ length: count }, () => Tesseract.createWorker("eng")),
+  );
+  return {
+    size: workers.length,
+    recognizeWith: (workerIdx, canvas) => {
+      const w = workers[workerIdx % workers.length];
+      return w.recognize(canvas);
+    },
+    terminateAll: async () => {
+      await Promise.all(
+        workers.map(async (w) => {
+          try {
+            if (w && typeof w.terminate === "function") {
+              await w.terminate();
+            }
+          } catch {}
+        }),
+      );
+    },
+  };
+}
+
 function loadImageElement(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -604,7 +637,7 @@ async function detectAmountFromScreenshot(file) {
   return detectAmountFromImage(img);
 }
 
-async function detectAmountFromImage(img, precomputedFullText = "") {
+async function detectAmountFromImage(img, precomputedFullText = "", recognizeFn = recognizeCanvasFast) {
   // Step 1: Isolate the pure hero digits canvas (with the shorter superscript '₹' column removed!)
   let heroCandidate = null;
   const pureDigitsCanvas = buildPureHeroDigitsCanvas(img);
@@ -627,7 +660,7 @@ async function detectAmountFromImage(img, precomputedFullText = "") {
       }
 
       if (heroCandidate === null) {
-        const pureResult = await recognizeCanvasFast(pureDigitsCanvas);
+        const pureResult = await recognizeFn(pureDigitsCanvas);
         const pureText = String(pureResult?.data?.text || "")
           .replace(/(\d)\s*\.\s*(\d)/g, "$1.$2")
           .trim();
@@ -658,7 +691,7 @@ async function detectAmountFromImage(img, precomputedFullText = "") {
       fallbackWidth,
     );
     try {
-      const fullResult = await recognizeCanvasFast(fallbackCanvas);
+      const fullResult = await recognizeFn(fallbackCanvas);
       fullText = fullResult?.data?.text || "";
     } finally {
       releaseCanvas(fallbackCanvas);
@@ -1724,21 +1757,35 @@ export default function Expense() {
     setUnlinkedError("");
     setUnlinkedScanProgress("Loading missing-proof expenses…");
     try {
+      await terminateWarmOcrWorker();
       const expRes = await api("/expenses/proofs/missing-proof-expenses", { silent: true });
       const missingExpenses = Array.isArray(expRes?.expenses) ? expRes.expenses : [];
       const mappedExpenses = Array.isArray(expRes?.mappedExpenses) ? expRes.mappedExpenses : [];
+      const toScanCount = (unlinkedData.files || []).filter((f) => !f.canRemap).length;
+      const cores = typeof navigator !== "undefined" ? Number(navigator.hardwareConcurrency || 0) : 0;
+      const isMobile =
+        typeof navigator !== "undefined" && /Mobi|Android/i.test(navigator.userAgent || "");
+      const desiredThreads = isMobile ? 5 : Math.min(10, Math.max(5, cores || 8));
+      const concurrency = Math.max(1, Math.min(desiredThreads, toScanCount || 1));
+      setUnlinkedScanProgress(
+        `Starting ${concurrency} OCR thread${concurrency > 1 ? "s" : ""}…`,
+      );
       const result = await scanUnlinkedGpayPdfs({
         files: unlinkedData.files,
         missingExpenses,
         mappedExpenses,
         recognizeCanvas: recognizeCanvasFast,
+        createOcrWorkerPool,
+        concurrency,
         extractAmountFromImage: detectAmountFromImage,
         resetOcrWorker: terminateWarmOcrWorker,
-        onProgress: ({ current, total }) => {
-          setUnlinkedScanProgress(`Scanning GPay PDF ${current} / ${total}…`);
+        onProgress: ({ current, total, threads }) => {
+          setUnlinkedScanProgress(
+            `Scanning GPay PDF ${current} / ${total} (${threads || concurrency} threads)…`,
+          );
         },
-        onFileScanned: ({ index, file: updatedFile, remappableCount }) => {
-          if (updatedFile?.canRemap && updatedFile?.remapExpense?.id) {
+        onFileScanned: ({ index, file: updatedFile }) => {
+          if (updatedFile?.canRemap && getFileRemapExpenses(updatedFile).length > 0) {
             setSelectedUnlinkedKeys((prevKeys) =>
               prevKeys.includes(updatedFile.key) ? prevKeys : [...prevKeys, updatedFile.key],
             );
@@ -1747,10 +1794,13 @@ export default function Expense() {
             if (!prev?.files) return prev;
             const nextFiles = [...prev.files];
             nextFiles[index] = updatedFile;
+            const nextRemappableCount = nextFiles.filter(
+              (f) => getFileRemapExpenses(f).length > 0,
+            ).length;
             return {
               ...prev,
               files: nextFiles,
-              remappableCount,
+              remappableCount: nextRemappableCount,
             };
           });
         },
