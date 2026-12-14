@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import autoAnimate from "@formkit/auto-animate";
 import { useAutoCollapsibleSections } from "../hooks/useAutoCollapsibleSections";
+import { useSectionReveal } from "../hooks/useSectionReveal";
 import { APP_VERSION } from "../lib/appVersion";
 import RequirementsModal from "./RequirementsModal";
 
@@ -316,6 +317,7 @@ export default function Layout({
   const [open, setOpen] = useState(false);
   const mainContentRef = useRef(null);
   useAutoCollapsibleSections(mainContentRef, path);
+  useSectionReveal(mainContentRef, path);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [requirementsOpen, setRequirementsOpen] = useState(() => {
     try {

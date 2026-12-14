@@ -1,0 +1,206 @@
+import { useEffect } from "react";
+
+const REVEAL_SELECTOR = [
+  ".page-heading",
+  ".card",
+  "section.marketing-items-section",
+  "section.mvr-panel",
+  ".sors-card",
+  ".summary-grid",
+  ".kpi-grid",
+  ".table-wrap",
+  ".empty-card",
+  ".auth-card",
+].join(", ");
+
+const SKIP_SELECTOR = [
+  ".modal-backdrop",
+  "[role='dialog']",
+  ".expense-sticky-date-banner",
+  ".report-sticky-filter-banner",
+  ".marketing-sticky-date-banner",
+  ".diet-sticky-date-banner",
+  ".recipe-sticky-filter-banner",
+].join(", ");
+
+function isTopLevelSection(el, root) {
+  if (!el || el === root) return false;
+  if (el.closest(SKIP_SELECTOR)) return false;
+  let parent = el.parentElement;
+  while (parent && parent !== root) {
+    if (parent.matches(REVEAL_SELECTOR)) return false;
+    parent = parent.parentElement;
+  }
+  return true;
+}
+
+/**
+ * Keeps the page blank behind the global Loader during initial route loading,
+ * then slides visible sections in sequentially and reveals below-the-fold sections
+ * on manual scroll via IntersectionObserver.
+ */
+export function useSectionReveal(mainRef, path) {
+  useEffect(() => {
+    const root = mainRef?.current;
+    if (!root) return undefined;
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion) {
+      root.classList.remove("page-loading-blank");
+      return undefined;
+    }
+
+    let cancelled = false;
+    let initialLoadDone = false;
+    let activeRequests = 0;
+    let sawApiStart = false;
+    let observer = null;
+    let mutationObserver = null;
+    let noApiTimer = null;
+    let safetyTimer = null;
+    const processed = new WeakSet();
+
+    root.classList.add("page-loading-blank");
+
+    const revealElement = (el, delayMs = 0) => {
+      if (!el || cancelled) return;
+      if (delayMs > 0) {
+        el.style.transitionDelay = `${delayMs}ms`;
+      } else {
+        el.style.transitionDelay = "";
+      }
+      el.classList.add("section-reveal-pending");
+      window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        window.requestAnimationFrame(() => {
+          if (cancelled) return;
+          el.classList.remove("section-reveal-pending");
+          el.classList.add("section-reveal-visible");
+          const clearDelay = () => {
+            el.style.transitionDelay = "";
+          };
+          el.addEventListener("transitionend", clearDelay, { once: true });
+          setTimeout(clearDelay, delayMs + 550);
+        });
+      });
+    };
+
+    const scanAndObserveSections = () => {
+      if (cancelled) return;
+      const candidates = Array.from(root.querySelectorAll(REVEAL_SELECTOR)).filter(
+        (el) => !processed.has(el) && isTopLevelSection(el, root),
+      );
+      if (!candidates.length) return;
+
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 800;
+      let visibleIndex = 0;
+
+      for (const el of candidates) {
+        processed.add(el);
+        const rect = el.getBoundingClientRect();
+        const isInOrAboveViewport = rect.top < viewportHeight * 0.96 && rect.bottom > 0;
+
+        if (isInOrAboveViewport) {
+          revealElement(el, Math.min(visibleIndex, 8) * 75);
+          visibleIndex += 1;
+        } else {
+          el.classList.add("section-reveal-pending");
+          if (observer) {
+            observer.observe(el);
+          } else {
+            revealElement(el, 0);
+          }
+        }
+      }
+    };
+
+    const finishInitialLoad = () => {
+      if (initialLoadDone || cancelled) return;
+      initialLoadDone = true;
+      if (noApiTimer) clearTimeout(noApiTimer);
+      if (safetyTimer) clearTimeout(safetyTimer);
+
+      if (typeof window.IntersectionObserver === "function") {
+        observer = new window.IntersectionObserver(
+          (entries) => {
+            let batchIndex = 0;
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              const target = entry.target;
+              observer?.unobserve(target);
+              revealElement(target, Math.min(batchIndex, 4) * 60);
+              batchIndex += 1;
+            }
+          },
+          { threshold: 0.06, rootMargin: "0px 0px -20px 0px" },
+        );
+      }
+
+      root.classList.remove("page-loading-blank");
+      scanAndObserveSections();
+
+      mutationObserver = new MutationObserver(() => {
+        if (!cancelled && initialLoadDone) {
+          scanAndObserveSections();
+        }
+      });
+      mutationObserver.observe(root, { childList: true, subtree: true });
+    };
+
+    const onApiStart = () => {
+      if (initialLoadDone || cancelled) return;
+      sawApiStart = true;
+      activeRequests += 1;
+      if (noApiTimer) {
+        clearTimeout(noApiTimer);
+        noApiTimer = null;
+      }
+    };
+
+    const onApiEnd = () => {
+      if (initialLoadDone || cancelled) return;
+      activeRequests = Math.max(0, activeRequests - 1);
+      if (sawApiStart && activeRequests === 0) {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(finishInitialLoad);
+        });
+      }
+    };
+
+    window.addEventListener("app:api:start", onApiStart);
+    window.addEventListener("app:api:end", onApiEnd);
+
+    // If the route makes no blocking API calls on mount, reveal after initial render settles
+    noApiTimer = setTimeout(() => {
+      if (!sawApiStart && !initialLoadDone) {
+        finishInitialLoad();
+      }
+    }, 140);
+
+    // Hard safety guard so the page can never remain blank indefinitely
+    safetyTimer = setTimeout(() => {
+      if (!initialLoadDone) {
+        finishInitialLoad();
+      }
+    }, 15000);
+
+    return () => {
+      cancelled = true;
+      if (noApiTimer) clearTimeout(noApiTimer);
+      if (safetyTimer) clearTimeout(safetyTimer);
+      window.removeEventListener("app:api:start", onApiStart);
+      window.removeEventListener("app:api:end", onApiEnd);
+      if (observer) observer.disconnect();
+      if (mutationObserver) mutationObserver.disconnect();
+      root.classList.remove("page-loading-blank");
+      root.querySelectorAll(".section-reveal-pending, .section-reveal-visible").forEach((el) => {
+        el.classList.remove("section-reveal-pending", "section-reveal-visible");
+        el.style.transitionDelay = "";
+      });
+    };
+  }, [mainRef, path]);
+}
