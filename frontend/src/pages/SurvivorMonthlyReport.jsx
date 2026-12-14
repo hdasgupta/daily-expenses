@@ -55,6 +55,7 @@ export default function SurvivorMonthlyReport() {
 
   const [report, setReport] = useState(null);
   const [selectedMealFilter, setSelectedMealFilter] = useState("");
+  const [fallbackRecipesByMeal, setFallbackRecipesByMeal] = useState(null);
   const [loading, setLoading] = useState(false);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState(
     "survivor-monthly-report",
@@ -125,6 +126,47 @@ export default function SurvivorMonthlyReport() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!report || report?.meals?.topRecipesByMeal || !report.monthStart || !report.monthEnd) {
+      setFallbackRecipesByMeal(null);
+      return;
+    }
+    let cancelled = false;
+    const qs = new URLSearchParams({
+      startDate: report.monthStart,
+      endDate: report.monthEnd,
+    });
+    if (locationId) qs.set("locationId", locationId);
+    api(`/food-chart?${qs.toString()}`, { silent: true })
+      .then((entries) => {
+        if (cancelled || !Array.isArray(entries)) return;
+        const grouped = {};
+        entries.forEach((entry) => {
+          const mealKey = String(entry?.meal || "").trim();
+          const recipeName = String(
+            entry?.recipe?.name || entry?.recipe_name || entry?.recipeName || "Recipe",
+          ).trim();
+          if (!mealKey || !recipeName) return;
+          if (!grouped[mealKey]) grouped[mealKey] = new Map();
+          grouped[mealKey].set(recipeName, (grouped[mealKey].get(recipeName) || 0) + 1);
+        });
+        const formatted = Object.fromEntries(
+          Object.entries(grouped).map(([k, map]) => [
+            k,
+            [...map.entries()]
+              .map(([name, count]) => ({ name, count }))
+              .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+              .slice(0, 15),
+          ]),
+        );
+        setFallbackRecipesByMeal(formatted);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [report, locationId]);
 
   const handleUseGps = async () => {
     setDetectingGps(true);
@@ -621,8 +663,9 @@ export default function SurvivorMonthlyReport() {
             })}
           </div>
           {(() => {
+            const byMealMap = report?.meals?.topRecipesByMeal || fallbackRecipesByMeal || {};
             const displayedRecipes = selectedMealFilter
-              ? report?.meals?.topRecipesByMeal?.[selectedMealFilter] || []
+              ? byMealMap[selectedMealFilter] || []
               : report?.meals?.topRecipes || [];
             if (displayedRecipes.length) {
               return (

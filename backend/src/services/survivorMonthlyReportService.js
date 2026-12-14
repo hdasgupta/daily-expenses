@@ -132,15 +132,24 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
     Dinner: new Map(),
   };
 
+  const mealCanonical = {
+    breakfast: "Breakfast",
+    lunch: "Lunch",
+    "evening snacks": "Evening Snacks",
+    dinner: "Dinner",
+  };
+
   for (const m of mealRes.rows || []) {
     mealDates.add(m.chart_date);
-    if (Object.prototype.hasOwnProperty.call(byMeal, m.meal)) {
-      byMeal[m.meal] += 1;
+    const canonicalMeal =
+      mealCanonical[String(m.meal || "").trim().toLowerCase()] || String(m.meal || "").trim();
+    if (Object.prototype.hasOwnProperty.call(byMeal, canonicalMeal)) {
+      byMeal[canonicalMeal] += 1;
     }
     const rName = String(m.recipe_name || "Recipe").trim();
     recipeCounts.set(rName, (recipeCounts.get(rName) || 0) + 1);
-    if (Object.prototype.hasOwnProperty.call(recipeCountsByMeal, m.meal)) {
-      const mealMap = recipeCountsByMeal[m.meal];
+    if (Object.prototype.hasOwnProperty.call(recipeCountsByMeal, canonicalMeal)) {
+      const mealMap = recipeCountsByMeal[canonicalMeal];
       mealMap.set(rName, (mealMap.get(rName) || 0) + 1);
     }
   }
