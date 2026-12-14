@@ -8,8 +8,10 @@ import { buildMonthlyEmailReportPdfInProcess } from "./monthlyEmailReportPdfServ
 import { buildYearlyEmailReportPdfInProcess } from "./yearlyEmailReportPdfService.js";
 import { buildDashboardPdfInProcess } from "./dashboardPdfService.js";
 import { imageToPdfInProcess } from "./proofPdfRender.js";
+import { buildSurvivorMonthlyReportPdfInProcess } from "./survivorMonthlyReportPdfService.js";
+import { buildWeeklyFoodChartPdfInProcess } from "./weeklyFoodChartPdfService.js";
 
-const maxWorkers = Math.max(1, Math.min(2, availableParallelism() - 1));
+const maxWorkers = Math.max(2, Math.min(6, availableParallelism() - 1 || 2));
 const WORKER_TIMEOUT_MS = 45_000;
 const queue = [];
 let activeWorkers = 0;
@@ -32,6 +34,10 @@ async function runPdfInProcessFallback(type, payload) {
       return buildDashboardPdfInProcess(payload.dashboard);
     case "proof-image":
       return imageToPdfInProcess(payload.buffer, payload.mimeType);
+    case "survivor-monthly":
+      return buildSurvivorMonthlyReportPdfInProcess(payload.report);
+    case "weekly-food-chart":
+      return buildWeeklyFoodChartPdfInProcess(payload || {});
     default:
       throw new Error(`Unknown PDF worker task: ${type}`);
   }

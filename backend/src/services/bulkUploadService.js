@@ -1,5 +1,6 @@
 import { withTransaction } from "../db/index.js";
 import { parseCsv } from "../utils/csv.js";
+import { runCpuInWorker } from "./cpuWorkerPool.js";
 import { normalizeForBulkExpense } from "./bulkUploadExpenseParser.js";
 import { bulkUploadSql } from "../../scripts/sql/bulkUploadSql.js";
 import { expenseSql } from "../../scripts/sql/expenseSql.js";
@@ -9,7 +10,10 @@ import { buildBulkProofUrls } from "../utils/googleDrive.js";
 import { normalizeBulkExpenseRow } from "../utils/bulkCsv.js";
 
 export async function importExpenses(buffer, userId) {
-  const rows = await parseCsv(buffer);
+  const rows =
+    buffer.length >= 16_384
+      ? await runCpuInWorker("csv-parse", { buffer })
+      : await parseCsv(buffer);
   if (!rows.length) throw new Error("CSV is empty");
   const header = rows[0].map((v) => String(v).trim().toLowerCase());
   const required = [
@@ -144,7 +148,10 @@ export async function importExpenses(buffer, userId) {
 }
 
 export async function importCategoriesItems(buffer) {
-  const rows = await parseCsv(buffer);
+  const rows =
+    buffer.length >= 16_384
+      ? await runCpuInWorker("csv-parse", { buffer })
+      : await parseCsv(buffer);
   if (!rows.length) throw new Error("CSV is empty");
   let categories = 0,
     items = 0;

@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { runPdfInWorker } from "./pdfWorkerPool.js";
 
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MEAL_ORDER = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
@@ -34,7 +35,7 @@ function formatGeneratedAtIndia() {
   }).format(new Date());
 }
 
-export async function buildWeeklyFoodChartPdf({
+export async function buildWeeklyFoodChartPdfInProcess({
   weekStart,
   weekEnd,
   weekDates = [],
@@ -220,4 +221,8 @@ export async function buildWeeklyFoodChartPdf({
 
     doc.end();
   });
+}
+
+export async function buildWeeklyFoodChartPdf(params) {
+  return runPdfInWorker("weekly-food-chart", params);
 }

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { q } from "../db/index.js";
+import { runCpuInWorker } from "./cpuWorkerPool.js";
 import {
   deleteObject,
   getObjectBuffer,
@@ -132,7 +133,10 @@ async function resolvePdfHashForKey(key) {
     const buf = await getObjectBuffer(key);
     if (!buf || !buf.length) return null;
     if (!looksLikePdfKey && !isPdfMagic(buf)) return null;
-    const sha256 = computePdfContentSignature(buf);
+    const sha256 =
+      buf.length >= 16_384
+        ? await runCpuInWorker("pdf-signature", { buffer: buf })
+        : computePdfContentSignature(buf);
     return {
       key,
       sha256,

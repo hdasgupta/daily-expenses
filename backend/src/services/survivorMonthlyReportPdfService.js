@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { runPdfInWorker } from "./pdfWorkerPool.js";
 
 function money(val) {
   return `₹${Number(val || 0).toFixed(2)}`;
@@ -16,7 +17,7 @@ function generatedAtIndia() {
   }).format(new Date());
 }
 
-export async function buildSurvivorMonthlyReportPdf(report) {
+export async function buildSurvivorMonthlyReportPdfInProcess(report) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: "A4",
@@ -211,4 +212,8 @@ export async function buildSurvivorMonthlyReportPdf(report) {
 
     doc.end();
   });
+}
+
+export async function buildSurvivorMonthlyReportPdf(report) {
+  return runPdfInWorker("survivor-monthly", { report });
 }
