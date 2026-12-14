@@ -1,7 +1,7 @@
 import PDFDocument from "pdfkit";
 
 function money(val) {
-  return `Rs. ${Number(val || 0).toFixed(2)}`;
+  return `₹${Number(val || 0).toFixed(2)}`;
 }
 
 function generatedAtIndia() {
