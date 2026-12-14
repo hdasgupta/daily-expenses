@@ -1,0 +1,1127 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistedModalState } from "../../hooks/usePersistedModalState";
+import {
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ClipboardList,
+  Filter,
+  LocateFixed,
+  MapPin,
+  RefreshCw,
+  Utensils,
+} from "lucide-react";
+import { api, showToast } from "../../lib/api";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+  pickBestLocation,
+  recordLocationSelection,
+} from "../../lib/locationTracker";
+import Modal from "../../components/Modal/Modal";
+import Pagination from "../../components/Pagination/Pagination";
+import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
+import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
+import { useSwipePagination } from "../../hooks/useSwipePagination";
+import { useSwipeTransition } from "../../hooks/useSwipeTransition";
+import { usePagination } from "../../hooks/usePagination";
+import { formatInventoryAmount } from "../../lib/inventoryFormat";
+import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../../utils/dates";
+import "../DietChart/dietChart.css";
+
+const MEALS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
+
+function getSundayToSaturdayBounds(isoDate) {
+  const clean = String(isoDate || "").slice(0, 10);
+  const match = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const base = match
+    ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+    : new Date();
+  const dayOfWeek = base.getUTCDay(); // 0 = Sun ... 6 = Sat
+  const weekStartDate = new Date(base.getTime() - dayOfWeek * 86400000);
+  const weekEndDate = new Date(weekStartDate.getTime() + 6 * 86400000);
+  const weekStart = weekStartDate.toISOString().slice(0, 10);
+  const weekEnd = weekEndDate.toISOString().slice(0, 10);
+  const days = [];
+  for (let i = 0; i < 7; i += 1) {
+    days.push(new Date(weekStartDate.getTime() + i * 86400000).toISOString().slice(0, 10));
+  }
+  return { weekStart, weekEnd, days };
+}
+
+function formatDayHeader(isoDate) {
+  const match = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return isoDate;
+  const [, y, m, d] = match;
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), 12)));
+}
+
+export default function MarketingVsRecipe() {
+  const [anchorDate, setAnchorDate] = useState(() => todayKolkata());
+  const [locations, setLocations] = useState([]);
+  const [locationId, setLocationId] = useState("");
+  const [autoLocationHint, setAutoLocationHint] = useState("");
+  const [currentCoords, setCurrentCoords] = useState(null);
+  const [gpsDetecting, setGpsDetecting] = useState(false);
+  const userChoseLocationRef = useRef(false);
+
+  const [dietEntries, setDietEntries] = useState([]);
+  const [marketingItems, setMarketingItems] = useState([]);
+  const [recipeCategories, setRecipeCategories] = useState([]);
+  const [itemStockLookup, setItemStockLookup] = useState({});
+  const [globalStockLookup, setGlobalStockLookup] = useState({});
+  const [stockByNameLookup, setStockByNameLookup] = useState({});
+  const [stockProjectionByEntryId, setStockProjectionByEntryId] = useState({});
+  const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState(
+    "marketing-vs-recipe-filters",
+    false,
+  );
+  const filterCardRef = useRef(null);
+  const dietTableWrapRef = useRef(null);
+  const mktTableWrapRef = useRef(null);
+  const mvrContentRef = useRef(null);
+  const dietSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
+  const mktWeekSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
+  const initialLoadedRef = useRef(false);
+  const triggerWeekSwipe = useSwipeTransition(anchorDate, mvrContentRef);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
+    filtersCollapsed,
+  ]);
+  const [mktPage, setMktPage] = useState(1);
+  const mktPagination = usePagination("marketing_vs_recipe", "itemName", "asc");
+  const [selectedRecipeModal, setSelectedRecipeModal] = usePersistedModalState(
+    "selectedRecipeModal",
+    null,
+  );
+  const [loading, setLoading] = useState(false);
+
+  const { weekStart, weekEnd, days } = useMemo(
+    () => getSundayToSaturdayBounds(anchorDate),
+    [anchorDate],
+  );
+
+  // Auto-select location via GPS on mount + background live GPS refinement
+  useEffect(() => {
+    let active = true;
+
+    (async () => {
+      try {
+        const locBundle = await fetchLocationsWithGps({ silent: true, fastInitial: true });
+        if (!active) return;
+        const locList = Array.isArray(locBundle?.locations) ? locBundle.locations : [];
+        setLocations(locList);
+        if (isValidCoordinates(locBundle?.coords)) {
+          setCurrentCoords(locBundle.coords);
+        }
+        if (!userChoseLocationRef.current && locBundle?.bestLocation) {
+          setLocationId((prev) => prev || String(locBundle.bestLocation.id));
+          setAutoLocationHint(describeAutoMatchReason(locBundle.bestLocation));
+        }
+
+        const liveCoords = await getCurrentGpsPosition({
+          timeout: 4500,
+          allowCacheFallback: false,
+        });
+        if (!active || !isValidCoordinates(liveCoords)) return;
+        setCurrentCoords(liveCoords);
+
+        const freshBundle = await fetchLocationsWithGps({
+          coords: liveCoords,
+          silent: true,
+        });
+        if (!active) return;
+        const freshList = Array.isArray(freshBundle?.locations) ? freshBundle.locations : [];
+        if (freshList.length) {
+          setLocations(freshList);
+          if (!userChoseLocationRef.current && freshBundle?.bestLocation) {
+            setLocationId(String(freshBundle.bestLocation.id));
+            setAutoLocationHint(describeAutoMatchReason(freshBundle.bestLocation));
+          }
+        }
+      } catch {
+        // Non-blocking GPS lookup
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const refreshGpsLocation = async () => {
+    setGpsDetecting(true);
+    try {
+      const coords = await getCurrentGpsPosition({
+        timeout: 6000,
+        enableHighAccuracy: true,
+        allowCacheFallback: false,
+      });
+      if (!isValidCoordinates(coords)) {
+        showToast("Unable to read live GPS coordinates", "error");
+        return;
+      }
+      setCurrentCoords(coords);
+      const bundle = await fetchLocationsWithGps({ coords, silent: true });
+      const locList = Array.isArray(bundle?.locations) ? bundle.locations : [];
+      if (locList.length) {
+        setLocations(locList);
+        const picked = bundle.bestLocation || pickBestLocation(locList, coords).bestLocation;
+        if (picked) {
+          userChoseLocationRef.current = false;
+          setLocationId(String(picked.id));
+          setAutoLocationHint(describeAutoMatchReason(picked));
+        }
+      }
+    } catch {
+      showToast("GPS refresh failed", "error");
+    } finally {
+      setGpsDetecting(false);
+    }
+  };
+
+  const handleLocationChange = (nextVal) => {
+    userChoseLocationRef.current = true;
+    setLocationId(nextVal);
+    if (!nextVal) {
+      setAutoLocationHint("Showing all locations");
+      return;
+    }
+    const loc = locations.find((l) => String(l.id) === String(nextVal));
+    setAutoLocationHint(loc ? `Selected ${loc.name}` : "");
+    void recordLocationSelection(nextVal, {
+      coords: currentCoords,
+      source: "marketing_vs_recipe",
+    });
+  };
+
+  const loadComparisonData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const qs = new URLSearchParams({
+        startDate: weekStart,
+        endDate: weekEnd,
+      });
+      if (locationId) {
+        qs.set("locationId", String(locationId));
+        qs.set("strictLocation", "true");
+      }
+
+      const projQs = new URLSearchParams({
+        mode: "weekly-recipe-stock-projection",
+        startDate: weekStart,
+        endDate: weekEnd,
+      });
+      if (locationId) {
+        projQs.set("locationId", String(locationId));
+      }
+
+      const isSilent = initialLoadedRef.current;
+      const locInvPromise = locationId
+        ? api(
+            `/inventory?${new URLSearchParams({
+              pageSize: "100",
+              locationId: String(locationId),
+            }).toString()}`,
+            { silent: isSilent },
+          )
+        : Promise.resolve(null);
+
+      const [chartRows, mktRows, recipeCatRows, globalInvRes, skippedMetaRes, projRes, locInvRes] =
+        await Promise.all([
+          api(`/diet-chart?${qs.toString()}`, { silent: isSilent }),
+          api("/marketing-list", { silent: isSilent }),
+          api("/inventory/recipe-categories", { silent: isSilent }),
+          api(`/inventory?pageSize=100`, { silent: isSilent }),
+          api(`/ingredient-mappings/skipped`, { silent: isSilent }).catch(() => null),
+          api(`/inventory?${projQs.toString()}`, { silent: isSilent }).catch(() => null),
+          locInvPromise,
+        ]);
+      initialLoadedRef.current = true;
+
+      setStockProjectionByEntryId(
+        projRes?.byEntryId && typeof projRes.byEntryId === "object" ? projRes.byEntryId : {},
+      );
+
+      setDietEntries(Array.isArray(chartRows) ? chartRows : []);
+      setMarketingItems(Array.isArray(mktRows) ? mktRows : []);
+      setRecipeCategories(Array.isArray(recipeCatRows) ? recipeCatRows : []);
+
+      const globalLookup = {
+        ...(globalInvRes?.itemStockLookup && typeof globalInvRes.itemStockLookup === "object"
+          ? globalInvRes.itemStockLookup
+          : {}),
+      };
+      if (
+        skippedMetaRes?.stockStatusByItemId &&
+        typeof skippedMetaRes.stockStatusByItemId === "object"
+      ) {
+        for (const [idKey, info] of Object.entries(skippedMetaRes.stockStatusByItemId)) {
+          if (!globalLookup[idKey] && info) {
+            globalLookup[idKey] = {
+              qty: Number(info.totalQty || 0),
+              unitName: info.unitName || "",
+              status:
+                info.status || (Number(info.totalQty || 0) <= 0 ? "out_of_stock" : "in_stock"),
+            };
+          }
+        }
+      }
+
+      const nameLookup = {};
+      for (const r of Array.isArray(globalInvRes?.rows) ? globalInvRes.rows : []) {
+        const nKey = String(r?.item_name || "")
+          .trim()
+          .toLowerCase();
+        if (!nKey) continue;
+        const qty = Number(r?.quantity_on_hand || 0);
+        const reorder = Number(r?.reorder_level || 0);
+        if (!nameLookup[nKey]) {
+          nameLookup[nKey] = {
+            qty,
+            reorderLevel: reorder,
+            unitName: r?.unit_name || "",
+            status:
+              r?.status ||
+              (qty <= 0
+                ? "out_of_stock"
+                : reorder > 0 && qty <= reorder
+                  ? "low_stock"
+                  : "in_stock"),
+          };
+        } else {
+          nameLookup[nKey].qty += qty;
+          if (reorder > nameLookup[nKey].reorderLevel) {
+            nameLookup[nKey].reorderLevel = reorder;
+          }
+          const totalQty = nameLookup[nKey].qty;
+          const maxReorder = nameLookup[nKey].reorderLevel;
+          nameLookup[nKey].status =
+            totalQty <= 0
+              ? "out_of_stock"
+              : maxReorder > 0 && totalQty <= maxReorder
+                ? "low_stock"
+                : "in_stock";
+        }
+      }
+      if (
+        skippedMetaRes?.stockStatusByItemName &&
+        typeof skippedMetaRes.stockStatusByItemName === "object"
+      ) {
+        for (const [rawName, info] of Object.entries(skippedMetaRes.stockStatusByItemName)) {
+          const nKey = String(rawName || "")
+            .trim()
+            .toLowerCase();
+          if (nKey && !nameLookup[nKey] && info) {
+            nameLookup[nKey] = {
+              qty: Number(info.totalQty || 0),
+              unitName: info.unitName || "",
+              status:
+                info.status || (Number(info.totalQty || 0) <= 0 ? "out_of_stock" : "in_stock"),
+            };
+          }
+        }
+      }
+
+      setGlobalStockLookup(globalLookup);
+      setStockByNameLookup(nameLookup);
+      setItemStockLookup(
+        locationId && locInvRes?.itemStockLookup && typeof locInvRes.itemStockLookup === "object"
+          ? locInvRes.itemStockLookup
+          : globalLookup,
+      );
+    } catch (error) {
+      showToast(error?.message || "Failed to load weekly comparison", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [weekStart, weekEnd, locationId]);
+
+  useEffect(() => {
+    void loadComparisonData();
+  }, [loadComparisonData]);
+
+  // Group diet chart entries by date -> meal
+  const dietByDate = useMemo(() => {
+    const map = {};
+    for (const day of days) {
+      map[day] = { Breakfast: [], Lunch: [], "Evening Snacks": [], Dinner: [] };
+    }
+    for (const entry of dietEntries) {
+      const d = String(entry?.date || "").slice(0, 10);
+      const m = MEALS.includes(entry?.meal) ? entry.meal : "Dinner";
+      if (!map[d]) {
+        map[d] = { Breakfast: [], Lunch: [], "Evening Snacks": [], Dinner: [] };
+      }
+      map[d][m].push(entry);
+    }
+    return map;
+  }, [days, dietEntries]);
+
+  const recipeCategoryIds = useMemo(() => {
+    const ids = new Set();
+    for (const cat of recipeCategories) {
+      if (cat?.is_recipe_category) {
+        ids.add(String(cat.id));
+      }
+    }
+    return ids;
+  }, [recipeCategories]);
+
+  const recipeCategoryNames = useMemo(
+    () =>
+      recipeCategories.filter((cat) => cat?.is_recipe_category && cat?.name).map((cat) => cat.name),
+    [recipeCategories],
+  );
+
+  // Filter marketing items to purchased items (all week dates) and planned/pending items (future dates)
+  // in selected week, location, and Inventory Recipe Categories
+  const purchasedMarketingItems = useMemo(() => {
+    const byKey = new Map();
+    const todayStr = todayKolkata();
+    for (const item of marketingItems) {
+      const itemStatus = String(item?.status || "").toLowerCase();
+      const pDate = String(item?.purchase_date || "").slice(0, 10);
+      if (!pDate || pDate < weekStart || pDate > weekEnd) continue;
+      const isPurchased = itemStatus === "purchased";
+      const isFuturePlanned = pDate > todayStr && itemStatus === "pending";
+      if (!isPurchased && !isFuturePlanned) continue;
+      if (locationId && String(item?.location_id || "") !== String(locationId)) {
+        continue;
+      }
+      if (!recipeCategoryIds.has(String(item?.category_id || ""))) {
+        continue;
+      }
+      const itemName = String(item?.item_name || item?.other_item || "Item").trim();
+      const itemId = item?.item_id ? String(item.item_id) : "";
+      const nameKey = itemName.toLowerCase();
+      const key = itemId ? `id:${itemId}` : `name:${nameKey}`;
+      if (!byKey.has(key)) {
+        const stock =
+          (itemId && (itemStockLookup[itemId] || globalStockLookup[itemId])) ||
+          (nameKey && stockByNameLookup[nameKey]) ||
+          null;
+        byKey.set(key, {
+          key,
+          itemId,
+          itemName,
+          stock,
+          stockQty: stock ? Number(stock.qty || 0) : -1,
+          hasPurchased: isPurchased,
+          hasPlanned: isFuturePlanned,
+        });
+      } else {
+        const existing = byKey.get(key);
+        if (isPurchased) existing.hasPurchased = true;
+        if (isFuturePlanned) existing.hasPlanned = true;
+      }
+    }
+    return Array.from(byKey.values());
+  }, [
+    marketingItems,
+    weekStart,
+    weekEnd,
+    locationId,
+    recipeCategoryIds,
+    itemStockLookup,
+    globalStockLookup,
+    stockByNameLookup,
+  ]);
+
+  const sortedFilteredMarketingItems = useMemo(() => {
+    const term = String(mktPagination.search || "")
+      .trim()
+      .toLowerCase();
+    const filtered = term
+      ? purchasedMarketingItems.filter((row) => row.itemName.toLowerCase().includes(term))
+      : purchasedMarketingItems;
+
+    const dir = mktPagination.sortDirection === "desc" ? -1 : 1;
+    const col = mktPagination.sortColumn || "itemName";
+    return [...filtered].sort((a, b) => {
+      if (col === "stockQty") {
+        if (a.stockQty !== b.stockQty) return (a.stockQty - b.stockQty) * dir;
+      }
+      return a.itemName.localeCompare(b.itemName) * dir;
+    });
+  }, [
+    purchasedMarketingItems,
+    mktPagination.search,
+    mktPagination.sortColumn,
+    mktPagination.sortDirection,
+  ]);
+
+  useEffect(() => {
+    setMktPage(1);
+  }, [weekStart, weekEnd, locationId, mktPagination.search, mktPagination.pageSize]);
+
+  const mktTotalPages = Math.max(
+    1,
+    Math.ceil(
+      sortedFilteredMarketingItems.length / Math.max(1, Number(mktPagination.pageSize) || 10),
+    ),
+  );
+  const safeMktPage = Math.min(Math.max(1, Number(mktPage) || 1), mktTotalPages);
+
+  const mktSwipe = useSwipePagination({
+    page: safeMktPage,
+    total: sortedFilteredMarketingItems.length,
+    pageSize: mktPagination.pageSize,
+    setPage: setMktPage,
+  });
+
+  const handleMktTouchStart = (e) => {
+    mktSwipe.onTouchStart(e);
+    if (!e.touches || e.touches.length !== 1) {
+      mktWeekSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("input, select, textarea, .modal-backdrop")
+    ) {
+      mktWeekSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const touch = e.touches[0];
+    mktWeekSwipeRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      t: Date.now(),
+      scrollLeft: mktTableWrapRef.current ? mktTableWrapRef.current.scrollLeft : 0,
+      ignore: false,
+    };
+  };
+
+  const handleMktTouchEnd = (e) => {
+    const start = mktWeekSwipeRef.current;
+    mktWeekSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+
+    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) {
+      mktSwipe.onTouchEnd(e);
+      return;
+    }
+
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    const longSwipeThreshold = Math.min(
+      180,
+      Math.max(135, Math.round((typeof window !== "undefined" ? window.innerWidth : 390) * 0.35)),
+    );
+
+    if (Math.abs(dx) >= longSwipeThreshold) {
+      mktSwipe.onTouchEnd(e);
+      return;
+    }
+
+    if (dt > 650 || Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy) * 1.5) {
+      return;
+    }
+
+    const wrapEl = mktTableWrapRef.current;
+    if (wrapEl && Math.abs(wrapEl.scrollLeft - start.scrollLeft) > 8) {
+      return;
+    }
+
+    if (dx > 0) {
+      triggerWeekSwipe("prev", () => setAnchorDate((prev) => shiftIsoDate(prev, -7)));
+    } else {
+      triggerWeekSwipe("next", () => setAnchorDate((prev) => shiftIsoDate(prev, 7)));
+    }
+  };
+
+  const pagedMarketingItems = useMemo(() => {
+    const size = Math.max(1, Number(mktPagination.pageSize) || 10);
+    const start = (safeMktPage - 1) * size;
+    return sortedFilteredMarketingItems.slice(start, start + size);
+  }, [sortedFilteredMarketingItems, safeMktPage, mktPagination.pageSize]);
+
+  const handleDietTouchStart = (e) => {
+    if (!e.touches || e.touches.length !== 1) {
+      dietSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const target = e.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest("input, select, textarea, .modal-backdrop")
+    ) {
+      dietSwipeRef.current = { x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true };
+      return;
+    }
+    const touch = e.touches[0];
+    dietSwipeRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      t: Date.now(),
+      scrollLeft: dietTableWrapRef.current ? dietTableWrapRef.current.scrollLeft : 0,
+      ignore: false,
+    };
+  };
+
+  const handleDietTouchEnd = (e) => {
+    const start = dietSwipeRef.current;
+    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) return;
+    dietSwipeRef.current.ignore = true;
+
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    const longSwipeThreshold = Math.min(
+      180,
+      Math.max(135, Math.round((typeof window !== "undefined" ? window.innerWidth : 390) * 0.35)),
+    );
+
+    if (dt > 900 || Math.abs(dx) < longSwipeThreshold || Math.abs(dx) <= Math.abs(dy) * 1.6) {
+      return;
+    }
+
+    const wrapEl = dietTableWrapRef.current;
+    if (wrapEl) {
+      const endScrollLeft = wrapEl.scrollLeft;
+      const consumedByScroll = Math.abs(endScrollLeft - start.scrollLeft);
+      const effectiveDx = Math.abs(dx) - consumedByScroll;
+      if (effectiveDx < longSwipeThreshold * 0.65) {
+        return;
+      }
+    }
+
+    // Left-to-right swipe (dx > 0) -> previous week; right-to-left (dx < 0) -> next week
+    triggerWeekSwipe(dx > 0 ? "prev" : "next", () =>
+      setAnchorDate((prev) => shiftIsoDate(prev, dx > 0 ? -7 : 7)),
+    );
+  };
+
+  const selectedLocationName =
+    locations.find((loc) => String(loc.id) === String(locationId))?.name || "All locations";
+
+  return (
+    <div className="diet-page mvr-page">
+      {showFloatingBanner ? (
+        <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
+          <Filter size={15} />
+          <span>
+            Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
+            <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
+          </span>
+        </div>
+      ) : null}
+      <div className="card mvr-filter-card" ref={filterCardRef}>
+        <div className="mvr-header-row">
+          <div>
+            <h1 className="page-title" style={{ marginBottom: 4 }}>
+              Diet & Stock
+            </h1>
+            <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
+              Read-only weekly comparison of planned Diet Chart recipes and Marketing List items
+            </p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void loadComparisonData()}
+              disabled={loading}
+              title="Refresh data"
+            >
+              <RefreshCw size={16} className={loading ? "spin" : ""} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setFiltersCollapsed((prev) => !prev)}
+              aria-expanded={!filtersCollapsed}
+              title={filtersCollapsed ? "Show filters" : "Hide filters"}
+            >
+              {filtersCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+              <span>{filtersCollapsed ? "Show Filters" : "Hide Filters"}</span>
+            </button>
+          </div>
+        </div>
+
+        {filtersCollapsed ? (
+          <div className="mvr-hint muted">
+            Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
+            <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
+          </div>
+        ) : (
+          <div className="mvr-controls-grid">
+            <div className="mvr-control-group">
+              <label htmlFor="mvr-location-select">
+                <MapPin size={14} /> Location (Auto-selected by GPS)
+              </label>
+              <div className="mvr-location-row">
+                <select
+                  id="mvr-location-select"
+                  value={locationId}
+                  onChange={(e) => handleLocationChange(e.target.value)}
+                >
+                  <option value="">All locations</option>
+                  {locations.map((loc) => (
+                    <option key={loc.id} value={String(loc.id)}>
+                      {formatLocationOptionLabel(loc)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => void refreshGpsLocation()}
+                  disabled={gpsDetecting}
+                  title="Detect location via GPS"
+                  aria-label="Detect location via GPS"
+                >
+                  <LocateFixed size={16} className={gpsDetecting ? "spin" : ""} />
+                </button>
+              </div>
+              {autoLocationHint ? <span className="mvr-hint muted">{autoLocationHint}</span> : null}
+            </div>
+
+            <div className="mvr-control-group">
+              <label htmlFor="mvr-week-date">
+                <Calendar size={14} /> Week Range (Sunday – Saturday)
+              </label>
+              <div className="mvr-week-nav">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    triggerWeekSwipe("prev", () => setAnchorDate((prev) => shiftIsoDate(prev, -7)))
+                  }
+                  title="Previous week"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Prev</span>
+                </button>
+                <input
+                  id="mvr-week-date"
+                  type="date"
+                  value={anchorDate}
+                  onChange={(e) => {
+                    if (e.target.value) setAnchorDate(e.target.value);
+                  }}
+                  aria-label="Select date in week"
+                />
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setAnchorDate(todayKolkata())}
+                  title="Jump to current week"
+                >
+                  This Week
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    triggerWeekSwipe("next", () => setAnchorDate((prev) => shiftIsoDate(prev, 7)))
+                  }
+                  title="Next week"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+              <span className="mvr-hint muted">
+                Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
+                <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="mvr-split-grid" ref={mvrContentRef}>
+        {/* 1. Selected Week's Diet Chart (Read-Only) */}
+        <section
+          className="card mvr-panel"
+          aria-label="Selected week diet chart"
+          onTouchStart={handleDietTouchStart}
+          onTouchEnd={handleDietTouchEnd}
+        >
+          <div className="mvr-panel-header">
+            <div className="mvr-panel-title">
+              <Utensils size={18} />
+              <h2>Selected Week&apos;s Diet Chart</h2>
+              <span className="mvr-readonly-badge">Read Only</span>
+            </div>
+            <span className="mvr-count-pill">
+              {dietEntries.length} {dietEntries.length === 1 ? "recipe" : "recipes"}
+            </span>
+          </div>
+          <div className="mvr-stock-legend">
+            <span className="mvr-legend-item is-stock-green">All items in stock</span>
+            <span className="mvr-legend-item is-stock-amber">Some items low/short</span>
+            <span className="mvr-legend-item is-stock-red">All items insufficient</span>
+            <span className="mvr-legend-item is-stock-blue">No stock-out data</span>
+            <span className="mvr-legend-item is-stock-grey">Past / Stock-out done</span>
+          </div>
+
+          {loading ? (
+            <p className="muted">Loading diet chart…</p>
+          ) : dietEntries.length === 0 ? (
+            <p className="muted">
+              No diet chart recipes planned for {selectedLocationName} in this week.
+            </p>
+          ) : (
+            <div className="mvr-table-wrap mvr-diet-table-wrap" ref={dietTableWrapRef}>
+              <table className="mvr-table mvr-diet-table">
+                <thead>
+                  <tr>
+                    <th className="mvr-diet-date-col">Date</th>
+                    {MEALS.map((meal) => (
+                      <th key={meal}>{meal}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {days.map((day) => {
+                    const dayMeals = dietByDate[day] || {};
+                    const isPastDay = day < todayKolkata();
+                    return (
+                      <tr key={day}>
+                        <td className="mvr-diet-date-col">
+                          <strong>{formatDayHeader(day)}</strong>
+                        </td>
+                        {MEALS.map((meal) => {
+                          const entries = dayMeals[meal] || [];
+                          return (
+                            <td key={meal} className="mvr-diet-cell">
+                              {entries.length === 0 ? (
+                                <span className="muted">—</span>
+                              ) : (
+                                <div className="mvr-compact-recipes">
+                                  {entries.map((entry) => {
+                                    const proj = stockProjectionByEntryId[String(entry.id)];
+                                    if (
+                                      isPastDay ||
+                                      proj?.status === "past" ||
+                                      proj?.alreadyDeducted
+                                    ) {
+                                      return (
+                                        <span
+                                          key={entry.id}
+                                          className="mvr-compact-recipe-chip is-stock-grey"
+                                          title={
+                                            proj?.alreadyDeducted
+                                              ? "Past recipe (stock out already recorded)"
+                                              : "Past date"
+                                          }
+                                        >
+                                          {entry?.recipe?.name || "Untitled Recipe"}
+                                        </span>
+                                      );
+                                    }
+                                    const hasStockOutData =
+                                      proj &&
+                                      proj.status !== "unknown" &&
+                                      Array.isArray(proj.items) &&
+                                      proj.items.length > 0;
+                                    if (!hasStockOutData) {
+                                      return (
+                                        <span
+                                          key={entry.id}
+                                          className="mvr-compact-recipe-chip is-stock-blue"
+                                          title="No probable stock-out data available"
+                                        >
+                                          {entry?.recipe?.name || "Untitled Recipe"}
+                                        </span>
+                                      );
+                                    }
+                                    const st = proj.status;
+                                    const stClass =
+                                      st === "green"
+                                        ? "is-stock-green"
+                                        : st === "amber"
+                                          ? "is-stock-amber"
+                                          : st === "red"
+                                            ? "is-stock-red"
+                                            : "is-stock-blue";
+                                    let tip = "";
+                                    if (proj.alreadyDeducted) {
+                                      tip = "Stock out already deducted";
+                                    } else if (st === "green") {
+                                      tip = `All ${proj.totalCount} probable stock-out items available`;
+                                    } else if (st === "amber" || st === "red") {
+                                      const missing =
+                                        Array.isArray(proj.insufficientItems) &&
+                                        proj.insufficientItems.length
+                                          ? ` (Low/Out: ${proj.insufficientItems.join(", ")})`
+                                          : "";
+                                      tip = `${proj.enoughCount} of ${proj.totalCount} probable stock-out items available${missing}`;
+                                    }
+                                    return (
+                                      <button
+                                        key={entry.id}
+                                        type="button"
+                                        className={`mvr-compact-recipe-chip ${stClass}`.trim()}
+                                        title={tip || "Click to view probable stock-out items"}
+                                        onClick={() =>
+                                          setSelectedRecipeModal({
+                                            recipeName: entry?.recipe?.name || "Untitled Recipe",
+                                            date: day,
+                                            meal,
+                                            projection: proj,
+                                          })
+                                        }
+                                      >
+                                        {entry?.recipe?.name || "Untitled Recipe"}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* 2. Selected Week's Marketing List (Read-Only) */}
+        <section
+          className="card mvr-panel"
+          aria-label="Selected week marketing list"
+          style={{ touchAction: "pan-y" }}
+          onTouchStart={handleMktTouchStart}
+          onTouchEnd={handleMktTouchEnd}
+        >
+          <div className="mvr-panel-header">
+            <div className="mvr-panel-title">
+              <ClipboardList size={18} />
+              <h2>Selected Week&apos;s Marketing List</h2>
+              <span className="mvr-readonly-badge">Read Only</span>
+            </div>
+            <span className="mvr-count-pill">
+              {purchasedMarketingItems.length}{" "}
+              {purchasedMarketingItems.length === 1 ? "item" : "items"}
+            </span>
+          </div>
+
+          {recipeCategoryNames.length > 0 ? (
+            <div className="mvr-hint muted">
+              Recipe Categories: {recipeCategoryNames.join(", ")}
+            </div>
+          ) : !loading ? (
+            <div className="mvr-hint muted">No recipe categories selected in Inventory.</div>
+          ) : null}
+
+          {loading ? (
+            <p className="muted">Loading marketing list…</p>
+          ) : purchasedMarketingItems.length === 0 ? (
+            <p className="muted">
+              No purchased or planned recipe-category items for {selectedLocationName} in this week.
+            </p>
+          ) : (
+            <>
+              <Pagination
+                page={safeMktPage}
+                total={sortedFilteredMarketingItems.length}
+                pageSize={mktPagination.pageSize}
+                setPage={setMktPage}
+                setPageSize={mktPagination.setPageSize}
+                search={mktPagination.search}
+                setSearch={mktPagination.setSearch}
+                sortColumn={mktPagination.sortColumn}
+                sortDirection={mktPagination.sortDirection}
+                setSort={mktPagination.setSort}
+                sortOptions={[
+                  { value: "itemName", label: "Item Name" },
+                  { value: "stockQty", label: "Currently In Stock" },
+                ]}
+              />
+              <div className="mvr-table-wrap" ref={mktTableWrapRef}>
+                <table className="mvr-table">
+                  <thead>
+                    <tr>
+                      <th>Marketing Item</th>
+                      <th>Currently In Stock</th>
+                    </tr>
+                  </thead>
+                  <tbody ref={mktSwipe.rowsRef}>
+                    {pagedMarketingItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={2} className="muted">
+                          No matching items for &ldquo;{mktPagination.search}&rdquo;.
+                        </td>
+                      </tr>
+                    ) : (
+                      pagedMarketingItems.map((row) => {
+                        const stockText = row.stock
+                          ? formatInventoryAmount(row.stock.qty, row.stock.unitName)
+                          : "—";
+                        const stockStatus =
+                          row.stock?.status ||
+                          (row.stock
+                            ? Number(row.stock.qty || 0) <= 0
+                              ? "out_of_stock"
+                              : Number(row.stock.reorderLevel || 0) > 0 &&
+                                  Number(row.stock.qty || 0) <= Number(row.stock.reorderLevel || 0)
+                                ? "low_stock"
+                                : "in_stock"
+                            : "out_of_stock");
+                        const stockColorClass =
+                          stockStatus === "in_stock"
+                            ? "is-stock-green"
+                            : stockStatus === "low_stock"
+                              ? "is-stock-amber"
+                              : "is-stock-red";
+                        return (
+                          <tr key={row.key}>
+                            <td>
+                              <strong className={`mvr-mkt-item-name ${stockColorClass}`}>
+                                {row.itemName}
+                              </strong>
+                              {!row.hasPurchased && row.hasPlanned ? (
+                                <span className="mvr-planned-badge">Planned</span>
+                              ) : null}
+                            </td>
+                            <td>{stockText}</td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <Pagination
+                page={safeMktPage}
+                total={sortedFilteredMarketingItems.length}
+                pageSize={mktPagination.pageSize}
+                setPage={setMktPage}
+                setPageSize={mktPagination.setPageSize}
+                search={mktPagination.search}
+                setSearch={mktPagination.setSearch}
+                sortColumn={mktPagination.sortColumn}
+                sortDirection={mktPagination.sortDirection}
+                setSort={mktPagination.setSort}
+                sortOptions={[
+                  { value: "itemName", label: "Item Name" },
+                  { value: "stockQty", label: "Currently In Stock" },
+                ]}
+              />
+            </>
+          )}
+        </section>
+      </div>
+
+      <Modal
+        open={Boolean(selectedRecipeModal)}
+        title={
+          selectedRecipeModal
+            ? `${selectedRecipeModal.recipeName} (${formatDayHeader(selectedRecipeModal.date)} · ${selectedRecipeModal.meal})`
+            : ""
+        }
+        onClose={() => setSelectedRecipeModal(null)}
+        footer={
+          <button type="button" className="secondary" onClick={() => setSelectedRecipeModal(null)}>
+            Close
+          </button>
+        }
+      >
+        {selectedRecipeModal
+          ? (() => {
+              const proj = selectedRecipeModal.projection;
+              const items = Array.isArray(proj?.items) ? proj.items : [];
+              if (!items.length) {
+                return (
+                  <p className="muted" style={{ margin: 0 }}>
+                    No probable stock-out items found for this recipe yet.
+                  </p>
+                );
+              }
+              return (
+                <div className="mvr-table-wrap">
+                  {proj?.alreadyDeducted ? (
+                    <p
+                      className="muted"
+                      style={{ marginTop: 0, marginBottom: 10, fontSize: "0.85rem" }}
+                    >
+                      Stock out has already been deducted for this meal.
+                    </p>
+                  ) : null}
+                  <table className="mvr-table">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Stock Out Amount</th>
+                        <th>Total Amount in Stock</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((it) => {
+                        const outText =
+                          Number(it.stockOutAmount) > 0
+                            ? formatInventoryAmount(it.stockOutAmount, it.stockOutUnitName)
+                            : "—";
+                        const totalText = formatInventoryAmount(it.totalInStock, it.stockUnitName);
+                        const showProjected =
+                          !proj?.alreadyDeducted &&
+                          Math.abs(
+                            Number(it.projectedInStock || 0) - Number(it.totalInStock || 0),
+                          ) > 1e-6;
+                        return (
+                          <tr key={`${it.itemId}-${it.itemName}`}>
+                            <td>
+                              <strong
+                                style={{
+                                  color: it.isEnough ? "#15803d" : "#b91c1c",
+                                }}
+                              >
+                                {it.itemName}
+                              </strong>
+                            </td>
+                            <td>{outText}</td>
+                            <td>
+                              <div>{totalText}</div>
+                              {showProjected ? (
+                                <div className="muted" style={{ fontSize: "0.75rem" }}>
+                                  Projected at meal:{" "}
+                                  {formatInventoryAmount(it.projectedInStock, it.stockUnitName)}
+                                </div>
+                              ) : null}
+                            </td>
+                            <td>
+                              <span
+                                className={`mvr-status-pill ${
+                                  it.isEnough ? "is-purchased" : "is-insufficient"
+                                }`}
+                              >
+                                {it.isEnough ? "Enough" : "Insufficient"}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()
+          : null}
+      </Modal>
+    </div>
+  );
+}
