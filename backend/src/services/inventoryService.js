@@ -1850,23 +1850,25 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
         rowsByItem.get(iKey).push(r);
       }
 
-      const convertStrictUnit = (quantity, fromId, fromName, toId, toName) => {
+      const toComparisonBase = (quantity, unitId, unitName) => {
         const qty = Number(quantity);
         if (!Number.isFinite(qty) || qty <= 0) return null;
-        if (fromId && toId && String(fromId) === String(toId)) return qty;
-        const fNorm = normalizeUnitName(fromName);
-        const tNorm = normalizeUnitName(toName);
-        if (fNorm && tNorm && fNorm === tNorm) return qty;
-        const fMeta = resolveUnitMeta(fromName);
-        const tMeta = resolveUnitMeta(toName);
-        if (fMeta && tMeta) {
-          if (fMeta.family === tMeta.family) {
-            return (qty * fMeta.toBase) / tMeta.toBase;
-          }
-          return null;
+        const meta = resolveUnitMeta(unitName);
+        if (meta) {
+          const baseLabel =
+            meta.family === "mass" ? "g" : meta.family === "volume" ? "ml" : "pcs";
+          return {
+            qty: qty * meta.toBase,
+            family: meta.family,
+            unitLabel: baseLabel,
+          };
         }
-        if (!fNorm && !tNorm) return qty;
-        return null;
+        const norm = normalizeUnitName(unitName);
+        return {
+          qty,
+          family: unitId ? `id:${unitId}` : norm ? `name:${norm}` : "raw",
+          unitLabel: unitName || "",
+        };
       };
 
       const warnings = [];
@@ -1876,22 +1878,27 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
         if (!actualRows || !actualRows.length) continue;
 
         const plannedUnitName = planned.unitId ? unitNameById.get(String(planned.unitId)) || "" : "";
-        const targetUnitId = planned.unitId || actualRows[0].unit_id || null;
-        const targetUnitName = plannedUnitName || actualRows[0].unit_name || "";
+        const fallbackActualUnitId = actualRows[0].unit_id || null;
+        const fallbackActualUnitName =
+          actualRows[0].unit_name ||
+          (fallbackActualUnitId ? unitNameById.get(String(fallbackActualUnitId)) || "" : "");
+
+        const plannedBase = planned.unitId
+          ? toComparisonBase(planned.quantity, planned.unitId, plannedUnitName)
+          : toComparisonBase(planned.quantity, fallbackActualUnitId, fallbackActualUnitName);
+        if (!plannedBase) continue;
 
         const batchSums = new Map();
         for (const ar of actualRows) {
-          const arUnitName = ar.unit_name || (ar.unit_id ? unitNameById.get(String(ar.unit_id)) || "" : "");
-          const conv = convertStrictUnit(
-            ar.quantity,
-            ar.unit_id,
-            arUnitName,
-            targetUnitId,
-            targetUnitName,
-          );
-          if (conv === null) continue;
+          const arUnitName =
+            ar.unit_name || (ar.unit_id ? unitNameById.get(String(ar.unit_id)) || "" : "");
+          const arBase = toComparisonBase(ar.quantity, ar.unit_id, arUnitName);
+          if (!arBase) continue;
+          if (arBase.family !== plannedBase.family && plannedBase.family !== "raw" && arBase.family !== "raw") {
+            continue;
+          }
           const batchKey = `${ar.txn_date}|${ar.food_timing}|${ar.location_id}`;
-          batchSums.set(batchKey, (batchSums.get(batchKey) || 0) + conv);
+          batchSums.set(batchKey, (batchSums.get(batchKey) || 0) + arBase.qty);
         }
         if (batchSums.size === 0) continue;
 
@@ -1902,29 +1909,17 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
         const minThreshold = minActual * 0.8;
         const maxThreshold = maxActual * 1.2;
 
-        const plannedInTarget =
-          !planned.unitId || (targetUnitId && String(planned.unitId) === String(targetUnitId))
-            ? planned.quantity
-            : convertStrictUnit(
-                planned.quantity,
-                planned.unitId,
-                plannedUnitName,
-                targetUnitId,
-                targetUnitName,
-              );
-        if (plannedInTarget === null) continue;
-
-        if (plannedInTarget < minThreshold - 1e-9 || plannedInTarget > maxThreshold + 1e-9) {
+        if (plannedBase.qty < minThreshold - 1e-9 || plannedBase.qty > maxThreshold + 1e-9) {
           warnings.push({
             itemId: planned.itemId,
             itemName: itemNameById.get(iKey) || `Item #${planned.itemId}`,
-            plannedQty: Math.round(planned.quantity * 1000) / 1000,
-            plannedUnit: plannedUnitName || targetUnitName,
+            plannedQty: Math.round(plannedBase.qty * 1000) / 1000,
+            plannedUnit: plannedBase.unitLabel,
             minQty: Math.round(minActual * 1000) / 1000,
             maxQty: Math.round(maxActual * 1000) / 1000,
             minThresholdQty: Math.round(minThreshold * 1000) / 1000,
             maxThresholdQty: Math.round(maxThreshold * 1000) / 1000,
-            unit: targetUnitName,
+            unit: plannedBase.unitLabel,
             batchCount: batchVals.length,
           });
         }
