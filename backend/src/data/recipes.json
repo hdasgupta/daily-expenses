@@ -80250,6 +80250,85 @@
     "notes": "Famous railway-station snack from Maddur between Bengaluru and Mysuru—requires only pre-ground flours and no blender."
   },
   {
+    "id": "static-2104",
+    "name": "Maggie / Maggi (Classic Masala Instant Noodles)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 5,
+    "cookMinutes": 5,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Maggi Instant Noodles",
+        "quantity": "2",
+        "unit": "pack"
+      },
+      {
+        "name": "Maggi Tastemaker Masala",
+        "quantity": "2",
+        "unit": "sachet"
+      },
+      {
+        "name": "Water",
+        "quantity": "3",
+        "unit": "cup"
+      },
+      {
+        "name": "Onion",
+        "quantity": "1",
+        "unit": "small"
+      },
+      {
+        "name": "Tomato",
+        "quantity": "1",
+        "unit": "small"
+      },
+      {
+        "name": "Green Peas",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "1",
+        "unit": "pc"
+      },
+      {
+        "name": "Butter / Cooking Oil",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "1",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Saute Vegetables",
+        "minutes": 2,
+        "text": "Heat butter or cooking oil in a pan; saute finely chopped onion and slit green chilli for 1-2 minutes, then add chopped tomato and green peas until slightly softened."
+      },
+      {
+        "section": "Simmer Masala Broth",
+        "minutes": 1,
+        "text": "Pour in water, stir in the Tastemaker masala sachets and a pinch of salt if needed, and bring to a rolling boil."
+      },
+      {
+        "section": "Cook Noodles",
+        "minutes": 2,
+        "text": "Add the noodle cakes, gently separate strands as they soften, and simmer 2-3 minutes until tender and coated in masala; garnish with coriander leaves and serve hot."
+      }
+    ],
+    "notes": "Adjust water quantity for soupy or dry street-style Maggie; optional extra butter or grated cheese can be folded in right before serving."
+  },
+  {
     "id": "static-1799",
     "name": "Maharashtrian Masala Bhat (Spiced Basmati / Kolam Rice with Tindora, Brinjal, Green Peas, Cashews & Goda Masala)",
     "category": "Rice",
