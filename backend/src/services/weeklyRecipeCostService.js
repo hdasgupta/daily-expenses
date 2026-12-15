@@ -239,6 +239,7 @@ export async function getWeeklyRecipeCost({
                   COALESCE(food_timing, '') AS food_timing
              FROM public.inventory_transactions
             WHERE txn_type = 'stock_out'
+              AND COALESCE(quantity, 0) > 0
               AND recipe_name IS NOT NULL
               AND TRIM(recipe_name) <> ''
             ORDER BY LOWER(TRIM(recipe_name)), txn_date DESC, id DESC
@@ -251,6 +252,7 @@ export async function getWeeklyRecipeCost({
            JOIN public.inventory_transactions t
              ON LOWER(TRIM(t.recipe_name)) = lb.recipe_key
             AND t.txn_type = 'stock_out'
+            AND COALESCE(t.quantity, 0) > 0
             AND t.txn_date = lb.txn_date
             AND COALESCE(t.food_timing, '') = lb.food_timing
            LEFT JOIN public.units u ON u.id = t.unit_id
