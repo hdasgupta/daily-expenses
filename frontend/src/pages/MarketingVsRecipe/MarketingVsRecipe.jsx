@@ -111,6 +111,8 @@ export default function MarketingVsRecipe() {
     () => getSundayToSaturdayBounds(anchorDate),
     [anchorDate],
   );
+  const currentWeekStart = getSundayToSaturdayBounds(todayKolkata()).weekStart;
+  const isCurrentWeek = weekStart === currentWeekStart;
 
   // Auto-select location via GPS on mount + background live GPS refinement
   useEffect(() => {
@@ -785,8 +787,9 @@ export default function MarketingVsRecipe() {
                 <button
                   type="button"
                   className="secondary"
-                  onClick={() => setAnchorDate(todayKolkata())}
-                  title="Jump to current week"
+                  onClick={jumpToThisWeek}
+                  disabled={isCurrentWeek}
+                  title={isCurrentWeek ? "Already viewing current week" : "Jump to current week"}
                 >
                   This Week
                 </button>
