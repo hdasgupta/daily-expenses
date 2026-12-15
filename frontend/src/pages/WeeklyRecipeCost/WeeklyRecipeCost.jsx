@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import {
   ArrowLeft,
+  ArrowUpRight,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -682,13 +683,40 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                       >
                         <div
                           style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "8px",
                             fontWeight: 700,
                             marginBottom: "6px",
                             paddingBottom: "4px",
                             borderBottom: "1px solid var(--line)",
                           }}
                         >
-                          {cfg.periodFilterLabel}: {wk.weekLabel || wk.label}
+                          <span>
+                            {cfg.periodFilterLabel}: {wk.weekLabel || wk.label}
+                          </span>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            title="Open full drilldown"
+                            aria-label="Open full drilldown"
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onTouchStart={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openWeekDrilldown(wk, "");
+                            }}
+                            style={{
+                              width: "26px",
+                              height: "26px",
+                              minWidth: "26px",
+                              minHeight: "26px",
+                              padding: 0,
+                            }}
+                          >
+                            <ArrowUpRight size={14} />
+                          </button>
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                           {payload.map((entry) => (
@@ -718,8 +746,9 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                                 <strong>₹{Number(entry.value || 0).toFixed(2)}</strong>
                                 <button
                                   type="button"
-                                  className="secondary"
+                                  className="icon-button"
                                   title={`Open ${entry.name} drilldown`}
+                                  aria-label={`Open ${entry.name} drilldown`}
                                   onMouseDown={(e) => e.stopPropagation()}
                                   onTouchStart={(e) => e.stopPropagation()}
                                   onClick={(e) => {
@@ -727,13 +756,14 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                                     openWeekDrilldown(wk, entry.name);
                                   }}
                                   style={{
-                                    padding: "2px 6px",
-                                    fontSize: "11px",
-                                    lineHeight: 1.2,
-                                    borderRadius: "6px",
+                                    width: "24px",
+                                    height: "24px",
+                                    minWidth: "24px",
+                                    minHeight: "24px",
+                                    padding: 0,
                                   }}
                                 >
-                                  Details
+                                  <ArrowUpRight size={13} />
                                 </button>
                               </span>
                             </div>
@@ -763,25 +793,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                               ).toFixed(2)}
                             </strong>
                           </div>
-                          <button
-                            type="button"
-                            className="primary"
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onTouchStart={(e) => e.stopPropagation()}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openWeekDrilldown(wk, "");
-                            }}
-                            style={{
-                              marginTop: "6px",
-                              width: "100%",
-                              padding: "6px 10px",
-                              fontSize: "12px",
-                              borderRadius: "7px",
-                            }}
-                          >
-                            Open Full Drilldown
-                          </button>
+
                         </div>
                       </div>
                     );
