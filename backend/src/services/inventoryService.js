@@ -1850,6 +1850,25 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
         rowsByItem.get(iKey).push(r);
       }
 
+      const convertStrictUnit = (quantity, fromId, fromName, toId, toName) => {
+        const qty = Number(quantity);
+        if (!Number.isFinite(qty) || qty <= 0) return null;
+        if (fromId && toId && String(fromId) === String(toId)) return qty;
+        const fNorm = normalizeUnitName(fromName);
+        const tNorm = normalizeUnitName(toName);
+        if (fNorm && tNorm && fNorm === tNorm) return qty;
+        const fMeta = resolveUnitMeta(fromName);
+        const tMeta = resolveUnitMeta(toName);
+        if (fMeta && tMeta) {
+          if (fMeta.family === tMeta.family) {
+            return (qty * fMeta.toBase) / tMeta.toBase;
+          }
+          return null;
+        }
+        if (!fNorm && !tNorm) return qty;
+        return null;
+      };
+
       const warnings = [];
       for (const planned of cleanRows) {
         const iKey = String(planned.itemId);
@@ -1862,7 +1881,14 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
 
         const batchSums = new Map();
         for (const ar of actualRows) {
-          const conv = convertQty(ar.quantity, ar.unit_id, ar.unit_name, targetUnitId, targetUnitName);
+          const arUnitName = ar.unit_name || (ar.unit_id ? unitNameById.get(String(ar.unit_id)) || "" : "");
+          const conv = convertStrictUnit(
+            ar.quantity,
+            ar.unit_id,
+            arUnitName,
+            targetUnitId,
+            targetUnitName,
+          );
           if (conv === null) continue;
           const batchKey = `${ar.txn_date}|${ar.food_timing}|${ar.location_id}`;
           batchSums.set(batchKey, (batchSums.get(batchKey) || 0) + conv);
@@ -1876,9 +1902,16 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
         const minThreshold = minActual * 0.8;
         const maxThreshold = maxActual * 1.2;
 
-        const plannedInTarget = planned.unitId === targetUnitId
-          ? planned.quantity
-          : convertQty(planned.quantity, planned.unitId, plannedUnitName, targetUnitId, targetUnitName);
+        const plannedInTarget =
+          !planned.unitId || (targetUnitId && String(planned.unitId) === String(targetUnitId))
+            ? planned.quantity
+            : convertStrictUnit(
+                planned.quantity,
+                planned.unitId,
+                plannedUnitName,
+                targetUnitId,
+                targetUnitName,
+              );
         if (plannedInTarget === null) continue;
 
         if (plannedInTarget < minThreshold - 1e-9 || plannedInTarget > maxThreshold + 1e-9) {
