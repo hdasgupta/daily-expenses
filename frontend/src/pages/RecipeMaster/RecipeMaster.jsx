@@ -1942,11 +1942,7 @@ export default function RecipeMaster({ user }) {
       />
       <Modal
         open={Boolean(plannedRecipe)}
-        title={
-          plannedRecipe
-            ? `Planned Stock Out · ${plannedRecipe.name}`
-            : "Planned Stock Out"
-        }
+        title={`Planned Stock Out — ${plannedRecipe?.name || "Recipe"}`}
         onClose={() => {
           if (!plannedSaving) {
             setPlannedRecipe(null);
@@ -1955,7 +1951,7 @@ export default function RecipeMaster({ user }) {
           }
         }}
         footer={
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <>
             {plannedRecipe?.hasRecentStockOut && (
               <button
                 type="button"
@@ -1981,11 +1977,12 @@ export default function RecipeMaster({ user }) {
             <button
               type="submit"
               form="rm-planned-stock-out-form"
+              className="primary"
               disabled={plannedLoading || plannedSaving}
             >
               {plannedSaving ? "Saving…" : "Save Planned Stock Out"}
             </button>
-          </div>
+          </>
         }
       >
         {plannedLoading ? (
@@ -2000,119 +1997,169 @@ export default function RecipeMaster({ user }) {
           >
             <p
               className="muted"
-              style={{ margin: "0 0 8px", fontSize: "0.82rem", lineHeight: 1.3 }}
+              style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
             >
-              Register items here to pre-fill by default when registering stock-out from the Diet
-              Chart page. Freely editable anytime.
+              Register items below to pre-fill by default when registering Stock Out from Diet
+              Chart. Edit, add, or remove items anytime.
             </p>
-            {plannedError && <p className="error" style={{ margin: "0 0 8px" }}>{plannedError}</p>}
-            <div className="fc-batch-inv-rows">
-              {plannedRows.map((row) => {
-                const catItems = row.categoryId
-                  ? plannedItemsByCat[String(row.categoryId)] || []
-                  : Object.values(plannedItemsByCat).flat();
-                return (
-                  <div key={row.key} className="fc-batch-inv-row">
-                    <select
-                      aria-label="Category"
-                      value={row.categoryId}
-                      onChange={async (ev) => {
-                        const nextCat = ev.target.value;
-                        setPlannedRows((prev) =>
-                          prev.map((r) =>
-                            r.key === row.key ? { ...r, categoryId: nextCat, itemId: "" } : r,
-                          ),
-                        );
-                        if (nextCat) {
-                          await ensurePlannedCategoryItems(nextCat);
-                        }
-                      }}
-                    >
-                      <option value="">All Categories</option>
-                      {plannedCategories
-                        .filter((c) => c.show_in_inventory !== false)
-                        .map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                    </select>
-                    <select
-                      aria-label="Item"
-                      value={row.itemId}
-                      onChange={(ev) => {
-                        const nextItemId = ev.target.value;
-                        const matched = catItems.find((it) => String(it.id) === String(nextItemId));
-                        setPlannedRows((prev) =>
-                          prev.map((r) =>
-                            r.key === row.key
-                              ? {
-                                  ...r,
-                                  itemId: nextItemId,
-                                  categoryId: matched?.category_id
-                                    ? String(matched.category_id)
-                                    : r.categoryId,
-                                  unitId: matched?.unit_id ? String(matched.unit_id) : r.unitId,
-                                }
-                              : r,
-                          ),
-                        );
-                      }}
-                    >
-                      <option value="">Select item…</option>
-                      {catItems.map((it) => (
-                        <option key={it.id} value={it.id}>
-                          {it.name}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
-                      placeholder="Qty"
-                      aria-label="Quantity"
-                      value={row.quantity}
-                      onChange={(ev) => {
-                        const val = ev.target.value;
-                        setPlannedRows((prev) =>
-                          prev.map((r) => (r.key === row.key ? { ...r, quantity: val } : r)),
-                        );
-                      }}
-                    />
-                    <select
-                      aria-label="Unit"
-                      value={row.unitId}
-                      onChange={(ev) => {
-                        const val = ev.target.value;
-                        setPlannedRows((prev) =>
-                          prev.map((r) => (r.key === row.key ? { ...r, unitId: val } : r)),
-                        );
-                      }}
-                    >
-                      <option value="">Unit</option>
-                      {plannedUnits.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      title="Remove item row"
-                      aria-label="Remove item row"
-                      onClick={() =>
-                        setPlannedRows((prev) => prev.filter((r) => r.key !== row.key))
-                      }
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                );
-              })}
+            {plannedError && (
+              <p className="error" style={{ margin: "0 0 6px", fontSize: "0.82rem" }}>
+                {plannedError}
+              </p>
+            )}
+            <div className="table-scroll">
+              <table className="data-table fc-batch-inv-table">
+                <thead>
+                  <tr>
+                    <th>
+                      Item <RequiredStar show={plannedRows.some((r) => Boolean(r.itemId))} />
+                    </th>
+                    <th style={{ width: "74px" }}>
+                      Qty <RequiredStar show={plannedRows.some((r) => Boolean(r.itemId))} />
+                    </th>
+                    <th style={{ width: "92px" }}>Unit</th>
+                    <th style={{ width: "30px" }} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {plannedRows.map((row) => {
+                    const visibleCats = plannedCategories.filter(
+                      (c) => c.show_in_inventory !== false,
+                    );
+                    return (
+                      <tr key={row.key}>
+                        <td>
+                          <select
+                            required={Boolean(row.quantity)}
+                            aria-label="Item"
+                            value={row.itemId}
+                            onChange={(ev) => {
+                              const nextItemId = ev.target.value;
+                              const matchedCat = visibleCats.find((c) =>
+                                (plannedItemsByCat[String(c.id)] || []).some(
+                                  (it) => String(it.id) === String(nextItemId),
+                                ),
+                              );
+                              const catItems = matchedCat
+                                ? plannedItemsByCat[String(matchedCat.id)] || []
+                                : Object.values(plannedItemsByCat).flat();
+                              const matched = catItems.find(
+                                (it) => String(it.id) === String(nextItemId),
+                              );
+                              setPlannedRows((prev) =>
+                                prev.map((r) =>
+                                  r.key === row.key
+                                    ? {
+                                        ...r,
+                                        itemId: nextItemId,
+                                        categoryId: matchedCat
+                                          ? String(matchedCat.id)
+                                          : matched?.category_id
+                                            ? String(matched.category_id)
+                                            : r.categoryId,
+                                        unitId: nextItemId
+                                          ? matched?.unit_id
+                                            ? String(matched.unit_id)
+                                            : r.unitId
+                                          : "",
+                                      }
+                                    : r,
+                                ),
+                              );
+                            }}
+                          >
+                            <option value="">Select item</option>
+                            {visibleCats.map((cat) => {
+                              const catItems = plannedItemsByCat[String(cat.id)] || [];
+                              if (!catItems.length) return null;
+                              return (
+                                <optgroup key={cat.id} label={cat.name}>
+                                  {catItems.map((it) => (
+                                    <option key={it.id} value={it.id}>
+                                      {it.name}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              );
+                            })}
+                          </select>
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            step="0.001"
+                            min="0.001"
+                            required={Boolean(row.itemId)}
+                            aria-label="Quantity"
+                            value={row.quantity}
+                            onChange={(ev) => {
+                              const val = ev.target.value;
+                              setPlannedRows((prev) =>
+                                prev.map((r) => (r.key === row.key ? { ...r, quantity: val } : r)),
+                              );
+                            }}
+                          />
+                        </td>
+                        <td>
+                          <select
+                            aria-label="Unit"
+                            value={row.unitId}
+                            onChange={(ev) => {
+                              const val = ev.target.value;
+                              setPlannedRows((prev) =>
+                                prev.map((r) => (r.key === row.key ? { ...r, unitId: val } : r)),
+                              );
+                            }}
+                          >
+                            <option value="">Unit</option>
+                            {plannedUnits.map((u) => (
+                              <option key={u.id} value={u.id}>
+                                {u.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-button danger-soft"
+                            title="Remove row"
+                            aria-label="Remove row"
+                            onClick={() =>
+                              setPlannedRows((prev) =>
+                                prev.length <= 1
+                                  ? [
+                                      {
+                                        ...prev[0],
+                                        categoryId: "",
+                                        itemId: "",
+                                        quantity: "",
+                                        unitId: "",
+                                      },
+                                    ]
+                                  : prev.filter((r) => r.key !== row.key),
+                              )
+                            }
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-            <div style={{ marginTop: 8 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "6px",
+                marginTop: "6px",
+                flexWrap: "wrap",
+              }}
+            >
               <button
                 type="button"
                 className="secondary"
@@ -2129,7 +2176,7 @@ export default function RecipeMaster({ user }) {
                   ])
                 }
               >
-                <Plus size={15} /> Add Item
+                <Plus size={14} /> Add Item
               </button>
             </div>
           </form>
