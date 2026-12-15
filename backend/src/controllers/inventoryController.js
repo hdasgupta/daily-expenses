@@ -326,6 +326,7 @@ export async function handleInventoryAction(req, res) {
         recipeName: req.body?.recipeName,
         items: req.body?.items,
         userId: req.user?.id || null,
+        confirmThresholdWarning: Boolean(req.body?.confirmThresholdWarning),
       }),
     );
   }

@@ -15,6 +15,7 @@ import Modal from "../../components/Modal/Modal";
 import RecipeYouTubeVideo from "../../components/RecipeYouTubeVideo/RecipeYouTubeVideo";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import {
+  AlertTriangle,
   BookOpen,
   CalendarClock,
   CalendarDays,
@@ -588,6 +589,7 @@ export default function RecipeMaster({ user }) {
   const [plannedSaving, setPlannedSaving] = useState(false);
   const [plannedError, setPlannedError] = useState("");
   const [plannedPrefillDate, setPlannedPrefillDate] = useState("");
+  const [plannedThresholdWarning, setPlannedThresholdWarning] = useState(null);
   const [plannedCategories, setPlannedCategories] = useState([]);
   const [plannedUnits, setPlannedUnits] = useState([]);
   const [plannedItemsByCat, setPlannedItemsByCat] = useState({});
@@ -909,8 +911,7 @@ export default function RecipeMaster({ user }) {
     }
   };
 
-  const savePlannedStockOut = async (e) => {
-    e.preventDefault();
+  const submitPlannedStockOut = async (confirmThresholdWarning = false) => {
     if (!plannedRecipe?.name) return;
     setPlannedError("");
     const nonEmptyRows = plannedRows.filter(
@@ -931,6 +932,7 @@ export default function RecipeMaster({ user }) {
         body: JSON.stringify({
           action: "save-recipe-planned-stock-out",
           recipeName: plannedRecipe.name,
+          confirmThresholdWarning: Boolean(confirmThresholdWarning),
           items: nonEmptyRows.map((r) => ({
             itemId: Number(r.itemId),
             categoryId: r.categoryId ? Number(r.categoryId) : null,
@@ -939,6 +941,13 @@ export default function RecipeMaster({ user }) {
           })),
         }),
       });
+      if (res?.requiresConfirmation && Array.isArray(res?.warnings) && res.warnings.length > 0) {
+        setPlannedThresholdWarning({
+          recipeName: res.recipeName || plannedRecipe.name,
+          warnings: res.warnings,
+        });
+        return;
+      }
       const hasPlanned = Number(res?.count || 0) > 0;
       const targetName = String(plannedRecipe.name || "").trim().toLowerCase();
       setRecipes((prev) =>
@@ -961,6 +970,7 @@ export default function RecipeMaster({ user }) {
           ? `Saved ${res.count} planned stock-out item(s) for "${plannedRecipe.name}".`
           : `Cleared planned stock-out items for "${plannedRecipe.name}".`,
       );
+      setPlannedThresholdWarning(null);
       setPlannedRecipe(null);
       setPlannedRows([]);
     } catch (err) {
@@ -968,6 +978,11 @@ export default function RecipeMaster({ user }) {
     } finally {
       setPlannedSaving(false);
     }
+  };
+
+  const savePlannedStockOut = (e) => {
+    e.preventDefault();
+    void submitPlannedStockOut(false);
   };
 
   const openLastStockOut = (recipe) => {
@@ -2243,6 +2258,61 @@ export default function RecipeMaster({ user }) {
             </div>
           </form>
         )}
+      </Modal>
+      <Modal
+        open={Boolean(plannedThresholdWarning)}
+        title={
+          <span
+            style={{ display: "inline-flex", alignItems: "center", gap: "8px", color: "#d97706" }}
+          >
+            <AlertTriangle size={18} />
+            Quantity Outside Used Range
+          </span>
+        }
+        onClose={() => {
+          if (!plannedSaving) setPlannedThresholdWarning(null);
+        }}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={plannedSaving}
+              onClick={() => setPlannedThresholdWarning(null)}
+            >
+              Back &amp; Edit
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={plannedSaving}
+              onClick={() => void submitPlannedStockOut(true)}
+            >
+              {plannedSaving ? "Saving…" : "Confirm & Save"}
+            </button>
+          </>
+        }
+      >
+        <p style={{ marginTop: 0 }}>
+          The following planned quantities are outside the allowed range (−20% of min to +20% of
+          max used) for <strong>{plannedThresholdWarning?.recipeName}</strong>:
+        </p>
+        <ul style={{ margin: "8px 0 0", paddingLeft: "18px", display: "grid", gap: "6px" }}>
+          {(plannedThresholdWarning?.warnings || []).map((w) => (
+            <li key={w.itemId}>
+              <strong>{w.itemName}</strong>: Planned{" "}
+              <strong>
+                {w.plannedQty} {w.plannedUnit}
+              </strong>{" "}
+              (Allowed:{" "}
+              <strong>
+                {w.minThresholdQty ?? w.minQty}–{w.maxThresholdQty ?? w.maxQty} {w.unit}
+              </strong>
+              ; Used: {w.minQty}–{w.maxQty} {w.unit}, {w.batchCount} batch
+              {w.batchCount === 1 ? "" : "es"})
+            </li>
+          ))}
+        </ul>
       </Modal>
       <RecipeLastStockOutModal
         open={stockOutModalOpen}

@@ -1786,7 +1786,7 @@ export async function getPlannedStockOutForRecipe({ recipeName } = {}) {
   };
 }
 
-export async function savePlannedStockOutForRecipe({ recipeName, items = [], userId = null } = {}) {
+export async function savePlannedStockOutForRecipe({ recipeName, items = [], userId = null, confirmThresholdWarning = false } = {}) {
   await ensureInventorySchema();
   await ensureRecipePlannedStockOutTable();
   const cleanName = String(recipeName || "").trim();
@@ -1812,6 +1812,99 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
       quantity: qty,
       unitId: Number.isFinite(unitId) && unitId > 0 ? unitId : null,
     });
+  }
+
+  if (cleanRows.length > 0 && !confirmThresholdWarning) {
+    const itemIds = cleanRows.map((r) => r.itemId);
+    const [actualRes, unitRes, itemRes] = await Promise.all([
+      q(
+        `SELECT t.txn_date::text AS txn_date,
+                COALESCE(t.food_timing, '') AS food_timing,
+                COALESCE(t.location_id, 0) AS location_id,
+                t.item_id,
+                t.quantity::float8 AS quantity,
+                t.unit_id,
+                u.name AS unit_name
+           FROM public.inventory_transactions t
+           LEFT JOIN public.units u ON u.id = t.unit_id
+          WHERE t.txn_type = 'stock_out'
+            AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = $1
+            AND t.item_id = ANY($2::bigint[])`,
+        [recipeKey, itemIds],
+      ).catch(() => ({ rows: [] })),
+      q(`SELECT id, name FROM public.units`).catch(() => ({ rows: [] })),
+      q(`SELECT id, name FROM public.items WHERE id = ANY($1::bigint[])`, [itemIds]).catch(() => ({
+        rows: [],
+      })),
+    ]);
+
+    if ((actualRes?.rows || []).length > 0) {
+      const unitNameById = new Map((unitRes?.rows || []).map((u) => [String(u.id), u.name || ""]));
+      const itemNameById = new Map((itemRes?.rows || []).map((it) => [String(it.id), it.name || ""]));
+
+      // Group actual transactions per (item_id, batch)
+      const rowsByItem = new Map();
+      for (const r of actualRes.rows) {
+        const iKey = String(r.item_id || "");
+        if (!rowsByItem.has(iKey)) rowsByItem.set(iKey, []);
+        rowsByItem.get(iKey).push(r);
+      }
+
+      const warnings = [];
+      for (const planned of cleanRows) {
+        const iKey = String(planned.itemId);
+        const actualRows = rowsByItem.get(iKey);
+        if (!actualRows || !actualRows.length) continue;
+
+        const plannedUnitName = planned.unitId ? unitNameById.get(String(planned.unitId)) || "" : "";
+        const targetUnitId = planned.unitId || actualRows[0].unit_id || null;
+        const targetUnitName = plannedUnitName || actualRows[0].unit_name || "";
+
+        const batchSums = new Map();
+        for (const ar of actualRows) {
+          const conv = convertQty(ar.quantity, ar.unit_id, ar.unit_name, targetUnitId, targetUnitName);
+          if (conv === null) continue;
+          const batchKey = `${ar.txn_date}|${ar.food_timing}|${ar.location_id}`;
+          batchSums.set(batchKey, (batchSums.get(batchKey) || 0) + conv);
+        }
+        if (batchSums.size === 0) continue;
+
+        const batchVals = Array.from(batchSums.values()).filter((v) => v > 0);
+        if (batchVals.length === 0) continue;
+        const minActual = Math.min(...batchVals);
+        const maxActual = Math.max(...batchVals);
+        const minThreshold = minActual * 0.8;
+        const maxThreshold = maxActual * 1.2;
+
+        const plannedInTarget = planned.unitId === targetUnitId
+          ? planned.quantity
+          : convertQty(planned.quantity, planned.unitId, plannedUnitName, targetUnitId, targetUnitName);
+        if (plannedInTarget === null) continue;
+
+        if (plannedInTarget < minThreshold - 1e-9 || plannedInTarget > maxThreshold + 1e-9) {
+          warnings.push({
+            itemId: planned.itemId,
+            itemName: itemNameById.get(iKey) || `Item #${planned.itemId}`,
+            plannedQty: Math.round(planned.quantity * 1000) / 1000,
+            plannedUnit: plannedUnitName || targetUnitName,
+            minQty: Math.round(minActual * 1000) / 1000,
+            maxQty: Math.round(maxActual * 1000) / 1000,
+            minThresholdQty: Math.round(minThreshold * 1000) / 1000,
+            maxThresholdQty: Math.round(maxThreshold * 1000) / 1000,
+            unit: targetUnitName,
+            batchCount: batchVals.length,
+          });
+        }
+      }
+
+      if (warnings.length > 0) {
+        return {
+          requiresConfirmation: true,
+          recipeName: cleanName,
+          warnings,
+        };
+      }
+    }
   }
 
   const client = await pool.connect();
