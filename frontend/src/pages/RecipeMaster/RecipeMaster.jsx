@@ -771,10 +771,12 @@ export default function RecipeMaster({ user }) {
       if (!key) return [];
       if (Array.isArray(plannedItemsByCat[key])) return plannedItemsByCat[key];
       try {
-        const list = await api(`/meta/items?categoryId=${encodeURIComponent(key)}`, {
+        const list = await api(`/meta/items/${encodeURIComponent(key)}`, {
           silent: true,
         });
-        const normalized = Array.isArray(list) ? list : [];
+        const normalized = Array.isArray(list)
+          ? list.filter((it) => it.show_in_inventory !== false)
+          : [];
         setPlannedItemsByCat((prev) => ({ ...prev, [key]: normalized }));
         return normalized;
       } catch {
@@ -809,7 +811,9 @@ export default function RecipeMaster({ user }) {
       if (catArr.length) setPlannedCategories(catArr);
       if (unitArr.length) setPlannedUnits(unitArr);
 
-      const visibleCats = catArr.filter((c) => c.show_in_inventory !== false);
+      const invCats = catArr.filter((c) => c.show_in_inventory !== false);
+      const recipeMarked = invCats.filter((c) => c.is_recipe_category === true);
+      const visibleCats = recipeMarked.length > 0 ? recipeMarked : invCats;
       await Promise.all(visibleCats.map((c) => ensurePlannedCategoryItems(c.id)));
 
       const existingItems = Array.isArray(plannedRes?.items) ? plannedRes.items : [];
@@ -2055,8 +2059,14 @@ export default function RecipeMaster({ user }) {
                 </thead>
                 <tbody>
                   {plannedRows.map((row) => {
-                    const visibleCats = plannedCategories.filter(
-                      (c) => c.show_in_inventory !== false,
+                    const invCats = plannedCategories.filter((c) => c.show_in_inventory !== false);
+                    const recipeMarked = invCats.filter((c) => c.is_recipe_category === true);
+                    const baseCats = recipeMarked.length > 0 ? recipeMarked : invCats;
+                    const extraCatIds = new Set(
+                      plannedRows.map((r) => String(r.categoryId || "")).filter(Boolean),
+                    );
+                    const visibleCats = invCats.filter(
+                      (c) => baseCats.some((b) => String(b.id) === String(c.id)) || extraCatIds.has(String(c.id)),
                     );
                     return (
                       <tr key={row.key}>
