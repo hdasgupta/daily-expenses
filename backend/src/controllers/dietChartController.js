@@ -133,6 +133,7 @@ export async function listRecipes(req, res) {
       plannedStockOutResult,
       feedbackResult,
       stockOutBatchItemsRes,
+      plannedStockOutItemsRes,
       purchasedApproxRes,
       expenseApproxRes,
     ] = await Promise.all([
@@ -187,6 +188,14 @@ export async function listRecipes(req, res) {
               AND COALESCE(t.food_timing, '') = lb.food_timing
              LEFT JOIN public.units u ON u.id = t.unit_id
             GROUP BY lb.recipe_key, t.item_id, u.name`,
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT p.recipe_key,
+                p.item_id,
+                p.quantity::float8 AS qty,
+                u.name AS unit_name
+           FROM public.recipe_planned_stock_outs p
+           LEFT JOIN public.units u ON u.id = p.unit_id`,
       ).catch(() => ({ rows: [] })),
       q(
         `SELECT DISTINCT ON (m.item_id)
@@ -269,12 +278,27 @@ export async function listRecipes(req, res) {
 
     const approxRecipePriceByKey = new Map();
     const recipeMatchedCount = new Map();
+    const recipesWithLatestStockOut = new Set();
     for (const row of stockOutBatchItemsRes?.rows || []) {
       const rKey = String(row.recipe_key || "")
         .trim()
         .toLowerCase();
+      if (rKey) recipesWithLatestStockOut.add(rKey);
       const pInfo = approxPriceByItemId.get(String(row.item_id || ""));
       if (!rKey || !pInfo) continue;
+      const converted = convertRecipeUnitQty(row.qty, row.unit_name, pInfo.unitName);
+      if (converted === null) continue;
+      const prev = approxRecipePriceByKey.get(rKey) || 0;
+      approxRecipePriceByKey.set(rKey, prev + converted * pInfo.unitPrice);
+      recipeMatchedCount.set(rKey, (recipeMatchedCount.get(rKey) || 0) + 1);
+    }
+    for (const row of plannedStockOutItemsRes?.rows || []) {
+      const rKey = String(row.recipe_key || "")
+        .trim()
+        .toLowerCase();
+      if (!rKey || recipesWithLatestStockOut.has(rKey)) continue;
+      const pInfo = approxPriceByItemId.get(String(row.item_id || ""));
+      if (!pInfo) continue;
       const converted = convertRecipeUnitQty(row.qty, row.unit_name, pInfo.unitName);
       if (converted === null) continue;
       const prev = approxRecipePriceByKey.get(rKey) || 0;
