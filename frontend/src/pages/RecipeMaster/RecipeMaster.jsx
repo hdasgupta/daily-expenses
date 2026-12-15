@@ -941,10 +941,16 @@ export default function RecipeMaster({ user }) {
           })),
         }),
       });
-      if (res?.requiresConfirmation && Array.isArray(res?.warnings) && res.warnings.length > 0) {
+      const reportList = Array.isArray(res?.report)
+        ? res.report
+        : Array.isArray(res?.warnings)
+          ? res.warnings
+          : [];
+      if (res?.requiresConfirmation && reportList.length > 0) {
         setPlannedThresholdWarning({
           recipeName: res.recipeName || plannedRecipe.name,
-          warnings: res.warnings,
+          hasOutOfRange: Boolean(res?.hasOutOfRange || (res?.warnings || []).length > 0),
+          report: reportList,
         });
         return;
       }
@@ -2262,12 +2268,16 @@ export default function RecipeMaster({ user }) {
       <Modal
         open={Boolean(plannedThresholdWarning)}
         title={
-          <span
-            style={{ display: "inline-flex", alignItems: "center", gap: "8px", color: "#d97706" }}
-          >
-            <AlertTriangle size={18} />
-            Quantity Outside Used Range
-          </span>
+          plannedThresholdWarning?.hasOutOfRange ? (
+            <span
+              style={{ display: "inline-flex", alignItems: "center", gap: "8px", color: "#d97706" }}
+            >
+              <AlertTriangle size={18} />
+              Review Planned Stock Out (Out of Threshold)
+            </span>
+          ) : (
+            `Review Planned Stock Out — ${plannedThresholdWarning?.recipeName || ""}`
+          )
         }
         onClose={() => {
           if (!plannedSaving) setPlannedThresholdWarning(null);
@@ -2293,26 +2303,73 @@ export default function RecipeMaster({ user }) {
           </>
         }
       >
-        <p style={{ marginTop: 0 }}>
-          The following planned quantities are outside the allowed range (−20% of min to +20% of
-          max used) for <strong>{plannedThresholdWarning?.recipeName}</strong>:
+        <p style={{ marginTop: 0, fontSize: "0.85rem" }}>
+          Review planned quantities vs. threshold (−20% of min to +20% of max actual stock-out) for{" "}
+          <strong>{plannedThresholdWarning?.recipeName}</strong>:
         </p>
-        <ul style={{ margin: "8px 0 0", paddingLeft: "18px", display: "grid", gap: "6px" }}>
-          {(plannedThresholdWarning?.warnings || []).map((w) => (
-            <li key={w.itemId}>
-              <strong>{w.itemName}</strong>: Planned{" "}
-              <strong>
-                {w.plannedQty} {w.plannedUnit}
-              </strong>{" "}
-              (Allowed:{" "}
-              <strong>
-                {w.minThresholdQty ?? w.minQty}–{w.maxThresholdQty ?? w.maxQty} {w.unit}
-              </strong>
-              ; Used: {w.minQty}–{w.maxQty} {w.unit}, {w.batchCount} batch
-              {w.batchCount === 1 ? "" : "es"})
-            </li>
-          ))}
-        </ul>
+        <div className="table-scroll">
+          <table className="data-table recipe-last-stockout-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Planned</th>
+                <th>Threshold (−20% Min – +20% Max)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(plannedThresholdWarning?.report || []).map((row) => {
+                const showBase =
+                  row.plannedBaseQty != null &&
+                  row.baseUnit &&
+                  String(row.plannedUnit || "").trim().toLowerCase() !==
+                    String(row.baseUnit || "").trim().toLowerCase();
+                return (
+                  <tr
+                    key={row.itemId}
+                    style={
+                      !row.inRange
+                        ? { background: "rgba(217, 119, 6, 0.12)" }
+                        : undefined
+                    }
+                  >
+                    <td>
+                      <strong>{row.itemName}</strong>
+                      {!row.inRange && (
+                        <div style={{ fontSize: "0.74rem", color: "#b45309", fontWeight: 600 }}>
+                          Outside threshold
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <strong>
+                        {row.plannedQty} {row.plannedUnit}
+                      </strong>
+                      {showBase && (
+                        <div className="muted" style={{ fontSize: "0.74rem" }}>
+                          ({row.plannedBaseQty} {row.baseUnit})
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ whiteSpace: "nowrap", textAlign: "left" }}>
+                      {row.hasHistory ? (
+                        <>
+                          <strong>
+                            {row.minThresholdQty}–{row.maxThresholdQty} {row.unit}
+                          </strong>
+                          <div className="muted" style={{ fontSize: "0.74rem" }}>
+                            Used: {row.minQty}–{row.maxQty} {row.unit} ({row.batchCount})
+                          </div>
+                        </>
+                      ) : (
+                        <span className="muted">No actual stock-out history</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </Modal>
       <RecipeLastStockOutModal
         open={stockOutModalOpen}

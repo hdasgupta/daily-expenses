@@ -1838,101 +1838,118 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
       q(`SELECT id, name FROM public.items WHERE id = ANY($1::bigint[])`, [itemIds]),
     ]);
 
-    if ((actualRes?.rows || []).length > 0) {
-      const unitNameById = new Map((unitRes?.rows || []).map((u) => [String(u.id), u.name || ""]));
-      const itemNameById = new Map((itemRes?.rows || []).map((it) => [String(it.id), it.name || ""]));
+    const unitNameById = new Map((unitRes?.rows || []).map((u) => [String(u.id), u.name || ""]));
+    const itemNameById = new Map((itemRes?.rows || []).map((it) => [String(it.id), it.name || ""]));
 
-      // Group actual transactions per (item_id, batch)
-      const rowsByItem = new Map();
-      for (const r of actualRes.rows) {
-        const iKey = String(r.item_id || "");
-        if (!rowsByItem.has(iKey)) rowsByItem.set(iKey, []);
-        rowsByItem.get(iKey).push(r);
-      }
+    // Group actual transactions per (item_id, batch)
+    const rowsByItem = new Map();
+    for (const r of actualRes?.rows || []) {
+      const iKey = String(r.item_id || "");
+      if (!rowsByItem.has(iKey)) rowsByItem.set(iKey, []);
+      rowsByItem.get(iKey).push(r);
+    }
 
-      const toComparisonBase = (quantity, unitId, unitName) => {
-        const qty = Number(quantity);
-        if (!Number.isFinite(qty) || qty <= 0) return null;
-        const meta = resolveUnitMeta(unitName);
-        if (meta) {
-          const baseLabel =
-            meta.family === "mass" ? "g" : meta.family === "volume" ? "ml" : "pcs";
-          return {
-            qty: qty * meta.toBase,
-            family: meta.family,
-            unitLabel: baseLabel,
-          };
-        }
-        const norm = normalizeUnitName(unitName);
+    const toComparisonBase = (quantity, unitId, unitName) => {
+      const qty = Number(quantity);
+      if (!Number.isFinite(qty) || qty <= 0) return null;
+      const meta = resolveUnitMeta(unitName);
+      if (meta) {
+        const baseLabel =
+          meta.family === "mass" ? "g" : meta.family === "volume" ? "ml" : "pcs";
         return {
-          qty,
-          family: unitId ? `id:${unitId}` : norm ? `name:${norm}` : "raw",
-          unitLabel: unitName || "",
+          qty: qty * meta.toBase,
+          family: meta.family,
+          unitLabel: baseLabel,
         };
+      }
+      const norm = normalizeUnitName(unitName);
+      return {
+        qty,
+        family: unitId ? `id:${unitId}` : norm ? `name:${norm}` : "raw",
+        unitLabel: unitName || "",
       };
+    };
 
-      const warnings = [];
-      for (const planned of cleanRows) {
-        const iKey = String(planned.itemId);
-        const actualRows = rowsByItem.get(iKey);
-        if (!actualRows || !actualRows.length) continue;
+    const report = [];
+    for (const planned of cleanRows) {
+      const iKey = String(planned.itemId);
+      const actualRows = rowsByItem.get(iKey) || [];
+      const itemName = itemNameById.get(iKey) || `Item #${planned.itemId}`;
+      const plannedUnitName = planned.unitId ? unitNameById.get(String(planned.unitId)) || "" : "";
+      const fallbackActualUnitId = actualRows[0]?.unit_id || null;
+      const fallbackActualUnitName =
+        actualRows[0]?.unit_name ||
+        (fallbackActualUnitId ? unitNameById.get(String(fallbackActualUnitId)) || "" : "");
 
-        const plannedUnitName = planned.unitId ? unitNameById.get(String(planned.unitId)) || "" : "";
-        const fallbackActualUnitId = actualRows[0].unit_id || null;
-        const fallbackActualUnitName =
-          actualRows[0].unit_name ||
-          (fallbackActualUnitId ? unitNameById.get(String(fallbackActualUnitId)) || "" : "");
+      const plannedBase = planned.unitId
+        ? toComparisonBase(planned.quantity, planned.unitId, plannedUnitName)
+        : toComparisonBase(planned.quantity, fallbackActualUnitId, fallbackActualUnitName);
 
-        const plannedBase = planned.unitId
-          ? toComparisonBase(planned.quantity, planned.unitId, plannedUnitName)
-          : toComparisonBase(planned.quantity, fallbackActualUnitId, fallbackActualUnitName);
-        if (!plannedBase) continue;
+      let hasHistory = false;
+      let minActual = null;
+      let maxActual = null;
+      let minThreshold = null;
+      let maxThreshold = null;
+      let batchCount = 0;
+      let isOutside = false;
 
+      if (actualRows.length > 0 && plannedBase) {
         const batchSums = new Map();
         for (const ar of actualRows) {
           const arUnitName =
             ar.unit_name || (ar.unit_id ? unitNameById.get(String(ar.unit_id)) || "" : "");
           const arBase = toComparisonBase(ar.quantity, ar.unit_id, arUnitName);
           if (!arBase) continue;
-          if (arBase.family !== plannedBase.family && plannedBase.family !== "raw" && arBase.family !== "raw") {
+          if (
+            arBase.family !== plannedBase.family &&
+            plannedBase.family !== "raw" &&
+            arBase.family !== "raw"
+          ) {
             continue;
           }
           const batchKey = `${ar.txn_date}|${ar.food_timing}|${ar.location_id}`;
           batchSums.set(batchKey, (batchSums.get(batchKey) || 0) + arBase.qty);
         }
-        if (batchSums.size === 0) continue;
-
         const batchVals = Array.from(batchSums.values()).filter((v) => v > 0);
-        if (batchVals.length === 0) continue;
-        const minActual = Math.min(...batchVals);
-        const maxActual = Math.max(...batchVals);
-        const minThreshold = minActual * 0.8;
-        const maxThreshold = maxActual * 1.2;
-
-        if (plannedBase.qty < minThreshold - 1e-9 || plannedBase.qty > maxThreshold + 1e-9) {
-          warnings.push({
-            itemId: planned.itemId,
-            itemName: itemNameById.get(iKey) || `Item #${planned.itemId}`,
-            plannedQty: Math.round(plannedBase.qty * 1000) / 1000,
-            plannedUnit: plannedBase.unitLabel,
-            minQty: Math.round(minActual * 1000) / 1000,
-            maxQty: Math.round(maxActual * 1000) / 1000,
-            minThresholdQty: Math.round(minThreshold * 1000) / 1000,
-            maxThresholdQty: Math.round(maxThreshold * 1000) / 1000,
-            unit: plannedBase.unitLabel,
-            batchCount: batchVals.length,
-          });
+        if (batchVals.length > 0) {
+          hasHistory = true;
+          batchCount = batchVals.length;
+          minActual = Math.min(...batchVals);
+          maxActual = Math.max(...batchVals);
+          minThreshold = minActual * 0.8;
+          maxThreshold = maxActual * 1.2;
+          if (plannedBase.qty < minThreshold - 1e-9 || plannedBase.qty > maxThreshold + 1e-9) {
+            isOutside = true;
+          }
         }
       }
 
-      if (warnings.length > 0) {
-        return {
-          requiresConfirmation: true,
-          recipeName: cleanName,
-          warnings,
-        };
-      }
+      report.push({
+        itemId: planned.itemId,
+        itemName,
+        plannedQty: Math.round(planned.quantity * 1000) / 1000,
+        plannedUnit: plannedUnitName || fallbackActualUnitName || "",
+        plannedBaseQty: plannedBase ? Math.round(plannedBase.qty * 1000) / 1000 : null,
+        baseUnit: plannedBase?.unitLabel || "",
+        minQty: hasHistory ? Math.round(minActual * 1000) / 1000 : null,
+        maxQty: hasHistory ? Math.round(maxActual * 1000) / 1000 : null,
+        minThresholdQty: hasHistory ? Math.round(minThreshold * 1000) / 1000 : null,
+        maxThresholdQty: hasHistory ? Math.round(maxThreshold * 1000) / 1000 : null,
+        unit: plannedBase?.unitLabel || plannedUnitName || "",
+        batchCount,
+        hasHistory,
+        inRange: !hasHistory || !isOutside,
+      });
     }
+
+    const warnings = report.filter((r) => !r.inRange);
+    return {
+      requiresConfirmation: true,
+      recipeName: cleanName,
+      hasOutOfRange: warnings.length > 0,
+      report,
+      warnings,
+    };
   }
 
   const client = await pool.connect();
