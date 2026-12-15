@@ -1828,6 +1828,7 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
            FROM public.inventory_transactions t
            LEFT JOIN public.units u ON u.id = t.unit_id
           WHERE t.txn_type = 'stock_out'
+            AND COALESCE(t.quantity, 0) > 0
             AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = $1
             AND t.item_id = ANY($2::bigint[])`,
         [recipeKey, itemIds],
@@ -2045,6 +2046,7 @@ export async function getLastStockOutForRecipe({
             t.location_id
        FROM public.inventory_transactions t
       WHERE t.txn_type = 'stock_out'
+        AND COALESCE(t.quantity, 0) > 0
         AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
         AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)
       ORDER BY t.txn_date DESC, t.id DESC
@@ -2062,6 +2064,7 @@ export async function getLastStockOutForRecipe({
               t.location_id
          FROM public.inventory_transactions t
         WHERE t.txn_type = 'stock_out'
+          AND COALESCE(t.quantity, 0) > 0
           AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
         ORDER BY t.txn_date DESC, t.id DESC
         LIMIT 1`,
@@ -2098,6 +2101,7 @@ export async function getLastStockOutForRecipe({
        LEFT JOIN public.units u ON u.id = t.unit_id
        LEFT JOIN public.marketing_locations ml ON ml.id = t.location_id
       WHERE t.txn_type = 'stock_out'
+        AND COALESCE(t.quantity, 0) > 0
         AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
         AND t.txn_date = $2::date
         AND COALESCE(t.food_timing, '') = COALESCE($3, '')
@@ -2403,6 +2407,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
        LEFT JOIN public.items i ON i.id = t.item_id
        LEFT JOIN public.units u ON u.id = t.unit_id
       WHERE t.txn_type = 'stock_out'
+        AND COALESCE(t.quantity, 0) > 0
         AND t.txn_date BETWEEN $1::date AND $2::date
         AND TRIM(COALESCE(t.recipe_name, '')) <> ''
         AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)
@@ -2496,6 +2501,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
            JOIN public.items i ON i.id = t.item_id
            LEFT JOIN public.units u ON u.id = t.unit_id
           WHERE t.txn_type = 'stock_out'
+            AND COALESCE(t.quantity, 0) > 0
             AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = ANY($1::text[])
        ),
        best_exec AS (
