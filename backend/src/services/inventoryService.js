@@ -2085,21 +2085,54 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
     }
   }
 
-  // 3. Load already-registered stock-outs in this week so we don't double-deduct them
+  // 3. Load already-registered stock-outs in this week (with actual items) so we don't double-deduct them
   const regRes = await q(
     `SELECT t.txn_date::text AS txn_date,
             LOWER(TRIM(COALESCE(t.food_timing, ''))) AS food_timing,
-            LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_name
+            LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_name,
+            t.item_id,
+            i.name AS item_name,
+            t.quantity::float8 AS quantity,
+            u.name AS unit_name
        FROM public.inventory_transactions t
+       LEFT JOIN public.items i ON i.id = t.item_id
+       LEFT JOIN public.units u ON u.id = t.unit_id
       WHERE t.txn_type = 'stock_out'
         AND t.txn_date BETWEEN $1::date AND $2::date
         AND TRIM(COALESCE(t.recipe_name, '')) <> ''
-        AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)`,
+        AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)
+      ORDER BY t.id ASC`,
     [cleanStart, cleanEnd, cleanLoc],
   );
-  const alreadyDeductedKeys = new Set(
-    (regRes.rows || []).map((r) => `${r.txn_date}|${r.food_timing}|${r.recipe_name}`),
-  );
+  const alreadyDeductedKeys = new Set();
+  const actualStockOutByKey = new Map();
+  for (const r of regRes.rows || []) {
+    const exactKey = `${r.txn_date}|${r.food_timing}|${r.recipe_name}`;
+    const fallbackKey = `${r.txn_date}||${r.recipe_name}`;
+    alreadyDeductedKeys.add(exactKey);
+    for (const k of [exactKey, fallbackKey]) {
+      if (!actualStockOutByKey.has(k)) actualStockOutByKey.set(k, []);
+      const list = actualStockOutByKey.get(k);
+      const itemIdStr = r.item_id != null ? String(r.item_id) : "";
+      const itemNameStr = r.item_name || "Item";
+      const unitNameStr = r.unit_name || "";
+      const existing = list.find(
+        (x) =>
+          (itemIdStr && x.itemId === itemIdStr && x.unitName === unitNameStr) ||
+          (!itemIdStr && x.itemName === itemNameStr && x.unitName === unitNameStr),
+      );
+      if (existing) {
+        existing.quantity += Number(r.quantity || 0);
+      } else {
+        list.push({
+          itemId: itemIdStr,
+          itemName: itemNameStr,
+          quantity: Number(r.quantity || 0),
+          unitName: unitNameStr,
+        });
+      }
+    }
+  }
 
   // 4. Load historical last stock-out items per recipe name
   const recipeNames = [
@@ -2220,6 +2253,39 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
       .toLowerCase();
     const dateStr = String(entry?.date || "").slice(0, 10);
 
+    const isAlreadyDeducted =
+      alreadyDeductedKeys.has(`${dateStr}|${mealLower}|${recKey}`) ||
+      alreadyDeductedKeys.has(`${dateStr}||${recKey}`);
+
+    if (isAlreadyDeducted) {
+      const recordedItems =
+        actualStockOutByKey.get(`${dateStr}|${mealLower}|${recKey}`) ||
+        actualStockOutByKey.get(`${dateStr}||${recKey}`) ||
+        [];
+      const deductedItems = recordedItems.map((sItem) => {
+        const initial = initialStock[sItem.itemId];
+        return {
+          itemId: sItem.itemId,
+          itemName: sItem.itemName,
+          stockOutAmount: Number(sItem.quantity || 0),
+          stockOutUnitName: sItem.unitName || "",
+          totalInStock: initial ? Number(initial.qty || 0) : 0,
+          projectedInStock: initial ? Number(initial.qty || 0) : 0,
+          stockUnitName: initial?.unitName || sItem.unitName || "",
+          isEnough: true,
+        };
+      });
+      byEntryId[String(entry.id)] = {
+        status: "stock_out",
+        enoughCount: deductedItems.length,
+        totalCount: deductedItems.length,
+        alreadyDeducted: true,
+        insufficientItems: [],
+        items: deductedItems,
+      };
+      continue;
+    }
+
     if (dateStr && dateStr < todayStr) {
       byEntryId[String(entry.id)] = {
         status: "past",
@@ -2231,10 +2297,6 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
       };
       continue;
     }
-
-    const isAlreadyDeducted =
-      alreadyDeductedKeys.has(`${dateStr}|${mealLower}|${recKey}`) ||
-      alreadyDeductedKeys.has(`${dateStr}||${recKey}`);
 
     let probableItems = lastStockOutByRecipe[recKey] ? [...lastStockOutByRecipe[recKey]] : [];
 
@@ -2274,34 +2336,9 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
         status: "unknown",
         enoughCount: 0,
         totalCount: 0,
-        alreadyDeducted: isAlreadyDeducted,
+        alreadyDeducted: false,
         insufficientItems: [],
         items: [],
-      };
-      continue;
-    }
-
-    if (isAlreadyDeducted) {
-      const deductedItems = probableItems.map((pItem) => {
-        const initial = initialStock[pItem.itemId];
-        return {
-          itemId: pItem.itemId,
-          itemName: pItem.itemName,
-          stockOutAmount: Number(pItem.quantity || 0),
-          stockOutUnitName: pItem.unitName || "",
-          totalInStock: initial ? Number(initial.qty || 0) : 0,
-          projectedInStock: initial ? Number(initial.qty || 0) : 0,
-          stockUnitName: initial?.unitName || pItem.unitName || "",
-          isEnough: true,
-        };
-      });
-      byEntryId[String(entry.id)] = {
-        status: "past",
-        enoughCount: probableItems.length,
-        totalCount: probableItems.length,
-        alreadyDeducted: true,
-        insufficientItems: [],
-        items: deductedItems,
       };
       continue;
     }

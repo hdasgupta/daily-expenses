@@ -376,14 +376,33 @@ span.mvr-compact-recipe-chip.is-stock-blue {
 
 .mvr-compact-recipe-chip.is-stock-grey,
 .mvr-legend-item.is-stock-grey {
-  background: rgba(148, 163, 184, 0.16);
-  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background: rgba(148, 163, 184, 0.14);
+  border: 1.5px solid rgba(148, 163, 184, 0.4);
   color: #94a3b8;
   font-weight: 500;
 }
 
 span.mvr-compact-recipe-chip.is-stock-grey {
   cursor: default;
+}
+
+.mvr-compact-recipe-chip.is-stock-dark-grey,
+.mvr-legend-item.is-stock-dark-grey {
+  background: rgba(51, 65, 85, 0.22);
+  border: 1.5px solid #334155;
+  color: #1e293b;
+  font-weight: 600;
+}
+
+:root.dark .mvr-compact-recipe-chip.is-stock-dark-grey,
+:root.dark .mvr-legend-item.is-stock-dark-grey {
+  background: rgba(71, 85, 105, 0.55);
+  border: 1.5px solid #64748b;
+  color: #e2e8f0;
+}
+
+button.mvr-compact-recipe-chip.is-stock-dark-grey {
+  cursor: pointer;
 }
 
 .mvr-mkt-item-name.is-stock-green {

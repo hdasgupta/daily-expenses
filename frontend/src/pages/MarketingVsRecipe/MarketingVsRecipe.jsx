@@ -770,7 +770,8 @@ export default function MarketingVsRecipe() {
             <span className="mvr-legend-item is-stock-amber">Some items low/short</span>
             <span className="mvr-legend-item is-stock-red">All items insufficient</span>
             <span className="mvr-legend-item is-stock-blue">No stock-out data</span>
-            <span className="mvr-legend-item is-stock-grey">Past / Stock-out done</span>
+            <span className="mvr-legend-item is-stock-dark-grey">Stock-out recorded</span>
+            <span className="mvr-legend-item is-stock-grey">Past</span>
           </div>
 
           {loading ? (
@@ -809,20 +810,32 @@ export default function MarketingVsRecipe() {
                                 <div className="mvr-compact-recipes">
                                   {entries.map((entry) => {
                                     const proj = stockProjectionByEntryId[String(entry.id)];
-                                    if (
-                                      isPastDay ||
-                                      proj?.status === "past" ||
-                                      proj?.alreadyDeducted
-                                    ) {
+                                    if (proj?.alreadyDeducted || proj?.status === "stock_out") {
+                                      return (
+                                        <button
+                                          key={entry.id}
+                                          type="button"
+                                          className="mvr-compact-recipe-chip is-stock-dark-grey"
+                                          title="Stock-out recorded — click to view stock-out list"
+                                          onClick={() =>
+                                            setSelectedRecipeModal({
+                                              recipeName: entry?.recipe?.name || "Untitled Recipe",
+                                              date: day,
+                                              meal,
+                                              projection: proj,
+                                            })
+                                          }
+                                        >
+                                          {entry?.recipe?.name || "Untitled Recipe"}
+                                        </button>
+                                      );
+                                    }
+                                    if (isPastDay || proj?.status === "past") {
                                       return (
                                         <span
                                           key={entry.id}
                                           className="mvr-compact-recipe-chip is-stock-grey"
-                                          title={
-                                            proj?.alreadyDeducted
-                                              ? "Past recipe (stock out already recorded)"
-                                              : "Past date"
-                                          }
+                                          title="Past date"
                                         >
                                           {entry?.recipe?.name || "Untitled Recipe"}
                                         </span>
@@ -1047,7 +1060,9 @@ export default function MarketingVsRecipe() {
               if (!items.length) {
                 return (
                   <p className="muted" style={{ margin: 0 }}>
-                    No probable stock-out items found for this recipe yet.
+                    {proj?.alreadyDeducted
+                      ? "No stock-out items recorded for this recipe."
+                      : "No probable stock-out items found for this recipe yet."}
                   </p>
                 );
               }
@@ -1058,7 +1073,7 @@ export default function MarketingVsRecipe() {
                       className="muted"
                       style={{ marginTop: 0, marginBottom: 10, fontSize: "0.85rem" }}
                     >
-                      Stock out has already been deducted for this meal.
+                      Recorded stock-out list for this recipe.
                     </p>
                   ) : null}
                   <table className="mvr-table">
