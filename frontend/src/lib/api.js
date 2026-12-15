@@ -236,7 +236,7 @@ export async function api(path, options = {}) {
     const { retryTransient, transientRetries, noCache, cache, ...requestOptions } = options;
 
     const executeRequest = async () => {
-      const response = await fetchWithTransientRetry(
+      let response = await fetchWithTransientRetry(
         `${baseUrl}${path}`,
         {
           ...requestOptions,
@@ -248,6 +248,22 @@ export async function api(path, options = {}) {
           transientRetries,
         },
       );
+
+      if (response.status === 404 && String(path).includes("diet-chart")) {
+        const legacyPath = String(path).replaceAll("diet-chart", "food-chart");
+        response = await fetchWithTransientRetry(
+          `${baseUrl}${legacyPath}`,
+          {
+            ...requestOptions,
+            headers,
+          },
+          legacyPath,
+          {
+            retryTransient,
+            transientRetries,
+          },
+        );
+      }
 
       const text = await response.text();
       return {

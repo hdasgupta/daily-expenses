@@ -25,6 +25,15 @@ export function createDietChartRouter() {
   router.put("/diet-chart/:id", auth, dietChartController.updateDietChartEntry);
   router.delete("/diet-chart", auth, dietChartController.resetDietChartEntries);
   router.delete("/diet-chart/:id", auth, dietChartController.removeDietChartEntry);
+  router.get("/food-chart", auth, dietChartController.listDietChart);
+  router.post("/food-chart", auth, dietChartController.addDietChartEntry);
+  router.post("/food-chart/auto-add", auth, dietChartController.autoAddDietChartRecipes);
+  router.get("/food-chart/week-status", auth, dietChartController.getDietChartWeekStatus);
+  router.post("/food-chart/auto-add-week", auth, dietChartController.autoAddWeeklyDietChartRecipes);
+  router.post("/food-chart/weekly-pdf", auth, dietChartController.exportWeeklyDietChartPdf);
+  router.put("/food-chart/:id", auth, dietChartController.updateDietChartEntry);
+  router.delete("/food-chart", auth, dietChartController.resetDietChartEntries);
+  router.delete("/food-chart/:id", auth, dietChartController.removeDietChartEntry);
 
   return router;
 }

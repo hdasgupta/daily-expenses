@@ -28,7 +28,7 @@ import {
 export async function listBalances(req, res) {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
-  if (req.query.mode === "diet-chart-stock-outs") {
+  if (req.query.mode === "diet-chart-stock-outs" || req.query.mode === "food-chart-stock-outs") {
     return getDietChartStockOuts(req, res);
   }
   if (req.query.mode === "recipe-last-stock-out") {

@@ -59,6 +59,12 @@ export function createMarketingInventoryRouter() {
     permit("add-expense"),
     inventoryController.deductDietChart,
   );
+  router.post(
+    "/inventory/deduct-food-chart",
+    auth,
+    permit("add-expense"),
+    inventoryController.deductDietChart,
+  );
   router.put(
     "/inventory/category-visibility",
     auth,
@@ -116,6 +122,12 @@ export function createMarketingInventoryRouter() {
   );
   router.get(
     "/inventory/diet-chart-stock-outs",
+    auth,
+    permit("add-expense"),
+    inventoryController.getDietChartStockOuts,
+  );
+  router.get(
+    "/inventory/food-chart-stock-outs",
     auth,
     permit("add-expense"),
     inventoryController.getDietChartStockOuts,

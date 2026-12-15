@@ -193,6 +193,7 @@ export const routes = {
   "/marketing-locations": { component: MarketingLocations, permission: "add-expense" },
   "/stock-out-reminder-times": { component: ReminderTimes, permission: "add-expense" },
   "/diet-chart": { component: DietChart, permission: "add-expense" },
+  "/food-chart": { component: DietChart, permission: "add-expense" },
   "/recipe-vs-stock": { component: MarketingVsRecipe, permission: "add-expense" },
   "/marketing-vs-recipe": { component: MarketingVsRecipe, permission: "add-expense" },
   "/recipe-master": { component: RecipeMaster, permission: "add-expense" },
