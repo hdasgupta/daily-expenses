@@ -2304,7 +2304,7 @@ export default function RecipeMaster({ user }) {
         }
       >
         <p style={{ marginTop: 0, fontSize: "0.85rem" }}>
-          Review planned quantities vs. threshold (−20% of min to +20% of max actual stock-out) for{" "}
+          Review planned quantities vs. threshold (−20% of min to +20% of max across all recipes’ actual stock-outs) for{" "}
           <strong>{plannedThresholdWarning?.recipeName}</strong>:
         </p>
         <div className="table-scroll">

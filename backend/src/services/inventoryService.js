@@ -1816,12 +1816,12 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
 
   if (cleanRows.length > 0 && !confirmThresholdWarning) {
     const itemIds = cleanRows.map((r) => r.itemId);
-    const normalizedRecipeKey = recipeKey.replace(/\s+/g, " ");
     const [actualRes, unitRes, itemRes] = await Promise.all([
       q(
         `SELECT t.txn_date::text AS txn_date,
                 COALESCE(t.food_timing, '') AS food_timing,
                 COALESCE(t.location_id, 0) AS location_id,
+                LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_key,
                 t.item_id,
                 t.quantity::float8 AS quantity,
                 t.unit_id,
@@ -1830,9 +1830,9 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
            LEFT JOIN public.units u ON u.id = t.unit_id
           WHERE t.txn_type = 'stock_out'
             AND COALESCE(t.quantity, 0) > 0
-            AND REGEXP_REPLACE(LOWER(TRIM(COALESCE(t.recipe_name, ''))), '\\s+', ' ', 'g') = $1
-            AND t.item_id = ANY($2::bigint[])`,
-        [normalizedRecipeKey, itemIds],
+            AND TRIM(COALESCE(t.recipe_name, '')) <> ''
+            AND t.item_id = ANY($1::bigint[])`,
+        [itemIds],
       ),
       q(`SELECT id, name FROM public.units`),
       q(`SELECT id, name FROM public.items WHERE id = ANY($1::bigint[])`, [itemIds]),
@@ -1907,7 +1907,7 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
           ) {
             continue;
           }
-          const batchKey = `${ar.txn_date}|${ar.food_timing}|${ar.location_id}`;
+          const batchKey = `${ar.txn_date}|${ar.food_timing}|${ar.location_id}|${ar.recipe_key}`;
           batchSums.set(batchKey, (batchSums.get(batchKey) || 0) + arBase.qty);
         }
         const batchVals = Array.from(batchSums.values()).filter((v) => v > 0);
