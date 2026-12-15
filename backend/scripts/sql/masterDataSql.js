@@ -82,16 +82,21 @@ export const masterDataSql = {
            i.name,
            COALESCE(i.show_in_inventory,true) AS show_in_inventory,
            COALESCE(m.order_count, 0)::int AS order_count,
-           COALESCE(e.expense_count, 0)::int AS expense_count
+           COALESCE(e.expense_count, 0)::int AS expense_count,
+           COALESCE(m.last_unit_id, e.last_unit_id) AS unit_id
       FROM public.items i
       LEFT JOIN (
-        SELECT item_id, COUNT(*)::int AS order_count
+        SELECT item_id,
+               COUNT(*)::int AS order_count,
+               (ARRAY_AGG(unit_id ORDER BY updated_at DESC, id DESC) FILTER (WHERE unit_id IS NOT NULL))[1] AS last_unit_id
           FROM public.marketing_list_items
          WHERE status <> 'removed' AND item_id IS NOT NULL
          GROUP BY item_id
       ) m ON m.item_id = i.id
       LEFT JOIN (
-        SELECT item_id, COUNT(*)::int AS expense_count
+        SELECT item_id,
+               COUNT(*)::int AS expense_count,
+               (ARRAY_AGG(unit_id ORDER BY expense_date DESC, id DESC) FILTER (WHERE unit_id IS NOT NULL))[1] AS last_unit_id
           FROM public.expenses
          WHERE item_id IS NOT NULL
          GROUP BY item_id

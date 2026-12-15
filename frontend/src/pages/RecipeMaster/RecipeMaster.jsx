@@ -2096,6 +2096,22 @@ export default function RecipeMaster({ user }) {
                               const matched = catItems.find(
                                 (it) => String(it.id) === String(nextItemId),
                               );
+                              const statusBal = nextItemId
+                                ? stockStatusByItemId?.[String(nextItemId)]
+                                : null;
+                              let autoUnitId = "";
+                              if (statusBal?.unitId && plannedUnits.some((u) => String(u.id) === String(statusBal.unitId))) {
+                                autoUnitId = String(statusBal.unitId);
+                              } else if (statusBal?.unitName) {
+                                const normName = String(statusBal.unitName).trim().toLowerCase();
+                                const foundUnit = plannedUnits.find(
+                                  (u) => String(u.name || "").trim().toLowerCase() === normName,
+                                );
+                                if (foundUnit) autoUnitId = String(foundUnit.id);
+                              }
+                              if (!autoUnitId && matched?.unit_id) {
+                                autoUnitId = String(matched.unit_id);
+                              }
                               setPlannedRows((prev) =>
                                 prev.map((r) =>
                                   r.key === row.key
@@ -2107,11 +2123,7 @@ export default function RecipeMaster({ user }) {
                                           : matched?.category_id
                                             ? String(matched.category_id)
                                             : r.categoryId,
-                                        unitId: nextItemId
-                                          ? matched?.unit_id
-                                            ? String(matched.unit_id)
-                                            : r.unitId
-                                          : "",
+                                        unitId: nextItemId ? autoUnitId || r.unitId : "",
                                       }
                                     : r,
                                 ),
