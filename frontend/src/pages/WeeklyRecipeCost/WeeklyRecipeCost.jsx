@@ -662,6 +662,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${v}`} />
                 <Tooltip
+                  wrapperStyle={{ pointerEvents: "auto", zIndex: 30 }}
                   content={({ active, payload }) => {
                     if (!active || !Array.isArray(payload) || !payload.length) return null;
                     const wk = payload[0]?.payload || {};
@@ -675,7 +676,8 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                           padding: "10px 12px",
                           boxShadow: "var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.2))",
                           fontSize: "12px",
-                          minWidth: "190px",
+                          minWidth: "220px",
+                          pointerEvents: "auto",
                         }}
                       >
                         <div
@@ -696,7 +698,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "space-between",
-                                gap: "12px",
+                                gap: "8px",
                               }}
                             >
                               <span
@@ -712,7 +714,28 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                                 />
                                 <span>{entry.name}</span>
                               </span>
-                              <strong>₹{Number(entry.value || 0).toFixed(2)}</strong>
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                                <strong>₹{Number(entry.value || 0).toFixed(2)}</strong>
+                                <button
+                                  type="button"
+                                  className="secondary"
+                                  title={`Open ${entry.name} drilldown`}
+                                  onMouseDown={(e) => e.stopPropagation()}
+                                  onTouchStart={(e) => e.stopPropagation()}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openWeekDrilldown(wk, entry.name);
+                                  }}
+                                  style={{
+                                    padding: "2px 6px",
+                                    fontSize: "11px",
+                                    lineHeight: 1.2,
+                                    borderRadius: "6px",
+                                  }}
+                                >
+                                  Details
+                                </button>
+                              </span>
                             </div>
                           ))}
                           <div
@@ -740,6 +763,25 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                               ).toFixed(2)}
                             </strong>
                           </div>
+                          <button
+                            type="button"
+                            className="primary"
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onTouchStart={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openWeekDrilldown(wk, "");
+                            }}
+                            style={{
+                              marginTop: "6px",
+                              width: "100%",
+                              padding: "6px 10px",
+                              fontSize: "12px",
+                              borderRadius: "7px",
+                            }}
+                          >
+                            Open Full Drilldown
+                          </button>
                         </div>
                       </div>
                     );
