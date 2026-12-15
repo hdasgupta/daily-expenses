@@ -397,11 +397,15 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
 
   const openWeekDrilldown = (wk, mealFilter = "") => {
     if (!wk || typeof navigate !== "function") return;
+    const fullWeek =
+      (data.weeks || []).find(
+        (w) => String(w?.weekStart || "") === String(wk?.weekStart || ""),
+      ) || wk;
     const locName =
       locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
     const drilldownPayload = JSON.stringify({
       period: activePeriod,
-      week: wk,
+      week: fullWeek,
       mealFilter: mealFilter || "",
       filters: {
         locationName: locName,
@@ -458,6 +462,7 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
       [...(data.weeks || [])]
         .sort((a, b) => String(b.weekStart || "").localeCompare(String(a.weekStart || "")))
         .map((w) => ({
+          ...w,
           weekStart: w.weekStart,
           label: formatChartAxisLabel(w, activePeriod),
           weekLabel: formatPeriodDisplay(w, activePeriod),
