@@ -92,6 +92,8 @@ export default function MarketingVsRecipe() {
   const mvrContentRef = useRef(null);
   const dietSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
   const mktWeekSwipeRef = useRef({ x: 0, y: 0, t: 0, scrollLeft: 0, ignore: true });
+  const pageTapStartRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
+  const lastTapRef = useRef({ t: 0, x: 0, y: 0 });
   const initialLoadedRef = useRef(false);
   const triggerWeekSwipe = useSwipeTransition(anchorDate, mvrContentRef);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
@@ -607,11 +609,73 @@ export default function MarketingVsRecipe() {
     );
   };
 
+  const isInteractiveTapTarget = (target) =>
+    Boolean(
+      target &&
+        typeof target.closest === "function" &&
+        target.closest("button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop"),
+    );
+
+  const jumpToThisWeek = () => {
+    const target = todayKolkata();
+    const targetWeekStart = getSundayToSaturdayBounds(target).weekStart;
+    if (weekStart !== targetWeekStart) {
+      triggerWeekSwipe(targetWeekStart > weekStart ? "next" : "prev", () =>
+        setAnchorDate(target),
+      );
+    }
+  };
+
+  const handlePageDoubleClick = (e) => {
+    if (isInteractiveTapTarget(e.target)) return;
+    jumpToThisWeek();
+  };
+
+  const handlePageTouchStart = (e) => {
+    if (!e.touches || e.touches.length !== 1 || isInteractiveTapTarget(e.target)) {
+      pageTapStartRef.current = { x: 0, y: 0, t: 0, ignore: true };
+      return;
+    }
+    const touch = e.touches[0];
+    pageTapStartRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      t: Date.now(),
+      ignore: false,
+    };
+  };
+
+  const handlePageTouchEnd = (e) => {
+    const start = pageTapStartRef.current;
+    pageTapStartRef.current = { x: 0, y: 0, t: 0, ignore: true };
+    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) return;
+    if (isInteractiveTapTarget(e.target)) return;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const dt = Date.now() - start.t;
+    if (dt < 300 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+      const now = Date.now();
+      const prev = lastTapRef.current;
+      if (now - prev.t < 320 && Math.hypot(touch.clientX - prev.x, touch.clientY - prev.y) < 40) {
+        lastTapRef.current = { t: 0, x: 0, y: 0 };
+        jumpToThisWeek();
+        return;
+      }
+      lastTapRef.current = { t: now, x: touch.clientX, y: touch.clientY };
+    }
+  };
+
   const selectedLocationName =
     locations.find((loc) => String(loc.id) === String(locationId))?.name || "All locations";
 
   return (
-    <div className="diet-page mvr-page">
+    <div
+      className="diet-page mvr-page"
+      onDoubleClick={handlePageDoubleClick}
+      onTouchStart={handlePageTouchStart}
+      onTouchEnd={handlePageTouchEnd}
+    >
       {showFloatingBanner ? (
         <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Filter size={15} />
