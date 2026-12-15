@@ -1,4 +1,4 @@
-import { q } from "../db/index.js";
+import { pool, q } from "../db/index.js";
 import { dateMinusDays, todayIso } from "../utils/dates.js";
 import { getIngredientMappingLookup } from "./ingredientMappingService.js";
 
@@ -1814,7 +1814,9 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
     });
   }
 
-  await withTransaction(async (client) => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
     await client.query(`DELETE FROM public.recipe_planned_stock_outs WHERE recipe_key = $1`, [
       recipeKey,
     ]);
@@ -1826,7 +1828,13 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
         [recipeKey, cleanName, row.itemId, row.categoryId, row.quantity, row.unitId, userId || null],
       );
     }
-  });
+    await client.query("COMMIT");
+  } catch (txErr) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw txErr;
+  } finally {
+    client.release();
+  }
 
   const saved = await getPlannedStockOutForRecipe({ recipeName: cleanName });
   return {
