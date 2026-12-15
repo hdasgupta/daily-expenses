@@ -587,6 +587,7 @@ export default function RecipeMaster({ user }) {
   const [plannedLoading, setPlannedLoading] = useState(false);
   const [plannedSaving, setPlannedSaving] = useState(false);
   const [plannedError, setPlannedError] = useState("");
+  const [plannedPrefillDate, setPlannedPrefillDate] = useState("");
   const [plannedCategories, setPlannedCategories] = useState([]);
   const [plannedUnits, setPlannedUnits] = useState([]);
   const [plannedItemsByCat, setPlannedItemsByCat] = useState({});
@@ -787,6 +788,7 @@ export default function RecipeMaster({ user }) {
     if (!recipe?.name) return;
     setPlannedRecipe(recipe);
     setPlannedError("");
+    setPlannedPrefillDate("");
     setPlannedLoading(true);
     setPlannedRows([]);
     try {
@@ -826,15 +828,39 @@ export default function RecipeMaster({ user }) {
           })),
         );
       } else {
-        setPlannedRows([
-          {
-            key: `plan-${Date.now()}-0`,
-            categoryId: "",
-            itemId: "",
-            quantity: "",
-            unitId: "",
-          },
-        ]);
+        const lastRes = await api(
+          `/inventory?mode=recipe-last-stock-out&includePlanned=false&recipeName=${encodeURIComponent(
+            recipe.name,
+          )}`,
+          { silent: true },
+        ).catch(() => ({ items: [] }));
+        const lastItems = Array.isArray(lastRes?.items) ? lastRes.items : [];
+        if (lastItems.length) {
+          const rowCats = [
+            ...new Set(lastItems.map((it) => String(it.categoryId || "")).filter(Boolean)),
+          ];
+          await Promise.all(rowCats.map((cid) => ensurePlannedCategoryItems(cid)));
+          setPlannedPrefillDate(lastRes?.date || "");
+          setPlannedRows(
+            lastItems.map((it, idx) => ({
+              key: `plan-${Date.now()}-${idx}`,
+              categoryId: it.categoryId ? String(it.categoryId) : "",
+              itemId: it.itemId ? String(it.itemId) : "",
+              quantity: it.quantity != null ? String(it.quantity) : "",
+              unitId: it.unitId ? String(it.unitId) : "",
+            })),
+          );
+        } else {
+          setPlannedRows([
+            {
+              key: `plan-${Date.now()}-0`,
+              categoryId: "",
+              itemId: "",
+              quantity: "",
+              unitId: "",
+            },
+          ]);
+        }
       }
     } catch (e) {
       setPlannedError(e.message || "Unable to load planned stock-out items.");
@@ -1999,8 +2025,14 @@ export default function RecipeMaster({ user }) {
               className="muted"
               style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
             >
-              Register items below to pre-fill by default when registering Stock Out from Diet
-              Chart. Edit, add, or remove items anytime.
+              {plannedPrefillDate ? (
+                <>
+                  No planned list saved yet — pre-filled from last Stock Out on{" "}
+                  <strong>{formatDateKolkata(plannedPrefillDate)}</strong>. Edit and save below.
+                </>
+              ) : (
+                "Register items below to pre-fill by default when registering Stock Out from Diet Chart. Edit, add, or remove items anytime."
+              )}
             </p>
             {plannedError && (
               <p className="error" style={{ margin: "0 0 6px", fontSize: "0.82rem" }}>
