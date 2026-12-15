@@ -614,17 +614,17 @@ export default function MarketingVsRecipe() {
   const isInteractiveTapTarget = (target) =>
     Boolean(
       target &&
-        typeof target.closest === "function" &&
-        target.closest("button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop"),
+      typeof target.closest === "function" &&
+      target.closest(
+        "button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop",
+      ),
     );
 
   const jumpToThisWeek = () => {
     const target = todayKolkata();
     const targetWeekStart = getSundayToSaturdayBounds(target).weekStart;
     if (weekStart !== targetWeekStart) {
-      triggerWeekSwipe(targetWeekStart > weekStart ? "next" : "prev", () =>
-        setAnchorDate(target),
-      );
+      triggerWeekSwipe(targetWeekStart > weekStart ? "next" : "prev", () => setAnchorDate(target));
     }
   };
 

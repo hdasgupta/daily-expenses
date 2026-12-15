@@ -588,7 +588,9 @@ export default function MarketingList({ navigate }) {
     if (!row) return;
     setError("");
     setEditing(null);
-    userEditedCostRef.current = Boolean(row.approximate_cost != null && Number(row.approximate_cost) > 0);
+    userEditedCostRef.current = Boolean(
+      row.approximate_cost != null && Number(row.approximate_cost) > 0,
+    );
     setAutoCostHint("");
     setForm((current) => ({
       ...empty(),
