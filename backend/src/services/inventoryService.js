@@ -1830,7 +1830,7 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
            LEFT JOIN public.units u ON u.id = t.unit_id
           WHERE t.txn_type = 'stock_out'
             AND COALESCE(t.quantity, 0) > 0
-            AND REGEXP_REPLACE(LOWER(TRIM(COALESCE(t.recipe_name, ''))), '\s+', ' ', 'g') = $1
+            AND REGEXP_REPLACE(LOWER(TRIM(COALESCE(t.recipe_name, ''))), '\\s+', ' ', 'g') = $1
             AND t.item_id = ANY($2::bigint[])`,
         [normalizedRecipeKey, itemIds],
       ),
