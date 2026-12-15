@@ -493,6 +493,7 @@ export default function DietChart() {
     foodTiming: "",
     notes: "",
     lastDate: null,
+    source: null,
   });
   const [batchInvRows, setBatchInvRows] = usePersistedModalState("batchInvRows", []);
   const batchInvRowsRef = useRef(batchInvRows);
@@ -630,6 +631,7 @@ export default function DietChart() {
         setBatchInvMeta((prev) => ({
           ...prev,
           lastDate: lastRes?.date || prev?.lastDate || null,
+          source: lastRes?.source || prev?.source || null,
         }));
 
         if (!shouldPopulateRows) {
@@ -756,6 +758,7 @@ export default function DietChart() {
         ? `to prepare ${recName.toLowerCase()} for ${mealName.toLowerCase()}`
         : `to prepare ${recName.toLowerCase()}`,
       lastDate: null,
+      source: null,
     });
     setBatchInvRows([]);
     setBatchInvOpen(true);
@@ -769,6 +772,7 @@ export default function DietChart() {
       foodTiming: "",
       notes: "",
       lastDate: null,
+      source: null,
     });
     setBatchInvRows([]);
   };
@@ -3047,7 +3051,15 @@ export default function DietChart() {
             className="fc-batch-inv-form"
             onSubmit={submitBatchUpdateInventory}
           >
-            {batchInvMeta.lastDate ? (
+            {batchInvMeta.source === "planned" ? (
+              <p
+                className="muted"
+                style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
+              >
+                Pre-filled from <strong>Recipe Master planned stock-out list</strong>. Edit, add,
+                or remove items below.
+              </p>
+            ) : batchInvMeta.lastDate ? (
               <p
                 className="muted"
                 style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}

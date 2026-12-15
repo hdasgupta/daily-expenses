@@ -4,6 +4,8 @@ import {
   deleteTodayStockOutTransaction,
   getInventoryUserPreferences,
   getLastStockOutForRecipe,
+  getPlannedStockOutForRecipe,
+  savePlannedStockOutForRecipe,
   getTodayStockOutReminder,
   getWeeklyRecipeStockProjection,
   saveInventoryUserPreferences,
@@ -33,6 +35,13 @@ export async function listBalances(req, res) {
   }
   if (req.query.mode === "recipe-last-stock-out") {
     return getRecipeLastStockOut(req, res);
+  }
+  if (req.query.mode === "recipe-planned-stock-out") {
+    return res.json(
+      await getPlannedStockOutForRecipe({
+        recipeName: req.query.recipeName,
+      }),
+    );
   }
   if (req.query.mode === "stock-out-reminder-schedules") {
     return res.json(await listStockOutReminderSchedules());
@@ -251,6 +260,7 @@ export async function getRecipeLastStockOut(req, res) {
     await getLastStockOutForRecipe({
       recipeName: req.query.recipeName,
       locationId: req.query.locationId,
+      includePlanned: req.query.includePlanned !== "false",
     }),
   );
 }
@@ -309,6 +319,15 @@ export async function handleInventoryAction(req, res) {
   const action = String(req.body?.action || "").trim();
   if (action === "recipe-stock-out-batch") {
     return batchRecipeStockOut(req, res);
+  }
+  if (action === "save-recipe-planned-stock-out") {
+    return res.json(
+      await savePlannedStockOutForRecipe({
+        recipeName: req.body?.recipeName,
+        items: req.body?.items,
+        userId: req.user?.id || null,
+      }),
+    );
   }
   if (action === "save-stock-out-reminder-schedules") {
     return res.json(

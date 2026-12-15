@@ -1723,13 +1723,144 @@ export async function listDietChartRecipesForDate({ date, locationId = "" } = {}
   }
 }
 
-export async function getLastStockOutForRecipe({ recipeName, locationId = "" } = {}) {
+let recipePlannedStockOutTableReady = false;
+async function ensureRecipePlannedStockOutTable() {
+  if (recipePlannedStockOutTableReady) return;
+  await q(`
+    CREATE TABLE IF NOT EXISTS public.recipe_planned_stock_outs (
+      id BIGSERIAL PRIMARY KEY,
+      recipe_key TEXT NOT NULL,
+      recipe_name TEXT NOT NULL,
+      item_id BIGINT NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
+      category_id BIGINT REFERENCES public.categories(id) ON DELETE SET NULL,
+      quantity NUMERIC(14,4) NOT NULL CHECK (quantity > 0),
+      unit_id BIGINT REFERENCES public.units(id) ON DELETE SET NULL,
+      updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      UNIQUE (recipe_key, item_id)
+    )
+  `);
+  await q(
+    `CREATE INDEX IF NOT EXISTS idx_recipe_planned_stock_outs_key ON public.recipe_planned_stock_outs(recipe_key)`,
+  );
+  recipePlannedStockOutTableReady = true;
+}
+
+export async function getPlannedStockOutForRecipe({ recipeName } = {}) {
+  await ensureInventorySchema();
+  await ensureRecipePlannedStockOutTable();
+  const cleanName = String(recipeName || "").trim();
+  if (!cleanName) {
+    const err = new Error("Recipe name is required.");
+    err.status = 400;
+    throw err;
+  }
+  const recipeKey = cleanName.toLowerCase();
+  const res = await q(
+    `SELECT p.item_id,
+            i.name AS item_name,
+            COALESCE(p.category_id, i.category_id) AS category_id,
+            c.name AS category_name,
+            p.quantity::float8 AS quantity,
+            p.unit_id,
+            u.name AS unit_name
+       FROM public.recipe_planned_stock_outs p
+       JOIN public.items i ON i.id = p.item_id
+       LEFT JOIN public.categories c ON c.id = COALESCE(p.category_id, i.category_id)
+       LEFT JOIN public.units u ON u.id = p.unit_id
+      WHERE p.recipe_key = $1
+      ORDER BY p.id ASC`,
+    [recipeKey],
+  );
+  return {
+    recipeName: cleanName,
+    items: (res.rows || []).map((r) => ({
+      itemId: Number(r.item_id),
+      itemName: r.item_name,
+      categoryId: r.category_id ? Number(r.category_id) : null,
+      categoryName: r.category_name || "",
+      quantity: Number(r.quantity || 0),
+      unitId: r.unit_id ? Number(r.unit_id) : null,
+      unitName: r.unit_name || "",
+    })),
+  };
+}
+
+export async function savePlannedStockOutForRecipe({ recipeName, items = [], userId = null } = {}) {
+  await ensureInventorySchema();
+  await ensureRecipePlannedStockOutTable();
+  const cleanName = String(recipeName || "").trim();
+  if (!cleanName) {
+    const err = new Error("Recipe name is required.");
+    err.status = 400;
+    throw err;
+  }
+  const recipeKey = cleanName.toLowerCase();
+  const cleanRows = [];
+  const seenItemIds = new Set();
+  for (const raw of Array.isArray(items) ? items : []) {
+    const itemId = Number(raw?.itemId);
+    const qty = Number(raw?.quantity);
+    if (!Number.isFinite(itemId) || itemId <= 0 || !Number.isFinite(qty) || qty <= 0) continue;
+    if (seenItemIds.has(itemId)) continue;
+    seenItemIds.add(itemId);
+    const categoryId = Number(raw?.categoryId);
+    const unitId = Number(raw?.unitId);
+    cleanRows.push({
+      itemId,
+      categoryId: Number.isFinite(categoryId) && categoryId > 0 ? categoryId : null,
+      quantity: qty,
+      unitId: Number.isFinite(unitId) && unitId > 0 ? unitId : null,
+    });
+  }
+
+  await withTransaction(async (client) => {
+    await client.query(`DELETE FROM public.recipe_planned_stock_outs WHERE recipe_key = $1`, [
+      recipeKey,
+    ]);
+    for (const row of cleanRows) {
+      await client.query(
+        `INSERT INTO public.recipe_planned_stock_outs
+           (recipe_key, recipe_name, item_id, category_id, quantity, unit_id, updated_by, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, now())`,
+        [recipeKey, cleanName, row.itemId, row.categoryId, row.quantity, row.unitId, userId || null],
+      );
+    }
+  });
+
+  const saved = await getPlannedStockOutForRecipe({ recipeName: cleanName });
+  return {
+    recipeName: cleanName,
+    count: saved.items.length,
+    items: saved.items,
+  };
+}
+
+export async function getLastStockOutForRecipe({
+  recipeName,
+  locationId = "",
+  includePlanned = true,
+} = {}) {
   await ensureInventorySchema();
   const cleanName = String(recipeName || "").trim();
   if (!cleanName) {
     const err = new Error("Recipe name is required.");
     err.status = 400;
     throw err;
+  }
+  if (includePlanned) {
+    const planned = await getPlannedStockOutForRecipe({ recipeName: cleanName }).catch(() => ({
+      items: [],
+    }));
+    if (Array.isArray(planned?.items) && planned.items.length > 0) {
+      return {
+        recipeName: cleanName,
+        source: "planned",
+        date: null,
+        foodTiming: null,
+        items: planned.items,
+      };
+    }
   }
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
 
@@ -2134,7 +2265,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
     }
   }
 
-  // 4. Load historical last stock-out items per recipe name
+  // 4. Load planned stock-out items + historical last stock-out items per recipe name
   const recipeNames = [
     ...new Set(
       entries
@@ -2143,9 +2274,37 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
     ),
   ];
 
+  const plannedStockOutByRecipe = {};
   const lastStockOutByRecipe = {};
   if (recipeNames.length) {
     const lowerNames = recipeNames.map((n) => n.toLowerCase());
+    await ensureRecipePlannedStockOutTable();
+    const plannedRes = await q(
+      `SELECT p.recipe_key,
+              p.item_id,
+              i.name AS item_name,
+              p.quantity::float8 AS quantity,
+              p.unit_id,
+              u.name AS unit_name
+         FROM public.recipe_planned_stock_outs p
+         JOIN public.items i ON i.id = p.item_id
+         LEFT JOIN public.units u ON u.id = p.unit_id
+        WHERE p.recipe_key = ANY($1::text[])
+        ORDER BY p.id ASC`,
+      [lowerNames],
+    ).catch(() => ({ rows: [] }));
+    for (const r of plannedRes.rows || []) {
+      const k = String(r.recipe_key || "").trim().toLowerCase();
+      if (!k) continue;
+      if (!plannedStockOutByRecipe[k]) plannedStockOutByRecipe[k] = [];
+      plannedStockOutByRecipe[k].push({
+        itemId: String(r.item_id || ""),
+        itemName: r.item_name || "Item",
+        quantity: Number(r.quantity || 0),
+        unitId: r.unit_id ? String(r.unit_id) : "",
+        unitName: r.unit_name || "",
+      });
+    }
     const histRes = await q(
       `WITH ranked AS (
          SELECT t.id,
@@ -2298,7 +2457,11 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
       continue;
     }
 
-    let probableItems = lastStockOutByRecipe[recKey] ? [...lastStockOutByRecipe[recKey]] : [];
+    let probableItems = plannedStockOutByRecipe[recKey]?.length
+      ? [...plannedStockOutByRecipe[recKey]]
+      : lastStockOutByRecipe[recKey]
+        ? [...lastStockOutByRecipe[recKey]]
+        : [];
 
     if (!probableItems.length && Array.isArray(recipe?.ingredients)) {
       const baseServings = Number(recipe?.servings || 2) || 2;

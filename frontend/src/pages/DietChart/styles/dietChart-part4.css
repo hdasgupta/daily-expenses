@@ -265,6 +265,15 @@
   border-color: rgba(22, 163, 74, 0.45);
   background: rgba(22, 163, 74, 0.1);
 }
+.diet-planned-stock-out-btn.has-planned {
+  color: #2563eb;
+  border-color: rgba(37, 99, 235, 0.5);
+  background: rgba(37, 99, 235, 0.12);
+}
+.diet-planned-stock-out-btn.has-planned:hover {
+  background: rgba(37, 99, 235, 0.2);
+}
+
 .diet-recipe-stock-out-btn.has-stock-out:hover {
   background: rgba(22, 163, 74, 0.18);
 }

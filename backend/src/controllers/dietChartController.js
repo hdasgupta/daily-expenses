@@ -130,6 +130,7 @@ export async function listRecipes(req, res) {
     const [
       usageResult,
       stockOutResult,
+      plannedStockOutResult,
       feedbackResult,
       stockOutBatchItemsRes,
       purchasedApproxRes,
@@ -153,6 +154,10 @@ export async function listRecipes(req, res) {
             WHERE txn_type = 'stock_out'
               AND recipe_name IS NOT NULL
               AND TRIM(recipe_name) <> ''`,
+      ).catch(() => ({ rows: [] })),
+      q(
+        `SELECT DISTINCT recipe_key
+           FROM public.recipe_planned_stock_outs`,
       ).catch(() => ({ rows: [] })),
       q(
         `SELECT recipe_id, LOWER(TRIM(recipe_name)) AS recipe_name, status
@@ -222,6 +227,15 @@ export async function listRecipes(req, res) {
       (stockOutResult?.rows || [])
         .map((r) =>
           String(r.recipe_name || "")
+            .trim()
+            .toLowerCase(),
+        )
+        .filter(Boolean),
+    );
+    const plannedStockOutSet = new Set(
+      (plannedStockOutResult?.rows || [])
+        .map((r) =>
+          String(r.recipe_key || "")
             .trim()
             .toLowerCase(),
         )
@@ -323,7 +337,7 @@ export async function listRecipes(req, res) {
         approxSig = ((approxSig << 5) - approxSig + s.charCodeAt(i)) | 0;
       }
     }
-    const etag = `W/"recipes-${STATIC_RECIPES_VERSION}-${userId || "anon"}-${usageResult.rows.length}-${stockOutRecipeSet.size}-${feedbackHash >>> 0}-${approxSig >>> 0}-${signatureHash >>> 0}"`;
+    const etag = `W/"recipes-${STATIC_RECIPES_VERSION}-${userId || "anon"}-${usageResult.rows.length}-${stockOutRecipeSet.size}-${plannedStockOutSet.size}-${feedbackHash >>> 0}-${approxSig >>> 0}-${signatureHash >>> 0}"`;
     res.set("ETag", etag);
     if (req.headers["if-none-match"] === etag) {
       return res.status(304).end();
@@ -351,6 +365,7 @@ export async function listRecipes(req, res) {
         userUsageCount,
         usageByMeal,
         hasRecentStockOut: stockOutRecipeSet.has(staticRecipesLowerNames[i]),
+        hasPlannedStockOut: plannedStockOutSet.has(staticRecipesLowerNames[i]),
         approxRecipePrice: recipeMatchedCount.get(staticRecipesLowerNames[i])
           ? Math.round((approxRecipePriceByKey.get(staticRecipesLowerNames[i]) || 0) * 100) / 100
           : null,

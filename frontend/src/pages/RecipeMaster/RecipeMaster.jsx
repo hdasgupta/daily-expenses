@@ -11,6 +11,7 @@ import {
 import { resolveIngredientStockStatus } from "../../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../../components/AddIngredientToMarketingModal/AddIngredientToMarketingModal";
 import RecipeLastStockOutModal from "../../components/RecipeLastStockOutModal/RecipeLastStockOutModal";
+import Modal from "../../components/Modal/Modal";
 import RecipeYouTubeVideo from "../../components/RecipeYouTubeVideo/RecipeYouTubeVideo";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import {
@@ -19,6 +20,7 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronRight,
+  ClipboardList,
   Clock3,
   MapPin,
   PackageMinus,
@@ -28,6 +30,7 @@ import {
   ShoppingBasket,
   ThumbsDown,
   ThumbsUp,
+  Trash2,
   X,
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
@@ -579,6 +582,14 @@ export default function RecipeMaster({ user }) {
   const [loading, setLoading] = useState(initialCachedRecipes.length === 0);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [plannedRecipe, setPlannedRecipe] = useState(null);
+  const [plannedRows, setPlannedRows] = useState([]);
+  const [plannedLoading, setPlannedLoading] = useState(false);
+  const [plannedSaving, setPlannedSaving] = useState(false);
+  const [plannedError, setPlannedError] = useState("");
+  const [plannedCategories, setPlannedCategories] = useState([]);
+  const [plannedUnits, setPlannedUnits] = useState([]);
+  const [plannedItemsByCat, setPlannedItemsByCat] = useState({});
   const [query, setQuery] = useState(() => {
     try {
       const pending = sessionStorage.getItem("voice_recipe_search");
@@ -736,7 +747,7 @@ export default function RecipeMaster({ user }) {
     if (!name) return;
     let cancelled = false;
     setStockOutModalLoading((prev) => prev || !stockOutModalData);
-    api(`/inventory/recipe-last-stock-out?recipeName=${encodeURIComponent(name)}`, {
+    api(`/inventory/recipe-last-stock-out?includePlanned=false&recipeName=${encodeURIComponent(name)}`, {
       silent: true,
     })
       .then((res) => {
@@ -752,6 +763,174 @@ export default function RecipeMaster({ user }) {
       cancelled = true;
     };
   }, [stockOutModalOpen, stockOutModalRecipe]);
+
+  const ensurePlannedCategoryItems = useCallback(
+    async (categoryId) => {
+      const key = String(categoryId || "");
+      if (!key) return [];
+      if (Array.isArray(plannedItemsByCat[key])) return plannedItemsByCat[key];
+      try {
+        const list = await api(`/meta/items?categoryId=${encodeURIComponent(key)}`, {
+          silent: true,
+        });
+        const normalized = Array.isArray(list) ? list : [];
+        setPlannedItemsByCat((prev) => ({ ...prev, [key]: normalized }));
+        return normalized;
+      } catch {
+        return [];
+      }
+    },
+    [plannedItemsByCat],
+  );
+
+  const openPlannedStockOut = async (recipe) => {
+    if (!recipe?.name) return;
+    setPlannedRecipe(recipe);
+    setPlannedError("");
+    setPlannedLoading(true);
+    setPlannedRows([]);
+    try {
+      const [cats, uList, plannedRes] = await Promise.all([
+        plannedCategories.length
+          ? Promise.resolve(plannedCategories)
+          : api("/meta/categories", { silent: true }).catch(() => []),
+        plannedUnits.length
+          ? Promise.resolve(plannedUnits)
+          : api("/meta/units", { silent: true }).catch(() => []),
+        api(
+          `/inventory?mode=recipe-planned-stock-out&recipeName=${encodeURIComponent(recipe.name)}`,
+          { silent: true },
+        ).catch(() => ({ items: [] })),
+      ]);
+      const catArr = Array.isArray(cats) ? cats : [];
+      const unitArr = Array.isArray(uList) ? uList : [];
+      if (catArr.length) setPlannedCategories(catArr);
+      if (unitArr.length) setPlannedUnits(unitArr);
+
+      const visibleCats = catArr.filter((c) => c.show_in_inventory !== false);
+      await Promise.all(visibleCats.map((c) => ensurePlannedCategoryItems(c.id)));
+
+      const existingItems = Array.isArray(plannedRes?.items) ? plannedRes.items : [];
+      if (existingItems.length) {
+        const rowCats = [
+          ...new Set(existingItems.map((it) => String(it.categoryId || "")).filter(Boolean)),
+        ];
+        await Promise.all(rowCats.map((cid) => ensurePlannedCategoryItems(cid)));
+        setPlannedRows(
+          existingItems.map((it, idx) => ({
+            key: `plan-${Date.now()}-${idx}`,
+            categoryId: it.categoryId ? String(it.categoryId) : "",
+            itemId: it.itemId ? String(it.itemId) : "",
+            quantity: it.quantity != null ? String(it.quantity) : "",
+            unitId: it.unitId ? String(it.unitId) : "",
+          })),
+        );
+      } else {
+        setPlannedRows([
+          {
+            key: `plan-${Date.now()}-0`,
+            categoryId: "",
+            itemId: "",
+            quantity: "",
+            unitId: "",
+          },
+        ]);
+      }
+    } catch (e) {
+      setPlannedError(e.message || "Unable to load planned stock-out items.");
+    } finally {
+      setPlannedLoading(false);
+    }
+  };
+
+  const prefillPlannedFromLastStockOut = async () => {
+    if (!plannedRecipe?.name) return;
+    setPlannedLoading(true);
+    setPlannedError("");
+    try {
+      const lastRes = await api(
+        `/inventory?mode=recipe-last-stock-out&includePlanned=false&recipeName=${encodeURIComponent(
+          plannedRecipe.name,
+        )}`,
+        { silent: true },
+      );
+      const lastItems = Array.isArray(lastRes?.items) ? lastRes.items : [];
+      if (!lastItems.length) {
+        showToast("No recent stock-out record found for this recipe.", "info");
+        return;
+      }
+      const rowCats = [
+        ...new Set(lastItems.map((it) => String(it.categoryId || "")).filter(Boolean)),
+      ];
+      await Promise.all(rowCats.map((cid) => ensurePlannedCategoryItems(cid)));
+      setPlannedRows(
+        lastItems.map((it, idx) => ({
+          key: `plan-${Date.now()}-${idx}`,
+          categoryId: it.categoryId ? String(it.categoryId) : "",
+          itemId: it.itemId ? String(it.itemId) : "",
+          quantity: it.quantity != null ? String(it.quantity) : "",
+          unitId: it.unitId ? String(it.unitId) : "",
+        })),
+      );
+    } catch (e) {
+      setPlannedError(e.message || "Unable to load last stock-out items.");
+    } finally {
+      setPlannedLoading(false);
+    }
+  };
+
+  const savePlannedStockOut = async (e) => {
+    e.preventDefault();
+    if (!plannedRecipe?.name) return;
+    setPlannedError("");
+    const nonEmptyRows = plannedRows.filter(
+      (r) => r.itemId || (r.quantity !== "" && Number(r.quantity) > 0),
+    );
+    const invalidRow = nonEmptyRows.find(
+      (r) => !r.itemId || r.quantity === "" || !Number.isFinite(Number(r.quantity)) || Number(r.quantity) <= 0,
+    );
+    if (invalidRow) {
+      setPlannedError("Each row must have an item and a quantity greater than 0.");
+      return;
+    }
+
+    setPlannedSaving(true);
+    try {
+      const res = await api("/inventory", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "save-recipe-planned-stock-out",
+          recipeName: plannedRecipe.name,
+          items: nonEmptyRows.map((r) => ({
+            itemId: Number(r.itemId),
+            categoryId: r.categoryId ? Number(r.categoryId) : null,
+            quantity: Number(r.quantity),
+            unitId: r.unitId ? Number(r.unitId) : null,
+          })),
+        }),
+      });
+      const hasPlanned = Number(res?.count || 0) > 0;
+      const targetName = String(plannedRecipe.name || "").trim().toLowerCase();
+      setRecipes((prev) =>
+        (Array.isArray(prev) ? prev : []).map((r) =>
+          String(r?.name || "").trim().toLowerCase() === targetName
+            ? { ...r, hasPlannedStockOut: hasPlanned }
+            : r,
+        ),
+      );
+      showToast(
+        hasPlanned
+          ? `Saved ${res.count} planned stock-out item(s) for "${plannedRecipe.name}".`
+          : `Cleared planned stock-out items for "${plannedRecipe.name}".`,
+      );
+      setPlannedRecipe(null);
+      setPlannedRows([]);
+    } catch (err) {
+      setPlannedError(err.message || "Unable to save planned stock-out items.");
+    } finally {
+      setPlannedSaving(false);
+    }
+  };
 
   const openLastStockOut = (recipe) => {
     const name = String(recipe?.name || "").trim();
@@ -1697,6 +1876,21 @@ export default function RecipeMaster({ user }) {
                     </button>
                     <button
                       type="button"
+                      className={`icon-button diet-planned-stock-out-btn ${
+                        recipe.hasPlannedStockOut ? "has-planned" : ""
+                      }`.trim()}
+                      title={
+                        recipe.hasPlannedStockOut
+                          ? "Edit planned stock-out items for upcoming diet list"
+                          : "Register planned stock-out items for upcoming diet list"
+                      }
+                      aria-label={`Planned stock-out items for ${recipe.name}`}
+                      onClick={() => void openPlannedStockOut(recipe)}
+                    >
+                      <ClipboardList size={18} />
+                    </button>
+                    <button
+                      type="button"
                       className="icon-button"
                       title="View recipe"
                       aria-label={`View ${recipe.name}`}
@@ -1746,6 +1940,201 @@ export default function RecipeMaster({ user }) {
         stockStatusByItemId={stockStatusByItemId}
         stockStatusByItemName={stockStatusByItemName}
       />
+      <Modal
+        open={Boolean(plannedRecipe)}
+        title={
+          plannedRecipe
+            ? `Planned Stock Out · ${plannedRecipe.name}`
+            : "Planned Stock Out"
+        }
+        onClose={() => {
+          if (!plannedSaving) {
+            setPlannedRecipe(null);
+            setPlannedRows([]);
+            setPlannedError("");
+          }
+        }}
+        footer={
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            {plannedRecipe?.hasRecentStockOut && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={plannedLoading || plannedSaving}
+                onClick={() => void prefillPlannedFromLastStockOut()}
+              >
+                Load Last Stock Out
+              </button>
+            )}
+            <button
+              type="button"
+              className="secondary"
+              disabled={plannedSaving}
+              onClick={() => {
+                setPlannedRecipe(null);
+                setPlannedRows([]);
+                setPlannedError("");
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="rm-planned-stock-out-form"
+              disabled={plannedLoading || plannedSaving}
+            >
+              {plannedSaving ? "Saving…" : "Save Planned Stock Out"}
+            </button>
+          </div>
+        }
+      >
+        {plannedLoading ? (
+          <p className="muted" style={{ margin: 0 }}>
+            Loading planned stock-out items…
+          </p>
+        ) : (
+          <form
+            id="rm-planned-stock-out-form"
+            className="fc-batch-inv-form"
+            onSubmit={savePlannedStockOut}
+          >
+            <p
+              className="muted"
+              style={{ margin: "0 0 8px", fontSize: "0.82rem", lineHeight: 1.3 }}
+            >
+              Register items here to pre-fill by default when registering stock-out from the Diet
+              Chart page. Freely editable anytime.
+            </p>
+            {plannedError && <p className="error" style={{ margin: "0 0 8px" }}>{plannedError}</p>}
+            <div className="fc-batch-inv-rows">
+              {plannedRows.map((row) => {
+                const catItems = row.categoryId
+                  ? plannedItemsByCat[String(row.categoryId)] || []
+                  : Object.values(plannedItemsByCat).flat();
+                return (
+                  <div key={row.key} className="fc-batch-inv-row">
+                    <select
+                      aria-label="Category"
+                      value={row.categoryId}
+                      onChange={async (ev) => {
+                        const nextCat = ev.target.value;
+                        setPlannedRows((prev) =>
+                          prev.map((r) =>
+                            r.key === row.key ? { ...r, categoryId: nextCat, itemId: "" } : r,
+                          ),
+                        );
+                        if (nextCat) {
+                          await ensurePlannedCategoryItems(nextCat);
+                        }
+                      }}
+                    >
+                      <option value="">All Categories</option>
+                      {plannedCategories
+                        .filter((c) => c.show_in_inventory !== false)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                    </select>
+                    <select
+                      aria-label="Item"
+                      value={row.itemId}
+                      onChange={(ev) => {
+                        const nextItemId = ev.target.value;
+                        const matched = catItems.find((it) => String(it.id) === String(nextItemId));
+                        setPlannedRows((prev) =>
+                          prev.map((r) =>
+                            r.key === row.key
+                              ? {
+                                  ...r,
+                                  itemId: nextItemId,
+                                  categoryId: matched?.category_id
+                                    ? String(matched.category_id)
+                                    : r.categoryId,
+                                  unitId: matched?.unit_id ? String(matched.unit_id) : r.unitId,
+                                }
+                              : r,
+                          ),
+                        );
+                      }}
+                    >
+                      <option value="">Select item…</option>
+                      {catItems.map((it) => (
+                        <option key={it.id} value={it.id}>
+                          {it.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      placeholder="Qty"
+                      aria-label="Quantity"
+                      value={row.quantity}
+                      onChange={(ev) => {
+                        const val = ev.target.value;
+                        setPlannedRows((prev) =>
+                          prev.map((r) => (r.key === row.key ? { ...r, quantity: val } : r)),
+                        );
+                      }}
+                    />
+                    <select
+                      aria-label="Unit"
+                      value={row.unitId}
+                      onChange={(ev) => {
+                        const val = ev.target.value;
+                        setPlannedRows((prev) =>
+                          prev.map((r) => (r.key === row.key ? { ...r, unitId: val } : r)),
+                        );
+                      }}
+                    >
+                      <option value="">Unit</option>
+                      {plannedUnits.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title="Remove item row"
+                      aria-label="Remove item row"
+                      onClick={() =>
+                        setPlannedRows((prev) => prev.filter((r) => r.key !== row.key))
+                      }
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ marginTop: 8 }}>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() =>
+                  setPlannedRows((prev) => [
+                    ...prev,
+                    {
+                      key: `plan-${Date.now()}-${prev.length}`,
+                      categoryId: "",
+                      itemId: "",
+                      quantity: "",
+                      unitId: "",
+                    },
+                  ])
+                }
+              >
+                <Plus size={15} /> Add Item
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
       <RecipeLastStockOutModal
         open={stockOutModalOpen}
         loading={stockOutModalLoading}
