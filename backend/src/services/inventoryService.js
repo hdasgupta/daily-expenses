@@ -1943,13 +1943,15 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
     }
 
     const warnings = report.filter((r) => !r.inRange);
-    return {
-      requiresConfirmation: true,
-      recipeName: cleanName,
-      hasOutOfRange: warnings.length > 0,
-      report,
-      warnings,
-    };
+    if (warnings.length > 0) {
+      return {
+        requiresConfirmation: true,
+        recipeName: cleanName,
+        hasOutOfRange: true,
+        report,
+        warnings,
+      };
+    }
   }
 
   const client = await pool.connect();
