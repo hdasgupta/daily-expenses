@@ -338,9 +338,10 @@
 
 .diet-actions.diet-recipe-actions-grid {
   display: grid;
-  grid-template-columns: repeat(2, auto);
+  grid-template-columns: repeat(3, auto);
   gap: 6px;
   align-content: center;
+  justify-items: end;
 }
 
 .diet-sticky-date-banner {
