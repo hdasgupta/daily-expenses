@@ -944,7 +944,15 @@ export default function RecipeMaster({ user }) {
       setRecipes((prev) =>
         (Array.isArray(prev) ? prev : []).map((r) =>
           String(r?.name || "").trim().toLowerCase() === targetName
-            ? { ...r, hasPlannedStockOut: hasPlanned }
+            ? {
+                ...r,
+                hasPlannedStockOut: hasPlanned,
+                approxRecipePrice: r.hasRecentStockOut
+                  ? r.approxRecipePrice
+                  : hasPlanned
+                    ? (res?.approxRecipePrice ?? null)
+                    : null,
+              }
             : r,
         ),
       );

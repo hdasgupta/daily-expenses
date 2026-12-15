@@ -1837,9 +1837,82 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
   }
 
   const saved = await getPlannedStockOutForRecipe({ recipeName: cleanName });
+  let approxRecipePrice = null;
+  if (saved.items.length > 0) {
+    const itemIds = [...new Set(saved.items.map((it) => Number(it.itemId)).filter((id) => id > 0))];
+    if (itemIds.length > 0) {
+      const [purchasedApproxRes, expenseApproxRes] = await Promise.all([
+        q(
+          `SELECT DISTINCT ON (m.item_id)
+                  m.item_id,
+                  COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
+                  COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
+                  COALESCE(u.name, pu.name, eu.name) AS unit_name
+             FROM public.marketing_list_items m
+             LEFT JOIN public.expenses e ON e.id = m.expense_id
+             LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
+             LEFT JOIN public.units u ON u.id = m.unit_id
+             LEFT JOIN public.units eu ON eu.id = e.unit_id
+            WHERE m.status = 'purchased'
+              AND m.item_id = ANY($1::bigint[])
+              AND COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0), 0) > 0
+            ORDER BY m.item_id,
+                     (COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0), 0) > 0) DESC,
+                     m.purchase_date DESC,
+                     m.updated_at DESC,
+                     m.id DESC`,
+          [itemIds],
+        ).catch(() => ({ rows: [] })),
+        q(
+          `SELECT DISTINCT ON (e.item_id)
+                  e.item_id,
+                  e.total_cost::float8 AS approx_cost,
+                  e.quantity::float8 AS qty,
+                  u.name AS unit_name
+             FROM public.expenses e
+             LEFT JOIN public.units u ON u.id = e.unit_id
+            WHERE e.item_id = ANY($1::bigint[])
+              AND COALESCE(e.total_cost, 0) > 0
+              AND COALESCE(e.quantity, 0) > 0
+            ORDER BY e.item_id, e.expense_date DESC, e.id DESC`,
+          [itemIds],
+        ).catch(() => ({ rows: [] })),
+      ]);
+
+      const priceMap = new Map();
+      for (const row of purchasedApproxRes?.rows || []) {
+        const id = String(row.item_id || "");
+        const c = Number(row.approx_cost || 0);
+        const qVal = Number(row.qty || 0);
+        if (id && c > 0 && qVal > 0) priceMap.set(id, { unitPrice: c / qVal, unitName: row.unit_name || "" });
+      }
+      for (const row of expenseApproxRes?.rows || []) {
+        const id = String(row.item_id || "");
+        if (!id || priceMap.has(id)) continue;
+        const c = Number(row.approx_cost || 0);
+        const qVal = Number(row.qty || 0);
+        if (c > 0 && qVal > 0) priceMap.set(id, { unitPrice: c / qVal, unitName: row.unit_name || "" });
+      }
+
+      let total = 0;
+      let matchedCount = 0;
+      for (const it of saved.items) {
+        const pInfo = priceMap.get(String(it.itemId || ""));
+        if (!pInfo) continue;
+        const converted = convertQty(it.quantity, it.unitId, it.unitName, null, pInfo.unitName);
+        if (converted === null) continue;
+        total += converted * pInfo.unitPrice;
+        matchedCount += 1;
+      }
+      if (matchedCount > 0) {
+        approxRecipePrice = Math.round(total * 100) / 100;
+      }
+    }
+  }
   return {
     recipeName: cleanName,
     count: saved.items.length,
+    approxRecipePrice,
     items: saved.items,
   };
 }
