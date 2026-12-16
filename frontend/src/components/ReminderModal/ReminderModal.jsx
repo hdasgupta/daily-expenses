@@ -21,11 +21,17 @@ function buildReminderSignature(data) {
   const mktSig = (data?.marketingReminder?.items || [])
     .map((it) => `${it.id || it.itemName}:${it.quantity ?? ""}:${it.unitName || ""}`)
     .join(",");
+  const allMktSig = (data?.allPendingMarketingReminder?.items || [])
+    .map(
+      (it) =>
+        `${it.id || it.itemName}:${it.purchaseDate || ""}:${it.quantity ?? ""}:${it.unitName || ""}`,
+    )
+    .join(",");
   const pinnedSig = (data?.pinnedLowStockReminder?.items || [])
     .map((it) => `${it.id || it.itemName}:${it.status}:${it.quantityOnHand ?? ""}`)
     .join(",");
   const noRecipeSig = (data?.noRecipeReminder?.missingDates || []).join(",");
-  return `${mealSig}::${mktSig}::${pinnedSig}::${noRecipeSig}`;
+  return `${mealSig}::${mktSig}::${allMktSig}::${pinnedSig}::${noRecipeSig}`;
 }
 
 function getDailyReadKey(prefix, user, today) {
@@ -60,6 +66,22 @@ function hasSeenPinnedToday(user, today) {
 
 function markPinnedSeenToday(user, today) {
   markSectionReadToday("sors_pinned_seen", user, today);
+}
+
+function hasReadMarketingToday(user, today) {
+  return hasReadSectionToday("sors_marketing_read", user, today);
+}
+
+function markMarketingReadToday(user, today) {
+  markSectionReadToday("sors_marketing_read", user, today);
+}
+
+function hasReadAllPendingMarketingToday(user, today) {
+  return hasReadSectionToday("sors_all_pending_marketing_read", user, today);
+}
+
+function markAllPendingMarketingReadToday(user, today) {
+  markSectionReadToday("sors_all_pending_marketing_read", user, today);
 }
 
 function hasReadNoRecipeToday(user, today) {
@@ -120,6 +142,18 @@ export default function ReminderModal({ user, navigate }) {
       const qs = locId ? `&locationId=${encodeURIComponent(locId)}` : "";
       const res = await api(`/inventory?mode=today-stock-out-reminder${qs}`, { silent: true });
       if (cancelled) return;
+      const effectiveMarketing =
+        Array.isArray(res?.marketingReminder?.items) &&
+        res.marketingReminder.items.length > 0 &&
+        !hasReadMarketingToday(user, res?.today)
+          ? res.marketingReminder
+          : null;
+      const effectiveAllPendingMarketing =
+        Array.isArray(res?.allPendingMarketingReminder?.items) &&
+        res.allPendingMarketingReminder.items.length > 0 &&
+        !hasReadAllPendingMarketingToday(user, res?.today)
+          ? res.allPendingMarketingReminder
+          : null;
       const effectivePinned =
         Array.isArray(res?.pinnedLowStockReminder?.items) &&
         res.pinnedLowStockReminder.items.length > 0 &&
@@ -134,20 +168,25 @@ export default function ReminderModal({ user, navigate }) {
           : null;
       const filteredRes = {
         ...res,
+        marketingReminder: effectiveMarketing,
+        allPendingMarketingReminder: effectiveAllPendingMarketing,
         pinnedLowStockReminder: effectivePinned,
         noRecipeReminder: effectiveNoRecipe,
       };
       const hasMissingMeals =
         Array.isArray(filteredRes?.missingMeals) && filteredRes.missingMeals.length > 0;
-      const hasMarketingPending =
-        Array.isArray(filteredRes?.marketingReminder?.items) &&
-        filteredRes.marketingReminder.items.length > 0;
+      const hasMarketingPending = Boolean(effectiveMarketing);
+      const hasAllPendingMarketing = Boolean(effectiveAllPendingMarketing);
       const hasPinnedLowStock = Boolean(effectivePinned);
       const hasNoRecipe = Boolean(effectiveNoRecipe);
 
       if (
         filteredRes?.due &&
-        (hasMissingMeals || hasMarketingPending || hasPinnedLowStock || hasNoRecipe)
+        (hasMissingMeals ||
+          hasMarketingPending ||
+          hasAllPendingMarketing ||
+          hasPinnedLowStock ||
+          hasNoRecipe)
       ) {
         const sig = buildReminderSignature(filteredRes);
         if (sig && sig !== stockOutReminderDismissedSigRef.current) {
@@ -206,10 +245,12 @@ export default function ReminderModal({ user, navigate }) {
 
   const missingMeals = stockOutReminder?.missingMeals || [];
   const marketingItems = stockOutReminder?.marketingReminder?.items || [];
+  const allPendingMarketingItems = stockOutReminder?.allPendingMarketingReminder?.items || [];
   const pinnedLowStockItems = stockOutReminder?.pinnedLowStockReminder?.items || [];
   const noRecipeDates = stockOutReminder?.noRecipeReminder?.missingDates || [];
   const hasMissingMeals = missingMeals.length > 0;
   const hasMarketingPending = marketingItems.length > 0;
+  const hasAllPendingMarketing = allPendingMarketingItems.length > 0;
   const hasPinnedLowStock = pinnedLowStockItems.length > 0;
   const hasNoRecipe = noRecipeDates.length > 0;
 
@@ -220,13 +261,23 @@ export default function ReminderModal({ user, navigate }) {
 
   const markSectionRead = (sectionKey) => {
     if (!stockOutReminder) return;
-    if (sectionKey === "pinned" && stockOutReminder.today) {
+    if (sectionKey === "marketing" && stockOutReminder.today) {
+      markMarketingReadToday(user, stockOutReminder.today);
+    } else if (sectionKey === "allPendingMarketing" && stockOutReminder.today) {
+      markAllPendingMarketingReadToday(user, stockOutReminder.today);
+    } else if (sectionKey === "pinned" && stockOutReminder.today) {
       markPinnedSeenToday(user, stockOutReminder.today);
     } else if (sectionKey === "noRecipe" && stockOutReminder.today) {
       markNoRecipeReadToday(user, stockOutReminder.today);
     }
     const nextReminder = {
       ...stockOutReminder,
+      marketingReminder:
+        sectionKey === "marketing" ? null : stockOutReminder.marketingReminder,
+      allPendingMarketingReminder:
+        sectionKey === "allPendingMarketing"
+          ? null
+          : stockOutReminder.allPendingMarketingReminder,
       pinnedLowStockReminder:
         sectionKey === "pinned" ? null : stockOutReminder.pinnedLowStockReminder,
       noRecipeReminder: sectionKey === "noRecipe" ? null : stockOutReminder.noRecipeReminder,
@@ -234,6 +285,7 @@ export default function ReminderModal({ user, navigate }) {
     const stillHasContent =
       (nextReminder.missingMeals?.length || 0) > 0 ||
       (nextReminder.marketingReminder?.items?.length || 0) > 0 ||
+      (nextReminder.allPendingMarketingReminder?.items?.length || 0) > 0 ||
       (nextReminder.pinnedLowStockReminder?.items?.length || 0) > 0 ||
       (nextReminder.noRecipeReminder?.missingDates?.length || 0) > 0;
 
@@ -248,21 +300,27 @@ export default function ReminderModal({ user, navigate }) {
   const activeCategoryCount =
     (hasMissingMeals ? 1 : 0) +
     (hasMarketingPending ? 1 : 0) +
+    (hasAllPendingMarketing ? 1 : 0) +
     (hasPinnedLowStock ? 1 : 0) +
     (hasNoRecipe ? 1 : 0);
 
   const title =
     activeCategoryCount > 1
-      ? hasMissingMeals && hasMarketingPending && !hasPinnedLowStock && !hasNoRecipe
+      ? hasMissingMeals &&
+        (hasMarketingPending || hasAllPendingMarketing) &&
+        !hasPinnedLowStock &&
+        !hasNoRecipe
         ? "Today's Stock Out & Marketing Reminder"
         : "Today's Reminders"
-      : hasMarketingPending
-        ? "Today's Unpurchased Marketing List Reminder"
-        : hasPinnedLowStock
-          ? "Pinned Low & Out of Stock Reminder"
-          : hasNoRecipe
-            ? "No Recipes Planned Reminder"
-            : "Today's Diet Chart Stock Out Reminder";
+      : hasAllPendingMarketing
+        ? "Pending / Unpurchased Marketing List Reminder"
+        : hasMarketingPending
+          ? "Today's Unpurchased Marketing List Reminder"
+          : hasPinnedLowStock
+            ? "Pinned Low & Out of Stock Reminder"
+            : hasNoRecipe
+              ? "No Recipes Planned Reminder"
+              : "Today's Diet Chart Stock Out Reminder";
 
   return (
     <Modal
@@ -387,6 +445,85 @@ export default function ReminderModal({ user, navigate }) {
                     </div>
                   );
                 })}
+              </div>
+              <div className="sorm-section-footer">
+                <button
+                  type="button"
+                  className="sorm-read-btn is-marketing"
+                  aria-label="Mark Unpurchased Marketing List as read"
+                  onClick={() => markSectionRead("marketing")}
+                >
+                  <Check size={14} />
+                  <span>Read</span>
+                </button>
+              </div>
+            </section>
+          ) : null}
+
+          {hasAllPendingMarketing ? (
+            <section className="sorm-section is-marketing">
+              <header className="sorm-section-head">
+                <div className="sorm-section-title">
+                  <span className="sorm-icon-badge is-marketing">
+                    <ShoppingCart size={15} />
+                  </span>
+                  <div>
+                    <h3>Pending / Unpurchased Marketing List</h3>
+                    <p>
+                      All pending items across dates
+                      {stockOutReminder.allPendingMarketingReminder?.reminderTimeLabel
+                        ? ` · From ${stockOutReminder.allPendingMarketingReminder.reminderTimeLabel}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="sorm-section-actions">
+                  <span className="sorm-count-pill is-marketing">
+                    {allPendingMarketingItems.length}
+                  </span>
+                  <button
+                    type="button"
+                    className="sorm-open-btn is-marketing"
+                    onClick={() => {
+                      dismiss();
+                      navigate("/marketing-list");
+                    }}
+                  >
+                    Open
+                  </button>
+                </div>
+              </header>
+              <div className="sorm-list">
+                {allPendingMarketingItems.map((item, idx) => {
+                  const qtyLabel = formatQtyUnit(item.quantity, item.unitName);
+                  const dateLabel = item.purchaseDate
+                    ? formatReadableDateWithWeekday(item.purchaseDate)
+                    : "";
+                  return (
+                    <div className="sorm-item-row" key={item.id || `${item.itemName}-${idx}`}>
+                      <div className="sorm-item-main">
+                        <span className="sorm-item-name">{item.itemName}</span>
+                        {dateLabel ? <span className="sorm-item-sub">{dateLabel}</span> : null}
+                      </div>
+                      {qtyLabel ? (
+                        <span className="sorm-qty-pill">{qtyLabel}</span>
+                      ) : (
+                        <span className="sorm-status-pill is-pending">Pending</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="sorm-section-footer">
+                <button
+                  type="button"
+                  className="sorm-read-btn is-marketing"
+                  aria-label="Mark Pending Marketing List as read"
+                  onClick={() => markSectionRead("allPendingMarketing")}
+                >
+                  <Check size={14} />
+                  <span>Read</span>
+                </button>
               </div>
             </section>
           ) : null}

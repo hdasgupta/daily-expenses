@@ -2808,6 +2808,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
 }
 
 const MARKETING_REMINDER_KEY = "Marketing List";
+const ALL_PENDING_MARKETING_REMINDER_KEY = "Pending Marketing List";
 const PINNED_LOW_STOCK_REMINDER_KEY = "Pinned Low Stock";
 const NO_RECIPE_REMINDER_KEY = "No Recipes";
 const DEFAULT_REMINDER_MEAL_TIMES = {
@@ -2816,6 +2817,7 @@ const DEFAULT_REMINDER_MEAL_TIMES = {
   "Evening Snacks": "21:00",
   Dinner: "21:00",
   [MARKETING_REMINDER_KEY]: "21:00",
+  [ALL_PENDING_MARKETING_REMINDER_KEY]: "21:00",
   [PINNED_LOW_STOCK_REMINDER_KEY]: "21:00",
   [NO_RECIPE_REMINDER_KEY]: "21:00",
 };
@@ -2823,6 +2825,7 @@ const REMINDER_MEAL_ORDER = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
 const REMINDER_SCHEDULE_KEYS = [
   ...REMINDER_MEAL_ORDER,
   MARKETING_REMINDER_KEY,
+  ALL_PENDING_MARKETING_REMINDER_KEY,
   PINNED_LOW_STOCK_REMINDER_KEY,
   NO_RECIPE_REMINDER_KEY,
 ];
@@ -3002,6 +3005,22 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     enabled: marketingEnabled,
   };
 
+  const allPendingMktCfg =
+    locByMeal[ALL_PENDING_MARKETING_REMINDER_KEY] ||
+    globalByMeal[ALL_PENDING_MARKETING_REMINDER_KEY] ||
+    null;
+  const allPendingMktReminderTime =
+    allPendingMktCfg?.reminderTime ||
+    DEFAULT_REMINDER_MEAL_TIMES[ALL_PENDING_MARKETING_REMINDER_KEY];
+  const allPendingMktEnabled = allPendingMktCfg ? allPendingMktCfg.enabled !== false : true;
+  const allPendingMktDue = allPendingMktEnabled && currentHm >= allPendingMktReminderTime;
+  effectiveByMeal[ALL_PENDING_MARKETING_REMINDER_KEY] = {
+    meal: ALL_PENDING_MARKETING_REMINDER_KEY,
+    reminderTime: allPendingMktReminderTime,
+    reminderTimeLabel: formatHm12h(allPendingMktReminderTime),
+    enabled: allPendingMktEnabled,
+  };
+
   const pinnedCfg =
     locByMeal[PINNED_LOW_STOCK_REMINDER_KEY] || globalByMeal[PINNED_LOW_STOCK_REMINDER_KEY] || null;
   const pinnedReminderTime =
@@ -3037,7 +3056,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     locationName = String(locNameRes.rows?.[0]?.name || "").trim();
   }
 
-  if (!dueMeals.length && !marketingDue && !pinnedDue && !noRecipeDue) {
+  if (!dueMeals.length && !marketingDue && !allPendingMktDue && !pinnedDue && !noRecipeDue) {
     return {
       due: false,
       today: todayStr,
@@ -3048,6 +3067,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
       dueMeals: [],
       missingMeals: [],
       marketingReminder: null,
+      allPendingMarketingReminder: null,
       pinnedLowStockReminder: null,
       noRecipeReminder: null,
       mealSchedules: effectiveByMeal,
@@ -3062,7 +3082,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
   }
   const weekEndStr = weekDates[weekDates.length - 1];
 
-  const [chartRes, regRes, mktRes, pinnedRes, weekChartRes] = await Promise.all([
+  const [chartRes, regRes, mktRes, allPendingMktRes, pinnedRes, weekChartRes] = await Promise.all([
     dueMeals.length
       ? q(
           `SELECT id,
@@ -3099,6 +3119,21 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
               AND ($2 = '' OR m.location_id = NULLIF($2, '')::bigint OR m.location_id IS NULL)
             ORDER BY m.id ASC`,
           [todayStr, cleanLoc],
+        )
+      : Promise.resolve({ rows: [] }),
+    allPendingMktDue
+      ? q(
+          `SELECT m.id,
+                  m.item_name AS "itemName",
+                  m.quantity,
+                  u.name AS "unitName",
+                  m.purchase_date::text AS "purchaseDate"
+             FROM public.marketing_list_items m
+             LEFT JOIN public.units u ON u.id = m.unit_id
+            WHERE m.status = 'pending'
+              AND ($1 = '' OR m.location_id = NULLIF($1, '')::bigint OR m.location_id IS NULL)
+            ORDER BY m.purchase_date DESC NULLS LAST, m.id ASC`,
+          [cleanLoc],
         )
       : Promise.resolve({ rows: [] }),
     pinnedDue
@@ -3217,6 +3252,25 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
         }
       : null;
 
+  const allPendingMarketingItems = (allPendingMktRes.rows || [])
+    .map((r) => ({
+      id: r.id,
+      itemName: String(r.itemName || "").trim(),
+      quantity: r.quantity != null && r.quantity !== "" ? Number(r.quantity) : null,
+      unitName: String(r.unitName || "").trim(),
+      purchaseDate: String(r.purchaseDate || "").slice(0, 10),
+    }))
+    .filter((r) => r.itemName);
+
+  const allPendingMarketingReminder =
+    allPendingMarketingItems.length > 0
+      ? {
+          reminderTime: allPendingMktReminderTime,
+          reminderTimeLabel: formatHm12h(allPendingMktReminderTime),
+          items: allPendingMarketingItems,
+        }
+      : null;
+
   const pinnedLowStockItems = (pinnedRes.rows || [])
     .map((r) => {
       const qty = Number(r.quantityOnHand || 0);
@@ -3265,6 +3319,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     due:
       missingMeals.length > 0 ||
       Boolean(marketingReminder) ||
+      Boolean(allPendingMarketingReminder) ||
       Boolean(pinnedLowStockReminder) ||
       Boolean(noRecipeReminder),
     today: todayStr,
@@ -3275,6 +3330,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     dueMeals,
     missingMeals,
     marketingReminder,
+    allPendingMarketingReminder,
     pinnedLowStockReminder,
     noRecipeReminder,
     mealSchedules: effectiveByMeal,

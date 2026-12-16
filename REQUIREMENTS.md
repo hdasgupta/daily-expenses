@@ -166,7 +166,7 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 24. **MarketingLocations** (`/marketing-locations`): Manage locations and GPS coordinates.
 25. **Survivors** (`/survivors`): Manage survivor profiles.
 26. **Users** (`/users`): Admin user & role management.
-27. **ReminderTimes** (`/reminder-times`): Configure meal stock-out reminder schedules.
+27. **ReminderTimes** (`/reminder-times`): Configure location-wise IST popup reminder schedules (Breakfast, Lunch, Evening Snacks, Dinner, Marketing List today's unpurchased, Pending Marketing List all dates, Pinned Low Stock, and No Recipes) with `Read` dismissal in `ReminderModal`.
 28. **BulkUpload** (`/bulk-upload`): CSV bulk upload for expenses and categories/items.
 29. **JobStatus** (`/job-status`): Manage scheduled email report jobs and view execution logs.
 

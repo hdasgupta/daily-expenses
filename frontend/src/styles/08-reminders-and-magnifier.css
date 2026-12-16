@@ -1051,6 +1051,14 @@
 .sorm-read-btn:hover {
   filter: brightness(1.08);
 }
+.sorm-read-btn.is-marketing {
+  border-color: rgba(6, 182, 212, 0.38);
+  background: rgba(6, 182, 212, 0.12);
+  color: #0891b2;
+}
+.dark .sorm-read-btn.is-marketing {
+  color: #22d3ee;
+}
 .sorm-read-btn.is-stock {
   border-color: rgba(239, 68, 68, 0.38);
   background: rgba(239, 68, 68, 0.12);
