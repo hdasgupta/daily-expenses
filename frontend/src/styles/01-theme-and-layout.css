@@ -337,7 +337,7 @@ html.dark {
     inset -1px 0 0 var(--aero-highlight),
     inset 0 1px 0 var(--aero-highlight),
     12px 0 34px rgba(16, 62, 89, 0.18);
-  transition: left 0.22s ease;
+  transition: left 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   overflow-y: auto;
   overflow-x: hidden;
 }

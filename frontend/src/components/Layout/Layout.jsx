@@ -4,7 +4,7 @@ import { useAutoCollapsibleSections } from "../../hooks/useAutoCollapsibleSectio
 import { useSectionReveal } from "../../hooks/useSectionReveal";
 import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoAnimatePlugins";
 
-const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 500 });
+const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
 import { APP_VERSION } from "../../lib/appVersion";
 import RequirementsModal from "../RequirementsModal/RequirementsModal";
 
@@ -396,7 +396,7 @@ export default function Layout({
       el.classList.remove("drawer-item-pending");
       const anim = animateSlideFromLeft(el, {
         offsetX: -28,
-        duration: 500,
+        duration: 300,
         delay: delayMs,
       });
       const clearDelay = () => {
@@ -405,7 +405,7 @@ export default function Layout({
       if (anim && typeof anim.finished?.then === "function") {
         anim.finished.then(clearDelay).catch(clearDelay);
       } else {
-        setTimeout(clearDelay, delayMs + 550);
+        setTimeout(clearDelay, delayMs + 340);
       }
     };
 
@@ -429,7 +429,7 @@ export default function Layout({
               .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
             entering.forEach((entry, idx) => {
               observer?.unobserve(entry.target);
-              revealDrawerItem(entry.target, idx * 65);
+              revealDrawerItem(entry.target, idx * 35);
             });
           },
           { root: drawerEl, threshold: 0.15, rootMargin: "0px 0px -8% 0px" },
@@ -439,7 +439,7 @@ export default function Layout({
       for (const el of items) {
         const rect = el.getBoundingClientRect();
         if (rect.top < visibleCutoff && rect.bottom > drawerRect.top) {
-          revealDrawerItem(el, visibleIdx * 65);
+          revealDrawerItem(el, visibleIdx * 35);
           visibleIdx += 1;
         } else if (observer) {
           observer.observe(el);
@@ -447,7 +447,7 @@ export default function Layout({
           revealDrawerItem(el, 0);
         }
       }
-    }, 90);
+    }, 45);
 
     return () => {
       cancelled = true;
