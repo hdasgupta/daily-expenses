@@ -19,7 +19,6 @@ const MEALS = [
   "Evening Snacks",
   "Dinner",
   "Marketing List",
-  "Pending Marketing List",
   "Pinned Low Stock",
   "No Recipes",
 ];
@@ -28,8 +27,7 @@ const REMINDER_LABELS = {
   Lunch: "Lunch Stock Out",
   "Evening Snacks": "Evening Snacks Stock Out",
   Dinner: "Dinner Stock Out",
-  "Marketing List": "Marketing List (Today's Unpurchased)",
-  "Pending Marketing List": "Pending / Unpurchased Marketing List (All Dates)",
+  "Marketing List": "Marketing List (Unpurchased)",
   "Pinned Low Stock": "Pinned Low & Out of Stock",
   "No Recipes": "No Recipes (Next 7 Days)",
 };
@@ -39,7 +37,6 @@ const DEFAULT_TIMES = {
   "Evening Snacks": "21:00",
   Dinner: "21:00",
   "Marketing List": "21:00",
-  "Pending Marketing List": "21:00",
   "Pinned Low Stock": "21:00",
   "No Recipes": "21:00",
 };
@@ -322,9 +319,9 @@ export default function ReminderTimes() {
         <div>
           <h1>Reminder Times</h1>
           <p className="muted">
-            Configure location-wise popup reminder times (IST) for Diet Chart stock-outs, today&apos;s
-            and all-dates pending/unpurchased Marketing List items, pinned low/out-of-stock Inventory
-            items, and days with no planned Diet Chart recipes (next 7 days).
+            Configure location-wise popup reminder times (IST) for Diet Chart stock-outs,
+            unpurchased Marketing List items, pinned low/out-of-stock Inventory items, and days with
+            no planned Diet Chart recipes (next 7 days).
           </p>
         </div>
       </div>
@@ -447,8 +444,8 @@ export default function ReminderTimes() {
         ) : groupedSavedRows.length === 0 ? (
           <p className="muted">
             No custom location schedules saved yet. Defaults apply (Breakfast &amp; Lunch at 11:00
-            AM; Evening Snacks, Dinner, Marketing List, Pending Marketing List, Pinned Low Stock
-            &amp; No Recipes at 9:00 PM).
+            AM; Evening Snacks, Dinner, Marketing List, Pinned Low Stock &amp; No Recipes at 9:00
+            PM).
           </p>
         ) : (
           <div className="table-wrap sors-schedules-wrap">
