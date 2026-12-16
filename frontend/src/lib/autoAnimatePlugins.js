@@ -5,6 +5,14 @@
 
 export const SLIDE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 
+export const STICKY_TOP_BANNER_SELECTOR = [
+  ".expense-sticky-date-banner",
+  ".report-sticky-filter-banner",
+  ".marketing-sticky-date-banner",
+  ".diet-sticky-date-banner",
+  ".recipe-sticky-filter-banner",
+].join(", ");
+
 export function animateSlideFromLeft(
   el,
   { offsetX = -36, duration = 620, delay = 0, easing = SLIDE_EASING } = {},
@@ -31,6 +39,30 @@ export function createSlideFromLeftPlugin({
   easing = SLIDE_EASING,
 } = {}) {
   return (el, action, oldCoords, newCoords) => {
+    if (el?.matches?.(STICKY_TOP_BANNER_SELECTOR)) {
+      if (action === "add") {
+        return new KeyframeEffect(
+          el,
+          [
+            { opacity: 0, transform: "translate(-50%, -22px)" },
+            { opacity: 1, transform: "translate(-50%, 0)" },
+          ],
+          { duration: 240, easing, fill: "backwards" },
+        );
+      }
+      if (action === "remove") {
+        return new KeyframeEffect(
+          el,
+          [
+            { opacity: 1, transform: "translate(-50%, 0)" },
+            { opacity: 0, transform: "translate(-50%, -18px)" },
+          ],
+          { duration: 180, easing: "ease-out" },
+        );
+      }
+      return new KeyframeEffect(el, [], { duration: 0 });
+    }
+
     let keyframes;
     let options = { duration, easing };
 

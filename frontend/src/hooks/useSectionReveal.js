@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import autoAnimate from "@formkit/auto-animate";
-import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../lib/autoAnimatePlugins";
+import {
+  STICKY_TOP_BANNER_SELECTOR,
+  animateSlideFromLeft,
+  createSlideFromLeftPlugin,
+} from "../lib/autoAnimatePlugins";
 
 const SECTION_OFFSET_X = -36;
 const SECTION_DURATION_MS = 620;
@@ -38,11 +42,7 @@ const SKIP_SELECTOR = [
   ".modal-backdrop",
   "[role='dialog']",
   ".proof-viewer-backdrop",
-  ".expense-sticky-date-banner",
-  ".report-sticky-filter-banner",
-  ".marketing-sticky-date-banner",
-  ".diet-sticky-date-banner",
-  ".recipe-sticky-filter-banner",
+  STICKY_TOP_BANNER_SELECTOR,
 ].join(", ");
 
 function sortByVisualOrder(elementsWithRects) {
@@ -149,6 +149,7 @@ export function useSectionReveal(mainRef, path) {
 
     const scanAndObserveSections = () => {
       if (cancelled) return;
+      attachAutoAnimateToParent(root);
       const candidates = collectPageSections(root).filter((el) => !processed.has(el));
       if (!candidates.length) return;
 
