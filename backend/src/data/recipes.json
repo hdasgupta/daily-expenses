@@ -140009,5 +140009,124 @@
       }
     ],
     "notes": "Celebrates Bengal's winter harvest (notun alur, phulkopi, sheem, motorshuti, and dhonepata) in a fragrant golden pot."
+  },
+  {
+    "id": "static-2105",
+    "name": "Vegetables Papad Cone Chaat / Vegetables Papad Cone Chat (Crispy Roasted Papad Cones Filled with Spiced Fresh Vegetables & Sev)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 10,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Large Round Urad Papads (Halved into Semi-circles)",
+        "quantity": "4",
+        "unit": "large"
+      },
+      {
+        "name": "Onion (Finely Chopped)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Tomato (Finely Chopped, Deseeded)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Cucumber (Finely Chopped)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Boiled Potato (Finely Diced)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Grated Carrot",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Boiled Sweet Corn",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Green Chilli (Finely Chopped)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Leaves (Finely Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Roasted Peanuts",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Nylon Sev",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Roasted Cumin Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Salt",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Lemon Juice",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Mint Chutney",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sweet Tamarind Chutney",
+        "quantity": "2",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Roast papad halves and roll into cones",
+        "text": "Cut each round papad in half into semi-circles. Dry-roast one half at a time on a hot tawa, pressing gently with a clean folded cloth until crisp, then immediately roll into a cone while still warm and hold for 8–10 seconds until it sets.",
+        "minutes": 8
+      },
+      {
+        "section": "Toss spiced vegetable chaat filling",
+        "text": "In a mixing bowl, combine chopped onion, deseeded tomato, cucumber, diced boiled potato, grated carrot, boiled sweet corn, green chilli, coriander leaves, roasted peanuts, chaat masala, roasted cumin powder, red chilli powder, black salt, and lemon juice.",
+        "minutes": 5
+      },
+      {
+        "section": "Assemble and serve immediately",
+        "text": "Drizzle green mint chutney and sweet tamarind chutney lightly over the vegetable mixture or inside the cones, spoon the filling into the crisp papad cones just before serving, and top with nylon sev and fresh coriander.",
+        "minutes": 2
+      }
+    ],
+    "notes": "Deseed the tomatoes and fill the roasted papad cones right before serving so the cones stay crisp and crunchy."
   }
 ]
