@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";
@@ -585,6 +586,7 @@ export default function RecipeMaster({ user }) {
   const [error, setError] = useState("");
   const [plannedRecipe, setPlannedRecipe] = useState(null);
   const [plannedRows, setPlannedRows] = useState([]);
+  const plannedItemSelectRefs = useRef({});
   const [plannedLoading, setPlannedLoading] = useState(false);
   const [plannedSaving, setPlannedSaving] = useState(false);
   const [plannedError, setPlannedError] = useState("");
@@ -2101,6 +2103,10 @@ export default function RecipeMaster({ user }) {
                       <tr key={row.key}>
                         <td>
                           <select
+                            ref={(el) => {
+                              if (el) plannedItemSelectRefs.current[row.key] = el;
+                              else delete plannedItemSelectRefs.current[row.key];
+                            }}
                             required={Boolean(row.quantity)}
                             aria-label="Item"
                             value={row.itemId}
@@ -2246,18 +2252,33 @@ export default function RecipeMaster({ user }) {
               <button
                 type="button"
                 className="secondary"
-                onClick={() =>
-                  setPlannedRows((prev) => [
-                    ...prev,
-                    {
-                      key: `plan-${Date.now()}-${prev.length}`,
-                      categoryId: "",
-                      itemId: "",
-                      quantity: "",
-                      unitId: "",
-                    },
-                  ])
-                }
+                onClick={() => {
+                  const newKey = `plan-${Date.now()}-${plannedRows.length}`;
+                  flushSync(() => {
+                    setPlannedRows((prev) => [
+                      ...prev,
+                      {
+                        key: newKey,
+                        categoryId: "",
+                        itemId: "",
+                        quantity: "",
+                        unitId: "",
+                      },
+                    ]);
+                  });
+                  const sel = plannedItemSelectRefs.current[newKey];
+                  if (sel) {
+                    sel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                    sel.focus({ preventScroll: true });
+                    if (typeof sel.showPicker === "function") {
+                      try {
+                        sel.showPicker();
+                      } catch {
+                        // ignore if browser blocks showPicker
+                      }
+                    }
+                  }
+                }}
               >
                 <Plus size={14} /> Add Item
               </button>

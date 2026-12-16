@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";
@@ -496,6 +497,7 @@ export default function DietChart() {
     source: null,
   });
   const [batchInvRows, setBatchInvRows] = usePersistedModalState("batchInvRows", []);
+  const batchItemSelectRefs = useRef({});
   const batchInvRowsRef = useRef(batchInvRows);
   batchInvRowsRef.current = batchInvRows;
   const [batchItemsByCat, setBatchItemsByCat] = useState({});
@@ -3100,6 +3102,10 @@ export default function DietChart() {
                       >
                         <td>
                           <select
+                            ref={(el) => {
+                              if (el) batchItemSelectRefs.current[row.key] = el;
+                              else delete batchItemSelectRefs.current[row.key];
+                            }}
                             required={!row.isRegistered}
                             disabled={Boolean(row.isRegistered)}
                             value={row.itemId}
@@ -3230,18 +3236,33 @@ export default function DietChart() {
               <button
                 type="button"
                 className="secondary"
-                onClick={() =>
-                  setBatchInvRows((prev) => [
-                    ...prev,
-                    {
-                      key: `row-${Date.now()}-${prev.length}`,
-                      categoryId: "",
-                      itemId: "",
-                      quantity: "",
-                      unitId: "",
-                    },
-                  ])
-                }
+                onClick={() => {
+                  const newKey = `row-${Date.now()}-${batchInvRows.length}`;
+                  flushSync(() => {
+                    setBatchInvRows((prev) => [
+                      ...prev,
+                      {
+                        key: newKey,
+                        categoryId: "",
+                        itemId: "",
+                        quantity: "",
+                        unitId: "",
+                      },
+                    ]);
+                  });
+                  const sel = batchItemSelectRefs.current[newKey];
+                  if (sel) {
+                    sel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                    sel.focus({ preventScroll: true });
+                    if (typeof sel.showPicker === "function") {
+                      try {
+                        sel.showPicker();
+                      } catch {
+                        // ignore if browser blocks showPicker
+                      }
+                    }
+                  }
+                }}
               >
                 <Plus size={14} /> Add Item
               </button>
