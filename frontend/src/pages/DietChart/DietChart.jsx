@@ -445,6 +445,7 @@ export default function DietChart() {
   const [recipesLoading, setRecipesLoading] = useState(false);
   const [localUsage, setLocalUsage] = useState(readLocalRecipeUsage);
   const [localMealUsage, setLocalMealUsage] = useState({});
+  const [localMealWeekdayUsage, setLocalMealWeekdayUsage] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [adding, setAdding] = usePersistedModalState("adding", false);
@@ -1562,13 +1563,45 @@ export default function DietChart() {
     [localMealUsage],
   );
 
+  const selectedWeekday = useMemo(() => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || "").trim());
+    if (!m) return null;
+    return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+  }, [date]);
+
+  const selectedWeekdayLabel = useMemo(() => {
+    if (selectedWeekday == null) return "";
+    return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][
+      selectedWeekday
+    ];
+  }, [selectedWeekday]);
+
+  const getRecipeMealWeekdayUsageCount = useCallback(
+    (recipe, targetMeal, weekday) => {
+      const m = String(targetMeal || "").trim();
+      if (!m || weekday == null) return 0;
+      const key = `${m}|${weekday}`;
+      const serverCount = Number(recipe?.usageByMealWeekday?.[key] || 0);
+      const clientCount = Number(localMealWeekdayUsage[`${key}|${recipe?.id}`] || 0);
+      return serverCount + clientCount;
+    },
+    [localMealWeekdayUsage],
+  );
+
   const getPickerUsageScore = useCallback(
     (recipe) => {
+      const mealWeekdayUsage = getRecipeMealWeekdayUsageCount(recipe, meal, selectedWeekday);
       const mealUsage = getRecipeMealUsageCount(recipe, meal);
       const totalUsage = getRecipeUsageCount(recipe);
-      return mealUsage * 1000000 + totalUsage;
+      return mealWeekdayUsage * 1000000000 + mealUsage * 1000000 + totalUsage;
     },
-    [getRecipeMealUsageCount, getRecipeUsageCount, meal],
+    [
+      getRecipeMealWeekdayUsageCount,
+      getRecipeMealUsageCount,
+      getRecipeUsageCount,
+      meal,
+      selectedWeekday,
+    ],
   );
 
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
@@ -2763,6 +2796,11 @@ export default function DietChart() {
                   {visiblePickerRecipes.map((r) => {
                     const usageCount = getRecipeUsageCount(r);
                     const mealUsageCount = getRecipeMealUsageCount(r, meal);
+                    const mealWeekdayUsageCount = getRecipeMealWeekdayUsageCount(
+                      r,
+                      meal,
+                      selectedWeekday,
+                    );
                     const isDuplicate = isRecipeAlreadyInMeal(r, meal);
                     return (
                       <div
@@ -2801,11 +2839,13 @@ export default function DietChart() {
                           </div>
                           <span>
                             {r.category} · {r.region} · {r.ingredients?.length || 0} ingredients
-                            {(mealUsageCount > 0 || usageCount > 0) && (
+                            {(mealWeekdayUsageCount > 0 || mealUsageCount > 0 || usageCount > 0) && (
                               <span className="diet-usage-badge" style={{ marginLeft: 6 }}>
-                                {mealUsageCount > 0
-                                  ? `Used ${mealUsageCount}x in ${meal}`
-                                  : `Used ${usageCount}x`}
+                                {mealWeekdayUsageCount > 0
+                                  ? `Used ${mealWeekdayUsageCount}x on ${selectedWeekdayLabel} ${meal}`
+                                  : mealUsageCount > 0
+                                    ? `Used ${mealUsageCount}x in ${meal}`
+                                    : `Used ${usageCount}x`}
                               </span>
                             )}
                           </span>

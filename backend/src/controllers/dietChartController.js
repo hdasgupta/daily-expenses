@@ -141,12 +141,14 @@ export async function listRecipes(req, res) {
         `SELECT COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
                   LOWER(COALESCE(recipe_snapshot->>'name', '')) AS recipe_name,
                   COALESCE(meal, '') AS meal,
+                  EXTRACT(DOW FROM chart_date)::int AS weekday,
                   COUNT(*)::int AS total_count,
                   COUNT(*) FILTER (WHERE user_id = $1)::int AS user_count
              FROM public.food_chart_entries
             GROUP BY COALESCE(recipe_snapshot->>'id', ''),
                      LOWER(COALESCE(recipe_snapshot->>'name', '')),
-                     COALESCE(meal, '')`,
+                     COALESCE(meal, ''),
+                     EXTRACT(DOW FROM chart_date)::int`,
         [userId],
       ),
       q(
@@ -324,12 +326,16 @@ export async function listRecipes(req, res) {
     const byName = new Map();
     const byIdMeal = new Map();
     const byNameMeal = new Map();
+    const byIdMealWeekday = new Map();
+    const byNameMealWeekday = new Map();
 
     for (const row of usageResult.rows) {
       const total = Number(row.total_count || 0);
       const userCount = Number(row.user_count || 0);
       const mealName = String(row.meal || "").trim();
-      const sig = `${row.recipe_id}|${row.recipe_name}|${mealName}|${total}|${userCount}`;
+      const weekday = Number.isInteger(Number(row.weekday)) ? Number(row.weekday) : null;
+      const mealWeekdayKey = mealName && weekday != null ? `${mealName}|${weekday}` : "";
+      const sig = `${row.recipe_id}|${row.recipe_name}|${mealName}|${weekday ?? ""}|${total}|${userCount}`;
       for (let i = 0; i < sig.length; i += 1) {
         signatureHash = ((signatureHash << 5) - signatureHash + sig.charCodeAt(i)) | 0;
       }
@@ -341,6 +347,11 @@ export async function listRecipes(req, res) {
           prevMeals[mealName] = (prevMeals[mealName] || 0) + total;
           byIdMeal.set(row.recipe_id, prevMeals);
         }
+        if (mealWeekdayKey) {
+          const prevMw = byIdMealWeekday.get(row.recipe_id) || {};
+          prevMw[mealWeekdayKey] = (prevMw[mealWeekdayKey] || 0) + total;
+          byIdMealWeekday.set(row.recipe_id, prevMw);
+        }
       }
       if (row.recipe_name) {
         const prev = byName.get(row.recipe_name) || { total: 0, user: 0 };
@@ -349,6 +360,11 @@ export async function listRecipes(req, res) {
           const prevMeals = byNameMeal.get(row.recipe_name) || {};
           prevMeals[mealName] = (prevMeals[mealName] || 0) + total;
           byNameMeal.set(row.recipe_name, prevMeals);
+        }
+        if (mealWeekdayKey) {
+          const prevMw = byNameMealWeekday.get(row.recipe_name) || {};
+          prevMw[mealWeekdayKey] = (prevMw[mealWeekdayKey] || 0) + total;
+          byNameMealWeekday.set(row.recipe_name, prevMw);
         }
       }
     }
@@ -384,6 +400,13 @@ export async function listRecipes(req, res) {
         const count = Math.max(idMealStats[mKey] || 0, nameMealStats[mKey] || 0);
         if (count > 0) usageByMeal[mKey] = count;
       }
+      const idMwStats = byIdMealWeekday.get(String(recipe.id)) || {};
+      const nameMwStats = byNameMealWeekday.get(staticRecipesLowerNames[i]) || {};
+      const usageByMealWeekday = {};
+      for (const mwKey of new Set([...Object.keys(idMwStats), ...Object.keys(nameMwStats)])) {
+        const count = Math.max(idMwStats[mwKey] || 0, nameMwStats[mwKey] || 0);
+        if (count > 0) usageByMealWeekday[mwKey] = count;
+      }
       const usageCount = Math.max(idStats.total, nameStats.total);
       const userUsageCount = Math.max(idStats.user, nameStats.user);
       const item = {
@@ -391,6 +414,7 @@ export async function listRecipes(req, res) {
         usageCount,
         userUsageCount,
         usageByMeal,
+        usageByMealWeekday,
         hasRecentStockOut: stockOutRecipeSet.has(staticRecipesLowerNames[i]),
         hasPlannedStockOut: plannedStockOutSet.has(staticRecipesLowerNames[i]),
         approxRecipePrice: recipeMatchedCount.get(staticRecipesLowerNames[i])
