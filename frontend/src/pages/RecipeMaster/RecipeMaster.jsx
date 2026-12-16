@@ -584,14 +584,20 @@ export default function RecipeMaster({ user }) {
   const [loading, setLoading] = useState(initialCachedRecipes.length === 0);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [plannedRecipe, setPlannedRecipe] = useState(null);
-  const [plannedRows, setPlannedRows] = useState([]);
+  const [plannedRecipe, setPlannedRecipe] = usePersistedModalState("plannedRecipe", null);
+  const [plannedRows, setPlannedRows] = usePersistedModalState("plannedRows", []);
   const plannedItemSelectRefs = useRef({});
   const [plannedLoading, setPlannedLoading] = useState(false);
   const [plannedSaving, setPlannedSaving] = useState(false);
   const [plannedError, setPlannedError] = useState("");
-  const [plannedPrefillDate, setPlannedPrefillDate] = useState("");
-  const [plannedThresholdWarning, setPlannedThresholdWarning] = useState(null);
+  const [plannedPrefillDate, setPlannedPrefillDate] = usePersistedModalState(
+    "plannedPrefillDate",
+    "",
+  );
+  const [plannedThresholdWarning, setPlannedThresholdWarning] = usePersistedModalState(
+    "plannedThresholdWarning",
+    null,
+  );
   const [plannedCategories, setPlannedCategories] = useState([]);
   const [plannedUnits, setPlannedUnits] = useState([]);
   const [plannedItemsByCat, setPlannedItemsByCat] = useState({});
@@ -789,6 +795,44 @@ export default function RecipeMaster({ user }) {
     },
     [plannedItemsByCat],
   );
+
+  useEffect(() => {
+    if (!plannedRecipe) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [cats, uList] = await Promise.all([
+          plannedCategories.length
+            ? Promise.resolve(plannedCategories)
+            : api("/meta/categories", { silent: true }).catch(() => []),
+          plannedUnits.length
+            ? Promise.resolve(plannedUnits)
+            : api("/meta/units", { silent: true }).catch(() => []),
+        ]);
+        if (cancelled) return;
+        const catArr = Array.isArray(cats) ? cats : [];
+        const unitArr = Array.isArray(uList) ? uList : [];
+        if (!plannedCategories.length && catArr.length) setPlannedCategories(catArr);
+        if (!plannedUnits.length && unitArr.length) setPlannedUnits(unitArr);
+
+        const invCats = catArr.filter((c) => c.show_in_inventory !== false);
+        const recipeMarked = invCats.filter((c) => c.is_recipe_category === true);
+        const visibleCats = recipeMarked.length > 0 ? recipeMarked : invCats;
+        const extraCatIds = (Array.isArray(plannedRows) ? plannedRows : [])
+          .map((r) => String(r.categoryId || ""))
+          .filter(Boolean);
+        const allCatIds = [
+          ...new Set([...visibleCats.map((c) => String(c.id)), ...extraCatIds]),
+        ];
+        await Promise.all(allCatIds.map((cid) => ensurePlannedCategoryItems(cid)));
+      } catch {
+        // ignore hydration errors
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [plannedRecipe]);
 
   const openPlannedStockOut = async (recipe) => {
     if (!recipe?.name) return;
