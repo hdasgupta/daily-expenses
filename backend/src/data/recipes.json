@@ -140128,5 +140128,624 @@
       }
     ],
     "notes": "Deseed the tomatoes and fill the roasted papad cones right before serving so the cones stay crisp and crunchy."
+  },
+  {
+    "id": "static-2106",
+    "name": "Potato Lachccha Fry / Aloo Lachha Fry (Crispy Shredded Potato Fries with Peanuts & Curry Leaves)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Potatoes (Peeled & Thickly Grated)",
+        "quantity": "4",
+        "unit": "large"
+      },
+      {
+        "name": "Raw Peanuts",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Curry Leaves",
+        "quantity": "15",
+        "unit": "leaves"
+      },
+      {
+        "name": "Green Chillies (Slit)",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Black Salt",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Regular Salt",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Roasted Cumin Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cooking Oil (for Deep Frying)",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Grate, rinse starch, and dry potatoes",
+        "text": "Thickly grate peeled potatoes lengthwise into long lachha strands. Rinse 3–4 times in cold water until the water runs clear, soak in chilled water for 10 minutes, then drain and pat completely dry on a clean kitchen towel.",
+        "minutes": 15
+      },
+      {
+        "section": "Deep-fry potato lachha, peanuts, and curry leaves",
+        "text": "Heat oil in a kadai over medium-high flame. Fry dried potato strands in small batches, stirring gently until golden and crisp, then drain on paper towels. In the same hot oil, fry raw peanuts, slit green chillies, and curry leaves until crisp.",
+        "minutes": 12
+      },
+      {
+        "section": "Season while warm",
+        "text": "Toss the crisp potato lachha fry with fried peanuts, curry leaves, black salt, regular salt, chaat masala, red chilli powder, and roasted cumin powder.",
+        "minutes": 3
+      }
+    ],
+    "notes": "Drying the rinsed potato strands thoroughly before frying keeps the lachha fry extra crisp and prevents oil splatter."
+  },
+  {
+    "id": "static-2107",
+    "name": "Chilli Cauliflower / Chilli Gobi Dry (Crispy Batter-Fried Cauliflower Florets in Spicy Soy-Garlic-Chilli Sauce)",
+    "category": "Snacks",
+    "region": "Indo-Chinese",
+    "prepMinutes": 20,
+    "cookMinutes": 18,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Cauliflower (Cut into Bite-Sized Florets)",
+        "quantity": "500",
+        "unit": "g"
+      },
+      {
+        "name": "Cornflour",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garlic (Finely Chopped)",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger (Finely Chopped)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chillies (Slit)",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion (Diced into Petals)",
+        "quantity": "1",
+        "unit": "large"
+      },
+      {
+        "name": "Capsicum / Bell Pepper (Cubed)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Dark Soy Sauce",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Red Chilli Sauce",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tomato Ketchup",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Vinegar",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Spring Onion Greens (Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Blanch and batter-coat cauliflower",
+        "text": "Blanch cauliflower florets in salted boiling water for 2 minutes, drain, and cool. Whisk cornflour, maida, ginger-garlic paste, salt, black pepper, and water into a smooth thick batter and coat florets evenly.",
+        "minutes": 10
+      },
+      {
+        "section": "Double-fry until extra crisp",
+        "text": "Deep-fry battered florets in hot oil until light golden, drain, rest 2 minutes, and flash-fry again for 1 minute on high heat until super crisp.",
+        "minutes": 10
+      },
+      {
+        "section": "Toss in Tangra-style chilli garlic sauce",
+        "text": "Heat 1.5 tbsp oil in a wok on high flame. Stir-fry chopped garlic, ginger, and green chillies for 20 seconds, add onion petals and capsicum for 1 minute, then stir in soy sauce, red chilli sauce, ketchup, vinegar, and a splash of cornflour slurry. Toss crisp cauliflower florets until glazed and garnish with spring onion greens.",
+        "minutes": 8
+      }
+    ],
+    "notes": "Toss the crispy fried cauliflower in the sauce right before serving so the coating stays crunchy."
+  },
+  {
+    "id": "static-2108",
+    "name": "Crispy Chilli Baby Corn (Kolkata Tangra-Style Batter-Fried Baby Corn in Spicy Garlic-Soy Glaze)",
+    "category": "Snacks",
+    "region": "Indo-Chinese",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Baby Corn (Halved Lengthwise & Sliced Diagonally)",
+        "quantity": "250",
+        "unit": "g"
+      },
+      {
+        "name": "Cornflour",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Garlic (Finely Chopped)",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger (Finely Chopped)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chillies (Slit)",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion (Diced)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Capsicum (Cubed)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Soy Sauce",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Red Chilli Sauce",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tomato Ketchup",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Vinegar",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Spring Onion Greens",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Batter and fry baby corn",
+        "text": "Parboil baby corn for 2 minutes and drain dry. Coat in a smooth batter of cornflour, maida, salt, pepper, and water, then deep-fry until golden and crisp.",
+        "minutes": 10
+      },
+      {
+        "section": "Stir-fry aromatics and sauces",
+        "text": "In a hot wok, saute garlic, ginger, green chillies, onion, and capsicum on high heat. Add soy sauce, chilli sauce, ketchup, vinegar, and pepper.",
+        "minutes": 4
+      },
+      {
+        "section": "Glaze and serve",
+        "text": "Toss fried baby corn rapidly in the wok to coat evenly and finish with chopped spring onion greens.",
+        "minutes": 2
+      }
+    ],
+    "notes": "Slicing baby corn diagonally gives more surface area for the crisp batter and tangy chilli glaze."
+  },
+  {
+    "id": "static-2109",
+    "name": "Chilli Mushroom Dry (Crispy Fried Button Mushrooms Tossed with Bell Peppers, Garlic & Soy-Chilli Sauce)",
+    "category": "Snacks",
+    "region": "Indo-Chinese",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Button Mushrooms (Cleaned & Halved)",
+        "quantity": "300",
+        "unit": "g"
+      },
+      {
+        "name": "Cornflour",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Garlic (Finely Chopped)",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger (Finely Chopped)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chillies (Slit)",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion (Diced)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Capsicum (Cubed)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Dark Soy Sauce",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chilli Sauce",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tomato Ketchup",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Vinegar",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Spring Onion Greens",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Batter-coat and fry mushrooms",
+        "text": "Pat halved mushrooms completely dry. Coat in a thick batter of cornflour, maida, salt, and pepper, and deep-fry on medium-high heat until crisp and golden.",
+        "minutes": 9
+      },
+      {
+        "section": "Toss in chilli-garlic wok sauce",
+        "text": "Stir-fry chopped garlic, ginger, green chillies, onion, and capsicum in 1 tbsp hot oil for 1 minute. Add soy sauce, chilli sauce, ketchup, vinegar, and toss the crisp mushrooms immediately until coated; top with spring onions.",
+        "minutes": 6
+      }
+    ],
+    "notes": "Fry mushrooms on high-medium heat right after battering so they stay crisp without releasing water."
+  },
+  {
+    "id": "static-2110",
+    "name": "Crispy Chilli Potato / Honey Chilli Potato (Crisp Potato Fingers Glazed in Spicy Garlic-Chilli-Sesame Sauce)",
+    "category": "Snacks",
+    "region": "Indo-Chinese",
+    "prepMinutes": 20,
+    "cookMinutes": 18,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Potatoes (Cut into Thick Fingers)",
+        "quantity": "4",
+        "unit": "large"
+      },
+      {
+        "name": "Cornflour",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Garlic (Finely Chopped)",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger (Finely Chopped)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chillies (Slit)",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion (Sliced)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Capsicum (Sliced)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Red Chilli Sauce",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Soy Sauce",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tomato Ketchup",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Honey (Optional)",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Vinegar",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Toasted Sesame Seeds",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Spring Onion Greens",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Coat and double-fry potato fingers",
+        "text": "Parboil potato fingers for 3 minutes, drain dry, and coat evenly in cornflour, maida, salt, and pepper slurry. Deep-fry until golden, rest 2 minutes, and flash-fry again until shatteringly crisp.",
+        "minutes": 12
+      },
+      {
+        "section": "Glaze in chilli-garlic sauce",
+        "text": "Stir-fry garlic, ginger, chillies, onion, and capsicum in a hot wok. Add red chilli sauce, soy sauce, ketchup, vinegar, and optional honey, then toss the crisp potatoes, toasted sesame seeds, and spring onion greens.",
+        "minutes": 6
+      }
+    ],
+    "notes": "Omit honey for classic spicy chilli potato, or drizzle 1 tbsp honey off the flame for honey chilli potato."
+  },
+  {
+    "id": "static-2111",
+    "name": "Chilli Soya Chunks (High-Protein Crispy Soya Nuggets Tossed in Spicy Indo-Chinese Garlic-Chilli Sauce)",
+    "category": "Snacks",
+    "region": "Indo-Chinese",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Soya Chunks (Nutrela)",
+        "quantity": "1.5",
+        "unit": "cups"
+      },
+      {
+        "name": "Cornflour",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Garlic (Finely Chopped)",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger (Finely Chopped)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Chillies (Slit)",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion (Diced)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Capsicum (Cubed)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Soy Sauce",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Red Chilli Sauce",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tomato Ketchup",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Vinegar",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Spring Onion Greens",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Boil, squeeze, and fry soya chunks",
+        "text": "Boil soya chunks in salted water for 5 minutes, rinse in cold water, and squeeze dry. Toss with cornflour, maida, salt, and pepper, then shallow- or deep-fry until crisp outside.",
+        "minutes": 10
+      },
+      {
+        "section": "Toss in chilli-soy glaze",
+        "text": "Saute garlic, ginger, green chillies, onion, and capsicum on high heat. Stir in soy sauce, red chilli sauce, ketchup, and vinegar, then toss crisp soya chunks and garnish with spring onions.",
+        "minutes": 5
+      }
+    ],
+    "notes": "Squeezing all excess water out of boiled soya chunks ensures a crisp crust and juicy center."
   }
 ]

@@ -24,6 +24,7 @@ import {
   ChevronRight,
   ClipboardList,
   Clock3,
+  Copy,
   MapPin,
   PackageMinus,
   Plus,
@@ -594,6 +595,8 @@ export default function RecipeMaster({ user }) {
     "plannedPrefillDate",
     "",
   );
+  const [copySourceRecipe, setCopySourceRecipe] = useState("");
+  const [copyingFromRecipe, setCopyingFromRecipe] = useState(false);
   const [plannedThresholdWarning, setPlannedThresholdWarning] = usePersistedModalState(
     "plannedThresholdWarning",
     null,
@@ -839,6 +842,7 @@ export default function RecipeMaster({ user }) {
     setPlannedRecipe(recipe);
     setPlannedError("");
     setPlannedPrefillDate("");
+    setCopySourceRecipe("");
     setPlannedLoading(true);
     setPlannedRows([]);
     try {
@@ -918,6 +922,107 @@ export default function RecipeMaster({ user }) {
       setPlannedError(e.message || "Unable to load planned stock-out items.");
     } finally {
       setPlannedLoading(false);
+    }
+  };
+
+  const copyableRecipeGroups = useMemo(() => {
+    if (!plannedRecipe?.name) return { similar: [], others: [], total: 0 };
+    const targetName = String(plannedRecipe.name || "").trim();
+    const targetLower = targetName.toLowerCase();
+    const targetCat = String(plannedRecipe.category || "").trim().toLowerCase();
+    const targetReg = String(plannedRecipe.region || "").trim().toLowerCase();
+    const stopWords = new Set(["with", "and", "the", "for", "style", "recipe", "masala", "curry"]);
+    const targetWords = new Set(
+      targetLower
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length >= 3 && !stopWords.has(w)),
+    );
+    const targetIngs = new Set(
+      (Array.isArray(plannedRecipe.ingredients) ? plannedRecipe.ingredients : [])
+        .map((ing) => String(typeof ing === "string" ? ing : ing?.name || "").trim().toLowerCase())
+        .filter(Boolean),
+    );
+
+    const candidates = (Array.isArray(recipes) ? recipes : [])
+      .filter(
+        (r) =>
+          r?.name &&
+          String(r.name).trim().toLowerCase() !== targetLower &&
+          (r.hasPlannedStockOut || r.hasRecentStockOut),
+      )
+      .map((r) => {
+        const nameLower = String(r.name || "").trim().toLowerCase();
+        const catLower = String(r.category || "").trim().toLowerCase();
+        const regLower = String(r.region || "").trim().toLowerCase();
+        let score = 0;
+        if (targetCat && catLower === targetCat) score += 3;
+        if (targetReg && regLower === targetReg) score += 2;
+        for (const w of nameLower.split(/[^a-z0-9]+/)) {
+          if (w.length >= 3 && targetWords.has(w)) score += 2;
+        }
+        for (const ing of Array.isArray(r.ingredients) ? r.ingredients : []) {
+          const ingName = String(typeof ing === "string" ? ing : ing?.name || "")
+            .trim()
+            .toLowerCase();
+          if (ingName && targetIngs.has(ingName)) score += 1;
+        }
+        return {
+          name: String(r.name).trim(),
+          category: r.category || "",
+          hasPlannedStockOut: Boolean(r.hasPlannedStockOut),
+          hasRecentStockOut: Boolean(r.hasRecentStockOut),
+          score,
+        };
+      });
+
+    candidates.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.hasPlannedStockOut !== a.hasPlannedStockOut) {
+        return b.hasPlannedStockOut ? 1 : -1;
+      }
+      return a.name.localeCompare(b.name);
+    });
+
+    const similar = candidates.filter((c) => c.score > 0).slice(0, 40);
+    const similarSet = new Set(similar.map((c) => c.name.toLowerCase()));
+    const others = candidates.filter((c) => !similarSet.has(c.name.toLowerCase()));
+    return { similar, others, total: candidates.length };
+  }, [plannedRecipe, recipes]);
+
+  const copyPlannedFromRecipe = async () => {
+    const sourceName = String(copySourceRecipe || "").trim();
+    if (!sourceName) return;
+    setCopyingFromRecipe(true);
+    setPlannedError("");
+    try {
+      const res = await api(
+        `/inventory?mode=recipe-last-stock-out&recipeName=${encodeURIComponent(sourceName)}`,
+        { silent: true },
+      );
+      const items = Array.isArray(res?.items) ? res.items : [];
+      if (!items.length) {
+        showToast(`No stock-out items found for "${sourceName}".`, "info");
+        return;
+      }
+      const rowCats = [
+        ...new Set(items.map((it) => String(it.categoryId || "")).filter(Boolean)),
+      ];
+      await Promise.all(rowCats.map((cid) => ensurePlannedCategoryItems(cid)));
+      setPlannedPrefillDate("");
+      setPlannedRows(
+        items.map((it, idx) => ({
+          key: `plan-${Date.now()}-${idx}`,
+          categoryId: it.categoryId ? String(it.categoryId) : "",
+          itemId: it.itemId ? String(it.itemId) : "",
+          quantity: it.quantity != null ? String(it.quantity) : "",
+          unitId: it.unitId ? String(it.unitId) : "",
+        })),
+      );
+      showToast(`Copied ${items.length} item(s) from "${sourceName}".`, "success");
+    } catch (e) {
+      setPlannedError(e.message || "Unable to copy items from selected recipe.");
+    } finally {
+      setCopyingFromRecipe(false);
     }
   };
 
@@ -2132,6 +2237,57 @@ export default function RecipeMaster({ user }) {
                 {plannedError}
               </p>
             )}
+            {!plannedRows.some((r) => Boolean(r.itemId)) && copyableRecipeGroups.total > 0 ? (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  flexWrap: "wrap",
+                  marginBottom: "8px",
+                  padding: "6px 8px",
+                  borderRadius: "8px",
+                  border: "1px solid var(--line)",
+                  background: "var(--soft, rgba(148, 163, 184, 0.08))",
+                }}
+              >
+                <select
+                  aria-label="Copy items from similar recipe"
+                  value={copySourceRecipe}
+                  disabled={plannedSaving || copyingFromRecipe}
+                  onChange={(ev) => setCopySourceRecipe(ev.target.value)}
+                  style={{ flex: "1 1 220px", minWidth: 0 }}
+                >
+                  <option value="">Copy items from similar recipe…</option>
+                  {copyableRecipeGroups.similar.length > 0 ? (
+                    <optgroup label="Similar Recipes">
+                      {copyableRecipeGroups.similar.map((r) => (
+                        <option key={r.name} value={r.name}>
+                          {r.name} ({r.hasPlannedStockOut ? "Planned" : "Stock Out"})
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  {copyableRecipeGroups.others.length > 0 ? (
+                    <optgroup label="Other Recipes with Stock Out">
+                      {copyableRecipeGroups.others.map((r) => (
+                        <option key={r.name} value={r.name}>
+                          {r.name} ({r.hasPlannedStockOut ? "Planned" : "Stock Out"})
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                </select>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!copySourceRecipe || plannedSaving || copyingFromRecipe}
+                  onClick={() => void copyPlannedFromRecipe()}
+                >
+                  <Copy size={14} /> {copyingFromRecipe ? "Copying…" : "Copy Items"}
+                </button>
+              </div>
+            ) : null}
             <div className="table-scroll">
               <table className="data-table fc-batch-inv-table">
                 <thead>
