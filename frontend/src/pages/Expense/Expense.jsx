@@ -1647,7 +1647,7 @@ export default function Expense() {
         if (!cancelled) setDedupeData(res || null);
       })
       .catch((err) => {
-        if (!cancelled) setDedupeError(err?.message || "Failed to scan S3 PDF proofs.");
+        if (!cancelled) setDedupeError(err?.message || "Failed to scan proof PDFs.");
       })
       .finally(() => {
         if (!cancelled) setDedupeLoading(false);
@@ -1709,7 +1709,7 @@ export default function Expense() {
       })
       .catch((err) => {
         if (!cancelled)
-          setUnlinkedError(err?.message || "Failed to scan S3 bucket for unlinked PDFs.");
+          setUnlinkedError(err?.message || "Failed to scan for unlinked proof PDFs.");
       })
       .finally(() => {
         if (!cancelled) setUnlinkedLoading(false);
@@ -1736,7 +1736,7 @@ export default function Expense() {
         body: JSON.stringify({
           keys: unlinkedData.files.map((f) => f.key),
         }),
-        loadingMessage: "Deleting unlinked S3 PDFs…",
+        loadingMessage: "Deleting unlinked proof PDFs…",
       });
       setUnlinkedModalOpen(false);
       setUnlinkedData(null);
@@ -1744,14 +1744,14 @@ export default function Expense() {
         new CustomEvent("app:toast", {
           detail: {
             type: "success",
-            message: `Deleted ${res?.deletedFiles || 0} unlinked S3 PDF(s) (${Math.round(
+            message: `Deleted ${res?.deletedFiles || 0} unlinked proof PDF(s) (${Math.round(
               (res?.bytesFreed || 0) / 1024,
             )} KB freed).`,
           },
         }),
       );
     } catch (err) {
-      setUnlinkedError(err?.message || "Failed to delete unlinked S3 PDFs.");
+      setUnlinkedError(err?.message || "Failed to delete unlinked proof PDFs.");
     } finally {
       setUnlinkedDeleting(false);
     }
@@ -2012,7 +2012,7 @@ export default function Expense() {
       const res = await api("/expenses/proofs/remap-unlinked-pdfs", {
         method: "POST",
         body: JSON.stringify({ mappings }),
-        loadingMessage: "Remapping unlinked S3 PDFs…",
+        loadingMessage: "Remapping unlinked proof PDFs…",
       });
       window.dispatchEvent(
         new CustomEvent("app:toast", {
@@ -2036,7 +2036,7 @@ export default function Expense() {
         );
       }
     } catch (err) {
-      setUnlinkedError(err?.message || "Failed to remap unlinked S3 PDFs.");
+      setUnlinkedError(err?.message || "Failed to remap unlinked proof PDFs.");
     } finally {
       setUnlinkedRemapping(false);
     }
@@ -2075,7 +2075,7 @@ export default function Expense() {
             type="button"
             className="secondary"
             onClick={() => void openDedupePdfModal()}
-            title="Scan S3 bucket for duplicate PDF proofs by content"
+            title="Scan for duplicate proof PDFs by content"
           >
             <FileText size={15} /> Dedup Proofs
           </button>
@@ -2083,7 +2083,7 @@ export default function Expense() {
             type="button"
             className="secondary"
             onClick={() => void openUnlinkedPdfModal()}
-            title="Scan S3 bucket for PDFs not linked to any expense and delete all"
+            title="Scan for proof PDFs not linked to any expense and delete all"
           >
             <Trash2 size={15} /> Unlinked Proofs
           </button>
@@ -2336,7 +2336,7 @@ export default function Expense() {
                 </small>
               ) : null}
               <small className="field-note">
-                Images are converted to PDF before S3-compatible storage upload.
+                Images are converted to PDF before proof storage upload.
               </small>
             </label>
 
@@ -2791,7 +2791,7 @@ export default function Expense() {
 
       <Modal
         open={dedupeModalOpen}
-        title="Duplicate PDF Proofs in S3"
+        title="Duplicate Proof PDFs"
         onClose={() => !dedupeSaving && setDedupeModalOpen(false)}
         footer={
           <>
@@ -2820,7 +2820,7 @@ export default function Expense() {
       >
         {dedupeLoading ? (
           <p className="muted" style={{ margin: 0 }}>
-            Scanning S3 PDF proofs by content…
+            Scanning proof PDFs by content…
           </p>
         ) : dedupeError ? (
           <div className="error-banner" style={{ margin: 0 }}>
@@ -2840,7 +2840,7 @@ export default function Expense() {
                   across <strong>{dedupeData.groups.length}</strong> group(s) (
                   {Math.round((dedupeData.totalBytesSaved || 0) / 1024)} KB recoverable). Accepting
                   keeps one PDF per group, remaps all listed expenses to it, and deletes the extra
-                  S3 files.
+                  proof files.
                 </p>
                 <div className="table-scroll">
                   <table className="data-table">
@@ -2924,7 +2924,7 @@ export default function Expense() {
               </div>
             ) : (
               <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
-                No duplicate S3 PDF files found across {dedupeData?.scannedPdfs || 0} scanned
+                No duplicate proof PDF files found across {dedupeData?.scannedPdfs || 0} scanned
                 PDF(s).
               </p>
             )}
@@ -3027,7 +3027,7 @@ export default function Expense() {
 
       <Modal
         open={unlinkedModalOpen}
-        title="Unlinked PDFs in S3"
+        title="Unlinked Proof PDFs"
         onClose={() =>
           !unlinkedDeleting &&
           !unlinkedRemapping &&
@@ -3102,7 +3102,7 @@ export default function Expense() {
       >
         {unlinkedLoading ? (
           <p className="muted" style={{ margin: 0 }}>
-            Scanning S3 bucket for unlinked PDFs…
+            Scanning for unlinked proof PDFs…
           </p>
         ) : unlinkedError ? (
           <div className="error-banner" style={{ margin: 0 }}>
@@ -3110,13 +3110,13 @@ export default function Expense() {
           </div>
         ) : !unlinkedData?.files?.length ? (
           <p className="muted" style={{ margin: 0 }}>
-            No unlinked PDFs found across {unlinkedData?.scannedPdfs || 0} S3 PDF(s).
+            No unlinked proofs found across {unlinkedData?.scannedPdfs || 0} proof PDF(s).
           </p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
               Found <strong>{unlinkedData.totalUnlinkedFiles}</strong> unlinked PDF file(s) out of{" "}
-              <strong>{unlinkedData.scannedPdfs}</strong> S3 PDF(s) (
+              <strong>{unlinkedData.scannedPdfs}</strong> proof PDF(s) (
               {Math.round((unlinkedData.totalBytesRecoverable || 0) / 1024)} KB recoverable).
               {Number(unlinkedData.remappableCount || 0) > 0
                 ? ` ${unlinkedData.remappableCount} PDF(s) match expenses missing a proof and can be remapped.`
@@ -3141,7 +3141,7 @@ export default function Expense() {
                       />
                     </th>
                     <th>#</th>
-                    <th>S3 Key</th>
+                    <th>Proof Key</th>
                     <th>Match / Status</th>
                     <th>Size</th>
                     <th>Last Modified</th>
