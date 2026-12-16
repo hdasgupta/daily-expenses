@@ -779,8 +779,8 @@ export default function DietChart() {
     setBatchInvRows([]);
   };
 
-  const submitBatchUpdateInventory = async (e) => {
-    e.preventDefault();
+  const submitBatchUpdateInventory = async (e, keepOpen = false) => {
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
     const valid = batchInvRows.filter(
       (r) => !r.isRegistered && r.itemId && r.quantity !== "" && Number(r.quantity) > 0,
     );
@@ -821,7 +821,14 @@ export default function DietChart() {
         }),
         loadingMessage: "Updating inventory…",
       });
-      closeBatchUpdateInventory();
+      if (keepOpen) {
+        const submittedKeys = new Set(valid.map((r) => r.key));
+        setBatchInvRows((prev) =>
+          prev.map((r) => (submittedKeys.has(r.key) ? { ...r, isRegistered: true } : r)),
+        );
+      } else {
+        closeBatchUpdateInventory();
+      }
       showToast(
         `Updated inventory with ${res?.submittedCount || valid.length} stock out item(s).`,
         "success",
@@ -3029,6 +3036,17 @@ export default function DietChart() {
           <>
             <button type="button" className="secondary" onClick={closeBatchUpdateInventory}>
               Cancel
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={
+                batchInvLoading || batchInvSaving || !batchInvRows.some((r) => !r.isRegistered)
+              }
+              title="Submit current items without closing this popup"
+              onClick={() => void submitBatchUpdateInventory(null, true)}
+            >
+              {batchInvSaving ? "Submitting…" : "Save & Keep Open"}
             </button>
             <button
               type="submit"

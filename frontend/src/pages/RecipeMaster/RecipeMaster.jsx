@@ -913,7 +913,7 @@ export default function RecipeMaster({ user }) {
     }
   };
 
-  const submitPlannedStockOut = async (confirmThresholdWarning = false) => {
+  const submitPlannedStockOut = async (confirmThresholdWarning = false, keepOpen = false) => {
     if (!plannedRecipe?.name) return;
     setPlannedError("");
     const nonEmptyRows = plannedRows.filter(
@@ -953,6 +953,7 @@ export default function RecipeMaster({ user }) {
           recipeName: res.recipeName || plannedRecipe.name,
           hasOutOfRange: Boolean(res?.hasOutOfRange || (res?.warnings || []).length > 0),
           report: reportList,
+          keepOpen: Boolean(keepOpen),
         });
         return;
       }
@@ -979,8 +980,12 @@ export default function RecipeMaster({ user }) {
           : `Cleared planned stock-out items for "${plannedRecipe.name}".`,
       );
       setPlannedThresholdWarning(null);
-      setPlannedRecipe(null);
-      setPlannedRows([]);
+      if (keepOpen) {
+        setPlannedPrefillDate("");
+      } else {
+        setPlannedRecipe(null);
+        setPlannedRows([]);
+      }
     } catch (err) {
       setPlannedError(err.message || "Unable to save planned stock-out items.");
     } finally {
@@ -2036,6 +2041,15 @@ export default function RecipeMaster({ user }) {
               Cancel
             </button>
             <button
+              type="button"
+              className="secondary"
+              disabled={plannedLoading || plannedSaving}
+              title="Save current planned items without closing this popup"
+              onClick={() => void submitPlannedStockOut(false, true)}
+            >
+              {plannedSaving ? "Saving…" : "Save & Keep Open"}
+            </button>
+            <button
               type="submit"
               form="rm-planned-stock-out-form"
               className="primary"
@@ -2317,7 +2331,7 @@ export default function RecipeMaster({ user }) {
               type="button"
               className="primary"
               disabled={plannedSaving}
-              onClick={() => void submitPlannedStockOut(true)}
+              onClick={() => void submitPlannedStockOut(true, Boolean(plannedThresholdWarning?.keepOpen))}
             >
               {plannedSaving ? "Saving…" : "Confirm & Save"}
             </button>
