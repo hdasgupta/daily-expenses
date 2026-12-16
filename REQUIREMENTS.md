@@ -1,120 +1,188 @@
 # Daily Expenses — Functional & Non-Functional Requirements
 
-**Project**: Rehabilitation Center Expense Tracker (`daily-expenses-master`)  
-**Last Updated**: 2026-12-14
+## 1. System Overview & Architecture
 
-> **Maintenance Rule**: Update this file whenever any functional, non-functional, frontend, or backend requirement is added, modified, or removed.
+Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Expense Tracker) is a full-stack web and Android application for managing daily operational expenses, marketing procurement lists, kitchen inventory, recipe planning, diet charts, survivor tracking, analytics, and automated email/PDF reporting.
 
-## 1. System Overview, Architecture & Technology Stack
+- **Frontend**: React `19.3.1`, Vite `8.4.3`, `@formkit/auto-animate` `0.11.0`, `lucide-react` `1.91.0`, `recharts` `3.11.3`, `pdfjs-dist` `6.5.438`, and Capacitor `9.2.0` (`org.wbfmh.dailyexpenses`, bundling `frontend/dist`).
+- **Backend**: Node.js + Express `5.3.0` serverless API (`backend/api/index.js` -> `backend/src/app.js`), PostgreSQL (Neon, `pg` with `Asia/Kolkata` timezone), AWS S3 / Cloudflare R2 object storage, `pdfkit` PDF generation, `nodemailer` email delivery, and worker-thread pools (`cpuWorkerPool`, `pdfWorkerPool`).
+- **Deployment & Automation**:
+  - Frontend hosted on Vercel (`frontend/vercel.json` rewrites `/api/*` to `https://daily-expenses-8pbr.vercel.app/api/*`).
+  - Backend hosted on Vercel (`backend/vercel.json` with 60s max function duration and daily cron `/api/scheduler/tick` at `30 18 * * *` UTC).
+  - Android APK built via GitHub Actions (`.github/workflows/android-apk.yml`) on pushes to `master` affecting `frontend/**`.
+  - Dependabot (`.github/dependabot.yml`) scoped to `/`, `/frontend`, and `/backend`.
+  - Unified build version (`YYYY.MM.DD.HH.mm` IST) resolved from the latest Git commit timestamp in `frontend/vite.config.js` (`__APP_VERSION__`) and `android-apk.yml`, alongside embedded documentation (`__REQUIREMENTS_MD__`).
 
-- **Purpose**: Daily Expenses is a full-stack web and Android mobile application built to manage daily operational spending, survivor cost-sharing, marketing/grocery purchasing, kitchen inventory, meal planning (Diet Chart & Recipe Master), and automated financial reporting for a rehabilitation center.
-- **Frontend Stack**: React `19.3.1`, Vite `8.4.2`, `@formkit/auto-animate` `0.11.0`, Recharts `3.11.3`, `lucide-react`, `pdfjs-dist`, Tesseract.js v5 (client-side OCR), and Capacitor `9.2.0` (Android native wrapper with `@capacitor/filesystem` and `@capacitor/share`).
-- **Backend Stack**: Node.js (ESM), Express `5.3.0`, PostgreSQL (`pg` `8.23.1` / Neon serverless Postgres), AWS S3 / Cloudflare R2 (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`), `pdfkit` (`0.21.0`) with worker-thread pooling, `node-cron` (`4.6.0`), `multer` (`2.5.0`), `csv-parse` (`7.0.3`), `bcryptjs` (`3.0.3`), and `jsonwebtoken` (`9.0.3`).
-- **Deployment Topology**: Frontend deployed on Vercel (`https://daily-expenses-wbffmh.vercel.app`) and distributed as a Capacitor Android APK with Android App Links (`autoVerify="true"`). Backend runs on Render (`render.yaml`) or Vercel serverless functions with cron-triggered background scheduling (`/api/scheduler/tick`).
+---
 
-## 2. Functional Requirements
+## 2. Backend Functional Requirements
 
-### 2.1 Authentication, Session, Multi-Account & RBAC
-- **FR-AUTH-01 (Email/Password Authentication)**: Users authenticate against `POST /auth/login` using email and password. The backend verifies credentials using `bcryptjs` and issues a stateless signed JWT containing user identity, role, and permission claims.
-- **FR-AUTH-02 (OTP Password Reset)**: Users can request a one-time password via email (`POST /auth/request-reset`) and complete password reset (`POST /auth/reset-password`) using time-bound OTP records stored in `public.password_otps`.
-- **FR-AUTH-03 (Multi-Account Switching & Credential Vault)**: The frontend maintains a client-side multi-account store (`accountStore.js`, `credentialVault.js`) allowing users to sign into multiple accounts, switch active sessions without re-entering credentials, sign out of an individual account, or sign out of all accounts simultaneously.
-- **FR-AUTH-04 (Role-Based Access Control)**: Every protected API endpoint and frontend route enforces RBAC across system roles (`admin`, `manager`, `editor`) and granular permissions (`add-expense`, `add-survivor`, `add-item`, `add-unit`, `bulk-upload-expenses`, `bulk-upload-categories-items`, `report`, `dashboard`, `add-user`, `job-status`, `marketing-list`).
-- **FR-AUTH-05 (Session & Route Restoration)**: The application persists the user's last authenticated route (`PUT /me/last-page` and `localStorage`) and restores it seamlessly upon page refresh, Android WebView recreation, or Android App Link deep-link launches.
-- **FR-AUTH-06 (Authenticated User Preferences Sync)**: User-specific UI preferences (theme, collapsible section states, pagination preferences, and module-specific filter/sort settings) are synchronized between `localStorage` and backend preference tables (`/me/ui-preferences`, `/pagination/:module`, and module preference endpoints).
+### 2.1 Authentication, Multi-Account & Role-Based Access Control (RBAC)
+- **Endpoints** (`authRoutes.js`, `authController.js`, `authService.js`):
+  - `POST /api/auth/login` (email/username + password, returns JWT + user profile + permissions).
+  - `GET /api/auth/me` (current authenticated user), `POST /api/auth/logout`.
+  - `POST /api/auth/forgot-password` & `POST /api/auth/reset-password` (OTP generation and verification via `public.password_otps`).
+- **Roles & Permissions** (`public.roles`, `public.permissions`, `public.role_permissions`, `auth.js` middleware):
+  - **`admin`**: Full access (`add-expense`, `add-survivor`, `add-item`, `add-unit`, `bulk-upload-expenses`, `bulk-upload-categories-items`, `report`, `dashboard`, `add-user`, `job-status`, `marketing-list`).
+  - **`manager`**: Operational & reporting access (`add-expense`, `add-survivor`, `add-item`, `add-unit`, `report`, `dashboard`, `job-status`, `marketing-list`).
+  - **`editor`**: Data entry access (`add-expense`, `marketing-list`).
+  - Middleware (`auth`, `requirePermission`, `requireAnyPermission`) enforces permission checks on every protected route.
 
-### 2.2 Navigation, Theme & Global UI Shell
-- **FR-NAV-01 (Collapsible Grouped Sidebar Drawer)**: The navigation drawer (`Layout.jsx`) organizes all application routes into logical collapsible groups: `Add Data` (Marketing List, Add Expense, Inventory), `Diet Chart` (Diet Chart, Recipe Master, Diet & Stock), `Manipulation` (Reports, Survivor Monthly Report, Dashboard, Price Trend, Order Usage, Ingredient Usage, Diet Cost), `Job` (Job Status), `Metadata` (Categories/Items, Units, Survivors, Marketing Locations, Ingredient Mapping, Similar Items, Reminder Times), `Bulk upload` (Categories/Items, Expenses), and `Administration` (Users).
-- **FR-NAV-02 (Persistent Group Expansion)**: Sidebar group collapse/expand states persist per user in `localStorage` (`nav_collapsed_groups:<userId>`), automatically expand whichever group contains the currently active route, and animate smoothly via `@formkit/auto-animate`.
-- **FR-NAV-03 (Light & Dark Theme Switching)**: Users can toggle between light and dark themes globally from the header; theme state applies immediately via CSS custom properties and persists across sessions via `/me/ui-preferences`.
-- **FR-NAV-04 (Interactive Requirements Viewer)**: Clicking the top-left version badge (`v{APP_VERSION}`) in `Layout.jsx` or `Login.jsx` opens `RequirementsModal`, which parses and renders the bundled `REQUIREMENTS.md` with live search filtering, multi-level (`##`, `###`, `####`) and entry-level collapse/expand toggles, **Expand All / Collapse All**, `@formkit/auto-animate` transitions, and `localStorage` persistence of modal open state, search query, and collapsed section IDs.
+### 2.2 Expense Tracking & Proof Lifecycle
+- **Endpoints** (`expenseRoutes.js`, `expenseController.js`, `expenseService.js`, `expenseModel.js`):
+  - CRUD for `public.expenses` and split/shared expenses (`public.expense_shares` across `public.survivors`).
+  - Supports category, item, other-item text, quantity, unit, unit/total cost (`₹`), date, comment, and optional survivor sharing.
+  - **Proof Management** (`storageService.js`, `proofService.js`, `proofDedupeService.js`, `proofPdfRender.js`):
+    - Upload, preview, download, and delete receipt/proof files (images and PDFs) stored in S3/R2.
+    - Proof deduplication and server-side PDF page rendering.
 
-### 2.3 Add Data: Marketing List (`/marketing-list`)
-- **FR-MKT-01 (Shopping Item CRUD & Validation)**: Users can create, edit, delete, and search shopping/marketing list entries with mandatory **Date**, **Shopping location** (auto-detected via GPS when available), **Category**, and **Item name**, alongside optional unit, quantity, and **Original price** (`approximate_cost`), plus smart unit-price suggestions (`₹{price}/{unit}`) derived from historical purchase data (`marketingHistory.js`). Duplicate additions on the same date and location are blocked only while an item is `pending`; already-purchased items can be re-ordered for the same day and location via the form or the card's **Re-order** action.
-- **FR-MKT-02 (Bulk Operations & Date Rescheduling)**: Users can select multiple pending items to mark them as purchased, delete them in bulk (guarded by a persisted `<ConfirmDialog>`), or shift their target shopping date in bulk via a persisted modal.
-- **FR-MKT-03 (WhatsApp List & Item Sharing)**: Integrated WhatsApp sharing (`whatsappShare.js`) supports sharing pending shopping lists (`handleShareWhatsApp`), bulk purchased summaries (`handleSharePurchasedWhatsApp`), and individual purchased item cards (`handleSharePurchasedItemWhatsApp`), formatting quantities, locations, and **Original price** labels (`₹...`) consistently with `expense_price` fallback.
-- **FR-MKT-04 (One-Click Purchase-to-Expense Prefill)**: Selecting items and triggering **Buy Selected** (`buySelected`) stores a structured payload in `localStorage` (`marketing-purchase-prefill`) and navigates to `/add-expense`, automatically summing effective item prices into `totalCost` and populating a formatted item breakdown comment (`• Item — Qty (₹...)`).
-- **FR-MKT-05 (Purchased Item Inspection, Alerts & Email)**: The **Edit Purchased Item** modal displays purchase date (`Calendar`) and location (`MapPin`) pill badges; weekly price/item alert acceptances (`GET/POST /marketing-list/weekly-acceptances`) and on-demand marketing list email dispatch (`POST /marketing-list/send-email`) are supported.
+### 2.3 Marketing List, Locations & Inventory Management
+- **Marketing List** (`marketingInventoryRoutes.js`, `marketingController.js`, `marketing_list_items`):
+  - Create, edit, mark purchased, remove, and **re-order** already-purchased items for the same date and location (duplicate blocking applies only to `status === 'pending'` items).
+  - **Locations & GPS** (`marketing_locations`, `marketing_location_gps_logs`): Manage procurement/kitchen locations with GPS coordinates and pincode lookup (`pincodeService.js`).
+  - **Weekly Alert Acceptances** (`marketing_weekly_alert_acceptances`): Track acknowledged weekly procurement alerts.
+- **Inventory & Stock Out** (`inventoryController.js`, `inventoryService.js`, `inventory_balances`, `inventory_transactions`):
+  - Track `stock_in`, `stock_out`, and `adjustment` movements per location, item, and unit, plus live stock balances.
+  - **Recipe Stock-Out Batching**: `POST /api/inventory` (`action: "recipe-stock-out-batch"`) records recipe-linked `stock_out` movements (constrained to the last 7 days, rejecting quantities exceeding in-stock balances).
+  - **Planned Stock-Out Registry (`public.recipe_planned_stock_outs`)**:
+    - `GET /api/inventory?mode=recipe-planned-stock-out&recipeName=...` fetches saved planned items for a recipe.
+    - `POST /api/inventory` (`action: "save-recipe-planned-stock-out"`) saves/replaces planned items transactionally and returns `approxRecipePrice`.
+    - **Cross-Recipe Historical Threshold Validation**: On save, converts all mass units to grams (`g`), volume units to millilitres (`ml`), and count units to `pcs` across all recipes' non-zero (`COALESCE(quantity, 0) > 0`) `stock_out` batches (`txn_date`, `food_timing`, `location_id`, `recipe_key`). Computes `minActual * 0.8` (`-20%` of min) to `maxActual * 1.2` (`+20%` of max). If any planned item falls outside this range and `confirmThresholdWarning` is false, returns `{ requiresConfirmation: true, hasOutOfRange: true, report, warnings }` without saving until confirmed.
+  - **Default Pre-Fill & Last Stock-Out**: `getLastStockOutForRecipe` (`includePlanned = true` by default) returns planned items first when present, falling back to the latest non-zero actual `stock_out` batch (`includePlanned = false` bypasses planned items).
+  - **Stock-Out Reminder Schedules** (`stock_out_reminder_schedules`): Save and delete meal reminder times per location.
 
-### 2.4 Add Data: Expense Tracking & Proof Lifecycle (`/add-expense`)
-- **FR-EXP-01 (Expense CRUD & Survivor Cost-Sharing)**: Users can create, edit, delete, search, sort, and paginate daily expenses (`GET/POST/PUT/DELETE /expenses`) with date, category, item (catalog item, `Other`, or `Total`), quantity, unit, total cost (`₹`), payment mode (`cash` / `online`), location, comment, and survivor cost-sharing (`expense_shares` supporting `fixed`, `average`, and `remaining` allocation modes validated to equal `totalCost`).
-- **FR-EXP-02 (Locking & Proof Upload/Replacement Cleanup)**: Expenses that are 1 week old or older are locked against editing/deletion for data integrity. Users can attach image or PDF proofs (`POST /expenses/:id/proof`, `GET /expenses/:id/proof-url`, `GET /expenses/:id/proof-file`) stored in S3/R2; uploading a new proof automatically deletes the replaced `proof_key` from S3 when no other `public.expenses` row references it.
-- **FR-EXP-03 (GPay / UPI Screenshot OCR Auto-Fill)**: Attaching an image proof in the Add/Edit Expense form triggers client-side image analysis (`buildPureHeroDigitsCanvas` + Tesseract.js / `TextDetector`) to extract the hero payment amount, handle dark/light GPay themes, cross-check against `Payment of ₹... completed` text, auto-fill `totalCost`, and set `expenseType` to `online`.
-- **FR-EXP-04 (PDF Proof Deduplication)**: `GET /expenses/proofs/duplicate-pdfs` and `POST /expenses/proofs/deduplicate-pdfs` scan all linked S3 PDFs, compute deterministic SHA-256 signatures over embedded `/Subtype /Image` streams (`computePdfContentSignature`), group identical receipts stored under multiple S3 keys, display **Proof PDFs Holding Multiple Expenses** (single PDFs shared by >= 2 expenses) with per-group/per-PDF and grand totals (`₹`), and safely remap expenses to one canonical key before deleting redundant S3 objects.
-- **FR-EXP-05 (Unlinked S3 PDFs Audit, Multi-Threaded GPay OCR & Remapping)**: `GET /expenses/proofs/unlinked-pdfs`, `GET /expenses/proofs/missing-proof-expenses`, `GET /expenses/proofs/expenses-by-date`, `GET /expenses/proofs/unlinked-pdf-file`, `POST /expenses/proofs/remap-unlinked-pdfs`, and `POST /expenses/proofs/delete-unlinked-pdfs` provide full lifecycle recovery for orphaned S3 PDFs:
-  - Scans S3 for `.pdf` objects not referenced by any `expenses.proof_key` and matches `expense-proofs/<expenseId>/...` keys against missing-proof expenses (picking the newest upload per expense).
-  - **Auto-Match GPay PDFs** (`gpayPdfMatcher.js`) runs across a **5–10 thread Tesseract.js Web Worker pool** (5 threads on mobile, up to 10 on desktop, capped to remaining PDF count), renders page 1 via `pdfjs-dist`, crops A4 white margins and `"Expense proof"` headers, upscales narrow crops to `640px`, contrast-stretches inverted dark-mode screenshots, runs tight 2x binarized date-band fallbacks (`y: 29%–45%`, `72%–100%`, `8%–30%`), normalizes OCR month/digit confusions (`Auaust`, `10ct`, `l Oct`, `22?`, `2O26`), releases PDF/canvas memory immediately per file, updates rows live, and terminates all pool workers on completion.
-  - Emits distinct status comments when auto-matching does not yield a unique 1-to-1 match: **similar expense already mapped**, **multiple similar unmapped expenses found**, or **no expenses to map**.
-  - Each row provides an individual **View** (`Eye`) button opening `<ProofViewer>`, an **Expenses** button (when a date is detected) opening a modal of all expenses on that date (`GET /expenses/proofs/expenses-by-date` with automatic fallback to `GET /expenses?date=...`) where expenses already having attached proofs are disabled and multiple unmapped expenses can be checked to link one PDF to multiple same-day expenses, and per-row selection checkboxes to remap one or multiple PDFs—plus **Delete All** with server-side re-verification.
+### 2.4 Diet Chart, Recipe Master & Diet vs. Stock
+- **Endpoints** (`dietChartRoutes.js`, `dietChartController.js`, with `/food-chart` aliases):
+  - **Recipe Catalog** (`backend/src/data/recipes.json` — 1,834+ recipes including *Maggie / Maggi*, `public.recipe_master`, `public.recipe_feedback`):
+    - `GET /api/diet-chart/recipes` returns recipes sorted by usage count (`usageCount`, `userUsageCount`, `usageByMeal`), `feedback` (`like`/`dislike`/`none`), `hasRecentStockOut` (non-zero `stock_out`), `hasPlannedStockOut`, and `approxRecipePrice`.
+    - **Recipe Price Calculation**: Calculates `approxRecipePrice` from the latest non-zero `stock_out` batch using latest purchased/expense item unit prices and unit conversions; for recipes without latest `stock_out` data, falls back to `public.recipe_planned_stock_outs`.
+    - **YouTube Recipe Search** (`youtubeRecipeSearchService.js`): Fetches relevant cooking tutorial videos for recipes.
+  - **Diet Chart Entries** (`public.food_chart_entries`): Schedule recipes by date, location, meal (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`), and servings; lock/edit/remove entries.
+  - **Diet vs. Stock Projection** (`getWeeklyRecipeStockProjection`): Maps scheduled weekly diet chart recipes to required inventory items (prioritizing planned stock-outs, then latest non-zero actual stock-outs) vs. current stock balances.
 
-### 2.5 Add Data: Inventory Management (`/inventory`)
-- **FR-INV-01 (Stock Balances & Transaction Ledger)**: Tracks current Stock On Hand (`inventory_balances`) and Stock In/Out history (`inventory_transactions`) across locations and items.
-- **FR-INV-02 (Status Tabs & Color-Coded Badges)**: Stock On Hand provides **All Stock** (default), **In Stock**, **Low Stock**, and **Out of Stock** tabs with `resetKey` pagination reset; **All Stock** renders green (`#16a34a`), amber (`#d97706`), and red (`#dc2626`) status icon badges.
-- **FR-INV-03 (Pinned Items & Status Sorting)**: Pinned items (`PUT /inventory/pin`) always sort to the top of Stock On Hand while preserving active sort order among themselves; **Stock Status** (`status`) sorting orders `In Stock` -> `Low Stock` -> `Out of Stock` ascending (and reverses descending).
-- **FR-INV-04 (Reorder Levels, Visibility & Automated Sync)**: Supports configurable reorder thresholds (`PUT /inventory/reorder-level`), category/item visibility toggles, purchase synchronization (`POST /inventory/sync-purchases`), and Diet Chart recipe stock-out deductions (`POST /inventory/deduct-diet-chart`, `POST /inventory/recipe-stock-out-batch`).
-- **FR-INV-05 (Persistent Inventory Preferences)**: Persists Stock On Hand and Transaction History sort columns/directions (`stock_sort_col`, `stock_sort_dir`, `txn_sort_col`, `txn_sort_dir`) in both `localStorage` and `public.inventory_user_preferences`.
+### 2.5 Analytics, Reports & Cost Drilldowns
+- **Dashboard** (`dashboardController.js`, `dashboardService.js`, `dashboardFilterService.js`, `dashboardReportService.js`, `dashboardPdfService.js`):
+  - KPI totals, period comparisons, category/item/location breakdowns, drilldowns, user filter persistence (`dashboard_filter_presets`, `dashboard_user_filters`), and PDF export.
+- **Reports** (`reportController.js`, `reportService.js`, `reportModel.js`, `reportPdfService.js`, `reportPreferenceService.js`):
+  - Custom date-range/category/item/location/survivor reports, saved selections (`report_selections`), user preferences (`report_user_preferences`), drilldowns, and PDF export.
+- **Diet Cost & Weekly Recipe Cost** (`weeklyRecipeCostController.js`, `weeklyRecipeCostService.js`, `weekly_recipe_cost_special_mapping`):
+  - Daily, weekly, monthly, and yearly diet cost aggregation by meal timing using actual latest non-zero `stock_out` prices with `recipe_planned_stock_outs` fallback, plus special meal expense mapping.
+- **Frequency, Price & Mapping Analytics**:
+  - **Order Frequency** (`orderFrequencyController.js`, `orderFrequencyService.js`, `order_frequency_user_preferences`).
+  - **Recipe Frequency** (`recipeFrequencyController.js`, `recipeFrequencyService.js`).
+  - **Price Trend** (`priceTrendController.js`, `priceTrendService.js`, `price_trend_user_preferences`).
+  - **Survivor Monthly Report** (`survivorMonthlyReportController.js`, `survivorMonthlyReportService.js`, `survivorMonthlyReportPdfService.js`).
+  - **Ingredient Mappings & Item Equivalence** (`ingredientMappingController.js`, `ingredientMappingService.js`, `itemEquivalenceController.js`, `itemEquivalenceService.js`).
 
-### 2.6 Diet Chart, Recipe Master & Diet vs. Stock
-- **FR-DC-01 (Daily Meal Planning)**: Manage daily meal entries (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`) linked to recipes (`GET/POST/PUT/DELETE /diet-chart`) per location and date.
-- **FR-DC-02 (Auto-Add & Weekly PDF Export)**: Auto-populate recipes for a day or full Sunday–Saturday week (`POST /diet-chart/auto-add`, `POST /diet-chart/auto-add-week`), inspect week coverage (`GET /diet-chart/week-status`), and export formatted weekly Diet Chart PDFs (`POST /diet-chart/weekly-pdf`).
-- **FR-DC-03 (Read-Only Feedback & Stock-Out Guards)**: Displays bold, high-contrast, read-only (`disabled`) like/dislike indicators (`is-diet-chart-readonly`, `strokeWidth={2.4}`) on Diet Chart entries; disables per-recipe **Remove** when stock-out transactions exist (`hasRecipeStockOut`) and disables **Reset** when any recipe for the selected date/location has recorded stock-out data (`hasAnyRecipeStockOut`).
-- **FR-DC-04 (Modal Workflows & Meal-Ranked Recipe Picker)**: Uses in-app `<Modal>` / `<ConfirmDialog>` dialogs for editing servings and removing recipes, enforces mandatory **Meal section** (`<RequiredStar />`) in **Add Recipe**, and ranks recipes by per-timing usage (`usageByMeal` from `GET /diet-chart/recipes`, falling back to overall usage count).
-- **FR-RM-01 (Recipe Master Catalog & CRUD)**: Create, edit, and delete recipes (`GET/POST/PUT/DELETE /recipes`) with ingredients, quantities, units, meal timings, and regional/area (`region`) tags, seeded from `backend/src/data/recipes.json` (excluding beef; including traditional chaat and non-microwave recipes).
-- **FR-RM-02 (Area/State Filter Bar & Sticky Filter Banner)**: Provides a horizontally scrollable **Area / State** (`region`) `role="tablist"` chip bar (`extractRegions` in `recipeSearch.js`, persisted in `localStorage`) alongside search, category, and timing filters, **Clear filters**, and a persistent sticky filter summary banner (`.recipe-sticky-filter-banner`).
-- **FR-RM-03 (Price, Usage Badges & Feedback)**: Displays compact recipe cost (`· ₹...`) and usage count (`{usageCount}x`) badges and records user like/dislike feedback (`PUT /recipes/feedback`) and preferences (`GET/PUT /recipe-master/preferences`).
-- **FR-RM-04 (YouTube Recipe Video Integration)**: Searches, links, and unmatches YouTube recipe videos (`GET /recipes/youtube-search`, `POST /recipes/youtube-unmatch`) with inline 16:9 playback (`RecipeYouTubeVideo.jsx`), default/alternative video switching, and an **Open in YouTube** fallback.
-- **FR-DS-01 (Diet & Stock Weekly Comparison `/recipe-vs-stock`)**: Combines a GPS-anchored location selector (`fetchLocationsWithGps`) and Sunday–Saturday week navigator to show (1) the week's read-only **Diet Chart** (frozen 90°-rotated `Date` column, frozen meal headers, recipe names only) and (2) the week's **Marketing List** (purchased items and future planned `pending` items with `Planned` badges in inventory recipe categories, color-coded by current stock status).
-- **FR-DS-02 (Chronological Stock Projection & Ingredient Drilldown)**: Color-codes each recipe in the Diet Chart table via `GET /inventory?mode=weekly-recipe-stock-projection` (**green**: all probable stock-out items sufficient; **amber**: partially insufficient; **red**: all insufficient; **blue**: no stock-out data; **grey**: past dates or already deducted), simulating sequential meal deductions from today onward. Clicking eligible recipes opens a modal detailing **Probable Item (Stock Out)**, **Stock Out Amount**, and **Total Amount in Stock**.
+### 2.6 Scheduled Jobs & Automated Email Reports
+- **Scheduler** (`scheduledReportController.js`, `scheduledReportService.js`, `scheduledReportScheduler.js`, `mailService.js`):
+  - Manage recurring jobs (`public.scheduled_report_jobs`) and inspect execution logs (`scheduler_job_runs`, `scheduler_job_executions`).
+  - Automated PDF + email reports: Daily (`dailyEmailReportService`), Weekly (`weeklyEmailReportService`), Monthly (`monthlyEmailReportService`), Yearly (`yearlyEmailReportService`), One-Time (`oneTimeReportEmailService`), Daily Planned Recipe (`dailyPlannedRecipeEmailService`), and Weekly Diet Chart PDF (`weeklyDietChartPdfService`).
+  - `POST /api/scheduler/tick` triggered by Vercel Cron and frontend heartbeat (`useSchedulerHeartbeat.js`).
 
-### 2.7 Analytics & Reporting
-- **FR-RPT-01 (Custom Expense Reports & Drilldown `/report`, `/report/drilldown`)**: Queries filterable expense reports (`POST /reports/query`) using toggle-slider category multi-pickers (`.check-option.switch-option`), drills into underlying expense rows (`POST /reports/drilldown`), saves/shares/unshares report presets (`report_selections`), exports PDF (`POST /reports/export-pdf`), emails PDFs (`POST /reports/email-pdf`), and schedules one-time email deliveries (`POST /reports/schedule-email`).
-- **FR-SMR-01 (Survivor Monthly Report `/survivor-monthly-report`)**: Displays monthly survivor allocations (`GET /survivor-monthly-report`) and exports PDF (`POST /survivor-monthly-report/pdf`), featuring frozen 90°-rotated `Survivor` columns in both **Survivor vs Category Total Cost** (`.smr-matrix-table`) and **Per-Survivor Cost Breakdown** (`.smr-breakdown-table`), clickable **Monthly Meal Summary** cards (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`) with **Reset** scoped to past dates or stock-out-verified entries, horizontal touch swipe month navigation (`triggerMonthSwipe` capped at current month), and double-tap/click jump to current month.
-- **FR-DSH-01 (Dashboard Overview, Smart Filters & 16-Report Suite `/dashboard`)**: Renders KPI overview (`GET /dashboard/overview`), customizable queries (`POST /dashboard/query`), per-report saved filters (`GET/PUT /dashboard/filters/:reportKey`), reusable presets (`GET/POST/DELETE /dashboard/filter-presets`), a **Smart Instant Filters** card (`GET/PUT /dashboard/filters-all`) that applies Category/Survivor filters across all 16 dashboard detail reports, a 90°-rotated wrapped **Report Type** matrix column, and **Schedule email** actions.
-- **FR-DSH-02 (Dashboard Drilldown `/dashboard/drilldown/:reportKey`)**: Provides persistent pagination (`usePagination("dashboard_drilldown")`), live search, multi-column sorting (Date, Category, Item, Survivor, Expense type, Expense, Share), top/bottom `<Pagination />` controls, and horizontal swipe pagination.
-- **FR-ANA-01 (Price Trend, Order Usage & Ingredient Usage)**: Dedicated analytical modules (`/price-trend`, `/order-frequency`, `/ingredient-frequency`) track item unit price history (`GET /price-trend`, `/price-trend/items`, `/price-trend/smart-unit`), purchase frequency (`GET /order-frequency`), and recipe ingredient usage frequency (`GET /recipe-frequency`) with persisted user preferences and `₹` currency formatting.
-- **FR-RC-01 (Diet Cost Hub & Drilldown `/recipe-cost`)**: Hub page offers **Daily** (7d), **Weekly** (4w), **Monthly** (3m), and **Yearly** (2y) views (auto-resetting default ranges to current Kolkata date while preserving dates when returning from drilldown), **Special Meal Mapping** (`GET/PUT /weekly-recipe-cost/special-mapping`) to add mapped category/meal expenses directly into meal costs, clickable meal average links, and `/recipe-cost/drilldown` computing **Avg / Day** (`Week Total ÷ Planned`), merging duplicate recipes across meals, and sorting by `occurrences` descending.
+### 2.7 Master Data, Survivors, Users & Bulk Upload
+- **Master Data** (`masterDataController.js`, `masterDataService.js`, `masterDataModel.js`, `masterDataSql.js`):
+  - Categories (`show_in_inventory`, `is_recipe_category`), Items (`show_in_inventory`, `metaItems` returning `unit_id` from latest marketing/expense history), and Units.
+- **Survivors** (`survivorController.js`, `survivorService.js`, `survivorModel.js`): Manage survivor profiles for shared expense attribution.
+- **Users** (`userController.js`, `userService.js`, `userModel.js`): Admin user creation, role assignment, and status management.
+- **Pagination Settings** (`paginationController.js`, `paginationService.js`, `paginationModel.js`): Per-page server-backed page-size settings (`pagination_settings`).
+- **Bulk Upload** (`bulkUploadController.js`, `bulkUploadService.js`, `bulkUploadExpenseParser.js`, `bulkCsv.js`): CSV bulk import for expenses and categories/items.
+- **Job Status & Admin Alerts** (`jobStatusController.js`, `jobStatusService.js`, `adminAlertService.js`).
 
-### 2.8 Scheduled Jobs & Automated Email Reports (`/job-status`)
-- **FR-JOB-01 (Job Status Monitoring)**: Displays execution history and status for recurring email jobs (daily, weekly, monthly, yearly, planned recipe, marketing list) and one-time report email jobs (`GET /job-status`).
-- **FR-JOB-02 (Custom Scheduled Reports)**: Users can create, edit, and delete recurring custom dashboard report schedules (`GET/POST/PUT/DELETE /scheduled-reports`) with recipient selection (`ScheduleRecipients.jsx`) and custom schedule parameters (`ScheduledReportForm.jsx`).
-- **FR-JOB-03 (Automated Heartbeat & Execution)**: `POST /scheduler/tick` and Vercel Cron `GET /scheduler/tick` evaluate due schedules in IST, generate PDF attachments via worker threads, dispatch emails, and record execution runs in `scheduler_job_runs` and `scheduler_job_executions`.
+---
 
-### 2.9 Master Data, Reminders, Bulk Upload & Administration
-- **FR-META-01 (Master Data Management)**: Full CRUD for **Categories & Items** (`/add-item`), **Units** (`/add-unit`), **Survivors** (`/add-survivor` with Indian pincode lookup via `GET /pincode/:pincode`), and **Marketing Locations** (`/marketing-locations` with GPS coordinate logging, Pin GPS / Edit / Delete icon actions, and persisted `<ConfirmDialog>` deletion).
-- **FR-META-02 (Ingredient Mapping & Similar Items)**: `/ingredient-mappings` maps recipe ingredients to inventory/expense items with auto-mapping (`POST /ingredient-mappings/auto-map`) and skipped-ingredient tracking; `/similar-items` groups equivalent items (`GET/POST/PUT/DELETE /similar-items`) for unified analytics and stock lookups.
-- **FR-META-03 (Reminder Times & Proactive Alerts `/stock-out-reminder-times`)**: Configures location-specific reminder schedules (`stock_out_reminder_schedules`) with GPS nearest-location selection (`Use Nearest (GPS)`), collapsible **Configure Reminder Times** form, accessible `.sors-switch` toggles, and transposed **Configured Location Schedules** table (sticky 90°-rotated wrapped `Reminder` column). Evaluates **Breakfast Stock Out** (`11:00` IST), **Lunch Stock Out** (`11:00` IST), **Evening Snacks Stock Out** (`21:00` IST), **Dinner Stock Out** (`21:00` IST), **Marketing List (Unpurchased)** (`21:00` IST), **Pinned Low & Out of Stock** (`Pinned Low Stock`, `21:00` IST), and **No Recipes (Next 7 Days)** (`No Recipes`, `21:00` IST checking `food_chart_entries` over `today..today+6`) on app open, every 60 seconds, and on save (`ReminderModal.jsx`), with per-section **Open** quick-jumps and **Read** buttons (`sors_pinned_seen:<userId>:<date>`, `sors_no_recipe_read:<userId>:<date>`) for daily dismissal.
-- **FR-BULK-01 (CSV Bulk Upload)**: Supports CSV import for historical/batch expenses (`POST /bulk-upload/expenses`) and categories/items (`POST /bulk-upload/categories-items`) with row-level parsing and validation (`bulkUploadExpenseParser.js`).
-- **FR-ADMIN-01 (User & Permission Administration `/add-user`)**: Administrators can create, update, and delete user accounts (`GET/POST/PUT/DELETE /users`), inspect roles (`GET /roles`), and assign granular permissions.
+## 3. Backend Non-Functional Requirements
 
-## 3. Frontend Architecture & UX Requirements
+- **Security & Data Protection**:
+  - Passwords hashed (`utils/password.js`), JWT authentication on all non-auth endpoints, strict RBAC (`requirePermission`), and parameterized SQL queries (`$1, $2...`) preventing SQL injection.
+- **Performance & Concurrency**:
+  - Serverless-safe PostgreSQL pool sizing (`DB_POOL_MAX`, default `2` on Vercel, `10` locally) with `statement_timeout` and `connectionTimeoutMillis`.
+  - Offloaded CPU-heavy tasks and PDF generation to Node worker pools (`cpuWorkerPool.js`, `pdfWorkerPool.js`).
+  - HTTP response compression (`middleware/compression.js`) and ETag/304 conditional caching on `/diet-chart/recipes` (invalidated automatically by usage, stock-out, planned stock-out, feedback, and price signatures).
+- **Reliability & Timezone Consistency**:
+  - PostgreSQL `DATE` (OID `1082`) parsed as `YYYY-MM-DD` strings (`db/index.js`) and session timezone locked to `Asia/Kolkata` to prevent off-by-one UTC date shifts.
+  - Transactional writes (`withTransaction` and explicit `pool.connect()` `BEGIN`/`COMMIT`/`ROLLBACK`) and idempotent schema initialization (`ensureInventorySchema`, `ensureRecipePlannedStockOutTable`).
+  - Structured JSON logging (`requestLogger.js`) and centralized error handling (`errorHandler.js`).
+- **Backward Compatibility**:
+  - Route aliases preserved for `/food-chart` alongside `/diet-chart` in `dietChartRoutes.js` and `marketingInventoryRoutes.js`.
 
-- **FE-01 (Pagination, Background AJAX & Row Animations)**: Shared `Pagination.jsx` and `usePagination.js` support column sorting, direction toggling, and `localStorage` + backend persistence (`GET/PUT /pagination/:module`). Initial mounts trigger the global loader (`initialLoadedRef` guard), while pagination/search/sort updates pass `silent: true` for non-blocking background refreshes. `useSwipePagination.js` pairs horizontal swipe paging with `@formkit/auto-animate` attached strictly to table `<tbody>` or list containers so headers, filters, and pagination bars remain static.
-- **FE-02 (Global Collapsible Sections)**: Section cards (`useAutoCollapsibleSections.js`, `useCollapsiblePreference.js`) and sidebar `.drawer-group` blocks collapse/expand with persisted state (`localStorage` + `/me/ui-preferences`) and smooth animations.
-- **FE-03 (Persisted Modals & Animated Presence)**: Modals, confirmation dialogs, and `<ProofViewer>` popups persist open state, draft inputs, and async payloads across refreshes and `React.StrictMode` remounts via `usePersistedModalState.js`, animate via `useAnimatedPresence.js`, and pin headers/close controls while scrolling modal bodies.
-- **FE-04 (Aero Glassmorphism & Clickable Sticky Banners)**: Semi-transparent Aero glassmorphic surfaces (`--aero-surface`, `--aero-header-sheen`, `--aero-drawer-bg`, `backdrop-filter`) apply across headers, drawers, modals, loaders, toasts, and sticky banners over a fixed geometric prism background (`body::before`). Clicking sticky date/filter banners expands and scrolls to the corresponding form/filter section.
-- **FE-05 (FIFO Toast Queue & Contextual Loaders)**: `Toast.jsx` renders one toast at a time from a FIFO queue (`5s` errors, `2s` info/warning/success, pause-on-hover) with an expandable `1 of N (+M queued)` queue manager (`Next`, `Clear all`, per-item dismiss). `apiLoadingMessages.js` maps API endpoints/modes to descriptive loader messages.
-- **FE-06 (Screen Magnifier, Touch Gestures & Proof Viewer)**: `ScreenMagnifier.jsx` suppresses unintended body text selection (`user-select: none` outside inputs), triggers a `176px` `2.2x` circular loupe on `1000ms` double-tap-and-hold (syncing nested scroll and `<canvas>` buffers), and exempts interactive controls. `ProofViewer.jsx` renders images and PDFs (`pdfjs-dist`) with `+`/`-` zoom, pinch-to-zoom, and authenticated API fetching (`fetchApiArrayBuffer`).
-- **FE-07 (Mandatory Field Indicators & Validation Tooltips)**: Every `required` field displays a red asterisk (`<RequiredStar />`). `MandatoryFieldFeedback.jsx` intercepts HTML5 `invalid` events on submission, scrolls the first invalid control into view below sticky headers, pulses its border (`.mandatory-field-invalid-ring`), and anchors an Aero-themed floating validation tooltip that tracks scroll and dismisses on input/click/Escape.
-- **FE-08 (Currency Formatting)**: Every monetary amount, price, subtotal, grand total, and OCR-detected value displayed across UI tables, cards, modals, WhatsApp shares, and PDF reports is prefixed with the Indian Rupee symbol `₹` formatted to 2 decimal places (`₹0.00`) or clean unit-price notation (`₹price/unit`).
-- **FE-09 (Client Routing, Chunk Recovery & Native Android)**: Uses `window.history` routing wrapped in `RouteErrorBoundary`, `lazyWithRetry` with `_v` cache-busting reload on stale chunks, Android hardware back-button stack handling (`__dailyExpensesGoBack`), Capacitor native file download/sharing (`download.js`), and automatic error reporting (`clientErrorReporter.js`).
-- **FE-11 (Post-Load Staggered & Scroll-Triggered Section Slide-In)**: During initial route loading (`app:api:start` -> `app:api:end`), `useSectionReveal.js` keeps `<main>` hidden (`page-loading-blank`) behind `<Loader />`. Once loading completes, visible top-level sections slide in sequentially (`75ms` stagger), while sections below the viewport remain hidden (`section-reveal-pending`) until entering the viewport during manual scrolling (`IntersectionObserver`), respecting `prefers-reduced-motion`.
-- **FE-10 (Client-Side OCR Concurrency & Memory Safety)**: Batch GPay PDF OCR runs across a bounded 5–10 thread Web Worker pool (`createOcrWorkerPool`), enforces canvas dimension caps, zero-clears canvases (`width = 0; height = 0`) and destroys `pdfjs-dist` documents immediately after each page render, and terminates all pool workers on completion or failure to prevent mobile browser OOM crashes.
+---
 
-## 4. Backend & Database Requirements
+## 4. Frontend Functional Requirements
 
-- **BE-01 (Modular Express 5 REST Architecture)**: Organized into `routes -> controllers -> services -> models/sql` under `/api`, partitioned into domain routers (`authRoutes.js`, `dietChartRoutes.js`, `marketingInventoryRoutes.js`, `masterDataRoutes.js`, `expenseRoutes.js`, `analyticsReportRoutes.js`).
-- **BE-02 (PostgreSQL Persistence & Idempotent Bootstrap)**: Uses `pg` connection pooling with idempotent schema initialization (`schemaSql.js`) managing `users`, `roles`, `permissions`, `role_permissions`, `survivors`, `categories`, `items`, `units`, `expenses`, `expense_shares`, `report_selections`, `pagination_settings`, `scheduler_job_runs`, `scheduler_job_executions`, `scheduled_report_jobs`, `dashboard_filter_presets`, `dashboard_user_filters`, `report_user_preferences`, `recipe_master_user_preferences`, `order_frequency_user_preferences`, `price_trend_user_preferences`, `inventory_user_preferences`, `marketing_locations`, `marketing_location_gps_logs`, `marketing_weekly_alert_acceptances`, `marketing_list_items`, `password_otps`, `recipe_master`, `food_chart_entries`, `inventory_balances`, `inventory_transactions`, `stock_out_reminder_schedules`, and `weekly_recipe_cost_special_mapping`.
-- **BE-03 (S3 / Cloudflare R2 Object Storage)**: `storageService.js` manages object uploads, `ListObjectsV2` bucket scans (`listAllObjects`), `HeadObject` metadata checks, `GetObject` buffer streaming, presigned URLs, and safe `DeleteObject` cleanup.
-- **BE-04 (PDF Generation & Multi-Threaded Worker Pools)**: Server-side PDF generation via `pdfkit` and Node `worker_threads` (`pdfWorkerPool.js` up to 6 concurrent threads, `pdfWorker.js`) handles all report, dashboard, proof-image, survivor monthly (`₹` formatted), weekly Diet Chart, and scheduled email PDFs, while `cpuWorkerPool.js` / `cpuWorker.js` offloads binary PDF content-signature hashing and large CSV bulk-upload parsing away from the main event loop (with automatic Vercel/in-process fallback).
-- **BE-05 (Email & Admin Alerting)**: `mailService.js` and `adminAlertService.js` deliver OTP resets, scheduled reports, and operational alerts reliably with execution audit logging.
-- **BE-06 (Scheduler Heartbeat & Stale Execution Reconciliation)**: `scheduledReportScheduler.js` executes due cron/one-time jobs on `/scheduler/tick` and reconciles stale interrupted executions (`reconcileStale*`) across serverless restarts.
+### 4.1 Theme, Visual Design System & Global UI Shell
+- **Light & Dark Themes** (`frontend/src/styles/01-theme-and-layout.css` – `08-reminders-and-magnifier.css`):
+  - Aero Glassmorphism aesthetic (`--aero-*` gradients, borders, highlights, and `backdrop-filter: blur(...) saturate(...)`), light/dark mode toggle persisted in `localStorage`, and consistent `₹0.00` currency formatting across all views.
+- **Global Shell (`Layout.jsx`)**:
+  - Top header with build version badge (`vYYYY.MM.DD.HH.mm`), multi-account switcher (`accountStore.js`, `credentialVault.js`), role badge, theme toggle, screen magnifier toggle (`ScreenMagnifier.jsx`), requirements viewer (`RequirementsModal.jsx`), and logout.
+  - Collapsible grouped navigation drawer filtered by user permissions, plus reminder notifications (`ReminderModal.jsx`), global `Toast.jsx`, `Loader.jsx`, and `MandatoryFieldFeedback.jsx`.
 
-## 5. Non-Functional Requirements
+### 4.2 Animations & Motion System
+- **Unified AutoAnimate Plugin (`frontend/src/lib/autoAnimatePlugins.js`)**:
+  - `SLIDE_EASING` (`cubic-bezier(0.22, 1, 0.36, 1)`), `animateSlideFromLeft`, and `createSlideFromLeftPlugin` power all slide-in reveals.
+- **Navigation Drawer Slide-In (`Layout.jsx`, `01-theme-and-layout.css`)**:
+  - Drawer container slides in over `0.16s cubic-bezier(0.22, 1, 0.36, 1)`; drawer items stagger in from the left (`offsetX: -28`, `duration: 300ms`, `35ms` stagger, `45ms` initial delay) using `IntersectionObserver` for scroll-revealed items.
+- **Section & Modal Animations**:
+  - `useSectionReveal.js`: Lazy left-slide reveals for page sections on mount/scroll.
+  - `useAnimatedPresence.js`: Smooth 190ms mount/unmount (`is-closing`) transitions for `Modal.jsx` and `ConfirmDialog.jsx`.
+  - `useSwipeTransition.js` & `useSwipePagination.js`: Touch swipe transitions and horizontal swipe pagination on mobile.
+  - Respects `prefers-reduced-motion: reduce`.
 
-- **NFR-SEC-01 (Authentication & Transport Hardening)**: Passwords hashed with `bcryptjs`; stateless JWT (`jsonwebtoken`) bearer tokens; strict CORS allowlist covering configured web origins, `*.vercel.app`, and Capacitor native origins (`capacitor://localhost`, `http://localhost`); `x-powered-by` header disabled.
-- **NFR-SEC-02 (Endpoint & Resource Authorization)**: Every protected API route enforces `auth` and permission middleware (`permit` / `permitAny`), and S3 proof endpoints validate `.pdf` / key format before accessing object storage.
-- **NFR-LOC-01 (Timezone & Locale Consistency)**: `indiaTimezoneOnly` middleware and date utilities enforce `Asia/Kolkata` (IST) date boundaries, labels, and scheduling across all frontend and backend operations.
-- **NFR-PERF-01 (Compression, Payload Limits & Motion)**: HTTP response compression (`compression.js`) enabled on non-Vercel Node servers; JSON payload cap `10mb`; `multer` memory uploads bounded by `maxUploadBytes`; `prefers-reduced-motion` respected across CSS/JS animations.
-- **NFR-PERF-02 (Multi-Threaded Client OCR & Caching)**: Client-side batch PDF OCR scales across 5–10 parallel Web Workers while keeping per-file memory bounded; API response caching (`apiCache.js`) and `silent: true` background pagination keep UI interactions responsive.
-- **NFR-REL-01 (Health, Readiness & Fault Recovery)**: `/api/health` (liveness) and `/api/health/ready` (database connectivity and startup readiness) endpoints support orchestrator checks; serverless cold-start and transient DB errors are retried/recovered, and frontend chunk-load errors auto-recover via cache-busted reload.
-- **NFR-COMPAT-01 (Cross-Platform Web & Android)**: Responsive layouts work across mobile viewports, desktop browsers, and Capacitor Android WebViews with safe-area insets, touch swipe gestures, and native file sharing.
-- **NFR-MAINT-01 (Modularity, Formatting & Automated Verification)**: Pure ESM codebase with modular separation of concerns, Prettier formatting (`.prettierrc.json`), syntax verification (`npm run check`), and automated unit tests (`reportSql`, `timezone`, `reportPdf`, `proofService`, `bulkUploadExpenseParser`, `bulkUploadRow`).
+### 4.3 Roles, Permissions & Persistent Pages / State
+- **Role-Based Route & UI Gating (`permissions.js`, `routes.js`)**:
+  - Routes enforce `permission` / `anyPermissions` (`admin`, `manager`, `editor`); unauthorized navigation redirects safely.
+- **Persistent Pages, Modals & User Preferences**:
+  - **Route Restoration**: `useAuthBootstrap.js` and `navigationHistory.js` persist `daily-expenses:last-authenticated-path` and navigation history so reloads/app restarts resume on the user's last active page.
+  - **Persisted Modal State (`usePersistedModalState.js`)**: Preserves open modals and in-progress form rows across accidental reloads/navigation (e.g., `DietChart.jsx` stock-out modal, `RecipeMaster.jsx`, `Expense.jsx`).
+  - **Collapsible Section Preferences (`useCollapsiblePreference.js`, `useAutoCollapsibleSections.js`)**: Remembers expanded/collapsed sections per user.
+  - **Sticky Filter Banners (`useStickyFilterBanner.js`)**: Pins active filter summaries on scroll.
+  - **Cross-Page Drilldown Return State**: `WeeklyRecipeCost` <-> `WeeklyRecipeCostDrilldown` and `Dashboard` <-> `DashboardDrilldown` persist filter/page/tab state in `localStorage`/`sessionStorage` (`WEEKLY_RECIPE_COST_RETURN_KEY`, `WEEKLY_RECIPE_COST_DRILLDOWN_KEY`) so returning from drilldown restores the exact view.
+  - **Per-User Backend + Local Preferences**: Dashboard filter presets, Report preferences, Recipe Master filters/sort, Order Frequency preferences, and Price Trend preferences.
+
+### 4.4 Frontend Pages (All 29 Pages)
+1. **Login** (`/login`): Single/multi-account sign-in, OTP password reset, credential vault.
+2. **Dashboard** (`/dashboard`): KPI cards, charts, filter presets, PDF download, and drilldown links.
+3. **DashboardDetail** (`/dashboard/detail`): Detailed metric breakdown view.
+4. **DashboardDrilldown** (`/dashboard/drilldown`): Item/category/location drilldown transactions.
+5. **Expense** (`/add-expense`): Add/edit/filter/delete expenses, survivor splits, proof upload/preview.
+6. **MarketingList** (`/marketing-list`): Daily/location procurement list, purchase/cost entry, and **Re-order** button on unlocked purchased items.
+7. **Inventory** (`/inventory`): Stock balances, `stock_in`/`stock_out`/`adjustment` ledger, low-stock alerts.
+8. **DietChart** (`/diet-chart`, alias `/food-chart`): Daily meal planner (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`), recipe picker with prices, day's total recipe expense, batch stock-out modal (pre-filled from Recipe Master planned list by default, else last non-zero stock-out) with insufficient-stock warnings.
+9. **RecipeMaster** (`/recipe-master`): Browse/search 1,834+ recipes by name/category/region/ingredient/in-stock availability, like/dislike feedback, add to diet chart, view last stock-out (`includePlanned=false`), **Planned Stock Out** icon button (`ClipboardList`, 2-row action grid) opening a table modal matching Diet Chart's stock-out UI with auto-selected DB default units, auto-prefill from last stock-out when none saved, cross-recipe historical threshold check (`-20%` min to `+20%` max in `g`/`ml`/`pcs`) showing a pre-submit comparison report only when out-of-range, immediate `approxRecipePrice` update on save, and YouTube recipe videos.
+10. **MarketingVsRecipe** (`/marketing-vs-recipe`, Diet & Stock): Weekly diet chart vs. stock projection, dark-grey chips (`is-stock-dark-grey`) for recipes with recorded stock-out data (clickable to view recorded items), light-grey past chips, double-tap/double-click to jump to current week, disabled **This Week** button when already in current week, and horizontal-only scroll on the selected week's diet table.
+11. **RecipeCostHub** (`/recipe-cost`): Hub linking Daily, Weekly, Monthly, and Yearly Diet Cost pages.
+12. **WeeklyRecipeCost** (`/recipe-cost/daily`, `/weekly`, `/monthly`, `/yearly`, `/weekly-recipe-cost`): Stacked meal-timing bar chart (`Recharts`) with interactive tooltip containing compact `ArrowUpRight` icon buttons (header button for full drilldown, per-meal buttons for meal-filtered drilldown) plus breakdown table.
+13. **WeeklyRecipeCostDrilldown** (`/recipe-cost/drilldown`, `/weekly-recipe-cost/drilldown`): Recipe-level and daily breakdown tabs with pagination and back-state restoration.
+14. **Reports** (`/reports`): Custom multi-filter expense reports, saved selections, PDF export, drilldown.
+15. **ReportDrilldown** (`/reports/drilldown`): Transaction-level drilldown from Reports.
+16. **SurvivorMonthlyReport** (`/survivor-monthly-report`): Monthly per-survivor shared expense report & PDF.
+17. **OrderFrequency** (`/order-frequency`): Item procurement frequency analytics.
+18. **RecipeFrequency** (`/recipe-frequency`): Recipe scheduling frequency analytics.
+19. **PriceTrend** (`/price-trend`): Historical item unit-price trend charts.
+20. **SimilarItems** (`/similar-items`): Duplicate/similar item detection and merging helper.
+21. **IngredientMappings** (`/ingredient-mappings`): Map recipe ingredients to inventory items.
+22. **CategoriesItems** (`/categories-items`): Manage categories, items, and `show_in_inventory` / `is_recipe_category` flags.
+23. **Units** (`/units`): Manage measurement units.
+24. **MarketingLocations** (`/marketing-locations`): Manage locations and GPS coordinates.
+25. **Survivors** (`/survivors`): Manage survivor profiles.
+26. **Users** (`/users`): Admin user & role management.
+27. **ReminderTimes** (`/reminder-times`): Configure meal stock-out reminder schedules.
+28. **BulkUpload** (`/bulk-upload`): CSV bulk upload for expenses and categories/items.
+29. **JobStatus** (`/job-status`): Manage scheduled email report jobs and view execution logs.
+
+### 4.5 Shared Frontend Components (All 21 Components)
+`AddIngredientToMarketingModal`, `ConfirmDialog`, `Layout`, `Loader`, `MandatoryFieldFeedback`, `Modal`, `Pagination`, `PasswordField`, `ProofViewer`, `RecipeLastStockOutModal`, `RecipeYouTubeVideo`, `ReminderModal`, `RequiredStar`, `RequirementsModal`, `RouteErrorBoundary`, `ScheduleRecipients`, `ScheduledReportForm`, `ScreenMagnifier`, `SmartMultiSelect`, `Toast`, `WhatsAppIcon`.
+
+---
+
+## 5. Frontend Non-Functional Requirements
+
+- **Responsiveness & Mobile UX**:
+  - Mobile-first CSS breakpoints (`<= 900px`, `<= 768px`, `<= 420px`) with 32px–35px touch targets, swipe pagination, and no unintended vertical scrolling on embedded diet tables.
+- **Performance & Caching**:
+  - `apiCache.js` client-side response caching, `/diet-chart` -> `/food-chart` 404 fallback in `api.js`, and incremental recipe list rendering (`visibleCount` + Load More).
+- **Resilience & Error Handling**:
+  - `index.html` asset-load probe & cache-clear recovery fallback card if a stale chunk fails to load.
+  - `RouteErrorBoundary.jsx` catches runtime render errors per route; `clientErrorReporter.js` captures client errors.
+- **Accessibility**:
+  - Semantic landmarks, `aria-label` / `aria-modal` attributes, keyboard navigation, and `prefers-reduced-motion` support.
