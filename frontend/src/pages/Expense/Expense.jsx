@@ -2077,7 +2077,7 @@ export default function Expense() {
             onClick={() => void openDedupePdfModal()}
             title="Scan S3 bucket for duplicate PDF proofs by content"
           >
-            <FileText size={15} /> Deduplicate PDF Proofs
+            <FileText size={15} /> Dedup Proofs
           </button>
           <button
             type="button"
@@ -2085,7 +2085,7 @@ export default function Expense() {
             onClick={() => void openUnlinkedPdfModal()}
             title="Scan S3 bucket for PDFs not linked to any expense and delete all"
           >
-            <Trash2 size={15} /> Unlinked S3 PDFs
+            <Trash2 size={15} /> Unlinked Proofs
           </button>
         </div>
       </div>
