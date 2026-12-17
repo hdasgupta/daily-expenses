@@ -162,7 +162,7 @@ export function useSectionReveal(mainRef, path) {
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) continue;
         processed.add(el);
-        const isInOrAboveViewport = rect.top < viewportHeight * 0.88 && rect.bottom > 0;
+        const isInOrAboveViewport = rect.top < viewportHeight * 0.98 && rect.bottom > 0;
         if (isInOrAboveViewport) {
           visibleEntries.push({ el, rect });
         } else {
@@ -213,7 +213,7 @@ export function useSectionReveal(mainRef, path) {
               revealElement(el, idx * batchStepMs);
             });
           },
-          { threshold: 0.18, rootMargin: "0px 0px -12% 0px" },
+          { threshold: 0.01, rootMargin: "0px 0px -2% 0px" },
         );
       }
 
