@@ -32,6 +32,50 @@ export function buildDuplicateKey(expenseDate, totalCost, locationId) {
   return `${String(expenseDate || "").trim()}|${amt}|${locKey}`;
 }
 
+
+async function fetchSharesByExpenseIds(expenseIds) {
+  const ids = Array.from(
+    new Set(
+      (Array.isArray(expenseIds) ? expenseIds : [])
+        .map((id) => String(id || "").trim())
+        .filter((id) => /^\d+$/.test(id)),
+    ),
+  );
+  if (!ids.length) return new Map();
+  const res = await q(
+    `SELECT es.expense_id::text AS "expenseId",
+            es.survivor_id::text AS "survivorId",
+            s.full_name AS "survivorName",
+            es.share_type AS "shareType",
+            es.amount::float8 AS amount
+       FROM public.expense_shares es
+       JOIN public.survivors s ON s.id = es.survivor_id
+      WHERE es.expense_id = ANY($1::bigint[])
+      ORDER BY s.full_name ASC, es.id ASC`,
+    [ids],
+  );
+  const map = new Map();
+  for (const row of res.rows || []) {
+    if (!map.has(row.expenseId)) map.set(row.expenseId, []);
+    map.get(row.expenseId).push({
+      survivorId: row.survivorId,
+      survivorName: row.survivorName,
+      shareType: row.shareType,
+      amount: round2(row.amount),
+    });
+  }
+  return map;
+}
+
+async function fetchAllSurvivors() {
+  const res = await q(
+    `SELECT id::text AS id, full_name AS "fullName"
+       FROM public.survivors
+      ORDER BY full_name ASC, id ASC`,
+  );
+  return res.rows || [];
+}
+
 export async function getActiveHeadcount() {
   const res = await q(`SELECT COUNT(*)::int AS cnt FROM public.survivors`);
   return Number(res.rows?.[0]?.cnt || 0);
@@ -127,12 +171,15 @@ export async function checkExpenseAnomalies({
     ? dismissed.headcountKeys.has(cleanExcludeId)
     : false;
 
-  const duplicates = dupDismissed
-    ? []
-    : (dupRes.rows || []).map((r) => ({
-        ...r,
-        totalCost: round2(r.totalCost),
-      }));
+  const rawDuplicates = dupDismissed ? [] : dupRes.rows || [];
+  const dupSharesMap = rawDuplicates.length
+    ? await fetchSharesByExpenseIds(rawDuplicates.map((r) => r.id))
+    : new Map();
+  const duplicates = rawDuplicates.map((r) => ({
+    ...r,
+    totalCost: round2(r.totalCost),
+    shares: dupSharesMap.get(String(r.id)) || [],
+  }));
   const headcountMismatch =
     !headcountDismissed &&
     activeHeadcount > 0 &&
@@ -239,16 +286,42 @@ export async function scanPastExpenseAnomalies() {
   }
 
   const duplicateGroups = Array.from(groupMap.values());
+  const filteredHeadcountRows = (headcountRes.rows || []).filter(
+    (r) => !dismissed.headcountKeys.has(String(r.id)),
+  );
+  const allFlaggedIds = [
+    ...duplicateGroups.flatMap((g) => g.expenses.map((e) => e.id)),
+    ...filteredHeadcountRows.map((r) => r.id),
+  ];
+  const [sharesMap, allSurvivors] = await Promise.all([
+    fetchSharesByExpenseIds(allFlaggedIds),
+    filteredHeadcountRows.length ? fetchAllSurvivors() : Promise.resolve([]),
+  ]);
+
+  for (const group of duplicateGroups) {
+    group.expenses = group.expenses.map((ex) => ({
+      ...ex,
+      shares: sharesMap.get(String(ex.id)) || [],
+    }));
+  }
+
   const totalDuplicateExpenses = duplicateGroups.reduce((s, g) => s + g.expenses.length, 0);
-  const headcountAnomalies = (headcountRes.rows || [])
-    .filter((r) => !dismissed.headcountKeys.has(String(r.id)))
-    .map((r) => ({
+  const headcountAnomalies = filteredHeadcountRows.map((r) => {
+    const shares = sharesMap.get(String(r.id)) || [];
+    const presentIds = new Set(shares.map((s) => String(s.survivorId)));
+    const missingSurvivors = allSurvivors
+      .filter((s) => !presentIds.has(String(s.id)))
+      .map((s) => s.fullName);
+    return {
       ...r,
       totalCost: round2(r.totalCost),
       locationName: r.locationName || "No Location",
       expectedHeadcount: activeHeadcount,
       delta: Number(r.allocatedCount || 0) - activeHeadcount,
-    }));
+      shares,
+      missingSurvivors,
+    };
+  });
 
   return {
     scannedExpenses: Number(totalRes.rows?.[0]?.cnt || 0),

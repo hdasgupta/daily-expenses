@@ -3820,6 +3820,7 @@ export default function Expense() {
                       <th>Amount</th>
                       <th>Location</th>
                       <th>Category / Item</th>
+                      <th>Survivors</th>
                       <th>Type</th>
                     </tr>
                   </thead>
@@ -3834,6 +3835,13 @@ export default function Expense() {
                         <td>{d.locationName || "No Location"}</td>
                         <td>
                           {d.category} — {d.item}
+                        </td>
+                        <td style={{ fontSize: "0.82rem", minWidth: "160px" }}>
+                          {Array.isArray(d.shares) && d.shares.length > 0
+                            ? d.shares
+                                .map((s) => `${s.survivorName} ₹${Number(s.amount || 0).toFixed(2)}`)
+                                .join(", ")
+                            : "—"}
                         </td>
                         <td style={{ whiteSpace: "nowrap" }}>{d.expenseType || "—"}</td>
                       </tr>
@@ -3981,6 +3989,7 @@ export default function Expense() {
                               <tr>
                                 <th>ID</th>
                                 <th>Category / Item</th>
+                                <th>Survivors</th>
                                 <th>Type</th>
                                 <th>Comment</th>
                               </tr>
@@ -3991,6 +4000,16 @@ export default function Expense() {
                                   <td>#{ex.id}</td>
                                   <td>
                                     {ex.category} — {ex.item}
+                                  </td>
+                                  <td style={{ fontSize: "0.82rem", minWidth: "160px" }}>
+                                    {Array.isArray(ex.shares) && ex.shares.length > 0
+                                      ? ex.shares
+                                          .map(
+                                            (s) =>
+                                              `${s.survivorName} ₹${Number(s.amount || 0).toFixed(2)}`,
+                                          )
+                                          .join(", ")
+                                      : "—"}
                                   </td>
                                   <td style={{ whiteSpace: "nowrap" }}>{ex.expenseType || "—"}</td>
                                   <td>{ex.comment || "—"}</td>
@@ -4069,6 +4088,26 @@ export default function Expense() {
                         </div>
                         <div className="muted" style={{ fontSize: "0.84rem" }}>
                           {row.category} — {row.item}
+                        </div>
+                        <div style={{ fontSize: "0.82rem", display: "grid", gap: "0.2rem" }}>
+                          <div>
+                            <strong>Survivors ({row.shares?.length || 0}):</strong>{" "}
+                            {Array.isArray(row.shares) && row.shares.length > 0
+                              ? row.shares
+                                  .map(
+                                    (s) =>
+                                      `${s.survivorName} ₹${Number(s.amount || 0).toFixed(2)}`,
+                                  )
+                                  .join(", ")
+                              : "None allocated"}
+                          </div>
+                          {Array.isArray(row.missingSurvivors) &&
+                          row.missingSurvivors.length > 0 ? (
+                            <div style={{ color: "var(--danger, #dc2626)" }}>
+                              <strong>Missing ({row.missingSurvivors.length}):</strong>{" "}
+                              {row.missingSurvivors.join(", ")}
+                            </div>
+                          ) : null}
                         </div>
                         <div className="form-actions" style={{ justifyContent: "flex-end" }}>
                           <button
