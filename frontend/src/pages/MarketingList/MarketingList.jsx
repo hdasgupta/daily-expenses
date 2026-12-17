@@ -2309,14 +2309,15 @@ export default function MarketingList({ navigate }) {
               </select>
               {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
             </label>
-            <label>
-              <span>
+            <div className="marketing-category-field" style={{ display: "grid", gap: "6px" }}>
+              <label htmlFor="marketing-category-select">
                 Category <RequiredStar />
-              </span>
+              </label>
               <div className="marketing-category-row">
                 <select
+                  id="marketing-category-select"
                   required
-                  value={form.categoryId}
+                  value={String(form.categoryId || "")}
                   onChange={(event) => {
                     change("categoryId", event.target.value);
                     setPage(1);
@@ -2328,7 +2329,7 @@ export default function MarketingList({ navigate }) {
                   {categories.map((category) => {
                     const catCount = dateLocationCategoryCounts.get(String(category.id)) || 0;
                     return (
-                      <option key={category.id} value={category.id}>
+                      <option key={category.id} value={String(category.id)}>
                         {category.name}
                         {catCount > 0 ? ` (${catCount})` : ""}
                       </option>
@@ -2346,9 +2347,13 @@ export default function MarketingList({ navigate }) {
                     !form.unitId &&
                     !form.approximateCost
                   }
-                  onClick={() => {
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setEditing(null);
                     userEditedCostRef.current = false;
                     setAutoCostHint("");
+                    setItems([]);
                     setForm((current) => ({
                       ...current,
                       categoryId: "",
@@ -2366,7 +2371,7 @@ export default function MarketingList({ navigate }) {
                   <RotateCcw size={14} /> Reset
                 </button>
               </div>
-            </label>
+            </div>
             <label>
               Known item
               <select
