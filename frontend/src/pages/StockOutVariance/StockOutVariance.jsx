@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   GitCompareArrows,
   LocateFixed,
   RefreshCw,
@@ -227,10 +229,7 @@ export default function StockOutVariance() {
       if (!locations.length && Array.isArray(res?.locations) && res.locations.length) {
         setLocations(res.locations);
       }
-      const firstFlagged = (res?.recipes || []).find((r) => r.needsAttention);
-      if (firstFlagged) {
-        setExpandedKeys((prev) => (prev.size ? prev : new Set([firstFlagged.recipeKey])));
-      }
+      setExpandedKeys(new Set());
     } catch (err) {
       const msg = err?.message || "Failed to load variance insights.";
       setError(msg);
@@ -288,6 +287,17 @@ export default function StockOutVariance() {
       return (rec.items || []).some((it) => String(it.itemName || "").toLowerCase().includes(q));
     });
   }, [data, statusFilter, search]);
+
+  const allVisibleExpanded =
+    filteredRecipes.length > 0 && filteredRecipes.every((r) => expandedKeys.has(r.recipeKey));
+
+  const toggleAllExpanded = () => {
+    if (allVisibleExpanded) {
+      setExpandedKeys(new Set());
+    } else {
+      setExpandedKeys(new Set(filteredRecipes.map((r) => r.recipeKey)));
+    }
+  };
 
   const summary = data?.summary || {};
   const activePeriodLabel =
@@ -497,7 +507,19 @@ export default function StockOutVariance() {
             <GitCompareArrows size={18} />
             Recipe Variance Breakdown ({filteredRecipes.length})
           </h2>
-          {statusFilter === "attention" &&
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            {filteredRecipes.length > 0 ? (
+              <button
+                type="button"
+                className="icon-button"
+                title={allVisibleExpanded ? "Collapse all recipes" : "Expand all recipes"}
+                aria-label={allVisibleExpanded ? "Collapse all recipes" : "Expand all recipes"}
+                onClick={toggleAllExpanded}
+              >
+                {allVisibleExpanded ? <ChevronsDownUp size={16} /> : <ChevronsUpDown size={16} />}
+              </button>
+            ) : null}
+            {statusFilter === "attention" &&
           !loading &&
           !filteredRecipes.length &&
           (data?.recipes || []).length > 0 ? (
@@ -508,7 +530,8 @@ export default function StockOutVariance() {
             >
               Show All Recipes ({data.recipes.length})
             </button>
-          ) : null}
+            ) : null}
+          </div>
         </div>
 
         {error ? <div className="error-banner">{error}</div> : null}
