@@ -17,6 +17,7 @@ import {
   BookOpen,
   Utensils,
   Database,
+  FileArchive,
   FileBarChart,
   FileSpreadsheet,
   FolderUp,
@@ -36,6 +37,7 @@ import {
   Scale,
   Sun,
   Tags,
+  TrendingDown,
   TrendingUp,
   UserRound,
   Users,
@@ -62,6 +64,13 @@ const navItems = [
     path: "/inventory",
     label: "Inventory",
     icon: Package,
+    permission: "add-expense",
+  },
+  {
+    group: "Add Data",
+    path: "/reorder-forecast",
+    label: "Reorder Forecast",
+    icon: TrendingDown,
     permission: "add-expense",
   },
   {
@@ -104,6 +113,13 @@ const navItems = [
     path: "/survivor-monthly-report",
     label: "Survivor Monthly",
     icon: Users,
+    permission: "report",
+  },
+  {
+    group: "Manipulation",
+    path: "/audit-pack",
+    label: "Audit Pack",
+    icon: FileArchive,
     permission: "report",
   },
   {

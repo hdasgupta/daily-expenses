@@ -41,6 +41,12 @@ export function createMarketingInventoryRouter() {
     permit("add-expense"),
     inventoryController.deleteStockOut,
   );
+  router.get(
+    "/inventory/reorder-forecast",
+    auth,
+    permit("add-expense"),
+    inventoryController.reorderForecast,
+  );
   router.put(
     "/inventory/reorder-level",
     auth,

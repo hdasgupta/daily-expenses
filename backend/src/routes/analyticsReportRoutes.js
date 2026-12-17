@@ -7,6 +7,7 @@ import * as orderFrequencyController from "../controllers/orderFrequencyControll
 import * as recipeFrequencyController from "../controllers/recipeFrequencyController.js";
 import * as weeklyRecipeCostController from "../controllers/weeklyRecipeCostController.js";
 import * as survivorMonthlyReportController from "../controllers/survivorMonthlyReportController.js";
+import * as auditPackController from "../controllers/auditPackController.js";
 import * as jobStatusController from "../controllers/jobStatusController.js";
 import * as scheduledReportController from "../controllers/scheduledReportController.js";
 import { auth, permit } from "../middleware/auth.js";
@@ -31,6 +32,8 @@ export function createAnalyticsReportRouter() {
     permit("report"),
     survivorMonthlyReportController.exportMonthlyReportPdf,
   );
+  router.get("/reports/audit-pack/preview", auth, permit("report"), auditPackController.preview);
+  router.get("/reports/audit-pack/download", auth, permit("report"), auditPackController.download);
   router.post("/reports/email-pdf", auth, permit("report"), reportController.emailReport);
   router.post("/reports/schedule-email", auth, permit("report"), reportController.scheduleEmail);
   router.delete(

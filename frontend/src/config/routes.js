@@ -72,6 +72,8 @@ import DietChart from "../pages/DietChart/DietChart";
 import MarketingVsRecipe from "../pages/MarketingVsRecipe/MarketingVsRecipe";
 import RecipeMaster from "../pages/RecipeMaster/RecipeMaster";
 import StockOutVariance from "../pages/StockOutVariance/StockOutVariance";
+import AuditPack from "../pages/AuditPack/AuditPack";
+import ReorderForecast from "../pages/ReorderForecast/ReorderForecast";
 
 export const routes = {
   "/add-expense": {
@@ -199,6 +201,8 @@ export const routes = {
   "/marketing-vs-recipe": { component: MarketingVsRecipe, permission: "add-expense" },
   "/recipe-master": { component: RecipeMaster, permission: "add-expense" },
   "/stock-out-variance": { component: StockOutVariance, permission: "add-expense" },
+  "/audit-pack": { component: AuditPack, permission: "report" },
+  "/reorder-forecast": { component: ReorderForecast, permission: "add-expense" },
 };
 
 export function routeForPath(path) {
