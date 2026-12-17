@@ -120,28 +120,36 @@ export default function ReorderForecast() {
     }
   };
 
+  const forecastSeqRef = useRef(0);
+
   const loadForecast = async (days = lookbackDays, loc = locationId) => {
+    const seq = ++forecastSeqRef.current;
     setLoading(true);
     setError("");
     try {
       const qs = new URLSearchParams({ lookbackDays: String(days) });
       if (loc) qs.set("locationId", loc);
       const res = await api(`/inventory/reorder-forecast?${qs.toString()}`, {
-        loadingMessage: "Loading reorder forecast…",
+        silent: true,
       });
-      setData(res || null);
+      if (forecastSeqRef.current === seq) {
+        setData(res || null);
+      }
     } catch (err) {
-      setError(err?.message || "Failed to load reorder forecast.");
-      setData(null);
+      if (forecastSeqRef.current === seq) {
+        setError(err?.message || "Failed to load reorder forecast.");
+        setData(null);
+      }
     } finally {
-      setLoading(false);
+      if (forecastSeqRef.current === seq) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    if (!locationReady) return;
     void loadForecast(lookbackDays, locationId);
-  }, [lookbackDays, locationId, locationReady]);
+  }, [lookbackDays, locationId]);
 
   const filteredItems = useMemo(() => {
     const list = Array.isArray(data?.items) ? data.items : [];
