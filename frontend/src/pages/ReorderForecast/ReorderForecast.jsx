@@ -1,6 +1,14 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, RefreshCw, TrendingDown } from "lucide-react";
-import { api } from "../../lib/api";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, LocateFixed, RefreshCw, TrendingDown } from "lucide-react";
+import { api, showToast } from "../../lib/api";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+  recordLocationSelection,
+} from "../../lib/locationTracker";
 import { formatDateKolkata } from "../../utils/dates.js";
 
 const URGENCY_LABELS = {
@@ -17,17 +25,100 @@ const LOOKBACK_OPTIONS = [14, 30, 60, 90];
 export default function ReorderForecast() {
   const [lookbackDays, setLookbackDays] = useState(30);
   const [locationId, setLocationId] = useState("");
+  const [locationReady, setLocationReady] = useState(false);
   const [urgencyFilter, setUrgencyFilter] = useState("all");
   const [locations, setLocations] = useState([]);
+  const [currentCoords, setCurrentCoords] = useState(null);
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [autoLocationHint, setAutoLocationHint] = useState("");
+  const userChoseLocationRef = useRef(false);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api("/marketing-locations", { silent: true })
-      .then((res) => setLocations(Array.isArray(res) ? res : res?.locations || []))
-      .catch(() => setLocations([]));
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchLocationsWithGps({ silent: true, fastInitial: true });
+        if (cancelled) return;
+        const list = Array.isArray(res?.locations) ? res.locations : [];
+        setLocations(list);
+        if (isValidCoordinates(res?.coords)) setCurrentCoords(res.coords);
+        if (!userChoseLocationRef.current && res?.bestLocation?.id != null) {
+          setLocationId(String(res.bestLocation.id));
+          const reason = describeAutoMatchReason(res.bestLocation);
+          if (reason) setAutoLocationHint(reason);
+        }
+      } catch {
+        try {
+          const fallback = await api("/marketing-locations", { silent: true });
+          if (!cancelled) {
+            setLocations(Array.isArray(fallback) ? fallback : fallback?.locations || []);
+          }
+        } catch {
+          if (!cancelled) setLocations([]);
+        }
+      } finally {
+        if (!cancelled) setLocationReady(true);
+      }
+
+      if (!cancelled && !userChoseLocationRef.current) {
+        getCurrentGpsPosition({ timeout: 6000 })
+          .then(async (liveCoords) => {
+            if (cancelled || !isValidCoordinates(liveCoords) || userChoseLocationRef.current) return;
+            setCurrentCoords(liveCoords);
+            const refreshed = await fetchLocationsWithGps({
+              coords: liveCoords,
+              silent: true,
+            });
+            if (cancelled || userChoseLocationRef.current) return;
+            if (Array.isArray(refreshed?.locations)) {
+              setLocations(refreshed.locations);
+            }
+            if (refreshed?.bestLocation?.id != null) {
+              setLocationId(String(refreshed.bestLocation.id));
+              const reason = describeAutoMatchReason(refreshed.bestLocation);
+              if (reason) setAutoLocationHint(reason);
+            }
+          })
+          .catch(() => {});
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const handleUseGps = async () => {
+    setDetectingGps(true);
+    try {
+      const coords = await getCurrentGpsPosition({ timeout: 8000 });
+      if (!isValidCoordinates(coords)) {
+        showToast("error", "Could not get GPS coordinates.");
+        return;
+      }
+      setCurrentCoords(coords);
+      const refreshed = await fetchLocationsWithGps({ coords, silent: true });
+      if (Array.isArray(refreshed?.locations)) {
+        setLocations(refreshed.locations);
+      }
+      if (refreshed?.bestLocation?.id != null) {
+        userChoseLocationRef.current = false;
+        setLocationId(String(refreshed.bestLocation.id));
+        const reason = describeAutoMatchReason(refreshed.bestLocation);
+        setAutoLocationHint(reason || "Selected nearest location via GPS.");
+        showToast("success", `Location set to ${refreshed.bestLocation.name}.`);
+      } else {
+        showToast("warning", "No matching location found for your GPS coordinates.");
+      }
+    } catch {
+      showToast("error", "Unable to detect GPS location. Check location permission.");
+    } finally {
+      setDetectingGps(false);
+    }
+  };
 
   const loadForecast = async (days = lookbackDays, loc = locationId) => {
     setLoading(true);
@@ -48,8 +139,9 @@ export default function ReorderForecast() {
   };
 
   useEffect(() => {
+    if (!locationReady) return;
     void loadForecast(lookbackDays, locationId);
-  }, [lookbackDays, locationId]);
+  }, [lookbackDays, locationId, locationReady]);
 
   const filteredItems = useMemo(() => {
     const list = Array.isArray(data?.items) ? data.items : [];
@@ -112,16 +204,45 @@ export default function ReorderForecast() {
             </div>
           </div>
 
-          <label style={{ minWidth: "200px" }}>
+          <label style={{ minWidth: "220px" }}>
             <span>Location</span>
-            <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
-              <option value="">All Locations</option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={String(loc.id)}>
-                  {loc.name}
-                </option>
-              ))}
-            </select>
+            <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
+              <select
+                style={{ flex: 1 }}
+                value={locationId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  userChoseLocationRef.current = true;
+                  setAutoLocationHint("");
+                  setLocationId(nextId);
+                  if (nextId) {
+                    void recordLocationSelection(nextId, currentCoords);
+                  }
+                }}
+              >
+                <option value="">All Locations</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={String(loc.id)}>
+                    {formatLocationOptionLabel(loc)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="secondary"
+                disabled={detectingGps}
+                onClick={() => void handleUseGps()}
+                title="Detect nearest location using GPS"
+                style={{ flexShrink: 0 }}
+              >
+                <LocateFixed size={15} />
+              </button>
+            </div>
+            {autoLocationHint ? (
+              <span className="muted" style={{ fontSize: "0.76rem", marginTop: "0.2rem" }}>
+                {autoLocationHint}
+              </span>
+            ) : null}
           </label>
         </div>
 
