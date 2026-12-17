@@ -1,30 +1,60 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ChevronDown,
   ChevronRight,
   GitCompareArrows,
+  LocateFixed,
   RefreshCw,
   Search,
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+  recordLocationSelection,
+} from "../../lib/locationTracker";
 import "./stockOutVariance.css";
 
-function getIsoToday() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
+const PERIOD_OPTIONS = [
+  { key: "daily", label: "Daily (7 days)", unit: "day", count: 7 },
+  { key: "weekly", label: "Weekly (4 weeks)", unit: "week", count: 4 },
+  { key: "monthly", label: "Monthly (3 months)", unit: "month", count: 3 },
+  { key: "yearly", label: "Yearly (2 years)", unit: "year", count: 2 },
+];
+
+const DEFAULT_THRESHOLD_PCT = 20;
+
+function toLocalIso(dt) {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
 
-function getIsoMinusDays(days) {
-  const now = new Date();
-  now.setDate(now.getDate() - days);
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+function getDateRangeForPeriod(periodKey) {
+  const end = new Date();
+  const start = new Date(end);
+  if (periodKey === "daily") {
+    start.setDate(end.getDate() - 6);
+  } else if (periodKey === "weekly") {
+    start.setDate(end.getDate() - 27);
+  } else if (periodKey === "monthly") {
+    start.setMonth(end.getMonth() - 3);
+    start.setDate(start.getDate() + 1);
+  } else if (periodKey === "yearly") {
+    start.setFullYear(end.getFullYear() - 2);
+    start.setDate(start.getDate() + 1);
+  } else {
+    start.setDate(end.getDate() - 6);
+  }
+  return {
+    startDate: toLocalIso(start),
+    endDate: toLocalIso(end),
+  };
 }
 
 function formatRs(val) {
@@ -66,10 +96,19 @@ const STATUS_LABELS = {
 };
 
 export default function StockOutVariance() {
-  const [startDate, setStartDate] = useState(() => getIsoMinusDays(29));
-  const [endDate, setEndDate] = useState(() => getIsoToday());
+  const initialRange = useMemo(() => getDateRangeForPeriod("daily"), []);
+  const [period, setPeriod] = useState("daily");
+  const [startDate, setStartDate] = useState(initialRange.startDate);
+  const [endDate, setEndDate] = useState(initialRange.endDate);
+  const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState("");
-  const [thresholdPct, setThresholdPct] = useState("15");
+  const [currentCoords, setCurrentCoords] = useState(null);
+  const [autoLocationHint, setAutoLocationHint] = useState("");
+  const [detectingGps, setDetectingGps] = useState(false);
+  const userChoseLocationRef = useRef(false);
+  const [locationReady, setLocationReady] = useState(false);
+
+  const [thresholdPct, setThresholdPct] = useState(String(DEFAULT_THRESHOLD_PCT));
   const [statusFilter, setStatusFilter] = useState("attention");
   const [search, setSearch] = useState("");
   const [data, setData] = useState(null);
@@ -77,7 +116,97 @@ export default function StockOutVariance() {
   const [error, setError] = useState("");
   const [expandedKeys, setExpandedKeys] = useState(() => new Set());
 
+  const handlePeriodChange = (nextPeriod) => {
+    const nextRange = getDateRangeForPeriod(nextPeriod);
+    setPeriod(nextPeriod);
+    setStartDate(nextRange.startDate);
+    setEndDate(nextRange.endDate);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const gpsBundle = await fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(
+          () => null,
+        );
+        if (cancelled) return;
+        const locs = Array.isArray(gpsBundle?.locations) ? gpsBundle.locations : [];
+        if (locs.length) setLocations(locs);
+        if (isValidCoordinates(gpsBundle?.coords)) setCurrentCoords(gpsBundle.coords);
+        if (!userChoseLocationRef.current && gpsBundle?.bestLocation?.id != null) {
+          setLocationId(String(gpsBundle.bestLocation.id));
+          setAutoLocationHint(describeAutoMatchReason(gpsBundle.bestLocation));
+        }
+      } finally {
+        if (!cancelled) setLocationReady(true);
+      }
+
+      if (!cancelled && !userChoseLocationRef.current) {
+        getCurrentGpsPosition({ timeout: 6000 })
+          .then(async (liveCoords) => {
+            if (cancelled || !isValidCoordinates(liveCoords) || userChoseLocationRef.current) return;
+            setCurrentCoords(liveCoords);
+            const refreshed = await fetchLocationsWithGps({
+              coords: liveCoords,
+              silent: true,
+            }).catch(() => null);
+            if (cancelled || userChoseLocationRef.current) return;
+            if (Array.isArray(refreshed?.locations) && refreshed.locations.length) {
+              setLocations(refreshed.locations);
+            }
+            if (refreshed?.bestLocation?.id != null) {
+              setLocationId(String(refreshed.bestLocation.id));
+              setAutoLocationHint(describeAutoMatchReason(refreshed.bestLocation));
+            }
+          })
+          .catch(() => {});
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleUseGps = async () => {
+    setDetectingGps(true);
+    try {
+      const coords = await getCurrentGpsPosition({ timeout: 8000 });
+      if (!isValidCoordinates(coords)) {
+        showToast("error", "Could not get GPS coordinates.");
+        return;
+      }
+      setCurrentCoords(coords);
+      const refreshed = await fetchLocationsWithGps({ coords, silent: true });
+      const locs = Array.isArray(refreshed?.locations) ? refreshed.locations : [];
+      if (locs.length) setLocations(locs);
+      if (refreshed?.bestLocation?.id != null) {
+        userChoseLocationRef.current = false;
+        setLocationId(String(refreshed.bestLocation.id));
+        setAutoLocationHint(describeAutoMatchReason(refreshed.bestLocation));
+        showToast("success", `Nearest location selected: ${refreshed.bestLocation.name}`);
+      }
+    } catch (err) {
+      showToast("error", err?.message || "GPS location detection failed");
+    } finally {
+      setDetectingGps(false);
+    }
+  };
+
+  const handleLocationChange = (val) => {
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("");
+    setLocationId(val);
+    if (val) {
+      void recordLocationSelection(val, {
+        coords: currentCoords,
+        source: "stock_out_variance",
+      });
+    }
+  };
+
   const loadVariance = useCallback(async () => {
+    if (!locationReady) return;
     setLoading(true);
     setError("");
     try {
@@ -85,7 +214,9 @@ export default function StockOutVariance() {
         mode: "stock-out-variance",
         startDate,
         endDate,
-        thresholdPct: String(Number(thresholdPct) > 0 ? Number(thresholdPct) : 15),
+        thresholdPct: String(
+          Number(thresholdPct) > 0 ? Number(thresholdPct) : DEFAULT_THRESHOLD_PCT,
+        ),
       });
       if (locationId) qs.set("locationId", locationId);
       const res = await api(`/inventory?${qs.toString()}`, {
@@ -93,6 +224,9 @@ export default function StockOutVariance() {
         loadingMessage: "Calculating cooked vs. planned variance…",
       });
       setData(res || null);
+      if (!locations.length && Array.isArray(res?.locations) && res.locations.length) {
+        setLocations(res.locations);
+      }
       const firstFlagged = (res?.recipes || []).find((r) => r.needsAttention);
       if (firstFlagged) {
         setExpandedKeys((prev) => (prev.size ? prev : new Set([firstFlagged.recipeKey])));
@@ -104,7 +238,7 @@ export default function StockOutVariance() {
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, locationId, thresholdPct]);
+  }, [locationReady, startDate, endDate, locationId, thresholdPct, locations.length]);
 
   useEffect(() => {
     void loadVariance();
@@ -156,7 +290,13 @@ export default function StockOutVariance() {
   }, [data, statusFilter, search]);
 
   const summary = data?.summary || {};
-  const locations = Array.isArray(data?.locations) ? data.locations : [];
+  const activePeriodLabel =
+    PERIOD_OPTIONS.find((p) => p.key === period)?.label || "Custom Range";
+  const effectiveLocations = locations.length
+    ? locations
+    : Array.isArray(data?.locations)
+      ? data.locations
+      : [];
 
   return (
     <main className="page-container">
@@ -181,25 +321,67 @@ export default function StockOutVariance() {
       </div>
 
       <section className="card" style={{ marginBottom: 16 }}>
+        <div className="sov-period-tabs" role="tablist" aria-label="Report period">
+          {PERIOD_OPTIONS.map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              role="tab"
+              aria-selected={period === opt.key}
+              className={`sov-period-tab${period === opt.key ? " is-active" : ""}`}
+              onClick={() => handlePeriodChange(opt.key)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
         <div className="sov-filter-grid">
           <label>
             From Date
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => {
+                setPeriod("custom");
+                setStartDate(e.target.value);
+              }}
+            />
           </label>
           <label>
             To Date
-            <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => {
+                setPeriod("custom");
+                setEndDate(e.target.value);
+              }}
+            />
           </label>
           <label>
-            Location
-            <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+            <span className="sov-loc-label-row">
+              <span>Location</span>
+              <button
+                type="button"
+                className="secondary sov-gps-btn"
+                disabled={detectingGps || !effectiveLocations.length}
+                onClick={() => void handleUseGps()}
+              >
+                <LocateFixed size={12} /> {detectingGps ? "GPS…" : "GPS"}
+              </button>
+            </span>
+            <select value={locationId} onChange={(e) => handleLocationChange(e.target.value)}>
               <option value="">All Locations</option>
-              {locations.map((loc) => (
+              {effectiveLocations.map((loc) => (
                 <option key={loc.id} value={String(loc.id)}>
-                  {loc.name}
+                  {formatLocationOptionLabel(loc)}
                 </option>
               ))}
             </select>
+            {autoLocationHint ? (
+              <small style={{ color: "var(--muted)", fontSize: "0.72rem" }}>{autoLocationHint}</small>
+            ) : null}
           </label>
           <label>
             Drift Threshold (%)
@@ -217,8 +399,8 @@ export default function StockOutVariance() {
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="attention">Needs Attention</option>
               <option value="all">All Recipes</option>
-              <option value="over">Over Used (&gt; +{thresholdPct || 15}%)</option>
-              <option value="under">Under Used (&lt; -{thresholdPct || 15}%)</option>
+              <option value="over">Over Used (&gt; +{thresholdPct || DEFAULT_THRESHOLD_PCT}%)</option>
+              <option value="under">Under Used (&lt; -{thresholdPct || DEFAULT_THRESHOLD_PCT}%)</option>
               <option value="unplanned">Unplanned Items</option>
               <option value="unused">Unused Planned Items</option>
               <option value="ok">On Target</option>
@@ -256,7 +438,9 @@ export default function StockOutVariance() {
         <div className="card sov-kpi-card">
           <span className="sov-kpi-label">Recipes Compared</span>
           <span className="sov-kpi-value">{summary.comparedRecipes || 0}</span>
-          <span className="sov-kpi-sub">{summary.totalRecipes || 0} total tracked</span>
+          <span className="sov-kpi-sub">
+            {activePeriodLabel} · {summary.totalRecipes || 0} total tracked
+          </span>
         </div>
         <div className="card sov-kpi-card">
           <span className="sov-kpi-label">Needs Recalibration</span>
@@ -272,9 +456,11 @@ export default function StockOutVariance() {
           <span className="sov-kpi-label">Avg Cost Variance</span>
           <span
             className={`sov-kpi-value ${
-              Number(summary.avgCostVariancePct || 0) > Number(thresholdPct || 15)
+              Number(summary.avgCostVariancePct || 0) >
+              Number(thresholdPct || DEFAULT_THRESHOLD_PCT)
                 ? "is-over"
-                : Number(summary.avgCostVariancePct || 0) < -Number(thresholdPct || 15)
+                : Number(summary.avgCostVariancePct || 0) <
+                    -Number(thresholdPct || DEFAULT_THRESHOLD_PCT)
                   ? "is-under"
                   : "is-ok"
             }`}
@@ -334,7 +520,7 @@ export default function StockOutVariance() {
         ) : !filteredRecipes.length ? (
           <p className="muted" style={{ margin: 0 }}>
             {statusFilter === "attention"
-              ? "No recipes crossed the drift threshold in this date range."
+              ? `No recipes crossed the ±${thresholdPct || DEFAULT_THRESHOLD_PCT}% drift threshold in ${activePeriodLabel.toLowerCase()}.`
               : "No matching planned or cooked recipes found for the selected filters."}
           </p>
         ) : (

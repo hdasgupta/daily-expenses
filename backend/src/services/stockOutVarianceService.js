@@ -1,7 +1,7 @@
 import { q } from "../db/index.js";
 import { dateMinusDays, todayIso } from "../utils/dates.js";
 
-const DEFAULT_THRESHOLD_PCT = 15;
+const DEFAULT_THRESHOLD_PCT = 20;
 
 function normalizeUnitFamily(unitName) {
   const raw = String(unitName || "")
