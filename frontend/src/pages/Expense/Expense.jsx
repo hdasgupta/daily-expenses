@@ -3788,7 +3788,31 @@ export default function Expense() {
           setAnomalyPendingSave(null);
         }}
         title="Duplicate & Anomaly Warning"
-        size="lg"
+        cardClassName="modal-card-wide"
+        footer={
+          <div
+            className="form-actions"
+            style={{ width: "100%", justifyContent: "flex-end", margin: 0 }}
+          >
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setAnomalyWarnModalOpen(false);
+                setAnomalyPendingSave(null);
+              }}
+            >
+              Back &amp; Edit
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void handleConfirmSaveDespiteAnomaly()}
+            >
+              Save Anyway
+            </button>
+          </div>
+        }
       >
         <div style={{ display: "grid", gap: "1rem" }}>
           <p style={{ margin: 0, fontSize: "0.9rem" }}>
@@ -3920,21 +3944,6 @@ export default function Expense() {
               </div>
             </div>
           ) : null}
-          <div className="form-actions" style={{ justifyContent: "flex-end", marginTop: "0.5rem" }}>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setAnomalyWarnModalOpen(false);
-                setAnomalyPendingSave(null);
-              }}
-            >
-              Back &amp; Edit
-            </button>
-            <button type="button" className="primary" onClick={() => void handleConfirmSaveDespiteAnomaly()}>
-              Save Anyway
-            </button>
-          </div>
         </div>
       </Modal>
 
@@ -3942,7 +3951,43 @@ export default function Expense() {
         open={anomalyScanModalOpen}
         onClose={() => setAnomalyScanModalOpen(false)}
         title="Expense Anomaly Scan"
-        size="xl"
+        cardClassName="modal-card-wide"
+        footer={
+          <div
+            className="form-actions"
+            style={{ width: "100%", justifyContent: "flex-end", margin: 0 }}
+          >
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void handleAcceptAllAnomalies()}
+              disabled={
+                anomalyScanLoading ||
+                Boolean(anomalyActionBusyKey) ||
+                (!anomalyScanData?.duplicateGroups?.length &&
+                  !anomalyScanData?.headcountAnomalies?.length)
+              }
+              title="Accept all currently listed anomalies and hide them permanently"
+            >
+              <Check size={15} /> Accept All
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => openAnomalyScanModal()}
+              disabled={anomalyScanLoading || Boolean(anomalyActionBusyKey)}
+            >
+              <RotateCcw size={15} /> Rescan
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => setAnomalyScanModalOpen(false)}
+            >
+              Done
+            </button>
+          </div>
+        }
       >
         <div style={{ display: "grid", gap: "1rem" }}>
           {anomalyScanError ? <div className="alert error">{anomalyScanError}</div> : null}
@@ -4175,33 +4220,6 @@ export default function Expense() {
               </div>
             </>
           ) : null}
-          <div className="form-actions" style={{ justifyContent: "flex-end" }}>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => void handleAcceptAllAnomalies()}
-              disabled={
-                anomalyScanLoading ||
-                Boolean(anomalyActionBusyKey) ||
-                (!anomalyScanData?.duplicateGroups?.length &&
-                  !anomalyScanData?.headcountAnomalies?.length)
-              }
-              title="Accept all currently listed anomalies and hide them permanently"
-            >
-              <Check size={15} /> Accept All
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => openAnomalyScanModal()}
-              disabled={anomalyScanLoading || Boolean(anomalyActionBusyKey)}
-            >
-              <RotateCcw size={15} /> Rescan
-            </button>
-            <button type="button" className="primary" onClick={() => setAnomalyScanModalOpen(false)}>
-              Close
-            </button>
-          </div>
         </div>
       </Modal>
 
