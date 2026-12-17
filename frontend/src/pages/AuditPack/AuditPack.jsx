@@ -28,15 +28,48 @@ function formatMonthLabel(ym) {
   }).format(new Date(Date.UTC(y, m - 1, 15, 12)));
 }
 
+const AUDIT_FILTERS_KEY = "daily-expenses:audit-pack-filters";
+
+function readSavedAuditFilters() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(AUDIT_FILTERS_KEY) || "null");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function AuditPack() {
-  const [month, setMonth] = useState(() => todayKolkata().slice(0, 7));
-  const [locationId, setLocationId] = useState("");
+  const savedFilters = useMemo(() => readSavedAuditFilters(), []);
+  const [month, setMonth] = useState(() =>
+    /^\d{4}-\d{2}$/.test(String(savedFilters.month || ""))
+      ? String(savedFilters.month)
+      : todayKolkata().slice(0, 7),
+  );
+  const [locationId, setLocationId] = useState(() =>
+    savedFilters.manualLocation ? String(savedFilters.locationId || "") : "",
+  );
   const [locationReady, setLocationReady] = useState(false);
   const [locations, setLocations] = useState([]);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
   const [autoLocationHint, setAutoLocationHint] = useState("");
-  const userChoseLocationRef = useRef(false);
+  const userChoseLocationRef = useRef(Boolean(savedFilters.manualLocation));
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        AUDIT_FILTERS_KEY,
+        JSON.stringify({
+          month,
+          locationId,
+          manualLocation: userChoseLocationRef.current,
+        }),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [month, locationId]);
 
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);

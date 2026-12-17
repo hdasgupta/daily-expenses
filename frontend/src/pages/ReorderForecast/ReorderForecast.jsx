@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, LocateFixed, RefreshCw, TrendingDown } from "lucide-react";
+import { AlertTriangle, Filter, LocateFixed, RefreshCw, TrendingDown } from "lucide-react";
 import { api, showToast } from "../../lib/api";
 import {
   describeAutoMatchReason,
@@ -21,17 +21,89 @@ const URGENCY_LABELS = {
 };
 
 const LOOKBACK_OPTIONS = [14, 30, 60, 90];
+const REORDER_FILTERS_KEY = "daily-expenses:reorder-forecast-filters";
+
+function readSavedReorderFilters() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(REORDER_FILTERS_KEY) || "null");
+    if (!raw || typeof raw !== "object") return {};
+    return raw;
+  } catch {
+    return {};
+  }
+}
 
 export default function ReorderForecast() {
-  const [lookbackDays, setLookbackDays] = useState(30);
-  const [locationId, setLocationId] = useState("");
+  const savedFilters = useMemo(() => readSavedReorderFilters(), []);
+  const [lookbackDays, setLookbackDays] = useState(() =>
+    LOOKBACK_OPTIONS.includes(Number(savedFilters.lookbackDays))
+      ? Number(savedFilters.lookbackDays)
+      : 30,
+  );
+  const [locationId, setLocationId] = useState(() =>
+    savedFilters.manualLocation ? String(savedFilters.locationId || "") : "",
+  );
   const [locationReady, setLocationReady] = useState(false);
-  const [urgencyFilter, setUrgencyFilter] = useState("all");
+  const [urgencyFilter, setUrgencyFilter] = useState(() =>
+    ["all", "critical", "soon", "watch", "healthy"].includes(savedFilters.urgencyFilter)
+      ? savedFilters.urgencyFilter
+      : "all",
+  );
   const [locations, setLocations] = useState([]);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
   const [autoLocationHint, setAutoLocationHint] = useState("");
-  const userChoseLocationRef = useRef(false);
+  const userChoseLocationRef = useRef(Boolean(savedFilters.manualLocation));
+
+  // Sticky top filter banner
+  const filterCardRef = useRef(null);
+  const [showStickyFilters, setShowStickyFilters] = useState(false);
+  const [stickyTopOffset, setStickyTopOffset] = useState(64);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        REORDER_FILTERS_KEY,
+        JSON.stringify({
+          lookbackDays,
+          urgencyFilter,
+          locationId,
+          manualLocation: userChoseLocationRef.current,
+        }),
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [lookbackDays, urgencyFilter, locationId]);
+
+  useEffect(() => {
+    const headerEl = document.querySelector(".site-header");
+    const updateSticky = () => {
+      const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
+      const topOffset = h > 0 ? h : 64;
+      setStickyTopOffset(topOffset);
+      const cardEl = filterCardRef.current;
+      if (!cardEl) {
+        setShowStickyFilters(false);
+        return;
+      }
+      const rect = cardEl.getBoundingClientRect();
+      setShowStickyFilters(rect.bottom <= topOffset + 2);
+    };
+    updateSticky();
+    let ro = null;
+    if (headerEl && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(updateSticky);
+      ro.observe(headerEl);
+    }
+    window.addEventListener("scroll", updateSticky, { passive: true });
+    window.addEventListener("resize", updateSticky, { passive: true });
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("scroll", updateSticky);
+      window.removeEventListener("resize", updateSticky);
+    };
+  }, []);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -107,6 +179,19 @@ export default function ReorderForecast() {
       if (refreshed?.bestLocation?.id != null) {
         userChoseLocationRef.current = false;
         setLocationId(String(refreshed.bestLocation.id));
+        try {
+          localStorage.setItem(
+            REORDER_FILTERS_KEY,
+            JSON.stringify({
+              lookbackDays,
+              urgencyFilter,
+              locationId: String(refreshed.bestLocation.id),
+              manualLocation: false,
+            }),
+          );
+        } catch {
+          // ignore
+        }
         const reason = describeAutoMatchReason(refreshed.bestLocation);
         setAutoLocationHint(reason || "Selected nearest location via GPS.");
         showToast("success", `Location set to ${refreshed.bestLocation.name}.`);
@@ -160,10 +245,58 @@ export default function ReorderForecast() {
     return list.filter((i) => i.urgency === urgencyFilter);
   }, [data, urgencyFilter]);
 
+  const selectedLocationName = useMemo(() => {
+    if (!locationId) return "All Locations";
+    const found = locations.find((l) => String(l.id) === String(locationId));
+    return found?.name || "Selected Location";
+  }, [locationId, locations]);
+
+  const urgencySummaryLabel =
+    urgencyFilter === "all"
+      ? "All"
+      : urgencyFilter === "critical"
+        ? "Out / Critical"
+        : urgencyFilter === "soon"
+          ? "Soon ≤7d"
+          : urgencyFilter === "watch"
+            ? "Watch ≤14d"
+            : "Healthy";
+
+  const scrollToFilters = () => {
+    filterCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const s = data?.summary || {};
 
   return (
     <section className="page">
+      {showStickyFilters ? (
+        <div
+          className="report-sticky-filter-banner"
+          style={{ top: `${stickyTopOffset}px` }}
+          role="button"
+          tabIndex={0}
+          onClick={scrollToFilters}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              scrollToFilters();
+            }
+          }}
+          title="Tap to jump back to filters"
+        >
+          <Filter size={15} />
+          <span
+            style={{
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {lookbackDays}d · {selectedLocationName} · {urgencySummaryLabel}
+          </span>
+        </div>
+      ) : null}
       <div className="page-heading">
         <div>
           <h1>Smart Reorder Forecasting</h1>
@@ -184,7 +317,7 @@ export default function ReorderForecast() {
         </div>
       </div>
 
-      <div className="card" style={{ display: "grid", gap: "0.75rem" }}>
+      <div ref={filterCardRef} className="card" style={{ display: "grid", gap: "0.75rem" }}>
         <div
           style={{
             display: "flex",
