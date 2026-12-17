@@ -1,4 +1,4 @@
-import { q } from "../config/db.js";
+import { q } from "../db/index.js";
 import { dateMinusDays, todayIso } from "../utils/dates.js";
 
 const DEFAULT_THRESHOLD_PCT = 15;
