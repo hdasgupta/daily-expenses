@@ -7,6 +7,13 @@ export function createExpenseRouter(upload) {
   const router = Router();
 
   router.get("/expenses", auth, permit("add-expense"), expenseController.list);
+  router.get("/expenses/anomalies", auth, permit("add-expense"), expenseController.scanAnomalies);
+  router.post(
+    "/expenses/check-anomalies",
+    auth,
+    permit("add-expense"),
+    expenseController.checkAnomalies,
+  );
   router.post("/expenses", auth, permit("add-expense"), expenseController.create);
   router.put("/expenses/:id", auth, permit("add-expense"), expenseController.update);
   router.delete("/expenses/:id", auth, permit("add-expense"), expenseController.remove);

@@ -20,6 +20,10 @@ import {
   listMissingProofExpenses,
   remapUnlinkedS3Pdfs,
 } from "../services/proofDedupeService.js";
+import {
+  checkExpenseAnomalies,
+  scanPastExpenseAnomalies,
+} from "../services/expenseAnomalyService.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 
 const ONE_WEEK_EXPENSE_LOCK_ERROR = "Expenses that are 1 week old or older cannot be edited.";
@@ -153,4 +157,21 @@ export async function unlinkedPdfFile(req, res) {
   res.setHeader("Content-Disposition", 'inline; filename="unlinked-proof.pdf"');
   res.setHeader("Cache-Control", "private, max-age=300");
   res.send(buffer);
+}
+
+export async function checkAnomalies(req, res) {
+  const body = req.body || {};
+  const result = await checkExpenseAnomalies({
+    expenseDate: body.expenseDate,
+    totalCost: body.totalCost,
+    locationId: body.locationId,
+    survivorIds: Array.isArray(body.survivorIds) ? body.survivorIds : [],
+    excludeId: body.excludeId ?? null,
+  });
+  res.json(result);
+}
+
+export async function scanAnomalies(_req, res) {
+  const result = await scanPastExpenseAnomalies();
+  res.json(result);
 }

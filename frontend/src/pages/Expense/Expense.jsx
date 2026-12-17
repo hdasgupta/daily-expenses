@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import {
+  AlertTriangle,
   Calendar,
   Check,
   ChevronLeft,
@@ -913,6 +914,16 @@ export default function Expense() {
   const [dedupeSaving, setDedupeSaving] = useState(false);
   const [dedupeData, setDedupeData] = useState(null);
   const [dedupeError, setDedupeError] = useState("");
+  const [anomalyScanModalOpen, setAnomalyScanModalOpen] = usePersistedModalState(
+    "anomalyScanModalOpen",
+    false,
+  );
+  const [anomalyScanLoading, setAnomalyScanLoading] = useState(false);
+  const [anomalyScanData, setAnomalyScanData] = useState(null);
+  const [anomalyScanError, setAnomalyScanError] = useState("");
+  const [anomalyWarnModalOpen, setAnomalyWarnModalOpen] = useState(false);
+  const [anomalyWarnData, setAnomalyWarnData] = useState(null);
+  const [anomalyPendingSave, setAnomalyPendingSave] = useState(null);
   const [unlinkedModalOpen, setUnlinkedModalOpen] = usePersistedModalState(
     "unlinkedModalOpen",
     false,
@@ -1018,7 +1029,9 @@ export default function Expense() {
       Boolean(proofViewerUrl || proofViewerExpenseId) ||
       Boolean(deleteId) ||
       dedupeModalOpen ||
-      unlinkedModalOpen
+      unlinkedModalOpen ||
+      anomalyScanModalOpen ||
+      anomalyWarnModalOpen
     ) {
       touchSwipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
       return;
@@ -1468,29 +1481,16 @@ export default function Expense() {
       return { ...current, shares: nextShares };
     });
 
-  const submit = async (event) => {
-    event.preventDefault();
-    setFormError("");
-
-    if (!shareCalculation.valid) {
-      setFormError(shareCalculation.reason);
-      return;
-    }
-
-    let hasMarketingPrefill = false;
-    try {
-      const mp = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
-      hasMarketingPrefill = Boolean(mp?.marketingItemId || Array.isArray(mp?.marketingItemIds));
-    } catch {
-      hasMarketingPrefill = false;
-    }
-    const payload = { ...form, fromMarketingList: hasMarketingPrefill };
-    delete payload.proofFile;
-
-    const result = await api(editingId ? `/expenses/${editingId}` : "/expenses", {
-      method: editingId ? "PUT" : "POST",
+  const executeSaveExpense = async ({
+    payload,
+    editingIdSnapshot,
+    proofFileSnapshot,
+    locationIdSnapshot,
+  }) => {
+    const result = await api(editingIdSnapshot ? `/expenses/${editingIdSnapshot}` : "/expenses", {
+      method: editingIdSnapshot ? "PUT" : "POST",
       body: JSON.stringify(payload),
-      loadingMessage: editingId ? "Updating expense…" : "Adding expense…",
+      loadingMessage: editingIdSnapshot ? "Updating expense…" : "Adding expense…",
     });
 
     const expenseId = result.id;
@@ -1533,9 +1533,9 @@ export default function Expense() {
       }
     }
 
-    if (form.proofFile && expenseId) {
+    if (proofFileSnapshot && expenseId) {
       const data = new FormData();
-      data.append("proof", form.proofFile);
+      data.append("proof", proofFileSnapshot);
 
       await api(`/expenses/${expenseId}/proof`, {
         method: "POST",
@@ -1549,10 +1549,81 @@ export default function Expense() {
     setEditingId(null);
     setDate(savedDate);
     setPage(1);
-    setForm(emptyForm(savedDate, form.locationId || defaultLocationIdRef.current || ""));
+    setForm(emptyForm(savedDate, locationIdSnapshot || defaultLocationIdRef.current || ""));
     resetProofInput();
 
     await loadExpenses(1, savedDate);
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setFormError("");
+
+    if (!shareCalculation.valid) {
+      setFormError(shareCalculation.reason);
+      return;
+    }
+
+    let hasMarketingPrefill = false;
+    try {
+      const mp = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
+      hasMarketingPrefill = Boolean(mp?.marketingItemId || Array.isArray(mp?.marketingItemIds));
+    } catch {
+      hasMarketingPrefill = false;
+    }
+    const payload = { ...form, fromMarketingList: hasMarketingPrefill };
+    delete payload.proofFile;
+
+    const saveContext = {
+      payload,
+      editingIdSnapshot: editingId,
+      proofFileSnapshot: form.proofFile || null,
+      locationIdSnapshot: form.locationId || "",
+    };
+
+    try {
+      const survivorIds = (Array.isArray(form.shares) ? form.shares : [])
+        .map((s) => s?.survivorId)
+        .filter(Boolean);
+      const check = await api("/expenses/check-anomalies", {
+        method: "POST",
+        body: JSON.stringify({
+          expenseDate: payload.expenseDate,
+          totalCost: payload.totalCost,
+          locationId: payload.locationId || null,
+          survivorIds,
+          excludeId: editingId || null,
+        }),
+        loadingMessage: "Checking for duplicates & anomalies…",
+      });
+      if (check?.hasAnomalies) {
+        setAnomalyWarnData(check);
+        setAnomalyPendingSave(saveContext);
+        setAnomalyWarnModalOpen(true);
+        return;
+      }
+    } catch {
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "warning",
+            message: "Could not run duplicate/anomaly check. Saving expense anyway.",
+          },
+        }),
+      );
+    }
+
+    await executeSaveExpense(saveContext);
+  };
+
+  const handleConfirmSaveDespiteAnomaly = async () => {
+    const ctx = anomalyPendingSave;
+    setAnomalyWarnModalOpen(false);
+    setAnomalyWarnData(null);
+    setAnomalyPendingSave(null);
+    if (ctx) {
+      await executeSaveExpense(ctx);
+    }
   };
 
   const beginEdit = async (row) => {
@@ -1656,6 +1727,32 @@ export default function Expense() {
       cancelled = true;
     };
   }, [dedupeModalOpen]);
+
+  useEffect(() => {
+    if (!anomalyScanModalOpen) return;
+    let cancelled = false;
+    setAnomalyScanLoading(true);
+    setAnomalyScanError("");
+    api("/expenses/anomalies", { silent: true })
+      .then((res) => {
+        if (!cancelled) setAnomalyScanData(res || null);
+      })
+      .catch((err) => {
+        if (!cancelled) setAnomalyScanError(err?.message || "Failed to scan past expenses.");
+      })
+      .finally(() => {
+        if (!cancelled) setAnomalyScanLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [anomalyScanModalOpen]);
+
+  const openAnomalyScanModal = () => {
+    setAnomalyScanData(null);
+    setAnomalyScanError("");
+    setAnomalyScanModalOpen(true);
+  };
 
   const openDedupePdfModal = () => {
     setDedupeData(null);
@@ -2071,6 +2168,14 @@ export default function Expense() {
           <p>Record an expense and allocate its cost across survivors.</p>
         </div>
         <div className="form-actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => openAnomalyScanModal()}
+            title="Scan past expenses for duplicates and headcount allocation deviations"
+          >
+            <AlertTriangle size={15} /> Check Anomalies
+          </button>
           <button
             type="button"
             className="secondary"
@@ -3418,6 +3523,285 @@ export default function Expense() {
               </table>
             </div>
           )}
+        </div>
+      </Modal>
+
+      <Modal
+        open={anomalyWarnModalOpen}
+        onClose={() => {
+          setAnomalyWarnModalOpen(false);
+          setAnomalyPendingSave(null);
+        }}
+        title="Duplicate & Anomaly Warning"
+        size="lg"
+      >
+        <div style={{ display: "grid", gap: "1rem" }}>
+          <p style={{ margin: 0, fontSize: "0.9rem" }}>
+            Please review these warnings before saving this expense:
+          </p>
+          {anomalyWarnData?.headcountMismatch ? (
+            <div
+              className="card"
+              style={{
+                padding: "0.85rem",
+                borderLeft: "4px solid var(--warning, #d97706)",
+                display: "grid",
+                gap: "0.3rem",
+              }}
+            >
+              <strong style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                <AlertTriangle size={16} /> Survivor Allocation Deviation
+              </strong>
+              <span className="muted" style={{ fontSize: "0.86rem" }}>
+                Allocated to <strong>{anomalyWarnData.allocatedCount}</strong> survivor(s), but
+                current active headcount is <strong>{anomalyWarnData.activeHeadcount}</strong>.
+              </span>
+            </div>
+          ) : null}
+          {Array.isArray(anomalyWarnData?.duplicates) && anomalyWarnData.duplicates.length > 0 ? (
+            <div style={{ display: "grid", gap: "0.5rem" }}>
+              <strong style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                <AlertTriangle size={16} /> Potential Duplicate Expense(s) Found (
+                {anomalyWarnData.duplicates.length})
+              </strong>
+              <span className="muted" style={{ fontSize: "0.84rem" }}>
+                Matching date, amount, and location already exist:
+              </span>
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Date</th>
+                      <th>Amount</th>
+                      <th>Location</th>
+                      <th>Category / Item</th>
+                      <th>Type</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {anomalyWarnData.duplicates.map((d) => (
+                      <tr key={d.id}>
+                        <td>#{d.id}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>{formatDateKolkata(d.expenseDate)}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <strong>₹{Number(d.totalCost || 0).toFixed(2)}</strong>
+                        </td>
+                        <td>{d.locationName || "No Location"}</td>
+                        <td>
+                          {d.category} — {d.item}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>{d.expenseType || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
+          <div className="form-actions" style={{ justifyContent: "flex-end", marginTop: "0.5rem" }}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setAnomalyWarnModalOpen(false);
+                setAnomalyPendingSave(null);
+              }}
+            >
+              Back &amp; Edit
+            </button>
+            <button type="button" onClick={() => void handleConfirmSaveDespiteAnomaly()}>
+              Save Anyway
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={anomalyScanModalOpen}
+        onClose={() => setAnomalyScanModalOpen(false)}
+        title="Expense Anomaly Scan"
+        size="xl"
+      >
+        <div style={{ display: "grid", gap: "1rem" }}>
+          {anomalyScanLoading ? (
+            <p className="muted" style={{ margin: 0 }}>
+              Scanning past expenses for duplicates and headcount deviations…
+            </p>
+          ) : anomalyScanError ? (
+            <div className="alert error">{anomalyScanError}</div>
+          ) : anomalyScanData ? (
+            <>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                  gap: "0.75rem",
+                }}
+              >
+                <div className="card" style={{ padding: "0.75rem" }}>
+                  <div className="muted" style={{ fontSize: "0.78rem" }}>
+                    Scanned Expenses
+                  </div>
+                  <div style={{ fontSize: "1.25rem", fontWeight: 700 }}>
+                    {anomalyScanData.scannedExpenses}
+                  </div>
+                </div>
+                <div className="card" style={{ padding: "0.75rem" }}>
+                  <div className="muted" style={{ fontSize: "0.78rem" }}>
+                    Active Headcount
+                  </div>
+                  <div style={{ fontSize: "1.25rem", fontWeight: 700 }}>
+                    {anomalyScanData.activeHeadcount}
+                  </div>
+                </div>
+                <div className="card" style={{ padding: "0.75rem" }}>
+                  <div className="muted" style={{ fontSize: "0.78rem" }}>
+                    Duplicate Groups
+                  </div>
+                  <div style={{ fontSize: "1.25rem", fontWeight: 700 }}>
+                    {anomalyScanData.duplicateGroups?.length || 0} (
+                    {anomalyScanData.totalDuplicateExpenses || 0})
+                  </div>
+                </div>
+                <div className="card" style={{ padding: "0.75rem" }}>
+                  <div className="muted" style={{ fontSize: "0.78rem" }}>
+                    Headcount Deviations
+                  </div>
+                  <div style={{ fontSize: "1.25rem", fontWeight: 700 }}>
+                    {anomalyScanData.headcountAnomalies?.length || 0}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gap: "0.5rem" }}>
+                <h3 style={{ margin: 0, fontSize: "1rem" }}>Potential Duplicate Expenses</h3>
+                {!anomalyScanData.duplicateGroups?.length ? (
+                  <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                    No duplicate date, amount, and location groups found.
+                  </p>
+                ) : (
+                  <div style={{ display: "grid", gap: "0.75rem" }}>
+                    {anomalyScanData.duplicateGroups.map((group) => (
+                      <div key={group.key} className="card" style={{ padding: "0.75rem" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            gap: "0.5rem",
+                            marginBottom: "0.5rem",
+                            fontSize: "0.88rem",
+                          }}
+                        >
+                          <strong>
+                            {formatDateKolkata(group.expenseDate)} · ₹
+                            {Number(group.totalCost || 0).toFixed(2)} · {group.locationName}
+                          </strong>
+                          <span className="muted">{group.expenses.length} matching records</span>
+                        </div>
+                        <div className="table-scroll">
+                          <table className="data-table">
+                            <thead>
+                              <tr>
+                                <th>ID</th>
+                                <th>Category / Item</th>
+                                <th>Type</th>
+                                <th>Comment</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {group.expenses.map((ex) => (
+                                <tr key={ex.id}>
+                                  <td>#{ex.id}</td>
+                                  <td>
+                                    {ex.category} — {ex.item}
+                                  </td>
+                                  <td style={{ whiteSpace: "nowrap" }}>{ex.expenseType || "—"}</td>
+                                  <td>{ex.comment || "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: "grid", gap: "0.5rem" }}>
+                <h3 style={{ margin: 0, fontSize: "1rem" }}>Survivor Allocation Deviations</h3>
+                {!anomalyScanData.headcountAnomalies?.length ? (
+                  <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                    All past expenses match the active headcount ({anomalyScanData.activeHeadcount}
+                    ).
+                  </p>
+                ) : (
+                  <div className="table-scroll">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>Date</th>
+                          <th>Amount</th>
+                          <th>Location</th>
+                          <th>Category / Item</th>
+                          <th>Allocated / Active</th>
+                          <th>Delta</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {anomalyScanData.headcountAnomalies.map((row) => (
+                          <tr key={row.id}>
+                            <td>#{row.id}</td>
+                            <td style={{ whiteSpace: "nowrap" }}>
+                              {formatDateKolkata(row.expenseDate)}
+                            </td>
+                            <td style={{ whiteSpace: "nowrap" }}>
+                              <strong>₹{Number(row.totalCost || 0).toFixed(2)}</strong>
+                            </td>
+                            <td>{row.locationName}</td>
+                            <td>
+                              {row.category} — {row.item}
+                            </td>
+                            <td style={{ whiteSpace: "nowrap" }}>
+                              {row.allocatedCount} / {row.expectedHeadcount}
+                            </td>
+                            <td
+                              style={{
+                                whiteSpace: "nowrap",
+                                fontWeight: 600,
+                                color:
+                                  row.delta > 0
+                                    ? "var(--warning, #d97706)"
+                                    : "var(--danger, #dc2626)",
+                              }}
+                            >
+                              {row.delta > 0 ? `+${row.delta}` : row.delta}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : null}
+          <div className="form-actions" style={{ justifyContent: "flex-end" }}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => openAnomalyScanModal()}
+              disabled={anomalyScanLoading}
+            >
+              <RotateCcw size={15} /> Rescan
+            </button>
+            <button type="button" onClick={() => setAnomalyScanModalOpen(false)}>
+              Close
+            </button>
+          </div>
         </div>
       </Modal>
 
