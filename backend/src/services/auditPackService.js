@@ -74,7 +74,7 @@ async function fetchAuditData({ month = "", locationId = "" } = {}) {
               COALESCE(ml.name, 'No Location') AS "locationName",
               COALESCE(e.comment, '') AS comment,
               COALESCE(e.proof_key, '') AS "proofKey",
-              COALESCE(usr.name, usr.email, '') AS "createdBy"
+              COALESCE(usr.full_name, usr.email, '') AS "createdBy"
          FROM public.expenses e
          JOIN public.categories c ON c.id = e.category_id
          LEFT JOIN public.items i ON i.id = e.item_id
