@@ -4,29 +4,28 @@ import { dateMinusDays, todayIso } from "../utils/dates.js";
 const DEFAULT_THRESHOLD_PCT = 20;
 
 function normalizeUnitFamily(unitName) {
-  const raw = String(unitName || "")
-    .trim()
-    .toLowerCase();
-  if (!raw) return { family: "unknown", factor: 1, baseLabel: "" };
-  if (["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos"].includes(raw)) {
+  const raw = String(unitName || "").trim().toLowerCase();
+  const compact = raw.replace(/[^a-z0-9]/g, "");
+  if (!compact) return { family: "unknown", factor: 1, baseLabel: "" };
+  if (["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramkg", "kgkilogram"].includes(compact)) {
     return { family: "mass", factor: 1000, baseLabel: "g" };
   }
-  if (["g", "gm", "gms", "gram", "grams"].includes(raw)) {
+  if (["g", "gm", "gms", "gram", "grams", "gramg", "ggram", "gramme", "grammes"].includes(compact)) {
     return { family: "mass", factor: 1, baseLabel: "g" };
   }
-  if (["mg", "milligram", "milligrams"].includes(raw)) {
+  if (["mg", "milligram", "milligrams", "milligramme", "milligrammes"].includes(compact)) {
     return { family: "mass", factor: 0.001, baseLabel: "g" };
   }
-  if (["l", "lt", "ltr", "ltrs", "liter", "liters", "litre", "litres"].includes(raw)) {
+  if (["l", "lt", "ltr", "ltrs", "liter", "liters", "litre", "litres", "litrel", "llitre", "literl", "lliter"].includes(compact)) {
     return { family: "volume", factor: 1000, baseLabel: "ml" };
   }
-  if (["ml", "milliliter", "milliliters", "millilitre", "millilitres"].includes(raw)) {
+  if (["ml", "milliliter", "milliliters", "millilitre", "millilitres", "millilitreml", "mlmillilitre"].includes(compact)) {
     return { family: "volume", factor: 1, baseLabel: "ml" };
   }
-  if (["pc", "pcs", "piece", "pieces", "nos", "no", "unit", "units"].includes(raw)) {
+  if (["pc", "pcs", "piece", "pieces", "nos", "no", "unit", "units"].includes(compact)) {
     return { family: "count", factor: 1, baseLabel: "pcs" };
   }
-  return { family: raw, factor: 1, baseLabel: raw };
+  return { family: compact, factor: 1, baseLabel: raw };
 }
 
 function toBaseQuantity(qty, unitName) {

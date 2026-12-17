@@ -81,7 +81,7 @@ function normalizeUnitFamily(unitName) {
   const raw = String(unitName || "")
     .trim()
     .toLowerCase()
-    .replace(/\./g, "");
+    .replace(/[^a-z0-9]/g, "");
   if (!raw) return null;
   if (["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos"].includes(raw)) {
     return { family: "mass", factor: 1000 };
