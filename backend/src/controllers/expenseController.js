@@ -21,6 +21,7 @@ import {
   remapUnlinkedS3Pdfs,
 } from "../services/proofDedupeService.js";
 import {
+  acceptAllExpenseAnomalies,
   acceptExpenseAnomaly,
   checkExpenseAnomalies,
   scanPastExpenseAnomalies,
@@ -182,6 +183,22 @@ export async function acceptAnomaly(req, res) {
   const result = await acceptExpenseAnomaly({
     anomalyType,
     anomalyKey,
+    userId: req.user?.id ?? null,
+  });
+  res.json(result);
+}
+
+export async function rejectAnomaly(req, res) {
+  const existing = await findExpense(req.params.id);
+  if (!existing) return res.status(404).json({ error: "Expense not found" });
+  await deleteExpense(req.params.id);
+  res.json({ ok: true, deletedId: existing.id });
+}
+
+export async function acceptAllAnomalies(req, res) {
+  const items = Array.isArray(req.body?.items) ? req.body.items : [];
+  const result = await acceptAllExpenseAnomalies({
+    items,
     userId: req.user?.id ?? null,
   });
   res.json(result);

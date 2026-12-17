@@ -100,6 +100,34 @@ export async function acceptExpenseAnomaly({ anomalyType, anomalyKey, userId = n
   return { ok: true, anomalyType: type, anomalyKey: key };
 }
 
+export async function acceptAllExpenseAnomalies({ items = [], userId = null } = {}) {
+  await ensureExpenseAnomalySchema();
+  const valid = [];
+  const seen = new Set();
+  for (const item of Array.isArray(items) ? items : []) {
+    const type = String(item?.anomalyType || "").trim();
+    const key = String(item?.anomalyKey || "").trim();
+    if (!["duplicate", "headcount"].includes(type) || !key) continue;
+    const dedupe = `${type}::${key}`;
+    if (seen.has(dedupe)) continue;
+    seen.add(dedupe);
+    valid.push({ type, key });
+  }
+  if (!valid.length) return { ok: true, acceptedCount: 0 };
+
+  const types = valid.map((v) => v.type);
+  const keys = valid.map((v) => v.key);
+  await q(
+    `INSERT INTO public.expense_anomaly_dismissals (anomaly_type, anomaly_key, accepted_by)
+     SELECT t, k, $3
+       FROM UNNEST($1::text[], $2::text[]) AS u(t, k)
+     ON CONFLICT (anomaly_type, anomaly_key)
+     DO UPDATE SET accepted_by = EXCLUDED.accepted_by, accepted_at = NOW()`,
+    [types, keys, userId || null],
+  );
+  return { ok: true, acceptedCount: valid.length };
+}
+
 async function getDismissedSets() {
   await ensureExpenseAnomalySchema();
   const res = await q(

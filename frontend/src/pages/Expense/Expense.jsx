@@ -1755,6 +1755,50 @@ export default function Expense() {
     setAnomalyScanModalOpen(true);
   };
 
+  const handleAcceptAllAnomalies = async () => {
+    const dupItems = (anomalyScanData?.duplicateGroups || []).map((g) => ({
+      anomalyType: "duplicate",
+      anomalyKey: g.key,
+    }));
+    const hcItems = (anomalyScanData?.headcountAnomalies || []).map((r) => ({
+      anomalyType: "headcount",
+      anomalyKey: String(r.id),
+    }));
+    const items = [...dupItems, ...hcItems];
+    if (!items.length) return;
+    setAnomalyActionBusyKey("accept-all");
+    setAnomalyScanError("");
+    try {
+      const res = await api("/expenses/anomalies/accept-all", {
+        method: "POST",
+        body: JSON.stringify({ items }),
+        loadingMessage: "Accepting all anomalies…",
+      });
+      setAnomalyScanData((prev) =>
+        prev
+          ? {
+              ...prev,
+              duplicateGroups: [],
+              totalDuplicateExpenses: 0,
+              headcountAnomalies: [],
+            }
+          : prev,
+      );
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "success",
+            message: `Accepted ${res?.acceptedCount ?? items.length} anomaly item(s). They will not be shown again.`,
+          },
+        }),
+      );
+    } catch (err) {
+      setAnomalyScanError(err?.message || "Failed to accept all anomalies.");
+    } finally {
+      setAnomalyActionBusyKey("");
+    }
+  };
+
   const handleAcceptDuplicateGroup = async (groupKey, fromWarnModal = false) => {
     if (!groupKey) return;
     const busyKey = `dup-accept-${groupKey}`;
@@ -1804,14 +1848,12 @@ export default function Expense() {
   const handleRejectDuplicateGroup = async (group, fromWarnModal = false) => {
     const list = Array.isArray(group?.expenses) ? group.expenses : [];
     if (!list.length) return;
-    // Prefer deleting the newest record that isn't locked by the 1-week rule
-    const unlocked = [...list].reverse().find((ex) => !isOneWeekOldOrOlder(ex.expenseDate));
-    const target = unlocked || list[list.length - 1];
+    const target = list[list.length - 1];
     const busyKey = `dup-reject-${group.key}`;
     setAnomalyActionBusyKey(busyKey);
     setAnomalyScanError("");
     try {
-      await api(`/expenses/${target.id}`, {
+      await api(`/expenses/anomalies/${target.id}`, {
         method: "DELETE",
         loadingMessage: `Deleting expense #${target.id}…`,
       });
@@ -1923,7 +1965,7 @@ export default function Expense() {
     setAnomalyActionBusyKey(`hc-reject-${key}`);
     setAnomalyScanError("");
     try {
-      await api(`/expenses/${key}`, {
+      await api(`/expenses/anomalies/${key}`, {
         method: "DELETE",
         loadingMessage: `Deleting expense #${key}…`,
       });
@@ -3786,8 +3828,7 @@ export default function Expense() {
                   </button>
                   <button
                     type="button"
-                    className="secondary"
-                    style={{ color: "var(--danger, #dc2626)" }}
+                    className="danger"
                     disabled={Boolean(anomalyActionBusyKey)}
                     onClick={() =>
                       void handleRejectHeadcountAnomaly(
@@ -3862,8 +3903,7 @@ export default function Expense() {
                 </button>
                 <button
                   type="button"
-                  className="secondary"
-                  style={{ color: "var(--danger, #dc2626)" }}
+                  className="danger"
                   disabled={Boolean(anomalyActionBusyKey)}
                   onClick={() =>
                     void handleRejectDuplicateGroup(
@@ -3891,7 +3931,7 @@ export default function Expense() {
             >
               Back &amp; Edit
             </button>
-            <button type="button" onClick={() => void handleConfirmSaveDespiteAnomaly()}>
+            <button type="button" className="primary" onClick={() => void handleConfirmSaveDespiteAnomaly()}>
               Save Anyway
             </button>
           </div>
@@ -4030,8 +4070,7 @@ export default function Expense() {
                           </button>
                           <button
                             type="button"
-                            className="secondary"
-                            style={{ color: "var(--danger, #dc2626)" }}
+                            className="danger"
                             disabled={Boolean(anomalyActionBusyKey)}
                             onClick={() => void handleRejectDuplicateGroup(group, false)}
                             title="Delete one duplicate expense from this group"
@@ -4121,8 +4160,7 @@ export default function Expense() {
                           </button>
                           <button
                             type="button"
-                            className="secondary"
-                            style={{ color: "var(--danger, #dc2626)" }}
+                            className="danger"
                             disabled={Boolean(anomalyActionBusyKey)}
                             onClick={() => void handleRejectHeadcountAnomaly(row, false)}
                             title="Delete this expense"
@@ -4141,12 +4179,26 @@ export default function Expense() {
             <button
               type="button"
               className="secondary"
+              onClick={() => void handleAcceptAllAnomalies()}
+              disabled={
+                anomalyScanLoading ||
+                Boolean(anomalyActionBusyKey) ||
+                (!anomalyScanData?.duplicateGroups?.length &&
+                  !anomalyScanData?.headcountAnomalies?.length)
+              }
+              title="Accept all currently listed anomalies and hide them permanently"
+            >
+              <Check size={15} /> Accept All
+            </button>
+            <button
+              type="button"
+              className="secondary"
               onClick={() => openAnomalyScanModal()}
               disabled={anomalyScanLoading || Boolean(anomalyActionBusyKey)}
             >
               <RotateCcw size={15} /> Rescan
             </button>
-            <button type="button" onClick={() => setAnomalyScanModalOpen(false)}>
+            <button type="button" className="primary" onClick={() => setAnomalyScanModalOpen(false)}>
               Close
             </button>
           </div>
