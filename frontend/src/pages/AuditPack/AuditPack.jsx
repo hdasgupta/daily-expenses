@@ -134,11 +134,12 @@ export default function AuditPack() {
     }
   };
 
-  // Track scroll position for sticky top filter banner
+  // Track scroll position for sticky top filter banner (anchored below .site-header)
   useEffect(() => {
+    const headerEl = document.querySelector(".site-header");
     const updateSticky = () => {
-      const topbar = document.querySelector(".topbar");
-      const topOffset = topbar ? Math.max(0, Math.round(topbar.getBoundingClientRect().bottom)) : 0;
+      const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
+      const topOffset = h > 0 ? h : 64;
       setStickyTopOffset(topOffset);
       const cardEl = filterCardRef.current;
       if (!cardEl) {
@@ -146,13 +147,19 @@ export default function AuditPack() {
         return;
       }
       const rect = cardEl.getBoundingClientRect();
-      setShowStickyFilters(rect.bottom <= topOffset + 4);
+      setShowStickyFilters(rect.bottom <= topOffset + 2);
     };
 
     updateSticky();
+    let ro = null;
+    if (headerEl && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(updateSticky);
+      ro.observe(headerEl);
+    }
     window.addEventListener("scroll", updateSticky, { passive: true });
     window.addEventListener("resize", updateSticky, { passive: true });
     return () => {
+      if (ro) ro.disconnect();
       window.removeEventListener("scroll", updateSticky);
       window.removeEventListener("resize", updateSticky);
     };
