@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
-import { ArrowLeft, KeyRound, LogIn, Plus, RotateCcw, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, KeyRound, LogIn, Moon, Plus, RotateCcw, ShieldCheck, Sun, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { APP_VERSION } from "../../lib/appVersion";
 import RequirementsModal from "../../components/RequirementsModal/RequirementsModal";
@@ -36,6 +36,22 @@ function normalizeUser(user) {
 }
 
 export default function Login({ onLogin, onCancel, initialPath, isAddingAccount = false }) {
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem("theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    } catch {
+      // ignore storage errors
+    }
+  }, [dark]);
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -220,6 +236,16 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
         title={`App version ${APP_VERSION} · View REQUIREMENTS.md`}
       >
         v{APP_VERSION}
+      </button>
+      <button
+        type="button"
+        className="login-theme-toggle app-version-badge app-version-button"
+        onClick={() => setDark((v) => !v)}
+        title={dark ? "Switch to light mode" : "Switch to dark mode"}
+        aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      >
+        {dark ? <Sun size={14} /> : <Moon size={14} />}
+        <span>{dark ? "Light" : "Dark"}</span>
       </button>
       <div className="login-card card">
         <div className="login-logo">

@@ -227,6 +227,15 @@ html.dark {
   left: 14px;
   z-index: 45;
 }
+.login-theme-toggle {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 .user-header {
   display: flex;
   align-items: center;
