@@ -21,6 +21,7 @@ import {
   FileSpreadsheet,
   FolderUp,
   Gauge,
+  GitCompareArrows,
   IndianRupee,
   KeyRound,
   Layers,
@@ -82,6 +83,13 @@ const navItems = [
     path: "/recipe-vs-stock",
     label: "Diet & Stock",
     icon: Scale,
+    permission: "add-expense",
+  },
+  {
+    group: "Diet Chart",
+    path: "/stock-out-variance",
+    label: "Planned vs Actual",
+    icon: GitCompareArrows,
     permission: "add-expense",
   },
   {

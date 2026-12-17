@@ -62,6 +62,7 @@ export function inferLoadingMessage(path, method = "GET") {
   }
 
   if (cleanPath.startsWith("/inventory")) {
+    if (String(path || "").includes("stock-out-variance")) return "Calculating cooked vs. planned variance…";
     if (cleanPath.startsWith("/inventory/pin")) return "Updating pin status…";
     if (verb === "GET") {
       if (queryLower.includes("mode=stock-out-reminder-schedules"))

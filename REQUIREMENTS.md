@@ -166,6 +166,7 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 24. **MarketingLocations** (`/marketing-locations`): Manage locations and GPS coordinates.
 25. **Survivors** (`/survivors`): Manage survivor profiles.
 26. **Users** (`/users`): Admin user & role management.
+28. **StockOutVariance** (`/stock-out-variance`): Cooked vs. Planned stock-out variance insights comparing `recipe_planned_stock_outs` against non-zero `inventory_transactions` stock-outs with normalized units (`g`/`ml`/`pcs`), configurable drift threshold (default `±15%`), cost delta (`₹`), status filtering (`Over Used`, `Under Used`, `Unplanned`, `Unused Planned`, `On Target`), and expandable per-ingredient breakdown.
 27. **ReminderTimes** (`/reminder-times`): Configure meal stock-out reminder schedules.
 28. **BulkUpload** (`/bulk-upload`): CSV bulk upload for expenses and categories/items.
 29. **JobStatus** (`/job-status`): Manage scheduled email report jobs and view execution logs.

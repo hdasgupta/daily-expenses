@@ -26,6 +26,7 @@ import {
   syncRecentPurchasesToInventory,
   updateReorderLevel,
 } from "../services/inventoryService.js";
+import { getStockOutVariance } from "../services/stockOutVarianceService.js";
 
 export async function listBalances(req, res) {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
@@ -40,6 +41,17 @@ export async function listBalances(req, res) {
     return res.json(
       await getPlannedStockOutForRecipe({
         recipeName: req.query.recipeName,
+      }),
+    );
+  }
+  if (req.query.mode === "stock-out-variance") {
+    return res.json(
+      await getStockOutVariance({
+        startDate: req.query.startDate,
+        endDate: req.query.endDate,
+        locationId: req.query.locationId,
+        recipeName: req.query.recipeName,
+        thresholdPct: req.query.thresholdPct,
       }),
     );
   }
