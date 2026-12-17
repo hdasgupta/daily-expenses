@@ -20,7 +20,7 @@ export default function ReorderForecast() {
   const [urgencyFilter, setUrgencyFilter] = useState("all");
   const [locations, setLocations] = useState([]);
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -35,7 +35,9 @@ export default function ReorderForecast() {
     try {
       const qs = new URLSearchParams({ lookbackDays: String(days) });
       if (loc) qs.set("locationId", loc);
-      const res = await api(`/inventory/reorder-forecast?${qs.toString()}`, { silent: true });
+      const res = await api(`/inventory/reorder-forecast?${qs.toString()}`, {
+        loadingMessage: "Loading reorder forecast…",
+      });
       setData(res || null);
     } catch (err) {
       setError(err?.message || "Failed to load reorder forecast.");
@@ -319,6 +321,12 @@ export default function ReorderForecast() {
             )}
           </div>
         </>
+      ) : !error ? (
+        <div className="card">
+          <p className="muted" style={{ margin: 0 }}>
+            No reorder forecast data available yet.
+          </p>
+        </div>
       ) : null}
     </section>
   );

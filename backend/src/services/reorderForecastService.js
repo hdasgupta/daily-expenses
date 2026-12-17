@@ -1,5 +1,6 @@
 import { q } from "../db/index.js";
 import { todayIso } from "../utils/dates.js";
+import { ensureInventorySchema } from "./inventoryService.js";
 
 function normalizeUnitKey(unitName) {
   const k = String(unitName || "")
@@ -52,6 +53,7 @@ export async function getReorderForecast({ locationId = "", lookbackDays = 30 } 
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
     ? String(locationId).trim()
     : "";
+  await ensureInventorySchema();
   const today = todayIso();
 
   const [balRes, usageRes] = await Promise.all([
@@ -83,7 +85,7 @@ export async function getReorderForecast({ locationId = "", lookbackDays = 30 } 
          FROM public.inventory_transactions t
          LEFT JOIN public.units u ON u.id = t.unit_id
         WHERE t.txn_type = 'stock_out'
-          AND t.txn_date >= ($1::date - ($2::int * INTERVAL '1 day'))
+          AND t.txn_date >= ($1::date - $2::int)
           AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint)`,
       [today, days, cleanLoc],
     ),
