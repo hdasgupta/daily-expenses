@@ -1,15 +1,74 @@
 import { q } from "../db/index.js";
 import { ensureExpenseLocationSchema } from "../models/expenseModel.js";
 
+let anomalySchemaReady = false;
+
+export async function ensureExpenseAnomalySchema() {
+  if (anomalySchemaReady) return;
+  await q(`
+    CREATE TABLE IF NOT EXISTS public.expense_anomaly_dismissals (
+      id BIGSERIAL PRIMARY KEY,
+      anomaly_type TEXT NOT NULL CHECK (anomaly_type IN ('duplicate', 'headcount')),
+      anomaly_key TEXT NOT NULL,
+      accepted_by BIGINT NULL,
+      accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (anomaly_type, anomaly_key)
+    )
+  `);
+  anomalySchemaReady = true;
+}
+
 function round2(val) {
   const n = Number(val || 0);
   if (!Number.isFinite(n)) return 0;
   return Math.round(n * 100) / 100;
 }
 
+export function buildDuplicateKey(expenseDate, totalCost, locationId) {
+  const amt = round2(totalCost).toFixed(2);
+  const locKey = /^\d+$/.test(String(locationId || "").trim())
+    ? String(locationId).trim()
+    : "0";
+  return `${String(expenseDate || "").trim()}|${amt}|${locKey}`;
+}
+
 export async function getActiveHeadcount() {
   const res = await q(`SELECT COUNT(*)::int AS cnt FROM public.survivors`);
   return Number(res.rows?.[0]?.cnt || 0);
+}
+
+export async function acceptExpenseAnomaly({ anomalyType, anomalyKey, userId = null } = {}) {
+  await ensureExpenseAnomalySchema();
+  const type = String(anomalyType || "").trim();
+  const key = String(anomalyKey || "").trim();
+  if (!["duplicate", "headcount"].includes(type) || !key) {
+    const err = new Error("Valid anomalyType ('duplicate' or 'headcount') and anomalyKey are required.");
+    err.status = 400;
+    throw err;
+  }
+  await q(
+    `INSERT INTO public.expense_anomaly_dismissals (anomaly_type, anomaly_key, accepted_by)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (anomaly_type, anomaly_key)
+     DO UPDATE SET accepted_by = EXCLUDED.accepted_by, accepted_at = NOW()`,
+    [type, key, userId || null],
+  );
+  return { ok: true, anomalyType: type, anomalyKey: key };
+}
+
+async function getDismissedSets() {
+  await ensureExpenseAnomalySchema();
+  const res = await q(
+    `SELECT anomaly_type AS "anomalyType", anomaly_key AS "anomalyKey"
+       FROM public.expense_anomaly_dismissals`,
+  );
+  const duplicateKeys = new Set();
+  const headcountKeys = new Set();
+  for (const row of res.rows || []) {
+    if (row.anomalyType === "duplicate") duplicateKeys.add(row.anomalyKey);
+    if (row.anomalyType === "headcount") headcountKeys.add(row.anomalyKey);
+  }
+  return { duplicateKeys, headcountKeys };
 }
 
 export async function checkExpenseAnomalies({
@@ -19,7 +78,7 @@ export async function checkExpenseAnomalies({
   survivorIds = [],
   excludeId = null,
 } = {}) {
-  await ensureExpenseLocationSchema();
+  await Promise.all([ensureExpenseLocationSchema(), ensureExpenseAnomalySchema()]);
   const cleanDate = String(expenseDate || "").trim();
   const cleanAmount = round2(totalCost);
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
@@ -28,13 +87,14 @@ export async function checkExpenseAnomalies({
   const cleanExcludeId = /^\d+$/.test(String(excludeId || "").trim())
     ? String(excludeId).trim()
     : null;
+  const duplicateKey = buildDuplicateKey(cleanDate, cleanAmount, cleanLoc);
   const uniqueSurvivorCount = new Set(
     (Array.isArray(survivorIds) ? survivorIds : [])
       .map((id) => String(id || "").trim())
       .filter(Boolean),
   ).size;
 
-  const [dupRes, activeHeadcount] = await Promise.all([
+  const [dupRes, activeHeadcount, dismissed] = await Promise.all([
     /^\d{4}-\d{2}-\d{2}$/.test(cleanDate) && cleanAmount > 0
       ? q(
           `SELECT e.id,
@@ -59,17 +119,29 @@ export async function checkExpenseAnomalies({
         )
       : Promise.resolve({ rows: [] }),
     getActiveHeadcount(),
+    getDismissedSets(),
   ]);
 
-  const duplicates = (dupRes.rows || []).map((r) => ({
-    ...r,
-    totalCost: round2(r.totalCost),
-  }));
+  const dupDismissed = dismissed.duplicateKeys.has(duplicateKey);
+  const headcountDismissed = cleanExcludeId
+    ? dismissed.headcountKeys.has(cleanExcludeId)
+    : false;
+
+  const duplicates = dupDismissed
+    ? []
+    : (dupRes.rows || []).map((r) => ({
+        ...r,
+        totalCost: round2(r.totalCost),
+      }));
   const headcountMismatch =
-    activeHeadcount > 0 && uniqueSurvivorCount > 0 && uniqueSurvivorCount !== activeHeadcount;
+    !headcountDismissed &&
+    activeHeadcount > 0 &&
+    uniqueSurvivorCount > 0 &&
+    uniqueSurvivorCount !== activeHeadcount;
 
   return {
     hasAnomalies: duplicates.length > 0 || headcountMismatch,
+    duplicateKey,
     duplicates,
     activeHeadcount,
     allocatedCount: uniqueSurvivorCount,
@@ -78,8 +150,11 @@ export async function checkExpenseAnomalies({
 }
 
 export async function scanPastExpenseAnomalies() {
-  await ensureExpenseLocationSchema();
-  const activeHeadcount = await getActiveHeadcount();
+  await Promise.all([ensureExpenseLocationSchema(), ensureExpenseAnomalySchema()]);
+  const [activeHeadcount, dismissed] = await Promise.all([
+    getActiveHeadcount(),
+    getDismissedSets(),
+  ]);
 
   const [dupRes, headcountRes, totalRes] = await Promise.all([
     q(
@@ -141,6 +216,7 @@ export async function scanPastExpenseAnomalies() {
   const groupMap = new Map();
   for (const row of dupRes.rows || []) {
     const key = `${row.expenseDate}|${Number(row.amtKey || 0).toFixed(2)}|${row.locKey}`;
+    if (dismissed.duplicateKeys.has(key)) continue;
     if (!groupMap.has(key)) {
       groupMap.set(key, {
         key,
@@ -164,13 +240,15 @@ export async function scanPastExpenseAnomalies() {
 
   const duplicateGroups = Array.from(groupMap.values());
   const totalDuplicateExpenses = duplicateGroups.reduce((s, g) => s + g.expenses.length, 0);
-  const headcountAnomalies = (headcountRes.rows || []).map((r) => ({
-    ...r,
-    totalCost: round2(r.totalCost),
-    locationName: r.locationName || "No Location",
-    expectedHeadcount: activeHeadcount,
-    delta: Number(r.allocatedCount || 0) - activeHeadcount,
-  }));
+  const headcountAnomalies = (headcountRes.rows || [])
+    .filter((r) => !dismissed.headcountKeys.has(String(r.id)))
+    .map((r) => ({
+      ...r,
+      totalCost: round2(r.totalCost),
+      locationName: r.locationName || "No Location",
+      expectedHeadcount: activeHeadcount,
+      delta: Number(r.allocatedCount || 0) - activeHeadcount,
+    }));
 
   return {
     scannedExpenses: Number(totalRes.rows?.[0]?.cnt || 0),

@@ -21,6 +21,7 @@ import {
   remapUnlinkedS3Pdfs,
 } from "../services/proofDedupeService.js";
 import {
+  acceptExpenseAnomaly,
   checkExpenseAnomalies,
   scanPastExpenseAnomalies,
 } from "../services/expenseAnomalyService.js";
@@ -173,5 +174,15 @@ export async function checkAnomalies(req, res) {
 
 export async function scanAnomalies(_req, res) {
   const result = await scanPastExpenseAnomalies();
+  res.json(result);
+}
+
+export async function acceptAnomaly(req, res) {
+  const { anomalyType, anomalyKey } = req.body || {};
+  const result = await acceptExpenseAnomaly({
+    anomalyType,
+    anomalyKey,
+    userId: req.user?.id ?? null,
+  });
   res.json(result);
 }

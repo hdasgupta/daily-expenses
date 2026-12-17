@@ -8,6 +8,7 @@ export function createExpenseRouter(upload) {
 
   router.get("/expenses", auth, permit("add-expense"), expenseController.list);
   router.get("/expenses/anomalies", auth, permit("add-expense"), expenseController.scanAnomalies);
+  router.post("/expenses/anomalies/accept", auth, permit("add-expense"), expenseController.acceptAnomaly);
   router.post(
     "/expenses/check-anomalies",
     auth,

@@ -921,6 +921,7 @@ export default function Expense() {
   const [anomalyScanLoading, setAnomalyScanLoading] = useState(false);
   const [anomalyScanData, setAnomalyScanData] = useState(null);
   const [anomalyScanError, setAnomalyScanError] = useState("");
+  const [anomalyActionBusyKey, setAnomalyActionBusyKey] = useState("");
   const [anomalyWarnModalOpen, setAnomalyWarnModalOpen] = useState(false);
   const [anomalyWarnData, setAnomalyWarnData] = useState(null);
   const [anomalyPendingSave, setAnomalyPendingSave] = useState(null);
@@ -1752,6 +1753,218 @@ export default function Expense() {
     setAnomalyScanData(null);
     setAnomalyScanError("");
     setAnomalyScanModalOpen(true);
+  };
+
+  const handleAcceptDuplicateGroup = async (groupKey, fromWarnModal = false) => {
+    if (!groupKey) return;
+    const busyKey = `dup-accept-${groupKey}`;
+    setAnomalyActionBusyKey(busyKey);
+    setAnomalyScanError("");
+    try {
+      await api("/expenses/anomalies/accept", {
+        method: "POST",
+        body: JSON.stringify({ anomalyType: "duplicate", anomalyKey: groupKey }),
+        loadingMessage: "Accepting anomaly…",
+      });
+      if (fromWarnModal) {
+        setAnomalyWarnData((prev) => {
+          if (!prev) return prev;
+          const next = { ...prev, duplicates: [], hasAnomalies: Boolean(prev.headcountMismatch) };
+          if (!next.hasAnomalies) {
+            setAnomalyWarnModalOpen(false);
+          }
+          return next;
+        });
+      } else {
+        setAnomalyScanData((prev) => {
+          if (!prev) return prev;
+          const nextGroups = (prev.duplicateGroups || []).filter((g) => g.key !== groupKey);
+          return {
+            ...prev,
+            duplicateGroups: nextGroups,
+            totalDuplicateExpenses: nextGroups.reduce((s, g) => s + g.expenses.length, 0),
+          };
+        });
+      }
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "success",
+            message: "Duplicate anomaly accepted. It will not be shown again.",
+          },
+        }),
+      );
+    } catch (err) {
+      setAnomalyScanError(err?.message || "Failed to accept anomaly.");
+    } finally {
+      setAnomalyActionBusyKey("");
+    }
+  };
+
+  const handleRejectDuplicateGroup = async (group, fromWarnModal = false) => {
+    const list = Array.isArray(group?.expenses) ? group.expenses : [];
+    if (!list.length) return;
+    // Prefer deleting the newest record that isn't locked by the 1-week rule
+    const unlocked = [...list].reverse().find((ex) => !isOneWeekOldOrOlder(ex.expenseDate));
+    const target = unlocked || list[list.length - 1];
+    const busyKey = `dup-reject-${group.key}`;
+    setAnomalyActionBusyKey(busyKey);
+    setAnomalyScanError("");
+    try {
+      await api(`/expenses/${target.id}`, {
+        method: "DELETE",
+        loadingMessage: `Deleting expense #${target.id}…`,
+      });
+      if (fromWarnModal) {
+        setAnomalyWarnData((prev) => {
+          if (!prev) return prev;
+          const nextDups = (prev.duplicates || []).filter((d) => String(d.id) !== String(target.id));
+          return {
+            ...prev,
+            duplicates: nextDups,
+            hasAnomalies: nextDups.length > 0 || Boolean(prev.headcountMismatch),
+          };
+        });
+      } else {
+        setAnomalyScanData((prev) => {
+          if (!prev) return prev;
+          const nextGroups = (prev.duplicateGroups || [])
+            .map((g) =>
+              g.key === group.key
+                ? { ...g, expenses: g.expenses.filter((ex) => String(ex.id) !== String(target.id)) }
+                : g,
+            )
+            .filter((g) => g.expenses.length > 1);
+          return {
+            ...prev,
+            scannedExpenses: Math.max(0, Number(prev.scannedExpenses || 0) - 1),
+            duplicateGroups: nextGroups,
+            totalDuplicateExpenses: nextGroups.reduce((s, g) => s + g.expenses.length, 0),
+          };
+        });
+      }
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "success",
+            message: `Deleted duplicate expense #${target.id}.`,
+          },
+        }),
+      );
+      await loadExpenses();
+    } catch (err) {
+      setAnomalyScanError(err?.message || `Could not delete expense #${target.id}.`);
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "error",
+            message: err?.message || `Could not delete expense #${target.id}.`,
+          },
+        }),
+      );
+    } finally {
+      setAnomalyActionBusyKey("");
+    }
+  };
+
+  const handleAcceptHeadcountAnomaly = async (expenseId, fromWarnModal = false) => {
+    const key = String(expenseId || "").trim();
+    if (!key) return;
+    setAnomalyActionBusyKey(`hc-accept-${key}`);
+    setAnomalyScanError("");
+    try {
+      await api("/expenses/anomalies/accept", {
+        method: "POST",
+        body: JSON.stringify({ anomalyType: "headcount", anomalyKey: key }),
+        loadingMessage: "Accepting anomaly…",
+      });
+      if (fromWarnModal) {
+        setAnomalyWarnData((prev) => {
+          if (!prev) return prev;
+          const next = {
+            ...prev,
+            headcountMismatch: false,
+            hasAnomalies: (prev.duplicates || []).length > 0,
+          };
+          if (!next.hasAnomalies) {
+            setAnomalyWarnModalOpen(false);
+          }
+          return next;
+        });
+      } else {
+        setAnomalyScanData((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            headcountAnomalies: (prev.headcountAnomalies || []).filter(
+              (r) => String(r.id) !== key,
+            ),
+          };
+        });
+      }
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "success",
+            message: "Headcount anomaly accepted. It will not be shown again.",
+          },
+        }),
+      );
+    } catch (err) {
+      setAnomalyScanError(err?.message || "Failed to accept anomaly.");
+    } finally {
+      setAnomalyActionBusyKey("");
+    }
+  };
+
+  const handleRejectHeadcountAnomaly = async (row, fromWarnModal = false) => {
+    const key = String(row?.id || "").trim();
+    if (!key) return;
+    setAnomalyActionBusyKey(`hc-reject-${key}`);
+    setAnomalyScanError("");
+    try {
+      await api(`/expenses/${key}`, {
+        method: "DELETE",
+        loadingMessage: `Deleting expense #${key}…`,
+      });
+      if (fromWarnModal) {
+        setAnomalyWarnModalOpen(false);
+        setAnomalyWarnData(null);
+        setAnomalyPendingSave(null);
+      } else {
+        setAnomalyScanData((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            scannedExpenses: Math.max(0, Number(prev.scannedExpenses || 0) - 1),
+            headcountAnomalies: (prev.headcountAnomalies || []).filter(
+              (r) => String(r.id) !== key,
+            ),
+          };
+        });
+      }
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "success",
+            message: `Deleted expense #${key}.`,
+          },
+        }),
+      );
+      await loadExpenses();
+    } catch (err) {
+      setAnomalyScanError(err?.message || `Could not delete expense #${key}.`);
+      window.dispatchEvent(
+        new CustomEvent("app:toast", {
+          detail: {
+            type: "error",
+            message: err?.message || `Could not delete expense #${key}.`,
+          },
+        }),
+      );
+    } finally {
+      setAnomalyActionBusyKey("");
+    }
   };
 
   const openDedupePdfModal = () => {
@@ -3546,7 +3759,7 @@ export default function Expense() {
                 padding: "0.85rem",
                 borderLeft: "4px solid var(--warning, #d97706)",
                 display: "grid",
-                gap: "0.3rem",
+                gap: "0.5rem",
               }}
             >
               <strong style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
@@ -3556,6 +3769,37 @@ export default function Expense() {
                 Allocated to <strong>{anomalyWarnData.allocatedCount}</strong> survivor(s), but
                 current active headcount is <strong>{anomalyWarnData.activeHeadcount}</strong>.
               </span>
+              {anomalyPendingSave?.editingIdSnapshot ? (
+                <div className="form-actions" style={{ justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={Boolean(anomalyActionBusyKey)}
+                    onClick={() =>
+                      void handleAcceptHeadcountAnomaly(
+                        anomalyPendingSave.editingIdSnapshot,
+                        true,
+                      )
+                    }
+                  >
+                    <Check size={15} /> Accept
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    style={{ color: "var(--danger, #dc2626)" }}
+                    disabled={Boolean(anomalyActionBusyKey)}
+                    onClick={() =>
+                      void handleRejectHeadcountAnomaly(
+                        { id: anomalyPendingSave.editingIdSnapshot },
+                        true,
+                      )
+                    }
+                  >
+                    <Trash2 size={15} /> Reject
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : null}
           {Array.isArray(anomalyWarnData?.duplicates) && anomalyWarnData.duplicates.length > 0 ? (
@@ -3597,6 +3841,35 @@ export default function Expense() {
                   </tbody>
                 </table>
               </div>
+              <div className="form-actions" style={{ justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={Boolean(anomalyActionBusyKey) || !anomalyWarnData?.duplicateKey}
+                  onClick={() =>
+                    void handleAcceptDuplicateGroup(anomalyWarnData.duplicateKey, true)
+                  }
+                >
+                  <Check size={15} /> Accept
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  style={{ color: "var(--danger, #dc2626)" }}
+                  disabled={Boolean(anomalyActionBusyKey)}
+                  onClick={() =>
+                    void handleRejectDuplicateGroup(
+                      {
+                        key: anomalyWarnData.duplicateKey,
+                        expenses: anomalyWarnData.duplicates,
+                      },
+                      true,
+                    )
+                  }
+                >
+                  <Trash2 size={15} /> Reject
+                </button>
+              </div>
             </div>
           ) : null}
           <div className="form-actions" style={{ justifyContent: "flex-end", marginTop: "0.5rem" }}>
@@ -3624,12 +3897,11 @@ export default function Expense() {
         size="xl"
       >
         <div style={{ display: "grid", gap: "1rem" }}>
+          {anomalyScanError ? <div className="alert error">{anomalyScanError}</div> : null}
           {anomalyScanLoading ? (
             <p className="muted" style={{ margin: 0 }}>
               Scanning past expenses for duplicates and headcount deviations…
             </p>
-          ) : anomalyScanError ? (
-            <div className="alert error">{anomalyScanError}</div>
           ) : anomalyScanData ? (
             <>
               <div
@@ -3683,14 +3955,17 @@ export default function Expense() {
                 ) : (
                   <div style={{ display: "grid", gap: "0.75rem" }}>
                     {anomalyScanData.duplicateGroups.map((group) => (
-                      <div key={group.key} className="card" style={{ padding: "0.75rem" }}>
+                      <div
+                        key={group.key}
+                        className="card"
+                        style={{ padding: "0.75rem", display: "grid", gap: "0.6rem" }}
+                      >
                         <div
                           style={{
                             display: "flex",
                             justifyContent: "space-between",
                             flexWrap: "wrap",
                             gap: "0.5rem",
-                            marginBottom: "0.5rem",
                             fontSize: "0.88rem",
                           }}
                         >
@@ -3724,6 +3999,27 @@ export default function Expense() {
                             </tbody>
                           </table>
                         </div>
+                        <div className="form-actions" style={{ justifyContent: "flex-end" }}>
+                          <button
+                            type="button"
+                            className="secondary"
+                            disabled={Boolean(anomalyActionBusyKey)}
+                            onClick={() => void handleAcceptDuplicateGroup(group.key, false)}
+                            title="Accept this duplicate group and hide it permanently"
+                          >
+                            <Check size={15} /> Accept
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary"
+                            style={{ color: "var(--danger, #dc2626)" }}
+                            disabled={Boolean(anomalyActionBusyKey)}
+                            onClick={() => void handleRejectDuplicateGroup(group, false)}
+                            title="Delete one duplicate expense from this group"
+                          >
+                            <Trash2 size={15} /> Reject
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -3738,52 +4034,65 @@ export default function Expense() {
                     ).
                   </p>
                 ) : (
-                  <div className="table-scroll">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>ID</th>
-                          <th>Date</th>
-                          <th>Amount</th>
-                          <th>Location</th>
-                          <th>Category / Item</th>
-                          <th>Allocated / Active</th>
-                          <th>Delta</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {anomalyScanData.headcountAnomalies.map((row) => (
-                          <tr key={row.id}>
-                            <td>#{row.id}</td>
-                            <td style={{ whiteSpace: "nowrap" }}>
-                              {formatDateKolkata(row.expenseDate)}
-                            </td>
-                            <td style={{ whiteSpace: "nowrap" }}>
-                              <strong>₹{Number(row.totalCost || 0).toFixed(2)}</strong>
-                            </td>
-                            <td>{row.locationName}</td>
-                            <td>
-                              {row.category} — {row.item}
-                            </td>
-                            <td style={{ whiteSpace: "nowrap" }}>
-                              {row.allocatedCount} / {row.expectedHeadcount}
-                            </td>
-                            <td
-                              style={{
-                                whiteSpace: "nowrap",
-                                fontWeight: 600,
-                                color:
-                                  row.delta > 0
-                                    ? "var(--warning, #d97706)"
-                                    : "var(--danger, #dc2626)",
-                              }}
-                            >
-                              {row.delta > 0 ? `+${row.delta}` : row.delta}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div style={{ display: "grid", gap: "0.65rem" }}>
+                    {anomalyScanData.headcountAnomalies.map((row) => (
+                      <div
+                        key={row.id}
+                        className="card"
+                        style={{ padding: "0.75rem", display: "grid", gap: "0.5rem" }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            gap: "0.5rem",
+                            fontSize: "0.88rem",
+                          }}
+                        >
+                          <strong>
+                            #{row.id} · {formatDateKolkata(row.expenseDate)} · ₹
+                            {Number(row.totalCost || 0).toFixed(2)} · {row.locationName}
+                          </strong>
+                          <span
+                            style={{
+                              fontWeight: 600,
+                              color:
+                                row.delta > 0
+                                  ? "var(--warning, #d97706)"
+                                  : "var(--danger, #dc2626)",
+                            }}
+                          >
+                            {row.allocatedCount} / {row.expectedHeadcount} (
+                            {row.delta > 0 ? `+${row.delta}` : row.delta})
+                          </span>
+                        </div>
+                        <div className="muted" style={{ fontSize: "0.84rem" }}>
+                          {row.category} — {row.item}
+                        </div>
+                        <div className="form-actions" style={{ justifyContent: "flex-end" }}>
+                          <button
+                            type="button"
+                            className="secondary"
+                            disabled={Boolean(anomalyActionBusyKey)}
+                            onClick={() => void handleAcceptHeadcountAnomaly(row.id, false)}
+                            title="Accept this allocation deviation and hide it permanently"
+                          >
+                            <Check size={15} /> Accept
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary"
+                            style={{ color: "var(--danger, #dc2626)" }}
+                            disabled={Boolean(anomalyActionBusyKey)}
+                            onClick={() => void handleRejectHeadcountAnomaly(row, false)}
+                            title="Delete this expense"
+                          >
+                            <Trash2 size={15} /> Reject
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -3794,7 +4103,7 @@ export default function Expense() {
               type="button"
               className="secondary"
               onClick={() => openAnomalyScanModal()}
-              disabled={anomalyScanLoading}
+              disabled={anomalyScanLoading || Boolean(anomalyActionBusyKey)}
             >
               <RotateCcw size={15} /> Rescan
             </button>
