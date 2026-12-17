@@ -53,13 +53,14 @@ export default function AuditPack() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetchLocationsWithGps({ silent: true });
+        const res = await fetchLocationsWithGps({ silent: true, fastInitial: true });
         if (cancelled) return;
         const list = Array.isArray(res?.locations) ? res.locations : [];
         setLocations(list);
-        if (!userChoseLocationRef.current && res?.selectedLocationId) {
-          setLocationId(String(res.selectedLocationId));
-          const reason = describeAutoMatchReason(res);
+        if (isValidCoordinates(res?.coords)) setCurrentCoords(res.coords);
+        if (!userChoseLocationRef.current && res?.bestLocation?.id != null) {
+          setLocationId(String(res.bestLocation.id));
+          const reason = describeAutoMatchReason(res.bestLocation);
           if (reason) setAutoLocationHint(reason);
         }
       } catch {
@@ -89,9 +90,9 @@ export default function AuditPack() {
             if (Array.isArray(refreshed?.locations)) {
               setLocations(refreshed.locations);
             }
-            if (refreshed?.selectedLocationId) {
-              setLocationId(String(refreshed.selectedLocationId));
-              const reason = describeAutoMatchReason(refreshed);
+            if (refreshed?.bestLocation?.id != null) {
+              setLocationId(String(refreshed.bestLocation.id));
+              const reason = describeAutoMatchReason(refreshed.bestLocation);
               if (reason) setAutoLocationHint(reason);
             }
           })
@@ -117,12 +118,12 @@ export default function AuditPack() {
       if (Array.isArray(refreshed?.locations)) {
         setLocations(refreshed.locations);
       }
-      if (refreshed?.selectedLocationId) {
+      if (refreshed?.bestLocation?.id != null) {
         userChoseLocationRef.current = false;
-        setLocationId(String(refreshed.selectedLocationId));
-        const reason = describeAutoMatchReason(refreshed);
+        setLocationId(String(refreshed.bestLocation.id));
+        const reason = describeAutoMatchReason(refreshed.bestLocation);
         setAutoLocationHint(reason || "Selected nearest location via GPS.");
-        showToast("success", "Location updated from GPS.");
+        showToast("success", `Location set to ${refreshed.bestLocation.name}.`);
       } else {
         showToast("warning", "No matching location found for your GPS coordinates.");
       }
@@ -249,7 +250,7 @@ export default function AuditPack() {
         <div>
           <h1>Monthly Closing / Audit Pack</h1>
           <p>
-            Download a single ZIP bundle with the monthly PDF summary, multi-sheet Excel (`.xlsx`)
+            Download a single ZIP bundle with the monthly PDF summary, multi-sheet Excel (.xlsx)
             workbook, and indexed proof PDFs.
           </p>
         </div>
