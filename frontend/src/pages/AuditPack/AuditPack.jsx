@@ -1,6 +1,14 @@
-import React, { useEffect, useState } from "react";
-import { Download, FileArchive, RefreshCw } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Download, FileArchive, Filter, LocateFixed, RefreshCw } from "lucide-react";
 import { api, fetchApiArrayBuffer, showToast } from "../../lib/api";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+  recordLocationSelection,
+} from "../../lib/locationTracker";
 import { formatDateKolkata, todayKolkata } from "../../utils/dates.js";
 
 function money(val) {
@@ -10,19 +18,143 @@ function money(val) {
   })}`;
 }
 
+function formatMonthLabel(ym) {
+  if (!/^\d{4}-\d{2}$/.test(String(ym || ""))) return ym || "";
+  const [y, m] = ym.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, 15, 12)));
+}
+
 export default function AuditPack() {
   const [month, setMonth] = useState(() => todayKolkata().slice(0, 7));
   const [locationId, setLocationId] = useState("");
+  const [locationReady, setLocationReady] = useState(false);
   const [locations, setLocations] = useState([]);
+  const [currentCoords, setCurrentCoords] = useState(null);
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [autoLocationHint, setAutoLocationHint] = useState("");
+  const userChoseLocationRef = useRef(false);
+
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
 
+  // Sticky top filter banner state
+  const filterCardRef = useRef(null);
+  const [showStickyFilters, setShowStickyFilters] = useState(false);
+  const [stickyTopOffset, setStickyTopOffset] = useState(64);
+
+  // Automatic GPS location detection on mount
   useEffect(() => {
-    api("/marketing-locations", { silent: true })
-      .then((res) => setLocations(Array.isArray(res) ? res : res?.locations || []))
-      .catch(() => setLocations([]));
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchLocationsWithGps({ silent: true });
+        if (cancelled) return;
+        const list = Array.isArray(res?.locations) ? res.locations : [];
+        setLocations(list);
+        if (!userChoseLocationRef.current && res?.selectedLocationId) {
+          setLocationId(String(res.selectedLocationId));
+          const reason = describeAutoMatchReason(res);
+          if (reason) setAutoLocationHint(reason);
+        }
+      } catch {
+        // Fallback to plain list
+        try {
+          const fallback = await api("/marketing-locations", { silent: true });
+          if (!cancelled) {
+            setLocations(Array.isArray(fallback) ? fallback : fallback?.locations || []);
+          }
+        } catch {
+          if (!cancelled) setLocations([]);
+        }
+      } finally {
+        if (!cancelled) setLocationReady(true);
+      }
+
+      if (!cancelled && !userChoseLocationRef.current) {
+        getCurrentGpsPosition({ timeout: 6000 })
+          .then(async (liveCoords) => {
+            if (cancelled || !isValidCoordinates(liveCoords) || userChoseLocationRef.current) return;
+            setCurrentCoords(liveCoords);
+            const refreshed = await fetchLocationsWithGps({
+              coords: liveCoords,
+              silent: true,
+            });
+            if (cancelled || userChoseLocationRef.current) return;
+            if (Array.isArray(refreshed?.locations)) {
+              setLocations(refreshed.locations);
+            }
+            if (refreshed?.selectedLocationId) {
+              setLocationId(String(refreshed.selectedLocationId));
+              const reason = describeAutoMatchReason(refreshed);
+              if (reason) setAutoLocationHint(reason);
+            }
+          })
+          .catch(() => {});
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleUseGps = async () => {
+    setDetectingGps(true);
+    try {
+      const coords = await getCurrentGpsPosition({ timeout: 8000 });
+      if (!isValidCoordinates(coords)) {
+        showToast("error", "Could not get GPS coordinates.");
+        return;
+      }
+      setCurrentCoords(coords);
+      const refreshed = await fetchLocationsWithGps({ coords, silent: true });
+      if (Array.isArray(refreshed?.locations)) {
+        setLocations(refreshed.locations);
+      }
+      if (refreshed?.selectedLocationId) {
+        userChoseLocationRef.current = false;
+        setLocationId(String(refreshed.selectedLocationId));
+        const reason = describeAutoMatchReason(refreshed);
+        setAutoLocationHint(reason || "Selected nearest location via GPS.");
+        showToast("success", "Location updated from GPS.");
+      } else {
+        showToast("warning", "No matching location found for your GPS coordinates.");
+      }
+    } catch {
+      showToast("error", "Unable to detect GPS location. Check location permission.");
+    } finally {
+      setDetectingGps(false);
+    }
+  };
+
+  // Track scroll position for sticky top filter banner
+  useEffect(() => {
+    const updateSticky = () => {
+      const topbar = document.querySelector(".topbar");
+      const topOffset = topbar ? Math.max(0, Math.round(topbar.getBoundingClientRect().bottom)) : 0;
+      setStickyTopOffset(topOffset);
+      const cardEl = filterCardRef.current;
+      if (!cardEl) {
+        setShowStickyFilters(false);
+        return;
+      }
+      const rect = cardEl.getBoundingClientRect();
+      setShowStickyFilters(rect.bottom <= topOffset + 4);
+    };
+
+    updateSticky();
+    window.addEventListener("scroll", updateSticky, { passive: true });
+    window.addEventListener("resize", updateSticky, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateSticky);
+      window.removeEventListener("resize", updateSticky);
+    };
   }, []);
 
   const loadPreview = async (targetMonth = month, targetLoc = locationId) => {
@@ -42,8 +174,9 @@ export default function AuditPack() {
   };
 
   useEffect(() => {
+    if (!locationReady) return;
     void loadPreview(month, locationId);
-  }, [month, locationId]);
+  }, [month, locationId, locationReady]);
 
   const handleDownload = async () => {
     setDownloading(true);
@@ -70,16 +203,54 @@ export default function AuditPack() {
     }
   };
 
+  const selectedLocationName = useMemo(() => {
+    if (!locationId) return "All Locations";
+    const found = locations.find((l) => String(l.id) === String(locationId));
+    return found?.name || preview?.locationName || "Selected Location";
+  }, [locationId, locations, preview]);
+
+  const scrollToFilters = () => {
+    filterCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const s = preview?.summary || {};
 
   return (
     <section className="page">
+      {showStickyFilters ? (
+        <div
+          className="report-sticky-filter-banner"
+          style={{ top: `${stickyTopOffset}px` }}
+          role="button"
+          tabIndex={0}
+          onClick={scrollToFilters}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              scrollToFilters();
+            }
+          }}
+          title="Tap to jump back to filters"
+        >
+          <Filter size={15} />
+          <span
+            style={{
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {formatMonthLabel(month)} · {selectedLocationName}
+          </span>
+        </div>
+      ) : null}
+
       <div className="page-heading">
         <div>
           <h1>Monthly Closing / Audit Pack</h1>
           <p>
-            Download a single ZIP bundle with the monthly expense ledger, survivor-wise breakdown,
-            diet &amp; stock-out summary, and indexed proof PDFs.
+            Download a single ZIP bundle with the monthly PDF summary, multi-sheet Excel (`.xlsx`)
+            workbook, and indexed proof PDFs.
           </p>
         </div>
         <div className="form-actions">
@@ -102,7 +273,7 @@ export default function AuditPack() {
         </div>
       </div>
 
-      <div className="card" style={{ display: "grid", gap: "0.75rem" }}>
+      <div ref={filterCardRef} className="card" style={{ display: "grid", gap: "0.75rem" }}>
         <div
           style={{
             display: "grid",
@@ -122,16 +293,45 @@ export default function AuditPack() {
           </label>
           <label>
             <span>Location</span>
-            <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
-              <option value="">All Locations</option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={String(loc.id)}>
-                  {loc.name}
-                </option>
-              ))}
-            </select>
+            <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
+              <select
+                style={{ flex: 1 }}
+                value={locationId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  userChoseLocationRef.current = true;
+                  setAutoLocationHint("");
+                  setLocationId(nextId);
+                  if (nextId) {
+                    void recordLocationSelection(nextId, currentCoords);
+                  }
+                }}
+              >
+                <option value="">All Locations</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={String(loc.id)}>
+                    {formatLocationOptionLabel(loc)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="secondary"
+                disabled={detectingGps}
+                onClick={() => void handleUseGps()}
+                title="Detect nearest location using GPS"
+                style={{ flexShrink: 0 }}
+              >
+                <LocateFixed size={15} />
+              </button>
+            </div>
           </label>
         </div>
+        {autoLocationHint ? (
+          <div className="muted" style={{ fontSize: "0.8rem" }}>
+            {autoLocationHint}
+          </div>
+        ) : null}
       </div>
 
       {error ? <div className="alert error">{error}</div> : null}
@@ -198,19 +398,22 @@ export default function AuditPack() {
               <FileArchive size={16} /> Included in ZIP Bundle
             </strong>
             <div className="muted" style={{ fontSize: "0.86rem" }}>
-              <code>01_audit_summary.pdf</code>, <code>02_monthly_expense_ledger.csv</code>,{" "}
-              <code>03_survivor_breakdown.csv</code>, <code>04_diet_cost_summary.csv</code>,{" "}
-              <code>05_proof_index.csv</code>, and <code>proofs/</code> ({s.proofsAttached || 0}{" "}
-              attached PDF{s.proofsAttached === 1 ? "" : "s"}
+              <code>01_audit_summary.pdf</code>, <code>02_monthly_audit_workbook.xlsx</code>{" "}
+              (sheets: <em>Expense Ledger</em>, <em>Survivor Breakdown</em>,{" "}
+              <em>Diet &amp; Stock-Out</em>, <em>Proof Index</em>), and <code>proofs/</code> (
+              {s.proofsAttached || 0} attached PDF{s.proofsAttached === 1 ? "" : "s"}
               {preview.monthStart && preview.monthEnd
                 ? ` from ${formatDateKolkata(preview.monthStart)} to ${formatDateKolkata(preview.monthEnd)}`
                 : ""}
               ).
             </div>
             {!preview.storageConfigured && (s.proofsAttached || 0) > 0 ? (
-              <div className="muted" style={{ fontSize: "0.82rem", color: "var(--warning, #d97706)" }}>
-                Object storage is not configured in this environment, so proof files will be listed in
-                the index CSV without embedded PDF binaries.
+              <div
+                className="muted"
+                style={{ fontSize: "0.82rem", color: "var(--warning, #d97706)" }}
+              >
+                Object storage is not configured in this environment, so proof files will be listed
+                in the Proof Index sheet without embedded PDF binaries.
               </div>
             ) : null}
           </div>

@@ -4,6 +4,7 @@ import { ensureExpenseLocationSchema } from "../models/expenseModel.js";
 import { getObjectBuffer, isStorageConfigured } from "./storageService.js";
 import { getSurvivorMonthlyReport } from "./survivorMonthlyReportService.js";
 import { buildZipBuffer } from "../utils/zipBuilder.js";
+import { buildXlsxBuffer } from "../utils/xlsxBuilder.js";
 import { todayIso } from "../utils/dates.js";
 
 function normalizeMonth(value) {
@@ -308,7 +309,7 @@ function renderAuditSummaryPdf(data, proofStatuses) {
         .text(`${st.totalQty} ${st.unit}`.trim(), { align: "right" });
     }
     if (data.stockOutSummary.length > 35) {
-      doc.text(`... and ${data.stockOutSummary.length - 35} more items (see 04_diet_cost_summary.csv).`);
+      doc.text(`... and ${data.stockOutSummary.length - 35} more items (see 02_monthly_audit_workbook.xlsx (Diet & Stock-Out sheet)).`);
     }
 
     // Indexed Proofs
@@ -328,7 +329,7 @@ function renderAuditSummaryPdf(data, proofStatuses) {
           );
       }
       if (withProof.length > 60) {
-        doc.text(`... and ${withProof.length - 60} more entries (see 05_proof_index.csv).`);
+        doc.text(`... and ${withProof.length - 60} more entries (see 02_monthly_audit_workbook.xlsx (Proof Index sheet)).`);
       }
     }
 
@@ -439,86 +440,86 @@ export async function generateAuditPackZip({ month = "", locationId = "" } = {})
 
   const summaryPdfBuffer = await renderAuditSummaryPdf(data, proofStatuses);
 
-  const ledgerCsv = toCsv(
-    [
-      "Date",
-      "Expense ID",
-      "Category",
-      "Item",
-      "Quantity",
-      "Unit",
-      "Amount (INR)",
-      "Payment Type",
-      "Location",
-      "Comment",
-      "Proof File",
-      "Created By",
-    ],
-    data.expenses.map((e) => [
-      e.expenseDate,
-      e.id,
-      e.category,
-      e.item,
-      e.quantity ?? "",
-      e.unit,
-      e.totalCost.toFixed(2),
-      e.expenseType,
-      e.locationName,
-      e.comment,
-      e.proofFileName,
-      e.createdBy,
-    ]),
-  );
-
-  const survivorCsv = toCsv(
-    ["Survivor ID", "Survivor Name", "Expense Count", "Total Allocated (INR)"],
-    data.survivorBreakdown.map((s) => [
-      s.survivorId,
-      s.survivorName,
-      s.expenseCount,
-      s.totalAmount.toFixed(2),
-    ]),
-  );
-
-  const dietCsv = toCsv(
-    ["Type", "Date / Item", "Meal / Unit", "Quantity / Servings", "Txn Count"],
-    [
-      ...data.stockOutSummary.map((st) => [
-        "Stock-Out Consumption",
-        st.item,
-        st.unit,
-        st.totalQty,
-        st.txnCount,
+  const workbookBuffer = buildXlsxBuffer([
+    {
+      name: "Expense Ledger",
+      headers: [
+        "Date",
+        "Expense ID",
+        "Category",
+        "Item",
+        "Quantity",
+        "Unit",
+        "Amount (INR)",
+        "Payment Type",
+        "Location",
+        "Comment",
+        "Proof File",
+        "Created By",
+      ],
+      rows: data.expenses.map((e) => [
+        e.expenseDate,
+        Number(e.id),
+        e.category,
+        e.item,
+        e.quantity !== null && e.quantity !== undefined ? Number(e.quantity) : "",
+        e.unit,
+        Number(e.totalCost.toFixed(2)),
+        e.expenseType,
+        e.locationName,
+        e.comment,
+        e.proofFileName,
+        e.createdBy,
       ]),
-      ...data.dietEntries.map((d) => [
-        "Planned Diet Meal",
-        `${d.chartDate} - ${d.recipeName}`,
-        d.meal,
-        d.servings,
-        1,
+    },
+    {
+      name: "Survivor Breakdown",
+      headers: ["Survivor ID", "Survivor Name", "Expense Count", "Total Allocated (INR)"],
+      rows: data.survivorBreakdown.map((s) => [
+        Number(s.survivorId || 0) || s.survivorId,
+        s.survivorName,
+        Number(s.expenseCount || 0),
+        Number(s.totalAmount.toFixed(2)),
       ]),
-    ],
-  );
-
-  const proofIndexCsv = toCsv(
-    ["Expense ID", "Date", "Amount (INR)", "Category", "Item", "Proof Path", "Status"],
-    proofStatuses.map((p) => [
-      p.expenseId,
-      p.expenseDate,
-      Number(p.totalCost || 0).toFixed(2),
-      p.category,
-      p.item,
-      p.proofFileName,
-      p.status,
-    ]),
-  );
+    },
+    {
+      name: "Diet & Stock-Out",
+      headers: ["Type", "Date / Item", "Meal / Unit", "Quantity / Servings", "Txn Count"],
+      rows: [
+        ...data.stockOutSummary.map((st) => [
+          "Stock-Out Consumption",
+          st.item,
+          st.unit,
+          Number(st.totalQty || 0),
+          Number(st.txnCount || 0),
+        ]),
+        ...data.dietEntries.map((d) => [
+          "Planned Diet Meal",
+          `${d.chartDate} - ${d.recipeName}`,
+          d.meal,
+          Number(d.servings || 0),
+          1,
+        ]),
+      ],
+    },
+    {
+      name: "Proof Index",
+      headers: ["Expense ID", "Date", "Amount (INR)", "Category", "Item", "Proof Path", "Status"],
+      rows: proofStatuses.map((p) => [
+        Number(p.expenseId),
+        p.expenseDate,
+        Number(Number(p.totalCost || 0).toFixed(2)),
+        p.category,
+        p.item,
+        p.proofFileName,
+        p.status,
+      ]),
+    },
+  ]);
 
   const allEntries = [
     { name: "01_audit_summary.pdf", data: summaryPdfBuffer },
-    { name: "02_monthly_expense_ledger.csv", data: ledgerCsv },
-    { name: "03_survivor_breakdown.csv", data: survivorCsv },
-    { name: "04_diet_cost_summary.csv", data: dietCsv },
-    { name: "05_proof_index.csv", data: proofIndexCsv },
+    { name: "02_monthly_audit_workbook.xlsx", data: workbookBuffer },
     ...zipEntries,
   ];
 
