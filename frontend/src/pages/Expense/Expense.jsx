@@ -1729,30 +1729,44 @@ export default function Expense() {
     };
   }, [dedupeModalOpen]);
 
-  useEffect(() => {
-    if (!anomalyScanModalOpen) return;
-    let cancelled = false;
+  const anomalyScanSeqRef = useRef(0);
+
+  const runAnomalyScan = async () => {
+    const seq = ++anomalyScanSeqRef.current;
     setAnomalyScanLoading(true);
     setAnomalyScanError("");
-    api("/expenses/anomalies", { silent: true })
-      .then((res) => {
-        if (!cancelled) setAnomalyScanData(res || null);
-      })
-      .catch((err) => {
-        if (!cancelled) setAnomalyScanError(err?.message || "Failed to scan past expenses.");
-      })
-      .finally(() => {
-        if (!cancelled) setAnomalyScanLoading(false);
-      });
+    try {
+      const res = await api("/expenses/anomalies", { silent: true });
+      if (anomalyScanSeqRef.current === seq) {
+        setAnomalyScanData(res || null);
+      }
+    } catch (err) {
+      if (anomalyScanSeqRef.current === seq) {
+        setAnomalyScanError(err?.message || "Failed to scan past expenses.");
+      }
+    } finally {
+      if (anomalyScanSeqRef.current === seq) {
+        setAnomalyScanLoading(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!anomalyScanModalOpen) return;
+    void runAnomalyScan();
     return () => {
-      cancelled = true;
+      anomalyScanSeqRef.current += 1;
     };
   }, [anomalyScanModalOpen]);
 
   const openAnomalyScanModal = () => {
     setAnomalyScanData(null);
     setAnomalyScanError("");
-    setAnomalyScanModalOpen(true);
+    if (anomalyScanModalOpen) {
+      void runAnomalyScan();
+    } else {
+      setAnomalyScanModalOpen(true);
+    }
   };
 
   const handleAcceptAllAnomalies = async () => {
