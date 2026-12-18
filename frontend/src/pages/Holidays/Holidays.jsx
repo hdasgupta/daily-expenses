@@ -10,7 +10,21 @@ export default function Holidays() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [yearFilter, setYearFilter] = useState("all");
+  const [yearFilter, setYearFilter] = useState(() => {
+    try {
+      return window.localStorage.getItem("daily-expenses:holidays-year-filter") || "all";
+    } catch {
+      return "all";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("daily-expenses:holidays-year-filter", yearFilter);
+    } catch {
+      // ignore storage errors
+    }
+  }, [yearFilter]);
   const [form, setForm] = useState({
     holidayDate: todayKolkata(),
     name: "",
@@ -40,12 +54,13 @@ export default function Holidays() {
   const years = useMemo(() => {
     const currentYear = String(todayKolkata() || "").slice(0, 4);
     const set = new Set([currentYear]);
+    if (/^\d{4}$/.test(yearFilter)) set.add(yearFilter);
     for (const row of rows) {
       const y = String(row.holidayDate || "").slice(0, 4);
       if (/^\d{4}$/.test(y)) set.add(y);
     }
     return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [rows]);
+  }, [rows, yearFilter]);
 
   const filteredRows = useMemo(() => {
     if (yearFilter === "all") return rows;
