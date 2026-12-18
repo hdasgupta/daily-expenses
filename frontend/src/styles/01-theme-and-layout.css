@@ -593,39 +593,39 @@ html.holiday-theme {
 }
 
 html.dark.holiday-theme {
-  background: linear-gradient(145deg, #1b0a0e, #240f15 65%);
-  --bg: #220d13;
-  --bg-deep: #2d121a;
-  --card: #30151d;
-  --text: #fcecef;
-  --muted: #d2a4ae;
-  --line: #5b2835;
-  --primary: #fb7185;
-  --primary-deep: #e11d48;
-  --soft: #3d1822;
-  --soft-strong: #4e1f2c;
-  --shadow: 0 12px 35px rgba(0, 0, 0, 0.32);
-  --aero-surface: rgba(48, 19, 28, 0.56);
-  --aero-surface-strong: rgba(58, 22, 33, 0.62);
+  background: linear-gradient(145deg, #3b1622, #4d1d2d 65%);
+  --bg: #3e1724;
+  --bg-deep: #4e1e2e;
+  --card: #562233;
+  --text: #fff1f3;
+  --muted: #f0c2cc;
+  --line: #8c3f55;
+  --primary: #fda4af;
+  --primary-deep: #f43f5e;
+  --soft: #66283c;
+  --soft-strong: #7a3149;
+  --shadow: 0 12px 32px rgba(24, 6, 12, 0.28);
+  --aero-surface: rgba(96, 36, 56, 0.52);
+  --aero-surface-strong: rgba(112, 42, 66, 0.58);
   --aero-header-sheen: linear-gradient(
     180deg,
-    rgba(128, 36, 56, 0.44) 0%,
-    rgba(64, 20, 32, 0.5) 52%,
-    rgba(38, 12, 20, 0.62) 100%
+    rgba(190, 56, 86, 0.44) 0%,
+    rgba(116, 36, 58, 0.52) 52%,
+    rgba(80, 24, 42, 0.6) 100%
   );
   --aero-drawer-bg: linear-gradient(
     155deg,
-    rgba(96, 26, 42, 0.6) 0%,
-    rgba(50, 16, 26, 0.54) 55%,
-    rgba(32, 10, 16, 0.62) 100%
+    rgba(148, 42, 68, 0.62) 0%,
+    rgba(92, 28, 48, 0.56) 55%,
+    rgba(64, 20, 34, 0.62) 100%
   );
-  --aero-border: rgba(251, 113, 133, 0.28);
-  --aero-highlight: rgba(255, 228, 232, 0.14);
+  --aero-border: rgba(253, 164, 175, 0.38);
+  --aero-highlight: rgba(255, 228, 232, 0.2);
   --bg-ambient-glow:
-    radial-gradient(640px circle at 14% 12%, rgba(244, 63, 94, 0.18), transparent 62%),
-    radial-gradient(560px circle at 86% 20%, rgba(225, 29, 72, 0.14), transparent 60%),
-    radial-gradient(700px circle at 50% 92%, rgba(251, 113, 133, 0.12), transparent 64%);
-  --bg-pattern-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23fb7185' stroke-opacity='0.095' stroke-width='1'%3E%3Cpath d='M36 4L68 36L36 68L4 36Z'/%3E%3Cpath d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.065'/%3E%3Cpath d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.055'/%3E%3C/g%3E%3Ccircle cx='36' cy='36' r='2.1' fill='%23fb7185' fill-opacity='0.16'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%23f43f5e' fill-opacity='0.14'/%3E%3Ccircle cx='72' cy='0' r='1.6' fill='%23f43f5e' fill-opacity='0.14'/%3E%3Ccircle cx='0' cy='72' r='1.6' fill='%23f43f5e' fill-opacity='0.14'/%3E%3Ccircle cx='72' cy='72' r='1.6' fill='%23f43f5e' fill-opacity='0.14'/%3E%3C/svg%3E");
+    radial-gradient(640px circle at 14% 12%, rgba(251, 113, 133, 0.26), transparent 62%),
+    radial-gradient(560px circle at 86% 20%, rgba(244, 63, 94, 0.22), transparent 60%),
+    radial-gradient(700px circle at 50% 92%, rgba(253, 164, 175, 0.18), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23fda4af' stroke-opacity='0.12' stroke-width='1'%3E%3Cpath d='M36 4L68 36L36 68L4 36Z'/%3E%3Cpath d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.08'/%3E%3Cpath d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.07'/%3E%3C/g%3E%3Ccircle cx='36' cy='36' r='2.1' fill='%23fda4af' fill-opacity='0.2'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%23fb7185' fill-opacity='0.18'/%3E%3Ccircle cx='72' cy='0' r='1.6' fill='%23fb7185' fill-opacity='0.18'/%3E%3Ccircle cx='0' cy='72' r='1.6' fill='%23fb7185' fill-opacity='0.18'/%3E%3Ccircle cx='72' cy='72' r='1.6' fill='%23fb7185' fill-opacity='0.18'/%3E%3C/svg%3E");
 }
 
 .holiday-date-pill {
@@ -656,11 +656,11 @@ html.dark.holiday-theme {
 .dark .holiday-section {
   background: linear-gradient(
     145deg,
-    rgba(66, 20, 32, 0.88),
-    rgba(48, 16, 25, 0.82)
+    rgba(116, 38, 60, 0.86),
+    rgba(88, 28, 46, 0.82)
   ) !important;
-  border-color: rgba(251, 113, 133, 0.38) !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  border-color: rgba(253, 164, 175, 0.48) !important;
+  box-shadow: 0 10px 26px rgba(24, 6, 12, 0.26);
 }
 
 input[type="date"].holiday-date-input {
@@ -670,9 +670,9 @@ input[type="date"].holiday-date-input {
 }
 
 .dark input[type="date"].holiday-date-input {
-  border-color: #fb7185 !important;
-  background: #3d1822 !important;
-  color: #ffe4e8 !important;
+  border-color: #fda4af !important;
+  background: #66283c !important;
+  color: #fff1f3 !important;
 }
 
 table tbody tr.holiday-table-row > td,
