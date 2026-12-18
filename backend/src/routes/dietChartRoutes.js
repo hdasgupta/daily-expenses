@@ -1,7 +1,7 @@
 import { Router } from "express";
 import * as masterDataController from "../controllers/masterDataController.js";
 import * as dietChartController from "../controllers/dietChartController.js";
-import { auth } from "../middleware/auth.js";
+import { auth, requireManagerOrAdmin } from "../middleware/auth.js";
 
 export function createDietChartRouter() {
   const router = Router();
