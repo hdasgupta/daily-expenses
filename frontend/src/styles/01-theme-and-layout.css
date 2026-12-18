@@ -641,3 +641,80 @@ html.dark.holiday-theme {
   border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
   white-space: nowrap;
 }
+
+/* Sunday & Holiday Highlights for Date-Filtered Sections & Tables */
+.holiday-section {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 241, 242, 0.92),
+    rgba(255, 228, 230, 0.78)
+  ) !important;
+  border-color: rgba(225, 29, 72, 0.34) !important;
+  box-shadow: 0 10px 26px rgba(190, 45, 68, 0.09);
+}
+
+.dark .holiday-section {
+  background: linear-gradient(
+    145deg,
+    rgba(66, 20, 32, 0.88),
+    rgba(48, 16, 25, 0.82)
+  ) !important;
+  border-color: rgba(251, 113, 133, 0.38) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+input[type="date"].holiday-date-input {
+  border-color: #be2d44 !important;
+  background: #fff1f2 !important;
+  color: #6b1525 !important;
+}
+
+.dark input[type="date"].holiday-date-input {
+  border-color: #fb7185 !important;
+  background: #3d1822 !important;
+  color: #ffe4e8 !important;
+}
+
+table tbody tr.holiday-table-row > td,
+table tbody tr.holiday-table-row > th {
+  background: rgba(244, 63, 94, 0.11) !important;
+}
+
+table tbody tr.holiday-table-row > td:first-child,
+table tbody tr.holiday-table-row > th:first-child {
+  box-shadow: inset 3px 0 0 #be2d44;
+}
+
+.dark table tbody tr.holiday-table-row > td,
+.dark table tbody tr.holiday-table-row > th {
+  background: rgba(251, 113, 133, 0.15) !important;
+}
+
+.dark table tbody tr.holiday-table-row > td:first-child,
+.dark table tbody tr.holiday-table-row > th:first-child {
+  box-shadow: inset 3px 0 0 #fb7185;
+}
+
+table thead th.holiday-table-col,
+table thead td.holiday-table-col {
+  background: rgba(225, 29, 72, 0.18) !important;
+  color: #981e32 !important;
+  border-bottom: 2px solid #be2d44 !important;
+}
+
+table tbody td.holiday-table-col,
+table tbody th.holiday-table-col {
+  background: rgba(244, 63, 94, 0.11) !important;
+}
+
+.dark table thead th.holiday-table-col,
+.dark table thead td.holiday-table-col {
+  background: rgba(251, 113, 133, 0.24) !important;
+  color: #fecdd3 !important;
+  border-bottom: 2px solid #fb7185 !important;
+}
+
+.dark table tbody td.holiday-table-col,
+.dark table tbody th.holiday-table-col {
+  background: rgba(251, 113, 133, 0.15) !important;
+}

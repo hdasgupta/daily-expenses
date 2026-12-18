@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import autoAnimate from "@formkit/auto-animate";
 import { useAutoCollapsibleSections } from "../../hooks/useAutoCollapsibleSections";
 import { useSectionReveal } from "../../hooks/useSectionReveal";
+import { useHolidayHighlights } from "../../hooks/useHolidayHighlights";
 import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoAnimatePlugins";
 
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
@@ -348,6 +349,7 @@ export default function Layout({
   const mainContentRef = useRef(null);
   useAutoCollapsibleSections(mainContentRef, path);
   useSectionReveal(mainContentRef, path);
+  useHolidayHighlights(mainContentRef, path);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [requirementsOpen, setRequirementsOpen] = useState(() => {
     try {
