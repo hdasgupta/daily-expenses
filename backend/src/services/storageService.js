@@ -112,7 +112,7 @@ export async function deleteObject(key) {
   );
 }
 
-export async function listObjects(prefix = "") {
+export async function listAllObjects(prefix = "") {
   if (!client) throw new Error("S3-compatible storage is not configured");
   const objects = [];
   let continuationToken;
