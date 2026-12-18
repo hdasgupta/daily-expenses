@@ -427,6 +427,12 @@ function RecipeViewer({
 export default function DietChart({ user } = {}) {
   const roleLower = String(user?.role || "").trim().toLowerCase();
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
+  const isEditor = roleLower === "editor";
+  const isProtectedForEditor = (row) => {
+    if (!isEditor) return false;
+    const creatorRole = String(row?.createdByRole || row?.created_by_role || "").trim().toLowerCase();
+    return creatorRole === "admin" || creatorRole === "manager";
+  };
   const [date, setDate] = useState(todayKolkata());
   const holidayInfo = useHolidayTheme(date);
   const isSelectedDateLocked = isOneWeekOldOrOlder(date);
@@ -2628,7 +2634,12 @@ export default function DietChart({ user } = {}) {
                                     : "Edit servings"
                                 }
                                 aria-label="Edit servings"
-                                disabled={isSelectedDateLocked}
+                                title={
+                                  isProtectedForEditor(entry)
+                                    ? "Editors cannot modify entries created by an Admin or Manager"
+                                    : undefined
+                                }
+                                disabled={isSelectedDateLocked || isProtectedForEditor(entry)}
                                 onClick={() => edit(entry)}
                               >
                                 <Pencil size={15} />
@@ -2680,12 +2691,14 @@ export default function DietChart({ user } = {}) {
                                 title={
                                   isSelectedDateLocked
                                     ? "Locked: 1 week old or older"
-                                    : hasRecipeStockOut
-                                      ? "Cannot remove: stock out already registered for this recipe"
-                                      : "Remove from this day's chart"
+                                    : isProtectedForEditor(entry)
+                                      ? "Editors cannot remove entries created by an Admin or Manager"
+                                      : hasRecipeStockOut
+                                        ? "Cannot remove: stock out already registered for this recipe"
+                                        : "Remove from this day's chart"
                                 }
                                 aria-label="Remove recipe"
-                                disabled={isSelectedDateLocked || hasRecipeStockOut}
+                                disabled={isSelectedDateLocked || hasRecipeStockOut || isProtectedForEditor(entry)}
                                 onClick={() => remove(entry)}
                               >
                                 <Trash2 size={15} />

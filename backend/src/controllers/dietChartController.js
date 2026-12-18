@@ -1,3 +1,4 @@
+import { assertEditorCanModifyRecord } from "../middleware/auth.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 import { buildWeeklyDietChartPdf } from "../services/weeklyDietChartPdfService.js";
 import { readFileSync } from "node:fs";
@@ -482,19 +483,27 @@ export async function listDietChart(req, res) {
   const locationParamIdx = hasRange ? "$3" : "$2";
   const baseParams = hasRange ? [startDate, endDate, locationId] : [date, locationId];
 
+  const fceDateWhere = hasRange
+    ? "fce.chart_date BETWEEN $1::date AND $2::date"
+    : "fce.chart_date = $1::date";
+  const fceOrderClause = orderClause.replace(/\b(chart_date|meal|sort_order|id)\b/g, "fce.$1");
+
   let result = await q(
-    `SELECT id,
-            chart_date::text AS date,
-            meal,
-            location_id AS "locationId",
-            recipe_id AS "recipeId",
-            recipe_snapshot AS recipe,
-            servings,
-            sort_order AS "sortOrder"
-       FROM public.food_chart_entries
-      WHERE ${dateWhere}
-        AND (${locationParamIdx} = '' OR location_id = NULLIF(${locationParamIdx}, '')::bigint OR location_id IS NULL)
-      ${orderClause}`,
+    `SELECT fce.id,
+            fce.chart_date::text AS date,
+            fce.meal,
+            fce.location_id AS "locationId",
+            fce.recipe_id AS "recipeId",
+            fce.recipe_snapshot AS recipe,
+            fce.servings,
+            fce.sort_order AS "sortOrder",
+            cr.name AS "createdByRole"
+       FROM public.food_chart_entries fce
+       LEFT JOIN public.users cu ON cu.id = fce.user_id
+       LEFT JOIN public.roles cr ON cr.id = cu.role_id
+      WHERE ${fceDateWhere}
+        AND (${locationParamIdx} = '' OR fce.location_id = NULLIF(${locationParamIdx}, '')::bigint OR fce.location_id IS NULL)
+      ${fceOrderClause}`,
     baseParams,
   );
 
@@ -503,17 +512,20 @@ export async function listDietChart(req, res) {
   // planned entries for the date unless strictLocation=true was explicitly passed.
   if (!result.rows.length && locationId && !strictLocation) {
     result = await q(
-      `SELECT id,
-              chart_date::text AS date,
-              meal,
-              location_id AS "locationId",
-              recipe_id AS "recipeId",
-              recipe_snapshot AS recipe,
-              servings,
-              sort_order AS "sortOrder"
-         FROM public.food_chart_entries
-        WHERE ${dateWhere}
-        ${orderClause}`,
+      `SELECT fce.id,
+              fce.chart_date::text AS date,
+              fce.meal,
+              fce.location_id AS "locationId",
+              fce.recipe_id AS "recipeId",
+              fce.recipe_snapshot AS recipe,
+              fce.servings,
+              fce.sort_order AS "sortOrder",
+              cr.name AS "createdByRole"
+         FROM public.food_chart_entries fce
+         LEFT JOIN public.users cu ON cu.id = fce.user_id
+         LEFT JOIN public.roles cr ON cr.id = cu.role_id
+        WHERE ${fceDateWhere}
+        ${fceOrderClause}`,
       hasRange ? [startDate, endDate] : [date],
     );
   }
@@ -606,6 +618,16 @@ export async function addDietChartEntry(req, res) {
 }
 
 export async function updateDietChartEntry(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, {
+      table: "public.food_chart_entries",
+      id: req.params.id,
+      user: req.user,
+      ownerColumn: "user_id",
+    });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   const servings = Math.max(0.25, Number(req.body?.servings) || 0);
   if (!servings) return res.status(400).json({ error: "A valid serving quantity is required" });
   const existing = await q("SELECT chart_date FROM public.food_chart_entries WHERE id = $1", [
@@ -631,6 +653,16 @@ export async function updateDietChartEntry(req, res) {
 }
 
 export async function removeDietChartEntry(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, {
+      table: "public.food_chart_entries",
+      id: req.params.id,
+      user: req.user,
+      ownerColumn: "user_id",
+    });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   const existing = await q("SELECT chart_date FROM public.food_chart_entries WHERE id = $1", [
     req.params.id,
   ]);
