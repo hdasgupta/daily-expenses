@@ -92,7 +92,7 @@ async function getExpectedSurvivorsForLocation(locationId) {
          JOIN public.expense_shares es ON es.expense_id = e.id
          JOIN public.survivors s ON s.id = es.survivor_id
         WHERE e.location_id = $1::bigint
-        ORDER BY s.full_name ASC, s.id ASC`,
+        ORDER BY "fullName" ASC, id ASC`,
       [cleanLoc],
     );
     if (locRes.rows?.length) {
@@ -120,7 +120,7 @@ async function fetchSurvivorsByLocationMap() {
        JOIN public.expense_shares es ON es.expense_id = e.id
        JOIN public.survivors s ON s.id = es.survivor_id
       WHERE e.location_id IS NOT NULL
-      ORDER BY e.location_id ASC, s.full_name ASC, s.id ASC`,
+      ORDER BY "locationId" ASC, "fullName" ASC, id ASC`,
   );
   const map = new Map();
   for (const row of res.rows || []) {
