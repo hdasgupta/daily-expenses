@@ -119,9 +119,41 @@ async function fetchAuditData({ month = "", locationId = "" } = {}) {
     })),
   ]);
 
-  const expenses = (expRes.rows || []).map((r) => ({
+  const rawExpenses = (expRes.rows || []).map((r) => ({
     ...r,
     totalCost: round2(r.totalCost),
+  }));
+
+  const sharesByExpenseId = new Map();
+  const expenseIds = rawExpenses
+    .map((e) => String(e.id || "").trim())
+    .filter((id) => /^\d+$/.test(id));
+  if (expenseIds.length) {
+    const sharesRes = await q(
+      `SELECT es.expense_id::text AS "expenseId",
+              s.full_name AS "survivorName",
+              es.share_type AS "shareType",
+              es.amount::float8 AS amount
+         FROM public.expense_shares es
+         JOIN public.survivors s ON s.id = es.survivor_id
+        WHERE es.expense_id = ANY($1::bigint[])
+        ORDER BY s.full_name ASC, es.id ASC`,
+      [expenseIds],
+    );
+    for (const sh of sharesRes.rows || []) {
+      const key = String(sh.expenseId);
+      if (!sharesByExpenseId.has(key)) sharesByExpenseId.set(key, []);
+      sharesByExpenseId.get(key).push({
+        survivorName: sh.survivorName,
+        shareType: sh.shareType || "",
+        amount: round2(sh.amount),
+      });
+    }
+  }
+
+  const expenses = rawExpenses.map((r) => ({
+    ...r,
+    survivorShares: sharesByExpenseId.get(String(r.id)) || [],
   }));
 
   const locationName = cleanLoc ? locRes.rows?.[0]?.name || "Selected Location" : "All Locations";
@@ -580,17 +612,18 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
     );
     drawTable(
       [
-        { key: "date", label: "Date", width: 1.3 },
-        { key: "id", label: "ID", width: 0.7 },
-        { key: "category", label: "Category", width: 1.7 },
-        { key: "item", label: "Item", width: 2.1 },
-        { key: "qty", label: "Qty / Unit", width: 1.15, align: "right" },
-        { key: "amount", label: "Amount", width: 1.4, align: "right" },
-        { key: "type", label: "Type", width: 0.9 },
-        { key: "location", label: "Location", width: 1.5 },
-        { key: "comment", label: "Comment", width: 1.6 },
-        { key: "createdBy", label: "Created By", width: 1.4 },
-        { key: "proof", label: "Proof", width: 1.25, align: "center" },
+        { key: "date", label: "Date", width: 1.2 },
+        { key: "id", label: "ID", width: 0.65 },
+        { key: "category", label: "Category", width: 1.4 },
+        { key: "item", label: "Item", width: 1.7 },
+        { key: "qty", label: "Qty / Unit", width: 1.0, align: "right" },
+        { key: "amount", label: "Amount", width: 1.25, align: "right" },
+        { key: "shares", label: "Survivor Shares", width: 2.9 },
+        { key: "type", label: "Type", width: 0.75 },
+        { key: "location", label: "Location", width: 1.25 },
+        { key: "comment", label: "Comment", width: 1.25 },
+        { key: "createdBy", label: "Created By", width: 1.15 },
+        { key: "proof", label: "Proof", width: 1.05, align: "center" },
       ],
       data.expenses.map((e) => {
         const url = proofUrlByExpenseId.get(String(e.id)) || null;
@@ -604,6 +637,19 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
             ? `${e.quantity} ${e.unit || ""}`.trim()
             : "—";
 
+        const sharesList = Array.isArray(e.survivorShares) ? e.survivorShares : [];
+        const sharesText = sharesList.length
+          ? sharesList
+              .map((sh) => {
+                const pct =
+                  e.totalCost > 0
+                    ? ` (${((Number(sh.amount || 0) / e.totalCost) * 100).toFixed(1)}%)`
+                    : "";
+                return `${sh.survivorName}: ${formatInr(sh.amount)}${pct}`;
+              })
+              .join("\n")
+          : "—";
+
         return {
           date: e.expenseDate,
           id: `#${e.id}`,
@@ -611,6 +657,7 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
           item: e.item,
           qty: qtyStr,
           amount: { label: formatInr(e.totalCost), bold: true },
+          shares: sharesText,
           type: e.expenseType || "—",
           location: e.locationName || "—",
           comment: e.comment || "—",
@@ -618,7 +665,7 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
           proof: proofCell,
         };
       }),
-      { layout: "landscape", fontSize: 6.9, headerFontSize: 7.2, padX: 3, padY: 3.5, minRowHeight: 16, emptyText: "No expenses recorded for this period." },
+      { layout: "landscape", fontSize: 6.4, headerFontSize: 6.9, padX: 2.5, padY: 3.5, minRowHeight: 16, emptyText: "No expenses recorded for this period." },
     );
 
     // --- SECTION 5: Diet Plan Entries ---
