@@ -35,6 +35,11 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
   - **Proof Management** (`storageService.js`, `proofService.js`, `proofDedupeService.js`, `proofPdfRender.js`):
     - Upload, preview, download, and delete receipt/proof files (images and PDFs) stored in S3/R2.
     - Proof deduplication and server-side PDF page rendering.
+  - **Duplicate Expense & Anomaly Guard** (`expenseAnomalyService.js`, `expenseController.js`, `expenseRoutes.js`):
+    - `POST /expenses/check-anomalies` warns before save/update on matching date, rounded amount (`₹`), and location (excluding the current record when editing) or when survivor allocation count deviates from active headcount.
+    - `GET /expenses/anomalies` scans past expenses for duplicate groups and survivor allocation deviations, attaching survivor share details (`expense_shares` joined with `survivors`) and `missingSurvivors` for incomplete allocations.
+    - `POST /expenses/anomalies/accept` and `POST /expenses/anomalies/accept-all` persist dismissed keys in `public.expense_anomaly_dismissals` so accepted anomalies stay hidden across future scans and pre-save checks.
+    - `DELETE /expenses/anomalies/:id` deletes a flagged anomaly expense directly, bypassing the standard 1-week edit lock.
 
 ### 2.3 Marketing List, Locations & Inventory Management
 - **Marketing List** (`marketingInventoryRoutes.js`, `marketingController.js`, `marketing_list_items`):
@@ -50,11 +55,14 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
     - **Cross-Recipe Historical Threshold Validation**: On save, converts all mass units to grams (`g`), volume units to millilitres (`ml`), and count units to `pcs` across all recipes' non-zero (`COALESCE(quantity, 0) > 0`) `stock_out` batches (`txn_date`, `food_timing`, `location_id`, `recipe_key`). Computes `minActual * 0.8` (`-20%` of min) to `maxActual * 1.2` (`+20%` of max). If any planned item falls outside this range and `confirmThresholdWarning` is false, returns `{ requiresConfirmation: true, hasOutOfRange: true, report, warnings }` without saving until confirmed.
   - **Default Pre-Fill & Last Stock-Out**: `getLastStockOutForRecipe` (`includePlanned = true` by default) returns planned items first when present, falling back to the latest non-zero actual `stock_out` batch (`includePlanned = false` bypasses planned items).
   - **Stock-Out Reminder Schedules** (`stock_out_reminder_schedules`): Save and delete meal reminder times per location.
+  - **Smart Reorder Forecasting** (`reorderForecastService.js`, `GET /inventory/reorder-forecast`):
+    - Ensures inventory schema (`ensureInventorySchema()`), computes average daily `stock_out` burn rate across `14`, `30`, `60`, or `90`-day windows with compatible unit normalization (`g`/`gram`, `kg`/`kilo gram`, `l`/`litre`, `ml`/`milli litre`).
+    - Returns estimated days remaining, runout date, urgency tier (`out`, `critical ≤3d`, `soon ≤7d`, `watch ≤14d`, `healthy`, `no_usage`), static reorder breach flag, and suggested reorder quantity for 14 days of cover.
 
 ### 2.4 Diet Chart, Recipe Master & Diet vs. Stock
 - **Endpoints** (`dietChartRoutes.js`, `dietChartController.js`, with `/food-chart` aliases):
   - **Recipe Catalog** (`backend/src/data/recipes.json` — 1,834+ recipes including *Maggie / Maggi*, `public.recipe_master`, `public.recipe_feedback`):
-    - `GET /api/diet-chart/recipes` returns recipes sorted by usage count (`usageCount`, `userUsageCount`, `usageByMeal`), `feedback` (`like`/`dislike`/`none`), `hasRecentStockOut` (non-zero `stock_out`), `hasPlannedStockOut`, and `approxRecipePrice`.
+    - `GET /api/diet-chart/recipes` returns recipes sorted by same weekday + meal timing (`usageByMealWeekday`, then `usageByMeal`, then total `usageCount`), `feedback` (`like`/`dislike`/`none`), `hasRecentStockOut` (non-zero `stock_out`), `hasPlannedStockOut`, and `approxRecipePrice`.
     - **Recipe Price Calculation**: Calculates `approxRecipePrice` from the latest non-zero `stock_out` batch using latest purchased/expense item unit prices and unit conversions; for recipes without latest `stock_out` data, falls back to `public.recipe_planned_stock_outs`.
     - **YouTube Recipe Search** (`youtubeRecipeSearchService.js`): Fetches relevant cooking tutorial videos for recipes.
   - **Diet Chart Entries** (`public.food_chart_entries`): Schedule recipes by date, location, meal (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`), and servings; lock/edit/remove entries.
@@ -73,6 +81,9 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
   - **Price Trend** (`priceTrendController.js`, `priceTrendService.js`, `price_trend_user_preferences`).
   - **Survivor Monthly Report** (`survivorMonthlyReportController.js`, `survivorMonthlyReportService.js`, `survivorMonthlyReportPdfService.js`).
   - **Ingredient Mappings & Item Equivalence** (`ingredientMappingController.js`, `ingredientMappingService.js`, `itemEquivalenceController.js`, `itemEquivalenceService.js`).
+- **Monthly Closing / Audit Pack** (`auditPackController.js`, `auditPackService.js`, zero-dependency `utils/zipBuilder.js` & `utils/xlsxBuilder.js`):
+  - `GET /reports/audit-pack/preview` returns monthly KPIs, category breakdown, survivor-wise breakdown, diet/stock-out counts, and proof availability (using `public.users.full_name`).
+  - `GET /reports/audit-pack/download` builds a downloadable ZIP (`audit-pack-YYYY-MM.zip`) containing `01_audit_summary.pdf`, a multi-sheet OpenXML Excel workbook `02_monthly_audit_workbook.xlsx` (*Expense Ledger*, *Survivor Breakdown*, *Diet & Stock-Out*, *Proof Index*), and indexed `proofs/*.pdf` binaries from object storage when configured.
 
 ### 2.6 Scheduled Jobs & Automated Email Reports
 - **Scheduler** (`scheduledReportController.js`, `scheduledReportService.js`, `scheduledReportScheduler.js`, `mailService.js`):
@@ -116,6 +127,7 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 - **Global Shell (`Layout.jsx`)**:
   - Top header with build version badge (`vYYYY.MM.DD.HH.mm`), multi-account switcher (`accountStore.js`, `credentialVault.js`), role badge, theme toggle, screen magnifier toggle (`ScreenMagnifier.jsx`), requirements viewer (`RequirementsModal.jsx`), and logout.
   - Collapsible grouped navigation drawer filtered by user permissions, plus reminder notifications (`ReminderModal.jsx`), global `Toast.jsx`, `Loader.jsx`, and `MandatoryFieldFeedback.jsx`.
+  - Persistent Dark/Light theme available before login via synchronous `<head>` initialization in `frontend/index.html` and a floating theme toggle pill on `Login.jsx`.
 
 ### 4.2 Animations & Motion System
 - **Unified AutoAnimate Plugin (`frontend/src/lib/autoAnimatePlugins.js`)**:
@@ -148,15 +160,15 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
   - **Collapsible Section Preferences (`useCollapsiblePreference.js`, `useAutoCollapsibleSections.js`)**: Remembers expanded/collapsed sections per user.
   - **Sticky Filter Banners (`useStickyFilterBanner.js`)**: Pins active filter summaries on scroll.
   - **Cross-Page Drilldown Return State**: `WeeklyRecipeCost` <-> `WeeklyRecipeCostDrilldown` and `Dashboard` <-> `DashboardDrilldown` persist filter/page/tab state in `localStorage`/`sessionStorage` (`WEEKLY_RECIPE_COST_RETURN_KEY`, `WEEKLY_RECIPE_COST_DRILLDOWN_KEY`) so returning from drilldown restores the exact view.
-  - **Per-User Backend + Local Preferences**: Dashboard filter presets, Report preferences, Recipe Master filters/sort, Order Frequency preferences, and Price Trend preferences.
+  - **Per-User Backend + Local Preferences**: Dashboard filter presets, Report preferences, Recipe Master filters/sort, Order Frequency preferences, and Price Trend preferences. `AuditPack` (`daily-expenses:audit-pack-filters`) and `ReorderForecast` (`daily-expenses:reorder-forecast-filters`) persist filter selections and manual vs. automatic GPS location mode in `localStorage`.
 
-### 4.4 Frontend Pages (All 29 Pages)
+### 4.4 Frontend Pages (All 32 Pages)
 1. **Login** (`/login`): Single/multi-account sign-in, OTP password reset, credential vault.
 2. **Dashboard** (`/dashboard`): KPI cards, charts, filter presets, PDF download, and drilldown links.
 3. **DashboardDetail** (`/dashboard/detail`): Detailed metric breakdown view.
 4. **DashboardDrilldown** (`/dashboard/drilldown`): Item/category/location drilldown transactions.
-5. **Expense** (`/add-expense`): Add/edit/filter/delete expenses, survivor splits, proof upload/preview.
-6. **MarketingList** (`/marketing-list`): Daily/location procurement list, purchase/cost entry, and **Re-order** button on unlocked purchased items.
+5. **Expense** (`/add-expense`): Add/edit/filter/delete expenses, survivor splits, proof upload/preview, and **Duplicate Expense & Anomaly Guard** (pre-save warning + past expense scan modal with survivor/missing-survivor details, **Accept**, **Reject**, **Accept All**, fixed bottom footer, `.primary`/`.danger` theme buttons, and live **Rescan**).
+6. **MarketingList** (`/marketing-list`): Daily/location procurement list, purchase/cost entry, **Re-order** button on unlocked purchased items, and dedicated Category **Reset** button (unwrapped from `<label>` with string-normalized option values, clearing category, item, qty, unit, price, `editing`, and `items`).
 7. **Inventory** (`/inventory`): Stock balances, `stock_in`/`stock_out`/`adjustment` ledger, low-stock alerts.
 8. **DietChart** (`/diet-chart`, alias `/food-chart`): Daily meal planner (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`), recipe picker with prices, day's total recipe expense, batch stock-out modal (pre-filled from Recipe Master planned list by default, else last non-zero stock-out) with insufficient-stock warnings.
 9. **RecipeMaster** (`/recipe-master`): Browse/search 1,834+ recipes by name/category/region/ingredient/in-stock availability, like/dislike feedback, add to diet chart, view last stock-out (`includePlanned=false`), **Planned Stock Out** icon button (`ClipboardList`, 2-row action grid) opening a table modal matching Diet Chart's stock-out UI with auto-selected DB default units, auto-prefill from last stock-out when none saved, cross-recipe historical threshold check (`-20%` min to `+20%` max in `g`/`ml`/`pcs`) showing a pre-submit comparison report only when out-of-range, immediate `approxRecipePrice` update on save, and YouTube recipe videos.
@@ -177,10 +189,12 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 24. **MarketingLocations** (`/marketing-locations`): Manage locations and GPS coordinates.
 25. **Survivors** (`/survivors`): Manage survivor profiles.
 26. **Users** (`/users`): Admin user & role management.
-28. **StockOutVariance** (`/stock-out-variance`): Cooked vs. Planned stock-out variance insights comparing `recipe_planned_stock_outs` against non-zero `inventory_transactions` stock-outs with Daily (7 days), Weekly (4 weeks), Monthly (3 months), and Yearly (2 years) period presets, automatic GPS location selection, normalized units (`g`/`ml`/`pcs`), configurable drift threshold (default `±20%`), cost delta (`₹`), status filtering (`Over Used`, `Under Used`, `Unplanned`, `Unused Planned`, `On Target`), and expandable per-ingredient breakdown.
-27. **ReminderTimes** (`/reminder-times`): Configure meal stock-out reminder schedules.
-28. **BulkUpload** (`/bulk-upload`): CSV bulk upload for expenses and categories/items.
-29. **JobStatus** (`/job-status`): Manage scheduled email report jobs and view execution logs.
+27. **StockOutVariance** (`/stock-out-variance`): Cooked vs. Planned stock-out variance insights comparing `recipe_planned_stock_outs` against non-zero `inventory_transactions` stock-outs with Daily (7 days), Weekly (4 weeks), Monthly (3 months), and Yearly (2 years) period presets, automatic GPS location selection, smart unit matching (`g`/`gram`, `kg`/`kilo gram`, `l`/`litre`, `ml`/`milli litre`), configurable drift threshold (default `±20%`), cost delta (`₹`), status filtering, sticky top filter banner (`.report-sticky-filter-banner`), and collapsed-by-default breakdown with Expand All / Collapse All icon button.
+28. **AuditPack** (`/audit-pack`): Monthly Closing / Audit Pack preview and ZIP download (`01_audit_summary.pdf`, multi-sheet `02_monthly_audit_workbook.xlsx`, and indexed `proofs/*.pdf`) with automatic GPS location selection, persistent filters, and sticky top filter banner.
+29. **ReorderForecast** (`/reorder-forecast`): Smart Reorder Forecasting with `14/30/60/90`-day lookback windows, nearest-GPS location auto-selection (`fetchLocationsWithGps` + **Use GPS** button), persistent filters, sticky top filter banner, urgency filters, KPI summary cards, and runout/14-day reorder table loading immediately without waiting on GPS.
+30. **ReminderTimes** (`/reminder-times`): Configure meal stock-out reminder schedules.
+31. **BulkUpload** (`/bulk-upload`): CSV bulk upload for expenses and categories/items.
+32. **JobStatus** (`/job-status`): Manage scheduled email report jobs and view execution logs.
 
 ### 4.5 Shared Frontend Components (All 21 Components)
 `AddIngredientToMarketingModal`, `ConfirmDialog`, `Layout`, `Loader`, `MandatoryFieldFeedback`, `Modal`, `Pagination`, `PasswordField`, `ProofViewer`, `RecipeLastStockOutModal`, `RecipeYouTubeVideo`, `ReminderModal`, `RequiredStar`, `RequirementsModal`, `RouteErrorBoundary`, `ScheduleRecipients`, `ScheduledReportForm`, `ScreenMagnifier`, `SmartMultiSelect`, `Toast`, `WhatsAppIcon`.
@@ -217,32 +231,3 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
   - Touch-and-hold gesture activates the screen magnifier lens at the held coordinates; moving before the timer completes updates/cancels the pending hold.
 - **Sticky Top Filter Banner Tap-to-Scroll**:
   - Tapping (or pressing `Enter`/`Space` on) the floating `.report-sticky-filter-banner` on `AuditPack`, `ReorderForecast`, and `StockOutVariance` smoothly scrolls back up to the filter card.
-
----
-
-## 7. Change Log
-
-### 2026-12-18
-- **Documentation**: Added Section 6 (**Gesture Controls**) and Section 7 (**Change Log**) to `REQUIREMENTS.md`.
-- **Animation Documentation**: Expanded Section 4.2 (**Animations & Motion System**) in `REQUIREMENTS.md` with all AutoAnimate plugins, sticky top banner transitions, hooks, and CSS `@keyframes`.
-- **Pagination Gesture Update**: Changed all pagination swipe gestures (`useSwipePagination.js` + `Inventory.jsx` stock/transaction sections) to require a 1-second tap-and-hold before swiping and to lock horizontal scrolling while armed.
-- **Planned vs Actual Sticky Filters**: Added `.report-sticky-filter-banner` anchored below `.site-header` (`ResizeObserver`) on `StockOutVariance.jsx`.
-
-### 2026-12-17
-- **Marketing List Category Reset Fix**: Unwrapped the category `<select>` and **Reset** button from the outer `<label>` in `MarketingList.jsx` (using `htmlFor`), added `preventDefault()`/`stopPropagation()`, normalized option values to strings, and cleared `editing` and `items` on reset.
-- **Smart Reorder Forecasting (`/reorder-forecast`)**:
-  - Added `backend/src/services/reorderForecastService.js` and `GET /inventory/reorder-forecast` (estimating days remaining, runout date, urgency tier, and 14-day suggested reorder qty from daily `stock_out` burn rate across `14/30/60/90` days with compatible unit normalization).
-  - Added `ReorderForecast.jsx` with nearest-GPS auto-selection (`fetchLocationsWithGps` + `Use GPS` button), persistent filters (`localStorage`), sticky top filter banner, and immediate loading without waiting on GPS.
-  - Lowered `useSectionReveal.js` `IntersectionObserver` threshold from `0.18` to `0.01` (and initial viewport ratio `0.88` -> `0.98`) so tall table cards reveal properly on mobile.
-- **Monthly Closing / Audit Pack (`/audit-pack`)**:
-  - Added zero-dependency `backend/src/utils/zipBuilder.js` and `backend/src/utils/xlsxBuilder.js` (multi-sheet OpenXML `.xlsx` generator).
-  - Added `auditPackService.js`, `auditPackController.js`, `GET /reports/audit-pack/preview`, and `GET /reports/audit-pack/download` bundling `01_audit_summary.pdf`, `02_monthly_audit_workbook.xlsx` (*Expense Ledger*, *Survivor Breakdown*, *Diet & Stock-Out*, *Proof Index*), and indexed `proofs/*.pdf`.
-  - Fixed `usr.name` -> `usr.full_name` SQL error, fixed GPS `bestLocation` lookup, removed stray subtitle backticks, added persistent filters (`localStorage`), and fixed sticky top filter banner offset (`.site-header` + `ResizeObserver`).
-- **Duplicate Expense & Anomaly Guard**:
-  - Added `backend/src/services/expenseAnomalyService.js` with `POST /expenses/check-anomalies`, `GET /expenses/anomalies`, `POST /expenses/anomalies/accept`, `POST /expenses/anomalies/accept-all`, and `DELETE /expenses/anomalies/:id` (bypasses the 1-week lock for anomaly rejection).
-  - Added pre-save warning modal and past expense scan modal in `Expense.jsx` with survivor share details, missing survivors list, **Accept** / **Reject** under each anomaly, **Accept All**, theme `.primary`/`.danger` buttons, fixed bottom modal footer, and `runAnomalyScan()` rescan fix.
-
-### 2026-12-16
-- **Persistent Pre-Login Theme**: Added synchronous `<head>` theme initialization script in `frontend/index.html` and a floating Dark/Light pill toggle on `Login.jsx`.
-- **Planned vs Actual Variance Insights (`/stock-out-variance`)**: Fixed DB import (`../db/index.js`), added `Daily (7d)` / `Weekly (4w)` / `Monthly (3m)` / `Yearly (2y)` tabs, automatic GPS location selection, `20%` default drift threshold, smart unit matching (`g`/`gram`, `kg`/`kilo gram`, `l`/`litre`, `ml`/`milli litre`), and collapsed-by-default breakdown with Expand All / Collapse All icon button.
-- **Sticky Top Auto-Animate & Recipe Sorting**: Added vertical slide-down/up `@formkit/auto-animate` transitions for sticky top banners, and ranked Add Recipe suggestions by same weekday + meal timing.
