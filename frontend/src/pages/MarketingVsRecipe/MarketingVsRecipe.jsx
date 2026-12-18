@@ -889,12 +889,14 @@ export default function MarketingVsRecipe() {
                         title={holidayLabel || undefined}
                       >
                         <td className="mvr-diet-date-col" data-date={day}>
-                          <strong>{formatDayHeader(day)}</strong>
-                          {holidayLabel ? (
-                            <div style={{ marginTop: "0.2rem" }}>
-                              <span className="holiday-date-pill">{holidayLabel}</span>
-                            </div>
-                          ) : null}
+                          <div className="mvr-diet-date-wrap">
+                            {holidayLabel ? (
+                              <span className="holiday-date-pill mvr-holiday-badge-rotated">
+                                {holidayLabel}
+                              </span>
+                            ) : null}
+                            <strong>{formatDayHeader(day)}</strong>
+                          </div>
                         </td>
                         {MEALS.map((meal) => {
                           const entries = dayMeals[meal] || [];
