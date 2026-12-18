@@ -169,7 +169,9 @@ export function useHolidayHighlights(mainRef, path) {
         headerRows.forEach((tr) => {
           const cells = Array.from(tr.children);
           cells.forEach((cell, idx) => {
-            const reason = getTextDateReason(cell.textContent, holidayMap);
+            const reason =
+              classifyIsoDate(String(cell.dataset?.date || "").slice(0, 10), holidayMap) ||
+              getTextDateReason(cell.textContent, holidayMap);
             if (reason) {
               holidayCols.set(idx, reason);
               cell.classList.add("holiday-table-col");
@@ -181,7 +183,7 @@ export function useHolidayHighlights(mainRef, path) {
         const bodyRows = table.querySelectorAll("tbody tr");
         bodyRows.forEach((tr) => {
           const cells = Array.from(tr.children);
-          let rowReason = null;
+          let rowReason = classifyIsoDate(String(tr.dataset?.date || "").slice(0, 10), holidayMap);
 
           cells.forEach((cell, idx) => {
             const colReason = holidayCols.get(idx);
@@ -190,7 +192,9 @@ export function useHolidayHighlights(mainRef, path) {
               setAutoTitle(cell, colReason);
             }
             if (!rowReason) {
-              const cellReason = getTextDateReason(cell.textContent, holidayMap);
+              const cellReason =
+                classifyIsoDate(String(cell.dataset?.date || "").slice(0, 10), holidayMap) ||
+                getTextDateReason(cell.textContent, holidayMap);
               if (cellReason) {
                 rowReason = cellReason;
               }

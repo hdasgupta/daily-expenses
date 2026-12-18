@@ -27,6 +27,7 @@ import Modal from "../../components/Modal/Modal";
 import Pagination from "../../components/Pagination/Pagination";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
+import { isSundayDate, useHolidaysList } from "../../hooks/useHolidayTheme";
 import { useSwipePagination } from "../../hooks/useSwipePagination";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
 import { usePagination } from "../../hooks/usePagination";
@@ -68,6 +69,15 @@ function formatDayHeader(isoDate) {
 
 export default function MarketingVsRecipe() {
   const [anchorDate, setAnchorDate] = useState(() => todayKolkata());
+  const holidays = useHolidaysList();
+  const holidayByDate = useMemo(() => {
+    const map = new Map();
+    for (const h of holidays || []) {
+      const iso = String(h?.holidayDate || "").slice(0, 10);
+      if (iso) map.set(iso, h);
+    }
+    return map;
+  }, [holidays]);
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState("");
   const [autoLocationHint, setAutoLocationHint] = useState("");
@@ -862,10 +872,29 @@ export default function MarketingVsRecipe() {
                   {days.map((day) => {
                     const dayMeals = dietByDate[day] || {};
                     const isPastDay = day < todayKolkata();
+                    const dayHoliday = holidayByDate.get(day) || null;
+                    const isDaySun = isSundayDate(day);
+                    const holidayLabel = dayHoliday
+                      ? isDaySun
+                        ? `Sunday · ${dayHoliday.name}`
+                        : dayHoliday.name
+                      : isDaySun
+                        ? "Sunday"
+                        : "";
                     return (
-                      <tr key={day}>
-                        <td className="mvr-diet-date-col">
+                      <tr
+                        key={day}
+                        data-date={day}
+                        className={holidayLabel ? "holiday-table-row" : undefined}
+                        title={holidayLabel || undefined}
+                      >
+                        <td className="mvr-diet-date-col" data-date={day}>
                           <strong>{formatDayHeader(day)}</strong>
+                          {holidayLabel ? (
+                            <div style={{ marginTop: "0.2rem" }}>
+                              <span className="holiday-date-pill">{holidayLabel}</span>
+                            </div>
+                          ) : null}
                         </td>
                         {MEALS.map((meal) => {
                           const entries = dayMeals[meal] || [];
