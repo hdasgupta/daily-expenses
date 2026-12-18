@@ -57,11 +57,12 @@ export async function uploadObject(key, buffer, contentType) {
   return key;
 }
 
-export async function signedObjectUrl(key) {
+export async function signedObjectUrl(key, { expiresIn = 900 } = {}) {
   if (!client || !key) return null;
+  const ttl = Math.min(Math.max(Number(expiresIn) || 900, 60), 604800);
   try {
     return await getSignedUrl(client, new GetObjectCommand({ Bucket: env.s3Bucket, Key: key }), {
-      expiresIn: 900,
+      expiresIn: ttl,
     });
   } catch (error) {
     console.error("Failed to generate signed proof URL", {
@@ -102,15 +103,18 @@ export async function getObjectBuffer(key) {
 }
 
 export async function deleteObject(key) {
-  if (!client) throw new Error("S3-compatible storage is not configured");
-  if (!key) return false;
-  await client.send(new DeleteObjectCommand({ Bucket: env.s3Bucket, Key: key }));
-  return true;
+  if (!client || !key) return;
+  await client.send(
+    new DeleteObjectCommand({
+      Bucket: env.s3Bucket,
+      Key: key,
+    }),
+  );
 }
 
-export async function listAllObjects(prefix = "") {
+export async function listObjects(prefix = "") {
   if (!client) throw new Error("S3-compatible storage is not configured");
-  const items = [];
+  const objects = [];
   let continuationToken;
   do {
     const res = await client.send(
@@ -118,18 +122,19 @@ export async function listAllObjects(prefix = "") {
         Bucket: env.s3Bucket,
         Prefix: prefix || undefined,
         ContinuationToken: continuationToken,
+        MaxKeys: 1000,
       }),
     );
-    for (const obj of res?.Contents || []) {
-      if (obj?.Key) {
-        items.push({
-          key: obj.Key,
-          sizeBytes: Number(obj.Size || 0),
-          lastModified: obj.LastModified ? obj.LastModified.toISOString() : null,
-        });
-      }
+    for (const item of res?.Contents || []) {
+      if (!item?.Key) continue;
+      objects.push({
+        key: item.Key,
+        size: Number(item.Size || 0),
+        lastModified: item.LastModified ? new Date(item.LastModified).toISOString() : null,
+        eTag: item.ETag || "",
+      });
     }
     continuationToken = res?.IsTruncated ? res.NextContinuationToken : undefined;
   } while (continuationToken);
-  return items;
+  return objects;
 }

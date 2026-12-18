@@ -1,4 +1,4 @@
-import { generateAuditPackZip, getAuditPackPreview } from "../services/auditPackService.js";
+import { generateAuditPackPdf, getAuditPackPreview } from "../services/auditPackService.js";
 
 export async function preview(req, res) {
   const month = String(req.query.month || "").trim();
@@ -10,8 +10,8 @@ export async function preview(req, res) {
 export async function download(req, res) {
   const month = String(req.query.month || "").trim();
   const locationId = String(req.query.locationId || "").trim();
-  const { filename, buffer } = await generateAuditPackZip({ month, locationId });
-  res.setHeader("Content-Type", "application/zip");
+  const { filename, buffer } = await generateAuditPackPdf({ month, locationId });
+  res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
   res.setHeader("Content-Length", String(buffer.length));
   res.setHeader("Cache-Control", "no-store");

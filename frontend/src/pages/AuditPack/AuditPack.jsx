@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Download, FileArchive, Filter, LocateFixed, RefreshCw } from "lucide-react";
+import { Download, FileText, Filter, LocateFixed, RefreshCw } from "lucide-react";
 import { api, fetchApiArrayBuffer, showToast } from "../../lib/api";
 import {
   describeAutoMatchReason,
@@ -26,6 +26,17 @@ function formatMonthLabel(ym) {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y, m - 1, 15, 12)));
+}
+
+function cleanLocationSlug(name) {
+  const s = String(name || "")
+    .toLowerCase()
+    .trim();
+  if (!s || s === "all locations") return "";
+  return s
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 24);
 }
 
 const AUDIT_FILTERS_KEY = "daily-expenses:audit-pack-filters";
@@ -219,6 +230,12 @@ export default function AuditPack() {
     void loadPreview(month, locationId);
   }, [month, locationId, locationReady]);
 
+  const selectedLocationName = useMemo(() => {
+    if (!locationId) return "All Locations";
+    const found = locations.find((l) => String(l.id) === String(locationId));
+    return found?.name || preview?.locationName || "Selected Location";
+  }, [locationId, locations, preview]);
+
   const handleDownload = async () => {
     setDownloading(true);
     setError("");
@@ -226,29 +243,24 @@ export default function AuditPack() {
       const qs = new URLSearchParams({ month });
       if (locationId) qs.set("locationId", locationId);
       const buffer = await fetchApiArrayBuffer(`/reports/audit-pack/download?${qs.toString()}`);
-      const blob = new Blob([buffer], { type: "application/zip" });
+      const blob = new Blob([buffer], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
+      const safeLoc = cleanLocationSlug(selectedLocationName);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `audit-pack-${month}.zip`;
+      a.download = `audit-pack-${month}${safeLoc ? `-${safeLoc}` : ""}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast("success", `Audit pack downloaded for ${preview?.monthLabel || month}.`);
+      showToast("success", `Audit pack PDF downloaded for ${preview?.monthLabel || month}.`);
     } catch (err) {
-      setError(err?.message || "Failed to download audit pack ZIP.");
-      showToast("error", err?.message || "Failed to download audit pack ZIP.");
+      setError(err?.message || "Failed to download audit pack PDF.");
+      showToast("error", err?.message || "Failed to download audit pack PDF.");
     } finally {
       setDownloading(false);
     }
   };
-
-  const selectedLocationName = useMemo(() => {
-    if (!locationId) return "All Locations";
-    const found = locations.find((l) => String(l.id) === String(locationId));
-    return found?.name || preview?.locationName || "Selected Location";
-  }, [locationId, locations, preview]);
 
   const scrollToFilters = () => {
     filterCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -290,8 +302,8 @@ export default function AuditPack() {
         <div>
           <h1>Monthly Closing / Audit Pack</h1>
           <p>
-            Download a single ZIP bundle with the monthly PDF summary, multi-sheet Excel (.xlsx)
-            workbook, and indexed proof PDFs.
+            Download a single unified PDF containing a clickable Table of Contents, all monthly
+            reports, and clickable proof links.
           </p>
         </div>
         <div className="form-actions">
@@ -309,7 +321,7 @@ export default function AuditPack() {
             disabled={loading || downloading || !preview}
             onClick={() => void handleDownload()}
           >
-            <Download size={15} /> {downloading ? "Building ZIP…" : "Download Audit Pack"}
+            <Download size={15} /> {downloading ? "Building PDF…" : "Download Audit Pack PDF"}
           </button>
         </div>
       </div>
@@ -436,25 +448,27 @@ export default function AuditPack() {
 
           <div className="card" style={{ display: "grid", gap: "0.5rem" }}>
             <strong style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-              <FileArchive size={16} /> Included in ZIP Bundle
+              <FileText size={16} /> Included in Audit Pack PDF
             </strong>
             <div className="muted" style={{ fontSize: "0.86rem" }}>
-              <code>01_audit_summary.pdf</code>, <code>02_monthly_audit_workbook.xlsx</code>{" "}
-              (sheets: <em>Expense Ledger</em>, <em>Survivor Breakdown</em>,{" "}
-              <em>Diet &amp; Stock-Out</em>, <em>Proof Index</em>), and <code>proofs/</code> (
-              {s.proofsAttached || 0} attached PDF{s.proofsAttached === 1 ? "" : "s"}
+              Single unified PDF with a clickable <strong>Table of Contents</strong> covering:{" "}
+              <em>Executive Summary &amp; KPIs</em>, <em>Category Spend Breakdown</em>,{" "}
+              <em>Survivor-Wise Breakdown</em>, <em>Full Expense Ledger</em>,{" "}
+              <em>Diet Plan Entries</em>, <em>Stock-Out Consumption Summary</em>, and{" "}
+              <em>Proof Index</em> with clickable links to {s.proofsAttached || 0} attached proof PDF
+              {s.proofsAttached === 1 ? "" : "s"}
               {preview.monthStart && preview.monthEnd
-                ? ` from ${formatDateKolkata(preview.monthStart)} to ${formatDateKolkata(preview.monthEnd)}`
+                ? ` (${formatDateKolkata(preview.monthStart)} to ${formatDateKolkata(preview.monthEnd)})`
                 : ""}
-              ).
+              . Proof links remain valid for 7 days.
             </div>
             {!preview.storageConfigured && (s.proofsAttached || 0) > 0 ? (
               <div
                 className="muted"
                 style={{ fontSize: "0.82rem", color: "var(--warning, #d97706)" }}
               >
-                Object storage is not configured in this environment, so proof files will be listed
-                in the Proof Index sheet without embedded PDF binaries.
+                Object storage is not configured in this environment, so proof links will be shown
+                as unavailable in the PDF.
               </div>
             ) : null}
           </div>
