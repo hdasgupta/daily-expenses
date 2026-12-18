@@ -37,6 +37,30 @@ function renderInlineMarkdown(text, keyPrefix) {
   return tokens.length ? tokens : text;
 }
 
+function buildListTree(flatItems) {
+  const roots = [];
+  const stack = [];
+
+  for (const raw of flatItems) {
+    const node = {
+      indent: raw.indent,
+      text: raw.text,
+      children: [],
+    };
+    while (stack.length > 0 && stack[stack.length - 1].indent >= node.indent) {
+      stack.pop();
+    }
+    if (stack.length > 0) {
+      stack[stack.length - 1].children.push(node);
+    } else {
+      roots.push(node);
+    }
+    stack.push(node);
+  }
+
+  return roots;
+}
+
 function parseMarkdownBlocks(lines) {
   const blocks = [];
   let listItems = [];
@@ -45,7 +69,7 @@ function parseMarkdownBlocks(lines) {
 
   const flushList = () => {
     if (listItems.length) {
-      blocks.push({ type: "list", items: listItems });
+      blocks.push({ type: "list", items: buildListTree(listItems) });
       listItems = [];
     }
   };
@@ -112,7 +136,7 @@ function parseMarkdownBlocks(lines) {
     if (listMatch) {
       flushQuote();
       listItems.push({
-        nested: listMatch[1].length >= 2,
+        indent: listMatch[1].replace(/\t/g, "  ").length,
         text: listMatch[2],
       });
       continue;
@@ -211,9 +235,28 @@ function parseRequirementsTree(markdown) {
   };
 }
 
+function collectParentBulletIdsFromItems(items, keyPrefix, out) {
+  items.forEach((item, idx) => {
+    const bulletId = `${keyPrefix}-b-${idx}`;
+    if (item.children?.length) {
+      out.push(bulletId);
+      collectParentBulletIdsFromItems(item.children, bulletId, out);
+    }
+  });
+}
+
+function collectParentBulletIds(blocks, keyPrefix, out) {
+  (blocks || []).forEach((block, index) => {
+    if (block.type === "list") {
+      collectParentBulletIdsFromItems(block.items || [], `${keyPrefix}-ul-${index}`, out);
+    }
+  });
+}
+
 function collectNodeIds(nodes, out = []) {
   for (const node of nodes) {
     out.push(node.id);
+    collectParentBulletIds(node.blocks || [], node.id, out);
     if (node.children?.length) {
       collectNodeIds(node.children, out);
     }
@@ -221,14 +264,18 @@ function collectNodeIds(nodes, out = []) {
   return out;
 }
 
-function filterTreeNodes(nodes, q) {
+function filterBulletItems(items, q) {
   const result = [];
-  for (const node of nodes) {
-    const filteredChildren = filterTreeNodes(node.children || [], q);
-    const matchesSelf = node.title.toLowerCase().includes(q) || node.blocks.length > 0;
-    if (matchesSelf || filteredChildren.length > 0) {
+  for (const item of items || []) {
+    const selfMatch = item.text.toLowerCase().includes(q);
+    if (selfMatch) {
+      result.push(item);
+      continue;
+    }
+    const filteredChildren = filterBulletItems(item.children || [], q);
+    if (filteredChildren.length > 0) {
       result.push({
-        ...node,
+        ...item,
         children: filteredChildren,
       });
     }
@@ -236,7 +283,96 @@ function filterTreeNodes(nodes, q) {
   return result;
 }
 
-function renderBlocks(blocks, keyPrefix) {
+function filterBlocks(blocks, q) {
+  const result = [];
+  for (const block of blocks || []) {
+    if (block.type === "list") {
+      const filteredItems = filterBulletItems(block.items || [], q);
+      if (filteredItems.length > 0) {
+        result.push({ ...block, items: filteredItems });
+      }
+      continue;
+    }
+    if (block.type === "hr") {
+      continue;
+    }
+    if (String(block.text || "").toLowerCase().includes(q)) {
+      result.push(block);
+    }
+  }
+  return result;
+}
+
+function filterTreeNodes(nodes, q) {
+  const result = [];
+  for (const node of nodes) {
+    const titleMatches = node.title.toLowerCase().includes(q);
+    if (titleMatches) {
+      result.push(node);
+      continue;
+    }
+    const filteredBlocks = filterBlocks(node.blocks || [], q);
+    const filteredChildren = filterTreeNodes(node.children || [], q);
+    if (filteredBlocks.length > 0 || filteredChildren.length > 0) {
+      result.push({
+        ...node,
+        blocks: filteredBlocks,
+        children: filteredChildren,
+      });
+    }
+  }
+  return result;
+}
+
+function CollapsibleBulletItem({ item, id, collapsedIds, onToggle, depth }) {
+  const [branchRef] = useAutoAnimate();
+  const hasChildren = Boolean(item.children?.length);
+
+  if (!hasChildren) {
+    return (
+      <li className="requirements-bullet-leaf">
+        <span className="requirements-bullet-dot" aria-hidden="true" />
+        <span className="requirements-bullet-text">{renderInlineMarkdown(item.text, id)}</span>
+      </li>
+    );
+  }
+
+  const isCollapsed = collapsedIds.has(id);
+  return (
+    <li ref={branchRef} className={`requirements-bullet-branch depth-${Math.min(depth, 3)}`}>
+      <button
+        type="button"
+        className={`requirements-bullet-toggle${isCollapsed ? " is-collapsed" : ""}`}
+        aria-expanded={!isCollapsed}
+        onClick={() => onToggle(id)}
+      >
+        <span className="requirements-bullet-chevron" aria-hidden="true">
+          {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+        </span>
+        <span className="requirements-bullet-text">{renderInlineMarkdown(item.text, id)}</span>
+      </button>
+      {!isCollapsed ? (
+        <ul className="requirements-bullet-list requirements-bullet-children">
+          {item.children.map((child, childIdx) => {
+            const childId = `${id}-b-${childIdx}`;
+            return (
+              <CollapsibleBulletItem
+                key={childId}
+                item={child}
+                id={childId}
+                collapsedIds={collapsedIds}
+                onToggle={onToggle}
+                depth={depth + 1}
+              />
+            );
+          })}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+function renderBlocks(blocks, keyPrefix, { collapsedIds, onToggle }) {
   return blocks.map((block, index) => {
     if (block.type === "hr") {
       return <hr key={`${keyPrefix}-hr-${index}`} />;
@@ -251,11 +387,7 @@ function renderBlocks(blocks, keyPrefix) {
     }
     if (block.type === "quote") {
       const entryId = `${keyPrefix}-q-${index}`;
-      return (
-        <blockquote key={entryId}>
-          {renderInlineMarkdown(block.text, entryId)}
-        </blockquote>
-      );
+      return <blockquote key={entryId}>{renderInlineMarkdown(block.text, entryId)}</blockquote>;
     }
     if (block.type === "code") {
       return (
@@ -265,25 +397,27 @@ function renderBlocks(blocks, keyPrefix) {
       );
     }
     if (block.type === "list") {
+      const listPrefix = `${keyPrefix}-ul-${index}`;
       return (
-        <ul key={`${keyPrefix}-ul-${index}`}>
+        <ul key={listPrefix} className="requirements-bullet-list">
           {block.items.map((item, itemIdx) => {
-            const entryId = `${keyPrefix}-li-${index}-${itemIdx}`;
+            const itemId = `${listPrefix}-b-${itemIdx}`;
             return (
-              <li key={entryId} className={item.nested ? "requirements-nested-item" : ""}>
-                {renderInlineMarkdown(item.text, entryId)}
-              </li>
+              <CollapsibleBulletItem
+                key={itemId}
+                item={item}
+                id={itemId}
+                collapsedIds={collapsedIds}
+                onToggle={onToggle}
+                depth={0}
+              />
             );
           })}
         </ul>
       );
     }
     const entryId = `${keyPrefix}-p-${index}`;
-    return (
-      <p key={entryId}>
-        {renderInlineMarkdown(block.text, entryId)}
-      </p>
-    );
+    return <p key={entryId}>{renderInlineMarkdown(block.text, entryId)}</p>;
   });
 }
 
@@ -326,7 +460,7 @@ function CollapsibleNode({ node, collapsedIds, onToggle }) {
 
       {!isCollapsed ? (
         <div className={bodyClass}>
-          {renderBlocks(node.blocks, node.id)}
+          {renderBlocks(node.blocks, node.id, { collapsedIds, onToggle })}
           {node.children?.map((child) => (
             <CollapsibleNode
               key={child.id}
@@ -340,6 +474,8 @@ function CollapsibleNode({ node, collapsedIds, onToggle }) {
     </section>
   );
 }
+
+const VALID_COLLAPSE_ID_RE = /^(l2-\d+(-l3-\d+(-l4-\d+)?)?|intro)(-ul-\d+(-b-\d+)+)?$/;
 
 export default function RequirementsModal({ open, onClose }) {
   const [query, setQuery] = useState(() => {
@@ -355,7 +491,7 @@ export default function RequirementsModal({ open, onClose }) {
       const parsed = raw ? JSON.parse(raw) : [];
       return new Set(
         Array.isArray(parsed)
-          ? parsed.filter((id) => typeof id === "string" && /^l2-\d+(-l3-\d+(-l4-\d+)?)?$/.test(id))
+          ? parsed.filter((id) => typeof id === "string" && VALID_COLLAPSE_ID_RE.test(id))
           : [],
       );
     } catch {
@@ -387,22 +523,23 @@ export default function RequirementsModal({ open, onClose }) {
   }, [collapsedIds]);
 
   const tree = useMemo(() => {
+    const parsed = parseRequirementsTree(REQUIREMENTS_MARKDOWN);
     const q = query.trim().toLowerCase();
     if (!q) {
-      return parseRequirementsTree(REQUIREMENTS_MARKDOWN);
+      return parsed;
     }
-    const filteredLines = String(REQUIREMENTS_MARKDOWN || "")
-      .split(/\r?\n/)
-      .filter((line) => {
-        const trimmed = line.trim();
-        return /^#{1,4}\s+/.test(trimmed) || trimmed.toLowerCase().includes(q);
-      });
-    const parsed = parseRequirementsTree(filteredLines.join("\n"));
-    parsed.sections = filterTreeNodes(parsed.sections, q);
-    return parsed;
+    return {
+      introBlocks: [],
+      sections: filterTreeNodes(parsed.sections, q),
+    };
   }, [query]);
 
-  const allToggleIds = useMemo(() => collectNodeIds(tree.sections, []), [tree]);
+  const allToggleIds = useMemo(() => {
+    const ids = [];
+    collectParentBulletIds(tree.introBlocks || [], "intro", ids);
+    collectNodeIds(tree.sections, ids);
+    return ids;
+  }, [tree]);
 
   const isSearching = Boolean(query.trim());
   const allCollapsed = allToggleIds.length > 0 && allToggleIds.every((id) => collapsedIds.has(id));
@@ -474,7 +611,12 @@ export default function RequirementsModal({ open, onClose }) {
         <div className="empty-card">No matching entries found for "{query}".</div>
       ) : (
         <article className="requirements-md">
-          {!isSearching ? renderBlocks(tree.introBlocks, "intro") : null}
+          {!isSearching
+            ? renderBlocks(tree.introBlocks, "intro", {
+                collapsedIds,
+                onToggle: toggleSection,
+              })
+            : null}
 
           {tree.sections.map((sec) => (
             <CollapsibleNode
