@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { isSundayDate, useHolidaysList } from "./useHolidayTheme";
+import { HOLIDAY_THEME_CHANGED_EVENT, isSundayDate, useHolidaysList } from "./useHolidayTheme";
 
 const ISO_DATE_RE = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
 const DMY_DATE_RE = /\b(\d{2})[/-](\d{2})[/-](\d{4})\b/g;
@@ -224,12 +224,14 @@ export function useHolidayHighlights(mainRef, path) {
 
     root.addEventListener("input", scheduleApply, true);
     root.addEventListener("change", scheduleApply, true);
+    window.addEventListener(HOLIDAY_THEME_CHANGED_EVENT, scheduleApply);
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       observer.disconnect();
       root.removeEventListener("input", scheduleApply, true);
       root.removeEventListener("change", scheduleApply, true);
+      window.removeEventListener(HOLIDAY_THEME_CHANGED_EVENT, scheduleApply);
     };
   }, [mainRef, path, holidays]);
 }

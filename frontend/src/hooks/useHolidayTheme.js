@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { todayKolkata } from "../utils/dates.js";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HOLIDAYS_EVENT = "daily-expenses:holidays-updated";
+export const HOLIDAY_THEME_CHANGED_EVENT = "daily-expenses:holiday-theme-changed";
 const HOLIDAYS_CACHE_KEY = "daily-expenses:holidays-cache";
 
 // Pages that highlight their own date sections/rows/columns instead of using today's full-page theme
@@ -38,7 +39,13 @@ function applyResolvedHolidayTheme() {
   } else {
     active = defaultHolidayAllowedOnPath && defaultHolidayActive;
   }
-  document.documentElement.classList.toggle("holiday-theme", Boolean(active));
+  const nextActive = Boolean(active);
+  document.documentElement.classList.toggle("holiday-theme", nextActive);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(HOLIDAY_THEME_CHANGED_EVENT, { detail: { active: nextActive } }),
+    );
+  }
 }
 
 function readCachedHolidays() {
@@ -155,6 +162,10 @@ export function useDefaultHolidayTheme(path) {
 export function useHolidayTheme(isoDate) {
   const holidays = useHolidaysList();
   const cleanDate = String(isoDate || "").trim();
+  const overrideIdRef = useRef(null);
+  if (overrideIdRef.current === null) {
+    overrideIdRef.current = nextOverrideId++;
+  }
 
   const info = useMemo(() => {
     if (!ISO_DATE_RE.test(cleanDate)) {
@@ -176,18 +187,24 @@ export function useHolidayTheme(isoDate) {
   }, [cleanDate, holidays]);
 
   useEffect(() => {
+    const id = overrideIdRef.current;
     if (!ISO_DATE_RE.test(cleanDate)) {
+      pageDateOverrides.delete(id);
       applyResolvedHolidayTheme();
-      return undefined;
+      return;
     }
-    const id = nextOverrideId++;
+    // Update override in place so switching dates never flickers back to defaultHolidayActive
     pageDateOverrides.set(id, info.isHolidayTheme);
     applyResolvedHolidayTheme();
+  }, [cleanDate, info.isHolidayTheme]);
+
+  useEffect(() => {
+    const id = overrideIdRef.current;
     return () => {
       pageDateOverrides.delete(id);
       applyResolvedHolidayTheme();
     };
-  }, [cleanDate, info.isHolidayTheme]);
+  }, []);
 
   return info;
 }
