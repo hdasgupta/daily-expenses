@@ -1629,6 +1629,7 @@ export default function Reports({ user, navigate }) {
             <>
               {config.activeFilters.map((type) => (
                 <FilterCard
+            holidayInfo={holidayInfo}
                   key={type}
                   type={type}
                   config={config}
@@ -2520,6 +2521,7 @@ export default function Reports({ user, navigate }) {
 }
 
 function FilterCard({
+  holidayInfo = null,
   type,
   config,
   setConfig,
@@ -2582,9 +2584,9 @@ function FilterCard({
                 value={config.filters.date}
                 onChange={(e) => setFilter("date", e.target.value)}
               />
-              {holidayInfo.isHolidayTheme ? (
+              {holidayInfo?.isHolidayTheme ? (
                 <span className="holiday-date-pill" style={{ marginTop: "0.25rem", width: "fit-content" }}>
-                  {holidayInfo.label}
+                  {holidayInfo?.label}
                 </span>
               ) : null}
             </label>
