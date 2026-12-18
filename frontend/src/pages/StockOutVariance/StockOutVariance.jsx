@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  Filter,
   GitCompareArrows,
   LocateFixed,
   RefreshCw,
@@ -299,6 +300,43 @@ export default function StockOutVariance() {
     }
   };
 
+  const filterCardRef = useRef(null);
+  const [showStickyFilters, setShowStickyFilters] = useState(false);
+  const [stickyTopOffset, setStickyTopOffset] = useState(64);
+
+  useEffect(() => {
+    const headerEl = document.querySelector(".site-header");
+    const updateSticky = () => {
+      const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
+      const topOffset = h > 0 ? h : 64;
+      setStickyTopOffset(topOffset);
+      const cardEl = filterCardRef.current;
+      if (!cardEl) {
+        setShowStickyFilters(false);
+        return;
+      }
+      const rect = cardEl.getBoundingClientRect();
+      setShowStickyFilters(rect.bottom <= topOffset + 2);
+    };
+    updateSticky();
+    let ro = null;
+    if (headerEl && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(updateSticky);
+      ro.observe(headerEl);
+    }
+    window.addEventListener("scroll", updateSticky, { passive: true });
+    window.addEventListener("resize", updateSticky, { passive: true });
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("scroll", updateSticky);
+      window.removeEventListener("resize", updateSticky);
+    };
+  }, []);
+
+  const scrollToFilters = () => {
+    filterCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const summary = data?.summary || {};
   const activePeriodLabel =
     PERIOD_OPTIONS.find((p) => p.key === period)?.label || "Custom Range";
@@ -307,9 +345,40 @@ export default function StockOutVariance() {
     : Array.isArray(data?.locations)
       ? data.locations
       : [];
+  const selectedLocationName = locationId
+    ? effectiveLocations.find((l) => String(l.id) === String(locationId))?.name || "Selected Location"
+    : "All Locations";
+  const stickySummary = `${activePeriodLabel} · ${selectedLocationName}${thresholdPct !== undefined && thresholdPct !== "" ? ` · Drift ≥${thresholdPct}%` : ""}`;
 
   return (
     <main className="page-container">
+      {showStickyFilters ? (
+        <div
+          className="report-sticky-filter-banner"
+          style={{ top: `${stickyTopOffset}px` }}
+          role="button"
+          tabIndex={0}
+          onClick={scrollToFilters}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              scrollToFilters();
+            }
+          }}
+          title="Tap to jump back to filters"
+        >
+          <Filter size={15} />
+          <span
+            style={{
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {stickySummary}
+          </span>
+        </div>
+      ) : null}
       <div className="page-heading">
         <div>
           <h1>Cooked vs. Planned Variance</h1>
@@ -330,7 +399,7 @@ export default function StockOutVariance() {
         </div>
       </div>
 
-      <section className="card" style={{ marginBottom: 16 }}>
+      <section ref={filterCardRef} className="card" style={{ marginBottom: 16 }}>
         <div className="sov-period-tabs" role="tablist" aria-label="Report period">
           {PERIOD_OPTIONS.map((opt) => (
             <button
