@@ -26,7 +26,13 @@ import { useSwipePagination } from "../../hooks/useSwipePagination";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import "../MarketingList/marketing.css";
 
-export default function MarketingLocations() {
+export default function MarketingLocations({ user } = {}) {
+  const isEditor = String(user?.role || "").trim().toLowerCase() === "editor";
+  const isProtectedForEditor = (row) => {
+    if (!isEditor) return false;
+    const creatorRole = String(row?.created_by_role || row?.createdByRole || "").trim().toLowerCase();
+    return creatorRole === "admin" || creatorRole === "manager";
+  };
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [name, setName] = useState("");
@@ -466,9 +472,14 @@ export default function MarketingLocations() {
                     <button
                       type="button"
                       className="icon-button danger-soft location-delete-icon"
+                      disabled={isProtectedForEditor(row)}
                       onClick={() => setDeleteTarget(row)}
                       aria-label={`Delete ${row.name}`}
-                      title={`Delete ${row.name}`}
+                      title={
+                        isProtectedForEditor(row)
+                          ? "Editors cannot remove locations created by an Admin or Manager"
+                          : `Delete ${row.name}`
+                      }
                     >
                       <Trash2 size={16} />
                     </button>

@@ -8,7 +8,7 @@ import { sendMarketingListEmail } from "../services/mailService.js";
 
 const itemSelect = `SELECT m.*, c.name AS category_name, u.name AS unit_name,
  l.name AS location_name, pu.name AS purchased_unit_name,
- cu.full_name AS created_by_name, uu.full_name AS purchased_by_name,
+ cu.full_name AS created_by_name, cr.name AS created_by_role, uu.full_name AS purchased_by_name,
  e.expense_date::text AS expense_date, e.total_cost AS expense_total_cost,
  e.expense_type AS expense_type, e.comment AS expense_comment,
  e.quantity AS expense_quantity, e.other_item AS expense_other_item,
@@ -44,6 +44,7 @@ const itemSelect = `SELECT m.*, c.name AS category_name, u.name AS unit_name,
  LEFT JOIN public.marketing_locations l ON l.id=m.location_id
  LEFT JOIN public.units pu ON pu.id=m.purchased_unit_id
  LEFT JOIN public.users cu ON cu.id=m.created_by
+ LEFT JOIN public.roles cr ON cr.id=cu.role_id
  LEFT JOIN public.users uu ON uu.id=m.updated_by
  LEFT JOIN public.expenses e ON e.id=m.expense_id
  LEFT JOIN public.categories ec ON ec.id=e.category_id
@@ -772,6 +773,7 @@ export async function listLocations(req, res) {
     `SELECT l.id,
             l.name,
             l.address,
+            cr.name AS created_by_role,
             COALESCE(l.latitude, gps_stats.avg_lat) AS latitude,
             COALESCE(l.longitude, gps_stats.avg_lng) AS longitude,
             (
@@ -785,6 +787,8 @@ export async function listLocations(req, res) {
               COALESCE(gps_stats.user_logs, 0)
             )::int AS user_usage_count
        FROM public.marketing_locations l
+       LEFT JOIN public.users cu ON cu.id = l.created_by
+       LEFT JOIN public.roles cr ON cr.id = cu.role_id
        LEFT JOIN (
          SELECT location_id,
                 COUNT(*)::int AS total_items,

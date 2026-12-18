@@ -578,6 +578,8 @@ function writeLocalRecipeMasterPrefs(userId, prefs) {
 }
 
 export default function RecipeMaster({ user }) {
+  const roleLower = String(user?.role || "").trim().toLowerCase();
+  const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
   const initialCachedRecipes = useMemo(() => readCachedRecipesList(), []);
   const initialIngMeta = useMemo(() => readCachedIngMeta(), []);
   const [recipes, setRecipes] = useState(initialCachedRecipes);
@@ -2073,37 +2075,41 @@ export default function RecipeMaster({ user }) {
                     >
                       <CalendarClock size={18} />
                     </button>
-                    <button
-                      type="button"
-                      className={`icon-button diet-recipe-stock-out-btn ${
-                        recipe.hasRecentStockOut ? "has-stock-out" : "no-stock-out"
-                      }`}
-                      disabled={!recipe.hasRecentStockOut}
-                      title={
-                        recipe.hasRecentStockOut
-                          ? "Recent stock out record available — click to view"
-                          : "No recent stock out record for this recipe"
-                      }
-                      aria-label={`Last stock out items for ${recipe.name}`}
-                      onClick={() => void openLastStockOut(recipe)}
-                    >
-                      <PackageMinus size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`icon-button diet-planned-stock-out-btn ${
-                        recipe.hasPlannedStockOut ? "has-planned" : ""
-                      }`.trim()}
-                      title={
-                        recipe.hasPlannedStockOut
-                          ? "Edit planned stock-out items for upcoming diet list"
-                          : "Register planned stock-out items for upcoming diet list"
-                      }
-                      aria-label={`Planned stock-out items for ${recipe.name}`}
-                      onClick={() => void openPlannedStockOut(recipe)}
-                    >
-                      <ClipboardList size={18} />
-                    </button>
+                    {isManagerOrAdmin ? (
+                      <>
+                        <button
+                          type="button"
+                          className={`icon-button diet-recipe-stock-out-btn ${
+                            recipe.hasRecentStockOut ? "has-stock-out" : "no-stock-out"
+                          }`}
+                          disabled={!recipe.hasRecentStockOut}
+                          title={
+                            recipe.hasRecentStockOut
+                              ? "Recent stock out record available — click to view"
+                              : "No recent stock out record for this recipe"
+                          }
+                          aria-label={`Last stock out items for ${recipe.name}`}
+                          onClick={() => void openLastStockOut(recipe)}
+                        >
+                          <PackageMinus size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          className={`icon-button diet-planned-stock-out-btn ${
+                            recipe.hasPlannedStockOut ? "has-planned" : ""
+                          }`.trim()}
+                          title={
+                            recipe.hasPlannedStockOut
+                              ? "Edit planned stock-out items for upcoming diet list"
+                              : "Register planned stock-out items for upcoming diet list"
+                          }
+                          aria-label={`Planned stock-out items for ${recipe.name}`}
+                          onClick={() => void openPlannedStockOut(recipe)}
+                        >
+                          <ClipboardList size={18} />
+                        </button>
+                      </>
+                    ) : null}
                     <button
                       type="button"
                       className="icon-button"

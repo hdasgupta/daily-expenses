@@ -2633,36 +2633,40 @@ export default function DietChart({ user } = {}) {
                               >
                                 <Pencil size={15} />
                               </button>
-                              <button
-                                type="button"
-                                className={`icon-button diet-stock-out-btn${hasRecipeStockOut ? " is-registered" : ""}`}
-                                disabled={!hasRecipeStockOut}
-                                title={
-                                  hasRecipeStockOut
-                                    ? "Stock out registered — click to view items"
-                                    : "No stock out registered for this recipe"
-                                }
-                                aria-label="View last stock out items"
-                                onClick={() => void openLastStockOut(entry)}
-                              >
-                                <ClipboardList size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                className="icon-button diet-update-inventory-btn"
-                                disabled={isSelectedDateLocked || !canRegisterIngredientStockOut}
-                                title={
-                                  isSelectedDateLocked
-                                    ? "Locked: 1 week old or older"
-                                    : !canRegisterIngredientStockOut
-                                      ? "Update Inventory is only available for the last 7 days"
-                                      : "Add / update inventory from last stock out of this recipe"
-                                }
-                                aria-label="Add or update inventory"
-                                onClick={() => void openBatchUpdateInventory(entry, resolved)}
-                              >
-                                <Package size={15} />
-                              </button>
+                              {isManagerOrAdmin ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className={`icon-button diet-stock-out-btn${hasRecipeStockOut ? " is-registered" : ""}`}
+                                    disabled={!hasRecipeStockOut}
+                                    title={
+                                      hasRecipeStockOut
+                                        ? "Stock out registered — click to view items"
+                                        : "No stock out registered for this recipe"
+                                    }
+                                    aria-label="View last stock out items"
+                                    onClick={() => void openLastStockOut(entry)}
+                                  >
+                                    <ClipboardList size={15} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="icon-button diet-update-inventory-btn"
+                                    disabled={isSelectedDateLocked || !canRegisterIngredientStockOut}
+                                    title={
+                                      isSelectedDateLocked
+                                        ? "Locked: 1 week old or older"
+                                        : !canRegisterIngredientStockOut
+                                          ? "Update Inventory is only available for the last 7 days"
+                                          : "Add / update inventory from last stock out of this recipe"
+                                    }
+                                    aria-label="Add or update inventory"
+                                    onClick={() => void openBatchUpdateInventory(entry, resolved)}
+                                  >
+                                    <Package size={15} />
+                                  </button>
+                                </>
+                              ) : null}
                               <button
                                 className="icon-button"
                                 title="View recipe"

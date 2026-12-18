@@ -517,7 +517,14 @@ function analyzeWeeklyDuplicatesAndOverOrders(allRows, allUnits, targetDate, loc
   return { weekStart, weekEnd, alerts };
 }
 
-export default function MarketingList({ navigate }) {
+export default function MarketingList({
+  user, navigate }) {
+  const isEditor = String(user?.role || "").trim().toLowerCase() === "editor";
+  const isProtectedForEditor = (row) => {
+    if (!isEditor) return false;
+    const creatorRole = String(row?.created_by_role || row?.createdByRole || "").trim().toLowerCase();
+    return creatorRole === "admin" || creatorRole === "manager";
+  };
   const [rows, setRows] = useState([]);
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
@@ -2702,9 +2709,14 @@ export default function MarketingList({ navigate }) {
                           <button
                             type="button"
                             className="marketing-item-remove-icon"
+                            disabled={isProtectedForEditor(row)}
                             onClick={() => setPendingRemoval(row)}
                             aria-label={`Remove ${row.item_name || "marketing item"}`}
-                            title="Remove item"
+                            title={
+                              isProtectedForEditor(row)
+                                ? "Editors cannot remove items created by an Admin or Manager"
+                                : "Remove item"
+                            }
                           >
                             <Trash2 size={16} />
                           </button>
@@ -3350,9 +3362,13 @@ export default function MarketingList({ navigate }) {
                                 <button
                                   type="button"
                                   className="marketing-item-remove-icon"
-                                  disabled={busy}
+                                  disabled={busy || isProtectedForEditor(entry)}
                                   onClick={() => void handleAuditRemove(entry)}
-                                  title="Remove item"
+                                  title={
+                                    isProtectedForEditor(entry)
+                                      ? "Editors cannot remove items created by an Admin or Manager"
+                                      : "Remove item"
+                                  }
                                   aria-label={`Remove ${entry.item_name}`}
                                 >
                                   <Trash2 size={15} />

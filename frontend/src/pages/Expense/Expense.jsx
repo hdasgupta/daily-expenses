@@ -869,6 +869,12 @@ function resolvedShares(totalCost, shares) {
 
 export default function Expense({ user } = {}) {
   const isAdmin = String(user?.role || "").trim().toLowerCase() === "admin";
+  const isEditor = String(user?.role || "").trim().toLowerCase() === "editor";
+  const isProtectedForEditor = (row) => {
+    if (!isEditor) return false;
+    const creatorRole = String(row?.created_by_role || row?.createdByRole || "").trim().toLowerCase();
+    return creatorRole === "admin" || creatorRole === "manager";
+  };
   const pagination = usePagination("expenses", "expense_date");
 
   const [page, setPage] = useState(1);
@@ -3115,9 +3121,11 @@ export default function Expense({ user } = {}) {
                   title={
                     isOneWeekOldOrOlder(row.expense_date)
                       ? "Locked: 1 week old or older"
-                      : "Remove expense"
+                      : isProtectedForEditor(row)
+                        ? "Editors cannot remove entries created by an Admin or Manager"
+                        : "Remove expense"
                   }
-                  disabled={isOneWeekOldOrOlder(row.expense_date)}
+                  disabled={isOneWeekOldOrOlder(row.expense_date) || isProtectedForEditor(row)}
                   onClick={() => setDeleteId(row.id)}
                 >
                   <Trash2 size={17} />
