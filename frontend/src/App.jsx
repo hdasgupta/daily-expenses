@@ -484,7 +484,7 @@ export default function App() {
       <ScreenMagnifier />
       <MandatoryFieldFeedback />
 
-      <ReminderModal user={user} navigate={navigate} />
+      {isAdmin ? <ReminderModal user={user} navigate={navigate} /> : null}
       <Layout
         user={user}
         path={path}
