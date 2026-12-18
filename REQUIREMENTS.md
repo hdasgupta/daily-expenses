@@ -203,31 +203,38 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 
 ## 5. Frontend Non-Functional Requirements
 
-- **Responsiveness & Mobile UX**:
-  - Mobile-first CSS breakpoints (`<= 900px`, `<= 768px`, `<= 420px`) with 32px–35px touch targets, swipe pagination, and no unintended vertical scrolling on embedded diet tables.
-- **Performance & Caching**:
-  - `apiCache.js` client-side response caching, `/diet-chart` -> `/food-chart` 404 fallback in `api.js`, and incremental recipe list rendering (`visibleCount` + Load More).
-- **Resilience & Error Handling**:
-  - `index.html` asset-load probe & cache-clear recovery fallback card if a stale chunk fails to load.
-  - `RouteErrorBoundary.jsx` catches runtime render errors per route; `clientErrorReporter.js` captures client errors.
-- **Accessibility**:
-  - Semantic landmarks, `aria-label` / `aria-modal` attributes, keyboard navigation, and `prefers-reduced-motion` support.
+### 5.1 Responsiveness & Mobile UX
+- Mobile-first CSS breakpoints (`<= 900px`, `<= 768px`, `<= 420px`) with 32px–35px touch targets, swipe pagination, and no unintended vertical scrolling on embedded diet tables.
+
+### 5.2 Performance & Caching
+- `apiCache.js` client-side response caching, `/diet-chart` -> `/food-chart` 404 fallback in `api.js`, and incremental recipe list rendering (`visibleCount` + Load More).
+
+### 5.3 Resilience & Error Handling
+- `index.html` asset-load probe & cache-clear recovery fallback card if a stale chunk fails to load.
+- `RouteErrorBoundary.jsx` catches runtime render errors per route; `clientErrorReporter.js` captures client errors.
+
+### 5.4 Accessibility
+- Semantic landmarks, `aria-label` / `aria-modal` attributes, keyboard navigation, and `prefers-reduced-motion` support.
 
 ---
 
 ## 6. Gesture Controls
 
-- **Pagination Swipe (1-Second Tap-and-Hold + Horizontal Swipe)**:
-  - Implemented via `useSwipePagination.js` (`startLongPressSwipe`, `SWIPE_HOLD_MS = 1000`).
-  - Moving more than `14px` before the 1-second hold completes cancels the hold so normal horizontal/vertical table scrolling continues uninterrupted.
-  - Holding still for `>= 1000ms` arms swipe pagination (with subtle `navigator.vibrate(30)` haptic feedback when supported), attaches a non-passive `touchmove` listener calling `preventDefault()`, and locks `overflowX: "hidden"` on the touched `.table-scroll` container until `touchend`/`touchcancel`.
-  - Requires a horizontal swipe (`Math.abs(dx) >= clamp(70, 22% viewport width, 120)` and `Math.abs(dx) > Math.abs(dy) * 1.4`) to step Previous/Next page.
-  - Applies across all paginated pages: `CategoriesItems`, `DashboardDrilldown`, `Expense` (list section), `IngredientMappings`, `Inventory` (`stockSwipeRef` & `txnSwipeRef`), `JobStatus`, `MarketingList` (list section), `MarketingLocations`, `MarketingVsRecipe` (`mktSwipe`), `Reports` (`selectionSwipeProps`, `reportSwipeProps`), `Survivors`, `Units`, `Users`, `WeeklyRecipeCost`, and `WeeklyRecipeCostDrilldown`.
-- **Date & Month Swipe Navigation**:
-  - Single-finger horizontal swipes navigate previous/next day or month on `DietChart.jsx`, outer `Expense.jsx`, outer `MarketingList.jsx`, `SurvivorMonthlyReport.jsx`, and `MarketingVsRecipe.jsx` (diet/page swipes). Automatically ignored when a modal is open or when interacting with form controls (`input`, `select`, `textarea`).
-- **Proof PDF Pinch-to-Zoom (`ProofViewer.jsx`)**:
-  - Two-finger pinch gesture dynamically scales PDF proof previews relative to the starting pinch distance (`pinchStateRef`).
-- **Screen Magnifier Long-Press (`ScreenMagnifier.jsx`)**:
-  - Touch-and-hold gesture activates the screen magnifier lens at the held coordinates; moving before the timer completes updates/cancels the pending hold.
-- **Sticky Top Filter Banner Tap-to-Scroll**:
-  - Tapping (or pressing `Enter`/`Space` on) the floating `.report-sticky-filter-banner` on `AuditPack`, `ReorderForecast`, and `StockOutVariance` smoothly scrolls back up to the filter card.
+### 6.1 Pagination Swipe (1-Second Tap-and-Hold + Horizontal Swipe)
+- Implemented via `useSwipePagination.js` (`startLongPressSwipe`, `SWIPE_HOLD_MS = 1000`).
+- Moving more than `14px` before the 1-second hold completes cancels the hold so normal horizontal/vertical table scrolling continues uninterrupted.
+- Holding still for `>= 1000ms` arms swipe pagination (with subtle `navigator.vibrate(30)` haptic feedback when supported), attaches a non-passive `touchmove` listener calling `preventDefault()`, and locks `overflowX: "hidden"` on the touched `.table-scroll` container until `touchend`/`touchcancel`.
+- Requires a horizontal swipe (`Math.abs(dx) >= clamp(70, 22% viewport width, 120)` and `Math.abs(dx) > Math.abs(dy) * 1.4`) to step Previous/Next page.
+- Applies across all paginated pages: `CategoriesItems`, `DashboardDrilldown`, `Expense` (list section), `IngredientMappings`, `Inventory` (`stockSwipeRef` & `txnSwipeRef`), `JobStatus`, `MarketingList` (list section), `MarketingLocations`, `MarketingVsRecipe` (`mktSwipe`), `Reports` (`selectionSwipeProps`, `reportSwipeProps`), `Survivors`, `Units`, `Users`, `WeeklyRecipeCost`, and `WeeklyRecipeCostDrilldown`.
+
+### 6.2 Date & Month Swipe Navigation
+- Single-finger horizontal swipes navigate previous/next day or month on `DietChart.jsx`, outer `Expense.jsx`, outer `MarketingList.jsx`, `SurvivorMonthlyReport.jsx`, and `MarketingVsRecipe.jsx` (diet/page swipes). Automatically ignored when a modal is open or when interacting with form controls (`input`, `select`, `textarea`).
+
+### 6.3 Proof PDF Pinch-to-Zoom (`ProofViewer.jsx`)
+- Two-finger pinch gesture dynamically scales PDF proof previews relative to the starting pinch distance (`pinchStateRef`).
+
+### 6.4 Screen Magnifier Long-Press (`ScreenMagnifier.jsx`)
+- Touch-and-hold gesture activates the screen magnifier lens at the held coordinates; moving before the timer completes updates/cancels the pending hold.
+
+### 6.5 Sticky Top Filter Banner Tap-to-Scroll
+- Tapping (or pressing `Enter`/`Space` on) the floating `.report-sticky-filter-banner` on `AuditPack`, `ReorderForecast`, and `StockOutVariance` smoothly scrolls back up to the filter card.

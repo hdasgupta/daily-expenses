@@ -222,6 +222,14 @@ export function useAutoCollapsibleSections(mainRef, path) {
         return;
       }
 
+      for (const child of bodyChildren) {
+        try {
+          child.getAnimations?.().forEach((a) => a.cancel());
+        } catch {
+          // ignore
+        }
+      }
+
       if (!next) {
         container.dataset.sectionCollapsed = "false";
         for (const child of bodyChildren) {
