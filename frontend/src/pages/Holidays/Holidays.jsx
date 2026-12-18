@@ -63,6 +63,15 @@ export default function Holidays() {
       showToast("error", "Holiday date and name are required.");
       return;
     }
+    const duplicate = rows.find(
+      (r) =>
+        String(r.holidayDate || "").slice(0, 10) === form.holidayDate &&
+        String(r.id) !== String(editingId || ""),
+    );
+    if (duplicate) {
+      showToast("error", `A holiday is already marked on ${form.holidayDate} (${duplicate.name}).`);
+      return;
+    }
     setSaving(true);
     try {
       const payload = {

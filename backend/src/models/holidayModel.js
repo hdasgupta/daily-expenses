@@ -49,27 +49,61 @@ export async function listHolidays({ year = null } = {}) {
 
 export async function createHoliday({ holidayDate, name, notes = "", userId = null }) {
   await ensureHolidaySchema();
-  const res = await q(
-    `INSERT INTO public.holidays (holiday_date, name, notes, created_by)
-     VALUES ($1::date, $2, NULLIF($3, ''), $4)
-     ON CONFLICT (holiday_date)
-     DO UPDATE SET name = EXCLUDED.name,
-                   notes = EXCLUDED.notes,
-                   updated_at = NOW()
-     RETURNING id::text AS id,
-               holiday_date::text AS "holidayDate",
-               name,
-               COALESCE(notes, '') AS notes,
-               created_by::text AS "createdBy",
-               created_at AS "createdAt",
-               updated_at AS "updatedAt"`,
-    [holidayDate, name, notes, userId || null],
+  const existing = await q(
+    `SELECT id::text AS id, name
+       FROM public.holidays
+      WHERE holiday_date = $1::date
+      LIMIT 1`,
+    [holidayDate],
   );
-  return res.rows?.[0] || null;
+  if (existing.rows?.length) {
+    const err = new Error(
+      `A holiday is already marked on ${holidayDate} (${existing.rows[0].name}).`,
+    );
+    err.status = 409;
+    throw err;
+  }
+  try {
+    const res = await q(
+      `INSERT INTO public.holidays (holiday_date, name, notes, created_by)
+       VALUES ($1::date, $2, NULLIF($3, ''), $4)
+       RETURNING id::text AS id,
+                 holiday_date::text AS "holidayDate",
+                 name,
+                 COALESCE(notes, '') AS notes,
+                 created_by::text AS "createdBy",
+                 created_at AS "createdAt",
+                 updated_at AS "updatedAt"`,
+      [holidayDate, name, notes, userId || null],
+    );
+    return res.rows?.[0] || null;
+  } catch (err) {
+    if (err?.code === "23505") {
+      const dupErr = new Error(`A holiday is already marked on ${holidayDate}.`);
+      dupErr.status = 409;
+      throw dupErr;
+    }
+    throw err;
+  }
 }
 
 export async function updateHoliday(id, { holidayDate, name, notes = "" }) {
   await ensureHolidaySchema();
+  const existing = await q(
+    `SELECT id::text AS id, name
+       FROM public.holidays
+      WHERE holiday_date = $1::date
+        AND id <> $2::bigint
+      LIMIT 1`,
+    [holidayDate, id],
+  );
+  if (existing.rows?.length) {
+    const err = new Error(
+      `A holiday is already marked on ${holidayDate} (${existing.rows[0].name}).`,
+    );
+    err.status = 409;
+    throw err;
+  }
   const res = await q(
     `UPDATE public.holidays
         SET holiday_date = $2::date,
