@@ -65,3 +65,23 @@ export function permitAny(permissions) {
     });
   };
 }
+
+export function requireAdmin(req, res, next) {
+  const role = String(req.user?.role || req.user?.role_name || "").trim().toLowerCase();
+  if (role === "admin") {
+    return next();
+  }
+  return res.status(403).json({
+    error: "Admin access required",
+  });
+}
+
+export function requireManagerOrAdmin(req, res, next) {
+  const role = String(req.user?.role || req.user?.role_name || "").trim().toLowerCase();
+  if (role === "admin" || role === "manager") {
+    return next();
+  }
+  return res.status(403).json({
+    error: "Manager or Admin access required",
+  });
+}

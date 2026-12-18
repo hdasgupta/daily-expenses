@@ -68,6 +68,7 @@ const navItems = [
     label: "Inventory",
     icon: Package,
     permission: "add-expense",
+    managerOrAdminOnly: true,
   },
   {
     group: "Add Data",
@@ -75,6 +76,7 @@ const navItems = [
     label: "Reorder Forecast",
     icon: TrendingDown,
     permission: "add-expense",
+    managerOrAdminOnly: true,
   },
   {
     group: "Diet Chart",
@@ -96,6 +98,7 @@ const navItems = [
     label: "Diet & Stock",
     icon: Scale,
     permission: "add-expense",
+    managerOrAdminOnly: true,
   },
   {
     group: "Diet Chart",
@@ -103,6 +106,7 @@ const navItems = [
     label: "Planned vs Actual",
     icon: GitCompareArrows,
     permission: "add-expense",
+    managerOrAdminOnly: true,
   },
   {
     group: "Manipulation",
@@ -168,13 +172,14 @@ const navItems = [
     permission: "job-status",
   },
   { group: "Metadata", path: "/add-item", label: "Add Items", icon: Tags, permission: "add-item" },
-  { group: "Metadata", path: "/holidays", label: "Holidays", icon: CalendarHeart, permission: "add-item" },
+  { group: "Metadata", path: "/holidays", label: "Holidays", icon: CalendarHeart, permission: "add-item", adminOnly: true },
   {
     group: "Metadata",
     path: "/ingredient-mappings",
     label: "Ingredient Mapping",
     icon: Link2,
     permission: "add-item",
+    adminOnly: true,
   },
   {
     group: "Metadata",
@@ -182,6 +187,7 @@ const navItems = [
     label: "Similar Items",
     icon: Layers,
     permission: "add-item",
+    adminOnly: true,
   },
   {
     group: "Metadata",
@@ -210,6 +216,7 @@ const navItems = [
     label: "Reminder Times",
     icon: Clock,
     permission: "add-expense",
+    adminOnly: true,
   },
   {
     group: "Bulk upload",
@@ -303,10 +310,18 @@ function normalizePermissions(permissions) {
   return [];
 }
 
-export function getNavigationItems(permissions) {
+export function getNavigationItems(permissions, role = "") {
   const normalized = normalizePermissions(permissions);
+  const roleLower = String(role || "").trim().toLowerCase();
+  const isAdmin = roleLower === "admin";
+  const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
 
-  return navItems.filter((item) => normalized.includes(item.permission));
+  return navItems.filter(
+    (item) =>
+      normalized.includes(item.permission) &&
+      (!item.adminOnly || isAdmin) &&
+      (!item.managerOrAdminOnly || isManagerOrAdmin),
+  );
 }
 
 function resolveOrganizationLogoUrl(rawUrl) {
@@ -488,7 +503,7 @@ export default function Layout({
 
   const toggleTheme = () => setDark((value) => !value);
 
-  const navigationItems = getNavigationItems(user?.permissions);
+  const navigationItems = getNavigationItems(user?.permissions, user?.role);
 
   const isNavItemActive = (item) =>
     path === item.path ||

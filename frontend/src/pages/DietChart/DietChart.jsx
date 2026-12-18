@@ -183,6 +183,7 @@ function RecipeViewer({
   onOpenBatchUpdateInventory,
   isLocked = false,
   canRegisterStockOut = true,
+  showStockOutButton = true,
   dietChartStockOuts = [],
   mappedItemsByIngredient = {},
   inStockItemIdSet = new Set(),
@@ -361,22 +362,24 @@ function RecipeViewer({
                     : ""}
                 </strong>
                 <div className="diet-view-ingredient-actions">
-                  <button
-                    type="button"
-                    className={`icon-button diet-stock-out-btn${matchedStockOuts.length > 0 ? " is-registered" : ""}`}
-                    disabled={isLocked || !canRegisterStockOut}
-                    title={
-                      isLocked
-                        ? "Locked: 1 week old or older"
-                        : !canRegisterStockOut
-                          ? "Stock Out can only be registered for the last 7 days"
-                          : `Register Stock Out for ${x.name}`
-                    }
-                    aria-label={`Register Stock Out for ${x.name}`}
-                    onClick={() => onRegisterStockOut(x, mapped, ratio, entry, recipe)}
-                  >
-                    <PackageMinus size={17} />
-                  </button>
+                  {showStockOutButton ? (
+                    <button
+                      type="button"
+                      className={`icon-button diet-stock-out-btn${matchedStockOuts.length > 0 ? " is-registered" : ""}`}
+                      disabled={isLocked || !canRegisterStockOut}
+                      title={
+                        isLocked
+                          ? "Locked: 1 week old or older"
+                          : !canRegisterStockOut
+                            ? "Stock Out can only be registered for the last 7 days"
+                            : `Register Stock Out for ${x.name}`
+                      }
+                      aria-label={`Register Stock Out for ${x.name}`}
+                      onClick={() => onRegisterStockOut(x, mapped, ratio, entry, recipe)}
+                    >
+                      <PackageMinus size={17} />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="icon-button diet-add-marketing-item"
@@ -421,7 +424,9 @@ function RecipeViewer({
   );
 }
 
-export default function DietChart() {
+export default function DietChart({ user } = {}) {
+  const roleLower = String(user?.role || "").trim().toLowerCase();
+  const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
   const [date, setDate] = useState(todayKolkata());
   const holidayInfo = useHolidayTheme(date);
   const isSelectedDateLocked = isOneWeekOldOrOlder(date);
@@ -2956,6 +2961,7 @@ export default function DietChart() {
         }
         addingSaving={saving}
         onAddIngredient={openAddIngredient}
+        showStockOutButton={isManagerOrAdmin}
         onRegisterStockOut={openIngredientStockOut}
         onOpenBatchUpdateInventory={openBatchUpdateInventory}
         isLocked={isSelectedDateLocked}

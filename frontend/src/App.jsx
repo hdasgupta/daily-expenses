@@ -99,7 +99,14 @@ export default function App() {
 
   const permissions = useMemo(() => normalizePermissions(user?.permissions), [user]);
 
-  const allowedItems = useMemo(() => getNavigationItems(permissions), [permissions]);
+  const roleLower = String(user?.role || "").trim().toLowerCase();
+  const isAdmin = roleLower === "admin";
+  const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
+
+  const allowedItems = useMemo(
+    () => getNavigationItems(permissions, user?.role),
+    [permissions, user?.role],
+  );
 
   useEffect(() => {
     if (checking || !user) {
@@ -108,7 +115,11 @@ export default function App() {
 
     const route = routeForPath(path);
 
-    const allowed = route && permissions.includes(route.permission);
+    const allowed =
+      route &&
+      permissions.includes(route.permission) &&
+      (!route.adminOnly || isAdmin) &&
+      (!route.managerOrAdminOnly || isManagerOrAdmin);
 
     if (allowed) {
       if (isCapacitorNative()) {
@@ -129,7 +140,7 @@ export default function App() {
         storeAuthenticatedPath(fallback);
       }
     }
-  }, [allowedItems, checking, path, permissions, user]);
+  }, [allowedItems, checking, isAdmin, isManagerOrAdmin, path, permissions, user]);
 
   const handleLogin = async (nextUser) => {
     let normalizedUser = normalizeUser(nextUser);

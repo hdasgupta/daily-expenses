@@ -4,7 +4,7 @@ import * as masterDataController from "../controllers/masterDataController.js";
 import * as ingredientMappingController from "../controllers/ingredientMappingController.js";
 import * as itemEquivalenceController from "../controllers/itemEquivalenceController.js";
 import * as holidayController from "../controllers/holidayController.js";
-import { auth, permit } from "../middleware/auth.js";
+import { auth, permit, requireAdmin } from "../middleware/auth.js";
 
 export function createMasterDataRouter() {
   const router = Router();
@@ -31,7 +31,7 @@ export function createMasterDataRouter() {
   router.get(
     "/ingredient-mappings",
     auth,
-    permit("add-item"),
+    requireAdmin, permit("add-item"),
     ingredientMappingController.getIngredientMappings,
   );
   router.get(
@@ -42,44 +42,44 @@ export function createMasterDataRouter() {
   router.post(
     "/ingredient-mappings/auto-map",
     auth,
-    permit("add-item"),
+    requireAdmin, permit("add-item"),
     ingredientMappingController.autoMapIngredients,
   );
   router.put(
     "/ingredient-mappings/category-visibility",
     auth,
-    permit("add-item"),
+    requireAdmin, permit("add-item"),
     ingredientMappingController.updateCategoryVisibility,
   );
   router.put(
     "/ingredient-mappings",
     auth,
-    permit("add-item"),
+    requireAdmin, permit("add-item"),
     ingredientMappingController.saveIngredientMapping,
   );
   router.put(
     "/ingredient-mappings/:ingredientKey",
     auth,
-    permit("add-item"),
+    requireAdmin, permit("add-item"),
     ingredientMappingController.saveIngredientMapping,
   );
-  router.get("/similar-items", auth, permit("add-item"), itemEquivalenceController.getSimilarItems);
+  router.get("/similar-items", auth, requireAdmin, permit("add-item"), itemEquivalenceController.getSimilarItems);
   router.post(
     "/similar-items",
     auth,
-    permit("add-item"),
+    requireAdmin, permit("add-item"),
     itemEquivalenceController.createSimilarItemGroup,
   );
   router.put(
     "/similar-items/:id",
     auth,
-    permit("add-item"),
+    requireAdmin, permit("add-item"),
     itemEquivalenceController.updateSimilarItemGroup,
   );
   router.delete(
     "/similar-items/:id",
     auth,
-    permit("add-item"),
+    requireAdmin, permit("add-item"),
     itemEquivalenceController.removeSimilarItemGroup,
   );
   router.get("/units", auth, permit("add-unit"), masterDataController.units);
@@ -87,10 +87,10 @@ export function createMasterDataRouter() {
   router.put("/units/:id", auth, permit("add-unit"), masterDataController.updateUnit);
   router.delete("/units/:id", auth, permit("add-unit"), masterDataController.removeUnit);
 
-  router.get("/holidays", auth, permit("add-item"), holidayController.list);
-  router.post("/holidays", auth, permit("add-item"), holidayController.create);
-  router.put("/holidays/:id", auth, permit("add-item"), holidayController.update);
-  router.delete("/holidays/:id", auth, permit("add-item"), holidayController.remove);
+  router.get("/holidays", auth, requireAdmin, permit("add-item"), holidayController.list);
+  router.post("/holidays", auth, requireAdmin, permit("add-item"), holidayController.create);
+  router.put("/holidays/:id", auth, requireAdmin, permit("add-item"), holidayController.update);
+  router.delete("/holidays/:id", auth, requireAdmin, permit("add-item"), holidayController.remove);
 
   return router;
 }

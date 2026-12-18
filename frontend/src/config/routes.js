@@ -84,6 +84,7 @@ export const routes = {
   "/inventory": {
     component: Inventory,
     permission: "add-expense",
+    managerOrAdminOnly: true,
   },
   "/add-survivor": {
     component: Survivors,
@@ -96,10 +97,12 @@ export const routes = {
   "/ingredient-mappings": {
     component: IngredientMappings,
     permission: "add-item",
+    adminOnly: true,
   },
   "/similar-items": {
     component: SimilarItems,
     permission: "add-item",
+    adminOnly: true,
   },
   "/add-unit": {
     component: Units,
@@ -195,16 +198,16 @@ export const routes = {
   },
   "/marketing-list": { component: MarketingList, permission: "add-expense" },
   "/marketing-locations": { component: MarketingLocations, permission: "add-expense" },
-  "/stock-out-reminder-times": { component: ReminderTimes, permission: "add-expense" },
+  "/stock-out-reminder-times": { component: ReminderTimes, permission: "add-expense", adminOnly: true },
   "/diet-chart": { component: DietChart, permission: "add-expense" },
   "/food-chart": { component: DietChart, permission: "add-expense" },
-  "/recipe-vs-stock": { component: MarketingVsRecipe, permission: "add-expense" },
-  "/marketing-vs-recipe": { component: MarketingVsRecipe, permission: "add-expense" },
+  "/recipe-vs-stock": { component: MarketingVsRecipe, permission: "add-expense", managerOrAdminOnly: true },
+  "/marketing-vs-recipe": { component: MarketingVsRecipe, permission: "add-expense", managerOrAdminOnly: true },
   "/recipe-master": { component: RecipeMaster, permission: "add-expense" },
-  "/stock-out-variance": { component: StockOutVariance, permission: "add-expense" },
+  "/stock-out-variance": { component: StockOutVariance, permission: "add-expense", managerOrAdminOnly: true },
   "/audit-pack": { component: AuditPack, permission: "report" },
-  "/holidays": { component: Holidays, permission: "add-item" },
-  "/reorder-forecast": { component: ReorderForecast, permission: "add-expense" },
+  "/holidays": { component: Holidays, permission: "add-item", adminOnly: true },
+  "/reorder-forecast": { component: ReorderForecast, permission: "add-expense", managerOrAdminOnly: true },
 };
 
 export function routeForPath(path) {

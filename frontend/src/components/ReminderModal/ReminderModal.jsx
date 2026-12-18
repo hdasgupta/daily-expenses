@@ -102,6 +102,8 @@ function formatReadableDate(isoDate) {
 }
 
 export default function ReminderModal({ user, navigate }) {
+  const roleLower = String(user?.role || "").trim().toLowerCase();
+  const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
   const [stockOutReminder, setStockOutReminder] = useState(null);
   const stockOutReminderDismissedSigRef = useRef("");
   const openReminderRef = useRef(null);
@@ -410,16 +412,18 @@ export default function ReminderModal({ user, navigate }) {
                 </div>
                 <div className="sorm-section-actions">
                   <span className="sorm-count-pill is-stock">{pinnedLowStockItems.length}</span>
-                  <button
-                    type="button"
-                    className="sorm-open-btn is-stock"
-                    onClick={() => {
-                      dismiss();
-                      navigate("/inventory");
-                    }}
-                  >
-                    Open
-                  </button>
+                  {isManagerOrAdmin ? (
+                    <button
+                      type="button"
+                      className="sorm-open-btn is-stock"
+                      onClick={() => {
+                        dismiss();
+                        navigate("/inventory");
+                      }}
+                    >
+                      Open
+                    </button>
+                  ) : null}
                 </div>
               </header>
               <div className="sorm-list">

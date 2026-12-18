@@ -867,7 +867,8 @@ function resolvedShares(totalCost, shares) {
   };
 }
 
-export default function Expense() {
+export default function Expense({ user } = {}) {
+  const isAdmin = String(user?.role || "").trim().toLowerCase() === "admin";
   const pagination = usePagination("expenses", "expense_date");
 
   const [page, setPage] = useState(1);
@@ -1633,7 +1634,7 @@ export default function Expense() {
       if (warn.headcountMismatch && ctx?.editingIdSnapshot) {
         acceptItems.push({ anomalyType: "headcount", anomalyKey: String(ctx.editingIdSnapshot) });
       }
-      if (acceptItems.length) {
+      if (isAdmin && acceptItems.length) {
         try {
           await api("/expenses/anomalies/accept-all", {
             method: "POST",
@@ -2459,32 +2460,34 @@ export default function Expense() {
           <h1>Add Expenses</h1>
           <p>Record an expense and allocate its cost across survivors.</p>
         </div>
-        <div className="form-actions">
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => openAnomalyScanModal()}
-            title="Scan past expenses for duplicates and headcount allocation deviations"
-          >
-            <AlertTriangle size={15} /> Check Anomalies
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => void openDedupePdfModal()}
-            title="Scan for duplicate proof PDFs by content"
-          >
-            <FileText size={15} /> Dedup Proofs
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => void openUnlinkedPdfModal()}
-            title="Scan for proof PDFs not linked to any expense and delete all"
-          >
-            <Trash2 size={15} /> Unlinked Proofs
-          </button>
-        </div>
+        {isAdmin ? (
+          <div className="form-actions">
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => openAnomalyScanModal()}
+              title="Scan past expenses for duplicates and headcount allocation deviations"
+            >
+              <AlertTriangle size={15} /> Check Anomalies
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void openDedupePdfModal()}
+              title="Scan for duplicate proof PDFs by content"
+            >
+              <FileText size={15} /> Dedup Proofs
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void openUnlinkedPdfModal()}
+              title="Scan for proof PDFs not linked to any expense and delete all"
+            >
+              <Trash2 size={15} /> Unlinked Proofs
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <form ref={formCardRef} className="card form-stack" onSubmit={submit}>
