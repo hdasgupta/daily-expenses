@@ -728,6 +728,7 @@ export default function RecipeMaster({ user }) {
   const [feedbackBusyId, setFeedbackBusyId] = useState("");
 
   const toggleRecipeFeedback = async (recipe) => {
+    if (!isManagerOrAdmin) return;
     const recipeId = String(recipe?.id || "").trim();
     if (!recipeId || feedbackBusyId === recipeId) return;
     const current = ["like", "dislike"].includes(recipe?.feedback) ? recipe.feedback : "none";
@@ -2046,9 +2047,11 @@ export default function RecipeMaster({ user }) {
                         : "none";
                       const fbClass =
                         fb === "like" ? "is-like" : fb === "dislike" ? "is-dislike" : "is-none";
-                      const fbTitle = neverChosen
-                        ? "Disabled: recipe has never been chosen in Diet Chart"
-                        : fb === "like"
+                      const fbTitle = !isManagerOrAdmin
+                        ? "Disabled: only Manager or Admin can like/dislike recipes"
+                        : neverChosen
+                          ? "Disabled: recipe has never been chosen in Diet Chart"
+                          : fb === "like"
                           ? "Liked — click to dislike"
                           : fb === "dislike"
                             ? "Disliked — click to clear"
@@ -2057,7 +2060,7 @@ export default function RecipeMaster({ user }) {
                         <button
                           type="button"
                           className={`icon-button diet-recipe-feedback-btn ${fbClass}`}
-                          disabled={neverChosen || feedbackBusyId === String(recipe.id)}
+                          disabled={!isManagerOrAdmin || neverChosen || feedbackBusyId === String(recipe.id)}
                           title={fbTitle}
                           aria-label={fbTitle}
                           onClick={() => void toggleRecipeFeedback(recipe)}
