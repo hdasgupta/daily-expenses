@@ -1,3 +1,4 @@
+import { assertEditorCanModifyRecord, assertEditorCanModifyRecords } from "../middleware/auth.js";
 import { autoRecordPurchaseStockIn } from "../services/inventoryService.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 import crypto from "node:crypto";
@@ -416,6 +417,11 @@ export async function createItem(req, res) {
 }
 
 export async function updateItem(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, { table: "public.marketing_list_items", id: req.params.id, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   await ensureMarketingItemCostSchema();
   const b = req.body || {};
   const existing = await q(
@@ -516,6 +522,11 @@ export async function updateItem(req, res) {
 }
 
 export async function removeItem(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, { table: "public.marketing_list_items", id: req.params.id, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   const existing = await q(
     "SELECT status, purchase_date FROM public.marketing_list_items WHERE id=$1",
     [req.params.id],
@@ -538,6 +549,11 @@ export async function removeItem(req, res) {
 }
 
 export async function markPurchased(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, { table: "public.marketing_list_items", id: req.params.id, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   await ensureMarketingItemCostSchema();
   const b = req.body || {};
   const existing = await q("SELECT purchase_date FROM public.marketing_list_items WHERE id=$1", [
@@ -591,6 +607,12 @@ export async function markPurchased(req, res) {
 }
 
 export async function markPurchasedBulk(req, res) {
+  try {
+    const _bulkIds = req.body?.ids || req.body?.itemIds || [];
+    await assertEditorCanModifyRecords(q, { table: "public.marketing_list_items", ids: _bulkIds, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   await ensureMarketingItemCostSchema();
   const b = req.body || {};
   const ids = [
@@ -654,6 +676,12 @@ export async function markPurchasedBulk(req, res) {
 }
 
 export async function removeItemsBulk(req, res) {
+  try {
+    const _bulkIds = req.body?.ids || req.body?.itemIds || [];
+    await assertEditorCanModifyRecords(q, { table: "public.marketing_list_items", ids: _bulkIds, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   const b = req.body || {};
   const ids = [
     ...new Set(
@@ -687,6 +715,12 @@ export async function removeItemsBulk(req, res) {
 }
 
 export async function changeDateBulk(req, res) {
+  try {
+    const _bulkIds = req.body?.ids || req.body?.itemIds || [];
+    await assertEditorCanModifyRecords(q, { table: "public.marketing_list_items", ids: _bulkIds, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   const b = req.body || {};
   const ids = [
     ...new Set(
@@ -967,6 +1001,11 @@ export async function createLocation(req, res) {
 }
 
 export async function updateLocation(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, { table: "public.marketing_locations", id: req.params.id, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   await ensureLocationGpsSchema();
   const name = String(req.body?.name || "").trim();
   if (!name) return res.status(400).json({ error: "Location name is required" });
@@ -1028,6 +1067,11 @@ export async function trackLocationSelection(req, res) {
 }
 
 export async function deleteLocation(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, { table: "public.marketing_locations", id: req.params.id, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   const r = await q("DELETE FROM public.marketing_locations WHERE id=$1", [req.params.id]);
   res.json({ ok: true, deleted: r.rowCount });
 }

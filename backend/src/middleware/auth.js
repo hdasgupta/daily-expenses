@@ -85,3 +85,61 @@ export function requireManagerOrAdmin(req, res, next) {
     error: "Manager or Admin access required",
   });
 }
+
+export function isEditorRole(user) {
+  return String(user?.role || user?.role_name || "").trim().toLowerCase() === "editor";
+}
+
+export async function assertEditorCanModifyRecord(
+  qFn,
+  { table, id, user, ownerColumn = "created_by" },
+) {
+  if (!isEditorRole(user)) return;
+  const cleanId = String(id || "").trim();
+  if (!/^\d+$/.test(cleanId)) return;
+  const res = await qFn(
+    `SELECT LOWER(COALESCE(r.name, '')) AS creator_role
+       FROM ${table} t
+       LEFT JOIN public.users u ON u.id = t.${ownerColumn}
+       LEFT JOIN public.roles r ON r.id = u.role_id
+      WHERE t.id = $1::bigint
+      LIMIT 1`,
+    [cleanId],
+  );
+  const creatorRole = String(res.rows?.[0]?.creator_role || "").trim();
+  if (creatorRole === "admin" || creatorRole === "manager") {
+    const err = new Error("Editors cannot modify or remove items created by an Admin or Manager.");
+    err.status = 403;
+    throw err;
+  }
+}
+
+export async function assertEditorCanModifyRecords(
+  qFn,
+  { table, ids, user, ownerColumn = "created_by" },
+) {
+  if (!isEditorRole(user)) return;
+  const cleanIds = Array.from(
+    new Set(
+      (Array.isArray(ids) ? ids : [])
+        .map((x) => String(x || "").trim())
+        .filter((x) => /^\d+$/.test(x)),
+    ),
+  );
+  if (!cleanIds.length) return;
+  const res = await qFn(
+    `SELECT t.id::text AS id
+       FROM ${table} t
+       LEFT JOIN public.users u ON u.id = t.${ownerColumn}
+       LEFT JOIN public.roles r ON r.id = u.role_id
+      WHERE t.id = ANY($1::bigint[])
+        AND LOWER(COALESCE(r.name, '')) IN ('admin', 'manager')
+      LIMIT 1`,
+    [cleanIds],
+  );
+  if (res.rows?.length) {
+    const err = new Error("Editors cannot modify or remove items created by an Admin or Manager.");
+    err.status = 403;
+    throw err;
+  }
+}

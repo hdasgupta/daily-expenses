@@ -1,3 +1,5 @@
+import { q } from "../db/index.js";
+import { assertEditorCanModifyRecord } from "../middleware/auth.js";
 import {
   findExpense,
   listExpenses,
@@ -55,6 +57,11 @@ export async function create(req, res) {
   res.status(201).json(await saveExpense(req.body || {}, req.user.id));
 }
 export async function update(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, { table: "public.expenses", id: req.params.id, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   const existing = await findExpense(req.params.id);
   if (!existing) return res.status(404).json({ error: "Expense not found" });
   if (isOneWeekOldOrOlder(existing.expense_date)) {
@@ -65,6 +72,11 @@ export async function update(req, res) {
   res.json(result);
 }
 export async function remove(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, { table: "public.expenses", id: req.params.id, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   const existing = await findExpense(req.params.id);
   if (!existing) return res.status(404).json({ error: "Expense not found" });
   if (isOneWeekOldOrOlder(existing.expense_date)) {
@@ -75,6 +87,11 @@ export async function remove(req, res) {
 }
 
 export async function uploadProof(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, { table: "public.expenses", id: req.params.id, user: req.user });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
   if (!req.file) return res.status(400).json({ error: "A proof file is required" });
   const expense = await findExpense(req.params.id);
   if (!expense) return res.status(404).json({ error: "Expense not found" });
