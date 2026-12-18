@@ -1621,9 +1621,30 @@ export default function Expense() {
 
   const handleConfirmSaveDespiteAnomaly = async () => {
     const ctx = anomalyPendingSave;
+    const warn = anomalyWarnData;
     setAnomalyWarnModalOpen(false);
     setAnomalyWarnData(null);
     setAnomalyPendingSave(null);
+    if (warn) {
+      const acceptItems = [];
+      if (warn.duplicates?.length && warn.duplicateKey) {
+        acceptItems.push({ anomalyType: "duplicate", anomalyKey: warn.duplicateKey });
+      }
+      if (warn.headcountMismatch && ctx?.editingIdSnapshot) {
+        acceptItems.push({ anomalyType: "headcount", anomalyKey: String(ctx.editingIdSnapshot) });
+      }
+      if (acceptItems.length) {
+        try {
+          await api("/expenses/anomalies/accept-all", {
+            method: "POST",
+            body: JSON.stringify({ items: acceptItems }),
+            silent: true,
+          });
+        } catch {
+          // do not block save if dismissal persistence fails
+        }
+      }
+    }
     if (ctx) {
       await executeSaveExpense(ctx);
     }

@@ -25,11 +25,12 @@ function round2(val) {
 }
 
 export function buildDuplicateKey(expenseDate, totalCost, locationId) {
+  const dateKey = String(expenseDate || "").trim().slice(0, 10);
   const amt = round2(totalCost).toFixed(2);
   const locKey = /^\d+$/.test(String(locationId || "").trim())
     ? String(locationId).trim()
     : "0";
-  return `${String(expenseDate || "").trim()}|${amt}|${locKey}`;
+  return `${dateKey}|${amt}|${locKey}`;
 }
 
 
@@ -189,8 +190,10 @@ async function getDismissedSets() {
   const duplicateKeys = new Set();
   const headcountKeys = new Set();
   for (const row of res.rows || []) {
-    if (row.anomalyType === "duplicate") duplicateKeys.add(row.anomalyKey);
-    if (row.anomalyType === "headcount") headcountKeys.add(row.anomalyKey);
+    const key = String(row.anomalyKey || "").trim();
+    if (!key) continue;
+    if (row.anomalyType === "duplicate") duplicateKeys.add(key);
+    if (row.anomalyType === "headcount") headcountKeys.add(key);
   }
   return { duplicateKeys, headcountKeys };
 }
@@ -296,6 +299,15 @@ export async function scanPastExpenseAnomalies() {
            FROM public.expenses
           GROUP BY expense_date, ROUND(total_cost::numeric, 2), COALESCE(location_id, 0)
          HAVING COUNT(*) > 1
+            AND NOT EXISTS (
+              SELECT 1
+                FROM public.expense_anomaly_dismissals d
+               WHERE d.anomaly_type = 'duplicate'
+                 AND d.anomaly_key =
+                   expense_date::text || '|' ||
+                   TO_CHAR(ROUND(total_cost::numeric, 2), 'FM999999999990.00') || '|' ||
+                   COALESCE(location_id, 0)::text
+            )
        )
        SELECT e.id,
               e.expense_date::text AS "expenseDate",
@@ -347,6 +359,12 @@ export async function scanPastExpenseAnomalies() {
              LEFT JOIN loc_headcount lh ON lh.location_id = e.location_id
             GROUP BY e.id, e.location_id, c.name, i.name, ml.name, lh.loc_cnt
            HAVING COUNT(DISTINCT es.survivor_id) <> COALESCE(lh.loc_cnt, $1)
+              AND NOT EXISTS (
+                SELECT 1
+                  FROM public.expense_anomaly_dismissals d
+                 WHERE d.anomaly_type = 'headcount'
+                   AND d.anomaly_key = e.id::text
+              )
             ORDER BY e.expense_date DESC, e.id DESC
             LIMIT 300`,
           [activeHeadcount],
@@ -357,7 +375,7 @@ export async function scanPastExpenseAnomalies() {
 
   const groupMap = new Map();
   for (const row of dupRes.rows || []) {
-    const key = `${row.expenseDate}|${Number(row.amtKey || 0).toFixed(2)}|${row.locKey}`;
+    const key = `${String(row.expenseDate || "").trim().slice(0, 10)}|${Number(row.amtKey || 0).toFixed(2)}|${String(row.locKey || "0").trim()}`;
     if (dismissed.duplicateKeys.has(key)) continue;
     if (!groupMap.has(key)) {
       groupMap.set(key, {
