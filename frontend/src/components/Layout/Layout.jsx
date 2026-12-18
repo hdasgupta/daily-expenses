@@ -3,6 +3,7 @@ import autoAnimate from "@formkit/auto-animate";
 import { useAutoCollapsibleSections } from "../../hooks/useAutoCollapsibleSections";
 import { useSectionReveal } from "../../hooks/useSectionReveal";
 import { useHolidayHighlights } from "../../hooks/useHolidayHighlights";
+import { useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoAnimatePlugins";
 
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
@@ -350,6 +351,7 @@ export default function Layout({
   useAutoCollapsibleSections(mainContentRef, path);
   useSectionReveal(mainContentRef, path);
   useHolidayHighlights(mainContentRef, path);
+  useDefaultHolidayTheme(path);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [requirementsOpen, setRequirementsOpen] = useState(() => {
     try {

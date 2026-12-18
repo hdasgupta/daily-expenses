@@ -1,12 +1,45 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
+import { todayKolkata } from "../utils/dates.js";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HOLIDAYS_EVENT = "daily-expenses:holidays-updated";
 const HOLIDAYS_CACHE_KEY = "daily-expenses:holidays-cache";
 
+// Pages that highlight their own date sections/rows/columns instead of using today's full-page theme
+const DATE_SECTION_OR_TABLE_PATHS = new Set([
+  "/inventory",
+  "/recipe-vs-stock",
+  "/marketing-vs-recipe",
+  "/stock-out-variance",
+  "/recipe-cost/daily",
+  "/recipe-cost/weekly",
+  "/recipe-cost/monthly",
+  "/recipe-cost/yearly",
+  "/weekly-recipe-cost",
+]);
+
 let memoryHolidays = null;
 let inflightPromise = null;
+
+let defaultHolidayActive = false;
+let defaultHolidayAllowedOnPath = true;
+const pageDateOverrides = new Map();
+let nextOverrideId = 1;
+
+function applyResolvedHolidayTheme() {
+  if (typeof document === "undefined") return;
+  let active = false;
+  if (pageDateOverrides.size > 0) {
+    // Latest active date-filter page override wins
+    for (const val of pageDateOverrides.values()) {
+      active = val;
+    }
+  } else {
+    active = defaultHolidayAllowedOnPath && defaultHolidayActive;
+  }
+  document.documentElement.classList.toggle("holiday-theme", Boolean(active));
+}
 
 function readCachedHolidays() {
   if (Array.isArray(memoryHolidays)) return memoryHolidays;
@@ -98,6 +131,27 @@ export function useHolidaysList() {
   return holidays;
 }
 
+export function useDefaultHolidayTheme(path) {
+  const holidays = useHolidaysList();
+  const cleanPath = String(path || "/").split("?")[0] || "/";
+
+  useEffect(() => {
+    const today = todayKolkata();
+    const isSun = isSundayDate(today);
+    const isHol = (holidays || []).some((h) => String(h?.holidayDate || "").slice(0, 10) === today);
+    defaultHolidayActive = isSun || isHol;
+    defaultHolidayAllowedOnPath = !DATE_SECTION_OR_TABLE_PATHS.has(cleanPath);
+    applyResolvedHolidayTheme();
+  }, [cleanPath, holidays]);
+
+  useEffect(() => {
+    return () => {
+      defaultHolidayActive = false;
+      applyResolvedHolidayTheme();
+    };
+  }, []);
+}
+
 export function useHolidayTheme(isoDate) {
   const holidays = useHolidaysList();
   const cleanDate = String(isoDate || "").trim();
@@ -122,16 +176,18 @@ export function useHolidayTheme(isoDate) {
   }, [cleanDate, holidays]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (info.isHolidayTheme) {
-      root.classList.add("holiday-theme");
-    } else {
-      root.classList.remove("holiday-theme");
+    if (!ISO_DATE_RE.test(cleanDate)) {
+      applyResolvedHolidayTheme();
+      return undefined;
     }
+    const id = nextOverrideId++;
+    pageDateOverrides.set(id, info.isHolidayTheme);
+    applyResolvedHolidayTheme();
     return () => {
-      root.classList.remove("holiday-theme");
+      pageDateOverrides.delete(id);
+      applyResolvedHolidayTheme();
     };
-  }, [info.isHolidayTheme]);
+  }, [cleanDate, info.isHolidayTheme]);
 
   return info;
 }
