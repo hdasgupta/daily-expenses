@@ -45,6 +45,7 @@ import { useSwipePagination } from "../../hooks/useSwipePagination";
 import Modal from "../../components/Modal/Modal";
 import ProofViewer from "../../components/ProofViewer/ProofViewer";
 import { formatDateKolkata, todayKolkata } from "../../utils/dates.js";
+import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 
 const GROUP_OPTIONS = [
   ["date", "Date"],
@@ -511,6 +512,7 @@ function consumeJobStatusReportPayload() {
 
 export default function Reports({ user, navigate }) {
   const [config, setConfig] = useState(() => readCachedReportConfig(user?.id) || initialConfig);
+  const holidayInfo = useHolidayTheme(config?.dateFilterType === "date" ? config?.filters?.date : "");
   const preferencesHydratedRef = useRef(false);
   const savePreferenceTimerRef = useRef(null);
 
@@ -2580,6 +2582,11 @@ function FilterCard({
                 value={config.filters.date}
                 onChange={(e) => setFilter("date", e.target.value)}
               />
+              {holidayInfo.isHolidayTheme ? (
+                <span className="holiday-date-pill" style={{ marginTop: "0.25rem", width: "fit-content" }}>
+                  {holidayInfo.label}
+                </span>
+              ) : null}
             </label>
           ) : null}
 

@@ -1,3 +1,4 @@
+import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
@@ -422,6 +423,7 @@ function RecipeViewer({
 
 export default function DietChart() {
   const [date, setDate] = useState(todayKolkata());
+  const holidayInfo = useHolidayTheme(date);
   const isSelectedDateLocked = isOneWeekOldOrOlder(date);
   useEffect(() => {
     if (isSelectedDateLocked) {
@@ -2328,6 +2330,9 @@ export default function DietChart() {
                 onChange={(e) => setDate(e.target.value)}
               />
               <span className="date-long-preview">{formatLongDateWithWeekday(date)}</span>
+              {holidayInfo.isHolidayTheme ? (
+                <span className="holiday-date-pill">{holidayInfo.label}</span>
+              ) : null}
               <div className="date-nav-row">
                 <button
                   type="button"

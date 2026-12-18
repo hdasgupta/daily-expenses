@@ -1,0 +1,280 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { CalendarHeart, Pencil, Plus, Trash2 } from "lucide-react";
+import { api } from "../../api";
+import RequiredStar from "../../components/RequiredStar/RequiredStar";
+import { notifyError, notifySuccess } from "../../lib/toast";
+import { formatLongDateWithWeekday, todayKolkata } from "../../lib/dates";
+import { isSundayDate, setHolidaysCache, useHolidayTheme } from "../../hooks/useHolidayTheme";
+
+export default function Holidays() {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [yearFilter, setYearFilter] = useState("all");
+  const [form, setForm] = useState({
+    holidayDate: todayKolkata(),
+    name: "",
+    notes: "",
+  });
+
+  const dateThemeInfo = useHolidayTheme(form.holidayDate);
+
+  const loadHolidays = async () => {
+    setLoading(true);
+    try {
+      const data = await api("/holidays");
+      const list = Array.isArray(data) ? data : [];
+      setRows(list);
+      setHolidaysCache(list);
+    } catch (err) {
+      notifyError(err?.message || "Failed to load holidays.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadHolidays();
+  }, []);
+
+  const years = useMemo(() => {
+    const currentYear = String(todayKolkata() || "").slice(0, 4);
+    const set = new Set([currentYear]);
+    for (const row of rows) {
+      const y = String(row.holidayDate || "").slice(0, 4);
+      if (/^\d{4}$/.test(y)) set.add(y);
+    }
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    if (yearFilter === "all") return rows;
+    return rows.filter((r) => String(r.holidayDate || "").startsWith(`${yearFilter}-`));
+  }, [rows, yearFilter]);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({ holidayDate: todayKolkata(), name: "", notes: "" });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.holidayDate || !form.name.trim()) {
+      notifyError("Holiday date and name are required.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        holidayDate: form.holidayDate,
+        name: form.name.trim(),
+        notes: form.notes.trim(),
+      };
+      if (editingId) {
+        await api(`/holidays/${editingId}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        notifySuccess("Holiday updated.");
+      } else {
+        await api("/holidays", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        notifySuccess("Holiday marked.");
+      }
+      resetForm();
+      await loadHolidays();
+    } catch (err) {
+      notifyError(err?.message || "Failed to save holiday.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEdit = (row) => {
+    setEditingId(row.id);
+    setForm({
+      holidayDate: String(row.holidayDate || "").slice(0, 10),
+      name: row.name || "",
+      notes: row.notes || "",
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDelete = async (row) => {
+    if (!window.confirm(`Remove holiday "${row.name}" on ${row.holidayDate}?`)) return;
+    try {
+      await api(`/holidays/${row.id}`, { method: "DELETE" });
+      if (editingId === row.id) resetForm();
+      notifySuccess("Holiday removed.");
+      await loadHolidays();
+    } catch (err) {
+      notifyError(err?.message || "Failed to remove holiday.");
+    }
+  };
+
+  return (
+    <div className="page">
+      <div className="page-heading">
+        <div>
+          <h1 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <CalendarHeart size={24} /> Holidays
+          </h1>
+          <p className="muted">
+            Mark holidays here. Pages taking a date filter automatically switch to a reddish theme
+            on Sundays and marked holidays.
+          </p>
+        </div>
+        {dateThemeInfo.isHolidayTheme ? (
+          <span className="holiday-date-pill">{dateThemeInfo.label}</span>
+        ) : null}
+      </div>
+
+      <form className="card form-grid" onSubmit={handleSubmit}>
+        <h2 className="section-title">{editingId ? "Edit Holiday" : "Mark a Holiday"}</h2>
+        <div className="two-col">
+          <label>
+            <span>
+              Holiday Date <RequiredStar />
+            </span>
+            <input
+              type="date"
+              value={form.holidayDate}
+              onChange={(e) => setForm((prev) => ({ ...prev, holidayDate: e.target.value }))}
+              required
+            />
+            {form.holidayDate ? (
+              <span className="date-long-preview">
+                {formatLongDateWithWeekday(form.holidayDate)}
+                {isSundayDate(form.holidayDate) ? " (Sunday)" : ""}
+              </span>
+            ) : null}
+          </label>
+          <label>
+            <span>
+              Holiday Name <RequiredStar />
+            </span>
+            <input
+              type="text"
+              maxLength={120}
+              placeholder="e.g. Durga Puja, Independence Day"
+              value={form.name}
+              onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+              required
+            />
+          </label>
+        </div>
+        <label>
+          <span>Notes (optional)</span>
+          <input
+            type="text"
+            maxLength={400}
+            placeholder="Optional description or reminder"
+            value={form.notes}
+            onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
+          />
+        </label>
+        <div className="form-actions">
+          {editingId ? (
+            <button type="button" className="secondary" onClick={resetForm} disabled={saving}>
+              Cancel
+            </button>
+          ) : null}
+          <button type="submit" className="primary" disabled={saving}>
+            <Plus size={15} /> {saving ? "Saving…" : editingId ? "Update Holiday" : "Save Holiday"}
+          </button>
+        </div>
+      </form>
+
+      <div className="card">
+        <div className="row-between" style={{ gap: "0.75rem", flexWrap: "wrap" }}>
+          <h2 className="section-title" style={{ margin: 0 }}>
+            Marked Holidays ({filteredRows.length})
+          </h2>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+            <span className="muted" style={{ fontSize: "0.85rem" }}>
+              Year
+            </span>
+            <select value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}>
+              <option value="all">All Years</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {loading ? (
+          <div className="empty-card" style={{ marginTop: "0.75rem" }}>
+            Loading holidays…
+          </div>
+        ) : !filteredRows.length ? (
+          <div className="empty-card" style={{ marginTop: "0.75rem" }}>
+            No holidays marked yet. Sundays are always styled automatically.
+          </div>
+        ) : (
+          <div className="table-scroll" style={{ marginTop: "0.75rem" }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Day</th>
+                  <th>Holiday Name</th>
+                  <th>Notes</th>
+                  <th style={{ width: "120px" }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.map((row) => {
+                  const sun = isSundayDate(row.holidayDate);
+                  return (
+                    <tr key={row.id}>
+                      <td style={{ whiteSpace: "nowrap" }}>{row.holidayDate}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {sun ? (
+                          <span className="holiday-date-pill">Sunday</span>
+                        ) : (
+                          formatLongDateWithWeekday(row.holidayDate).split(",")[0]
+                        )}
+                      </td>
+                      <td>
+                        <strong>{row.name}</strong>
+                      </td>
+                      <td className="muted">{row.notes || "—"}</td>
+                      <td>
+                        <div style={{ display: "inline-flex", gap: "0.35rem" }}>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            title="Edit holiday"
+                            aria-label={`Edit ${row.name}`}
+                            onClick={() => handleEdit(row)}
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button danger"
+                            title="Delete holiday"
+                            aria-label={`Delete ${row.name}`}
+                            onClick={() => void handleDelete(row)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

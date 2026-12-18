@@ -1,3 +1,4 @@
+import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
@@ -955,6 +956,7 @@ export default function Expense() {
   const scanSeqRef = useRef(0);
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
+  const holidayInfo = useHolidayTheme(form.expenseDate);
   const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-expense", false);
   useEffect(() => {
     if (editingId) setFormCollapsed(false);
@@ -2502,6 +2504,11 @@ export default function Expense() {
               {form.expenseDate ? (
                 <span className="date-long-preview">
                   {formatLongDateWithWeekday(form.expenseDate)}
+                </span>
+              ) : null}
+              {holidayInfo.isHolidayTheme ? (
+                <span className="holiday-date-pill" style={{ marginTop: "0.25rem", width: "fit-content" }}>
+                  {holidayInfo.label}
                 </span>
               ) : null}
               <div className="date-nav-row">

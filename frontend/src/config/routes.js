@@ -73,6 +73,7 @@ import MarketingVsRecipe from "../pages/MarketingVsRecipe/MarketingVsRecipe";
 import RecipeMaster from "../pages/RecipeMaster/RecipeMaster";
 import StockOutVariance from "../pages/StockOutVariance/StockOutVariance";
 import AuditPack from "../pages/AuditPack/AuditPack";
+import Holidays from "../pages/Holidays/Holidays";
 import ReorderForecast from "../pages/ReorderForecast/ReorderForecast";
 
 export const routes = {
@@ -202,6 +203,7 @@ export const routes = {
   "/recipe-master": { component: RecipeMaster, permission: "add-expense" },
   "/stock-out-variance": { component: StockOutVariance, permission: "add-expense" },
   "/audit-pack": { component: AuditPack, permission: "report" },
+  "/holidays": { component: Holidays, permission: "add-item" },
   "/reorder-forecast": { component: ReorderForecast, permission: "add-expense" },
 };
 

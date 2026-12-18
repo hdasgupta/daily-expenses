@@ -1,3 +1,4 @@
+import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 import "./marketing.css";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -523,6 +524,7 @@ export default function MarketingList({ navigate }) {
   const [locations, setLocations] = useState([]);
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(empty);
+  const holidayInfo = useHolidayTheme(form.purchaseDate);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const [autoCostHint, setAutoCostHint] = useState("");
@@ -2230,6 +2232,11 @@ export default function MarketingList({ navigate }) {
               {form.purchaseDate ? (
                 <span className="date-long-preview">
                   {formatLongDateWithWeekday(form.purchaseDate)}
+                </span>
+              ) : null}
+              {holidayInfo.isHolidayTheme ? (
+                <span className="holiday-date-pill" style={{ marginTop: "0.25rem", width: "fit-content" }}>
+                  {holidayInfo.label}
                 </span>
               ) : null}
               <div className="date-nav-row">

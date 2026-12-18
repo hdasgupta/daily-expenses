@@ -17,6 +17,7 @@ import {
   BookOpen,
   Utensils,
   Database,
+  CalendarHeart,
   FileArchive,
   FileBarChart,
   FileSpreadsheet,
@@ -165,6 +166,7 @@ const navItems = [
     permission: "job-status",
   },
   { group: "Metadata", path: "/add-item", label: "Add Items", icon: Tags, permission: "add-item" },
+  { group: "Metadata", path: "/holidays", label: "Holidays", icon: CalendarHeart, permission: "add-item" },
   {
     group: "Metadata",
     path: "/ingredient-mappings",

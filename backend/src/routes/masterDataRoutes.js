@@ -3,6 +3,7 @@ import * as survivorController from "../controllers/survivorController.js";
 import * as masterDataController from "../controllers/masterDataController.js";
 import * as ingredientMappingController from "../controllers/ingredientMappingController.js";
 import * as itemEquivalenceController from "../controllers/itemEquivalenceController.js";
+import * as holidayController from "../controllers/holidayController.js";
 import { auth, permit } from "../middleware/auth.js";
 
 export function createMasterDataRouter() {
@@ -11,6 +12,7 @@ export function createMasterDataRouter() {
   router.get("/meta/units", auth, masterDataController.metaUnits);
   router.get("/meta/items/:categoryId", auth, masterDataController.metaItems);
   router.get("/meta/survivors", auth, survivorController.meta);
+  router.get("/meta/holidays", auth, holidayController.metaList);
   router.get("/pincode/:pincode", auth, survivorController.pincode);
 
   router.get("/survivors", auth, permit("add-survivor"), survivorController.list);
@@ -84,6 +86,11 @@ export function createMasterDataRouter() {
   router.post("/units", auth, permit("add-unit"), masterDataController.addUnit);
   router.put("/units/:id", auth, permit("add-unit"), masterDataController.updateUnit);
   router.delete("/units/:id", auth, permit("add-unit"), masterDataController.removeUnit);
+
+  router.get("/holidays", auth, permit("add-item"), holidayController.list);
+  router.post("/holidays", auth, permit("add-item"), holidayController.create);
+  router.put("/holidays/:id", auth, permit("add-item"), holidayController.update);
+  router.delete("/holidays/:id", auth, permit("add-item"), holidayController.remove);
 
   return router;
 }
