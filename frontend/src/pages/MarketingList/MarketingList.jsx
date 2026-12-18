@@ -2673,7 +2673,7 @@ export default function MarketingList({
                     key={row.id}
                   >
                     <div className="marketing-item-card-top">
-                      {status === "pending" && !rowLocked && canSelectMarketingItems && (
+                      {status === "pending" && !rowLocked && canSelectMarketingItems && !isProtectedForEditor(row) && (
                         <label
                           className="marketing-item-checkbox"
                           aria-label={`Select ${row.item_name}`}
@@ -2700,9 +2700,14 @@ export default function MarketingList({
                           <button
                             type="button"
                             className="marketing-item-edit-icon"
+                            disabled={isProtectedForEditor(row)}
                             onClick={() => edit(row)}
                             aria-label={`Edit ${row.item_name || "marketing item"}`}
-                            title="Edit item"
+                            title={
+                              isProtectedForEditor(row)
+                                ? "Editors cannot modify items created by an Admin or Manager"
+                                : "Edit item"
+                            }
                           >
                             <Pencil size={16} />
                           </button>
@@ -2744,9 +2749,14 @@ export default function MarketingList({
                             <button
                               type="button"
                               className="marketing-item-edit-icon"
+                              disabled={isProtectedForEditor(row)}
                               onClick={() => openPurchasedEdit(row)}
                               aria-label={`Edit ${row.item_name || "purchased item"}`}
-                              title="Edit quantity, unit & price (same day)"
+                              title={
+                                isProtectedForEditor(row)
+                                  ? "Editors cannot modify items created by an Admin or Manager"
+                                  : "Edit quantity, unit & price (same day)"
+                              }
                             >
                               <Pencil size={16} />
                             </button>

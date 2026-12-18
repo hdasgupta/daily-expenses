@@ -450,12 +450,14 @@ export default function MarketingLocations({ user } = {}) {
                       type="button"
                       className="icon-button soft"
                       onClick={() => pinRowToCurrentGps(row)}
-                      disabled={pinningId === row.id}
+                      disabled={pinningId === row.id || isProtectedForEditor(row)}
                       aria-label={`Pin current GPS to ${row.name}`}
                       title={
-                        pinningId === row.id
-                          ? "Pinning current GPS…"
-                          : "Map this location to your current GPS position"
+                        isProtectedForEditor(row)
+                          ? "Editors cannot modify locations created by an Admin or Manager"
+                          : pinningId === row.id
+                            ? "Pinning current GPS…"
+                            : "Map this location to your current GPS position"
                       }
                     >
                       <LocateFixed size={16} />
@@ -463,9 +465,14 @@ export default function MarketingLocations({ user } = {}) {
                     <button
                       type="button"
                       className="icon-button soft"
+                      disabled={isProtectedForEditor(row)}
                       onClick={() => edit(row)}
                       aria-label={`Edit ${row.name}`}
-                      title={`Edit ${row.name}`}
+                      title={
+                        isProtectedForEditor(row)
+                          ? "Editors cannot modify locations created by an Admin or Manager"
+                          : `Edit ${row.name}`
+                      }
                     >
                       <Pencil size={16} />
                     </button>
