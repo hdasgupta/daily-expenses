@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
-import { useSwipePagination } from "../../hooks/useSwipePagination";
+import { startLongPressSwipe, useSwipePagination } from "../../hooks/useSwipePagination";
 import {
   AlertTriangle,
   ArrowDownCircle,
@@ -707,9 +707,8 @@ export default function Inventory({ user }) {
     recipeCatModalOpen ||
     Boolean(deleteStockOutTarget);
 
-  const handleSectionTouchStart = (swipeRef) => (e) => {
-    if (e.touches.length !== 1 || hasOpenModal) {
-      swipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
+  const handleSectionTouchStart = (swipeRef, currentPage, pageCount, setPage) => (e) => {
+    if (e.touches.length !== 1 || hasOpenModal || pageCount <= 1) {
       return;
     }
     const target = e.target;
@@ -718,39 +717,18 @@ export default function Inventory({ user }) {
       typeof target.closest === "function" &&
       target.closest("input, select, textarea, .modal-backdrop")
     ) {
-      swipeRef.current = { x: 0, y: 0, t: 0, ignore: true };
       return;
     }
-    const touch = e.touches[0];
-    swipeRef.current = {
-      x: touch.clientX,
-      y: touch.clientY,
-      t: Date.now(),
-      ignore: false,
-    };
+    startLongPressSwipe({
+      event: e,
+      stateRef: swipeRef,
+      canStepPrev: currentPage > 1,
+      canStepNext: currentPage < pageCount,
+      onStep: (delta) => setPage(currentPage + delta),
+    });
   };
 
-  const handleSectionTouchEnd = (swipeRef, currentPage, pageCount, setPage) => (e) => {
-    const start = swipeRef.current;
-    if (!start || start.ignore || !e.changedTouches || !e.changedTouches.length) return;
-    swipeRef.current.ignore = true;
-    const touch = e.changedTouches[0];
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    const dt = Date.now() - start.t;
-    const longSwipeThreshold = Math.min(
-      180,
-      Math.max(135, Math.round((typeof window !== "undefined" ? window.innerWidth : 390) * 0.35)),
-    );
-    if (dt > 900 || Math.abs(dx) < longSwipeThreshold || Math.abs(dx) <= Math.abs(dy) * 1.6) {
-      return;
-    }
-    if (dx > 0) {
-      if (currentPage > 1) setPage(currentPage - 1);
-    } else if (currentPage < pageCount) {
-      setPage(currentPage + 1);
-    }
-  };
+  const handleSectionTouchEnd = () => () => {};
 
   const handleUseGps = async () => {
     setDetectingGps(true);
@@ -1171,7 +1149,7 @@ export default function Inventory({ user }) {
       <section
         className="card"
         style={{ touchAction: "pan-y" }}
-        onTouchStart={handleSectionTouchStart(stockSwipeRef)}
+        onTouchStart={handleSectionTouchStart(stockSwipeRef, safeStockPage, stockPageCount, setStockPage)}
         onTouchEnd={handleSectionTouchEnd(
           stockSwipeRef,
           safeStockPage,
@@ -1507,7 +1485,7 @@ export default function Inventory({ user }) {
       <section
         className="card"
         style={{ touchAction: "pan-y" }}
-        onTouchStart={handleSectionTouchStart(txnSwipeRef)}
+        onTouchStart={handleSectionTouchStart(txnSwipeRef, safeTxnPage, txnPageCount, setTxnPage)}
         onTouchEnd={handleSectionTouchEnd(txnSwipeRef, safeTxnPage, txnPageCount, setTxnPage)}
       >
         <div
