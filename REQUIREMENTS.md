@@ -187,3 +187,50 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
   - `RouteErrorBoundary.jsx` catches runtime render errors per route; `clientErrorReporter.js` captures client errors.
 - **Accessibility**:
   - Semantic landmarks, `aria-label` / `aria-modal` attributes, keyboard navigation, and `prefers-reduced-motion` support.
+
+---
+
+## 6. Gesture Controls
+
+- **Pagination Swipe (1-Second Tap-and-Hold + Horizontal Swipe)**:
+  - Implemented via `useSwipePagination.js` (`startLongPressSwipe`, `SWIPE_HOLD_MS = 1000`).
+  - Moving more than `14px` before the 1-second hold completes cancels the hold so normal horizontal/vertical table scrolling continues uninterrupted.
+  - Holding still for `>= 1000ms` arms swipe pagination (with subtle `navigator.vibrate(30)` haptic feedback when supported), attaches a non-passive `touchmove` listener calling `preventDefault()`, and locks `overflowX: "hidden"` on the touched `.table-scroll` container until `touchend`/`touchcancel`.
+  - Requires a horizontal swipe (`Math.abs(dx) >= clamp(70, 22% viewport width, 120)` and `Math.abs(dx) > Math.abs(dy) * 1.4`) to step Previous/Next page.
+  - Applies across all paginated pages: `CategoriesItems`, `DashboardDrilldown`, `Expense` (list section), `IngredientMappings`, `Inventory` (`stockSwipeRef` & `txnSwipeRef`), `JobStatus`, `MarketingList` (list section), `MarketingLocations`, `MarketingVsRecipe` (`mktSwipe`), `Reports` (`selectionSwipeProps`, `reportSwipeProps`), `Survivors`, `Units`, `Users`, `WeeklyRecipeCost`, and `WeeklyRecipeCostDrilldown`.
+- **Date & Month Swipe Navigation**:
+  - Single-finger horizontal swipes navigate previous/next day or month on `DietChart.jsx`, outer `Expense.jsx`, outer `MarketingList.jsx`, `SurvivorMonthlyReport.jsx`, and `MarketingVsRecipe.jsx` (diet/page swipes). Automatically ignored when a modal is open or when interacting with form controls (`input`, `select`, `textarea`).
+- **Proof PDF Pinch-to-Zoom (`ProofViewer.jsx`)**:
+  - Two-finger pinch gesture dynamically scales PDF proof previews relative to the starting pinch distance (`pinchStateRef`).
+- **Screen Magnifier Long-Press (`ScreenMagnifier.jsx`)**:
+  - Touch-and-hold gesture activates the screen magnifier lens at the held coordinates; moving before the timer completes updates/cancels the pending hold.
+- **Sticky Top Filter Banner Tap-to-Scroll**:
+  - Tapping (or pressing `Enter`/`Space` on) the floating `.report-sticky-filter-banner` on `AuditPack`, `ReorderForecast`, and `StockOutVariance` smoothly scrolls back up to the filter card.
+
+---
+
+## 7. Change Log
+
+### 2026-12-18
+- **Documentation**: Added Section 6 (**Gesture Controls**) and Section 7 (**Change Log**) to `REQUIREMENTS.md`.
+- **Pagination Gesture Update**: Changed all pagination swipe gestures (`useSwipePagination.js` + `Inventory.jsx` stock/transaction sections) to require a 1-second tap-and-hold before swiping and to lock horizontal scrolling while armed.
+- **Planned vs Actual Sticky Filters**: Added `.report-sticky-filter-banner` anchored below `.site-header` (`ResizeObserver`) on `StockOutVariance.jsx`.
+
+### 2026-12-17
+- **Marketing List Category Reset Fix**: Unwrapped the category `<select>` and **Reset** button from the outer `<label>` in `MarketingList.jsx` (using `htmlFor`), added `preventDefault()`/`stopPropagation()`, normalized option values to strings, and cleared `editing` and `items` on reset.
+- **Smart Reorder Forecasting (`/reorder-forecast`)**:
+  - Added `backend/src/services/reorderForecastService.js` and `GET /inventory/reorder-forecast` (estimating days remaining, runout date, urgency tier, and 14-day suggested reorder qty from daily `stock_out` burn rate across `14/30/60/90` days with compatible unit normalization).
+  - Added `ReorderForecast.jsx` with nearest-GPS auto-selection (`fetchLocationsWithGps` + `Use GPS` button), persistent filters (`localStorage`), sticky top filter banner, and immediate loading without waiting on GPS.
+  - Lowered `useSectionReveal.js` `IntersectionObserver` threshold from `0.18` to `0.01` (and initial viewport ratio `0.88` -> `0.98`) so tall table cards reveal properly on mobile.
+- **Monthly Closing / Audit Pack (`/audit-pack`)**:
+  - Added zero-dependency `backend/src/utils/zipBuilder.js` and `backend/src/utils/xlsxBuilder.js` (multi-sheet OpenXML `.xlsx` generator).
+  - Added `auditPackService.js`, `auditPackController.js`, `GET /reports/audit-pack/preview`, and `GET /reports/audit-pack/download` bundling `01_audit_summary.pdf`, `02_monthly_audit_workbook.xlsx` (*Expense Ledger*, *Survivor Breakdown*, *Diet & Stock-Out*, *Proof Index*), and indexed `proofs/*.pdf`.
+  - Fixed `usr.name` -> `usr.full_name` SQL error, fixed GPS `bestLocation` lookup, removed stray subtitle backticks, added persistent filters (`localStorage`), and fixed sticky top filter banner offset (`.site-header` + `ResizeObserver`).
+- **Duplicate Expense & Anomaly Guard**:
+  - Added `backend/src/services/expenseAnomalyService.js` with `POST /expenses/check-anomalies`, `GET /expenses/anomalies`, `POST /expenses/anomalies/accept`, `POST /expenses/anomalies/accept-all`, and `DELETE /expenses/anomalies/:id` (bypasses the 1-week lock for anomaly rejection).
+  - Added pre-save warning modal and past expense scan modal in `Expense.jsx` with survivor share details, missing survivors list, **Accept** / **Reject** under each anomaly, **Accept All**, theme `.primary`/`.danger` buttons, fixed bottom modal footer, and `runAnomalyScan()` rescan fix.
+
+### 2026-12-16
+- **Persistent Pre-Login Theme**: Added synchronous `<head>` theme initialization script in `frontend/index.html` and a floating Dark/Light pill toggle on `Login.jsx`.
+- **Planned vs Actual Variance Insights (`/stock-out-variance`)**: Fixed DB import (`../db/index.js`), added `Daily (7d)` / `Weekly (4w)` / `Monthly (3m)` / `Yearly (2y)` tabs, automatic GPS location selection, `20%` default drift threshold, smart unit matching (`g`/`gram`, `kg`/`kilo gram`, `l`/`litre`, `ml`/`milli litre`), and collapsed-by-default breakdown with Expand All / Collapse All icon button.
+- **Sticky Top Auto-Animate & Recipe Sorting**: Added vertical slide-down/up `@formkit/auto-animate` transitions for sticky top banners, and ranked Add Recipe suggestions by same weekday + meal timing.
