@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CalendarHeart, Pencil, Plus, Trash2 } from "lucide-react";
-import { api } from "../../api";
+import { api, showToast } from "../../lib/api";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
-import { notifyError, notifySuccess } from "../../lib/toast";
-import { formatLongDateWithWeekday, todayKolkata } from "../../lib/dates";
+import { formatLongDateWithWeekday, todayKolkata } from "../../utils/dates.js";
 import { isSundayDate, setHolidaysCache, useHolidayTheme } from "../../hooks/useHolidayTheme";
 
 export default function Holidays() {
@@ -28,7 +27,7 @@ export default function Holidays() {
       setRows(list);
       setHolidaysCache(list);
     } catch (err) {
-      notifyError(err?.message || "Failed to load holidays.");
+      showToast("error", err?.message || "Failed to load holidays.");
     } finally {
       setLoading(false);
     }
@@ -61,7 +60,7 @@ export default function Holidays() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.holidayDate || !form.name.trim()) {
-      notifyError("Holiday date and name are required.");
+      showToast("error", "Holiday date and name are required.");
       return;
     }
     setSaving(true);
@@ -76,18 +75,18 @@ export default function Holidays() {
           method: "PUT",
           body: JSON.stringify(payload),
         });
-        notifySuccess("Holiday updated.");
+        showToast("success", "Holiday updated.");
       } else {
         await api("/holidays", {
           method: "POST",
           body: JSON.stringify(payload),
         });
-        notifySuccess("Holiday marked.");
+        showToast("success", "Holiday marked.");
       }
       resetForm();
       await loadHolidays();
     } catch (err) {
-      notifyError(err?.message || "Failed to save holiday.");
+      showToast("error", err?.message || "Failed to save holiday.");
     } finally {
       setSaving(false);
     }
@@ -108,10 +107,10 @@ export default function Holidays() {
     try {
       await api(`/holidays/${row.id}`, { method: "DELETE" });
       if (editingId === row.id) resetForm();
-      notifySuccess("Holiday removed.");
+      showToast("success", "Holiday removed.");
       await loadHolidays();
     } catch (err) {
-      notifyError(err?.message || "Failed to remove holiday.");
+      showToast("error", err?.message || "Failed to remove holiday.");
     }
   };
 

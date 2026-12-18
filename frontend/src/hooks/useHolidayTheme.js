@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../api";
+import { api } from "../lib/api";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HOLIDAYS_EVENT = "daily-expenses:holidays-updated";
