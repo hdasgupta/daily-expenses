@@ -121,6 +121,25 @@ async function openNativeFile(blob, fileName) {
   });
 }
 
+export async function saveOrOpenBlob(blob, fileName = "document.pdf") {
+  const safeName = buildFileName(fileName, blob?.type || "application/pdf", "");
+
+  if (isNativePlatform()) {
+    await openNativeFile(blob, safeName);
+    return { native: true, fileName: safeName };
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = safeName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return { native: false, fileName: safeName };
+}
+
 export async function openRemoteFile(url, fileName = "expense-proof") {
   if (!url) {
     throw new Error("Proof file URL is not available.");

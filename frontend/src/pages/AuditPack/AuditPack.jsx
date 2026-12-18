@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, Filter, LocateFixed, RefreshCw } from "lucide-react";
 import { api, fetchApiArrayBuffer, showToast } from "../../lib/api";
+import { saveOrOpenBlob } from "../../lib/download";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -244,16 +245,15 @@ export default function AuditPack() {
       if (locationId) qs.set("locationId", locationId);
       const buffer = await fetchApiArrayBuffer(`/reports/audit-pack/download?${qs.toString()}`);
       const blob = new Blob([buffer], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
       const safeLoc = cleanLocationSlug(selectedLocationName);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `audit-pack-${month}${safeLoc ? `-${safeLoc}` : ""}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast("success", `Audit pack PDF downloaded for ${preview?.monthLabel || month}.`);
+      const fileName = `audit-pack-${month}${safeLoc ? `-${safeLoc}` : ""}.pdf`;
+      const result = await saveOrOpenBlob(blob, fileName);
+      showToast(
+        "success",
+        result?.native
+          ? `Audit pack PDF ready to open or share for ${preview?.monthLabel || month}.`
+          : `Audit pack PDF downloaded for ${preview?.monthLabel || month}.`,
+      );
     } catch (err) {
       setError(err?.message || "Failed to download audit pack PDF.");
       showToast("error", err?.message || "Failed to download audit pack PDF.");
