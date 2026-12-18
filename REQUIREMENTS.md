@@ -119,14 +119,25 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 
 ### 4.2 Animations & Motion System
 - **Unified AutoAnimate Plugin (`frontend/src/lib/autoAnimatePlugins.js`)**:
-  - `SLIDE_EASING` (`cubic-bezier(0.22, 1, 0.36, 1)`), `animateSlideFromLeft`, and `createSlideFromLeftPlugin` power all slide-in reveals.
+  - `SLIDE_EASING` (`cubic-bezier(0.22, 1, 0.36, 1)`), `animateSlideFromLeft`, and `createSlideFromLeftPlugin` power slide-in reveals across the app.
+  - **Sticky Top Banner Slide-Down / Slide-Up (`STICKY_TOP_BANNER_SELECTOR`)**: Vertical slide-down (`240ms`) and slide-up (`180ms`) via `@formkit/auto-animate` on all sticky top banners while preserving `translateX(-50%)` centering.
 - **Navigation Drawer Slide-In (`Layout.jsx`, `01-theme-and-layout.css`)**:
   - Drawer container slides in over `0.16s cubic-bezier(0.22, 1, 0.36, 1)`; drawer items stagger in from the left (`offsetX: -28`, `duration: 300ms`, `35ms` stagger, `45ms` initial delay) using `IntersectionObserver` for scroll-revealed items.
-- **Section & Modal Animations**:
-  - `useSectionReveal.js`: Lazy left-slide reveals for page sections on mount/scroll.
-  - `useAnimatedPresence.js`: Smooth 190ms mount/unmount (`is-closing`) transitions for `Modal.jsx` and `ConfirmDialog.jsx`.
-  - `useSwipeTransition.js` & `useSwipePagination.js`: Touch swipe transitions and horizontal swipe pagination on mobile.
-  - Respects `prefers-reduced-motion: reduce`.
+- **Page Section & Collapsible Animations**:
+  - `useSectionReveal.js`: Initial route reveal guard (`page-loading-blank`, `140ms` no-API fallback / `15s` safety timer) and lazy left-slide reveals (`offsetX: -36`, `duration: 620ms`) driven by `IntersectionObserver` (`threshold: 0.01`, `rootMargin: "0px 0px -2% 0px"`) plus `MutationObserver` for dynamically loaded cards.
+  - `useAutoCollapsibleSections.js`: Smooth AutoAnimate expand/collapse transitions for collapsible form and filter sections.
+- **List, Swipe & Pagination Animations**:
+  - `useSwipePagination.js`: AutoAnimate row transitions (`useAutoAnimate()`) on paginated tables/lists paired with 1-second tap-and-hold swipe navigation.
+  - `useSwipeTransition.js`: Smooth horizontal slide transition when stepping dates, months, or pages via touch swipe.
+- **Modal & Overlay Presence (`useAnimatedPresence.js`, `03-reports-and-pickers.css`)**:
+  - Smooth `190ms` mount/unmount (`is-closing`) lifecycle for `Modal.jsx` and `ConfirmDialog.jsx`.
+  - Keyframes: `modalBackdropIn`, `modalBackdropOut`, `modalPopUp`, `modalPopDown`.
+- **Feedback, Validation & Loader Keyframes**:
+  - **Mandatory Field Feedback (`02-forms-and-tables.css`)**: `mandatoryFieldPulse` highlight pulse and directional tooltip transitions (`mandatoryTooltipInTop`, `mandatoryTooltipInBottom`, `mandatoryTooltipOutTop`, `mandatoryTooltipOutBottom`).
+  - **Global Loader (`03-reports-and-pickers.css`)**: `hourglass` rotation animation inside `Loader.jsx`.
+  - **Toast Notifications (`04-responsive-and-modals.css`)**: `toast-progress` countdown bar animation inside `Toast.jsx`.
+  - **Job Status Spinner (`jobStatus.css`)**: `job-status-spin` continuous rotation for active background jobs.
+- **Accessibility**: All JavaScript and CSS animations honor `prefers-reduced-motion: reduce` (shortening durations to `1ms` and skipping `page-loading-blank` / reveal delays).
 
 ### 4.3 Roles, Permissions & Persistent Pages / State
 - **Role-Based Route & UI Gating (`permissions.js`, `routes.js`)**:
@@ -213,6 +224,7 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 
 ### 2026-12-18
 - **Documentation**: Added Section 6 (**Gesture Controls**) and Section 7 (**Change Log**) to `REQUIREMENTS.md`.
+- **Animation Documentation**: Expanded Section 4.2 (**Animations & Motion System**) in `REQUIREMENTS.md` with all AutoAnimate plugins, sticky top banner transitions, hooks, and CSS `@keyframes`.
 - **Pagination Gesture Update**: Changed all pagination swipe gestures (`useSwipePagination.js` + `Inventory.jsx` stock/transaction sections) to require a 1-second tap-and-hold before swiping and to lock horizontal scrolling while armed.
 - **Planned vs Actual Sticky Filters**: Added `.report-sticky-filter-banner` anchored below `.site-header` (`ResizeObserver`) on `StockOutVariance.jsx`.
 
