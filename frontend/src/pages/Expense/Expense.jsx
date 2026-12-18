@@ -3846,8 +3846,11 @@ export default function Expense() {
                 <AlertTriangle size={16} /> Survivor Allocation Deviation
               </strong>
               <span className="muted" style={{ fontSize: "0.86rem" }}>
-                Allocated to <strong>{anomalyWarnData.allocatedCount}</strong> survivor(s), but
-                current active headcount is <strong>{anomalyWarnData.activeHeadcount}</strong>.
+                Allocated to <strong>{anomalyWarnData.allocatedCount}</strong> survivor(s), but{" "}
+                {anomalyWarnData.headcountScope === "location"
+                  ? "expected headcount for this location"
+                  : "current active headcount"}{" "}
+                is <strong>{anomalyWarnData.expectedHeadcount ?? anomalyWarnData.activeHeadcount}</strong>.
               </span>
               {anomalyPendingSave?.editingIdSnapshot ? (
                 <div className="form-actions" style={{ justifyContent: "flex-end" }}>
@@ -4147,8 +4150,8 @@ export default function Expense() {
                 <h3 style={{ margin: 0, fontSize: "1rem" }}>Survivor Allocation Deviations</h3>
                 {!anomalyScanData.headcountAnomalies?.length ? (
                   <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
-                    All past expenses match the active headcount ({anomalyScanData.activeHeadcount}
-                    ).
+                    All past expenses match their expected headcount (location-scoped where
+                    available; global headcount: {anomalyScanData.activeHeadcount}).
                   </p>
                 ) : (
                   <div style={{ display: "grid", gap: "0.65rem" }}>

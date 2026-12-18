@@ -81,6 +81,58 @@ export async function getActiveHeadcount() {
   return Number(res.rows?.[0]?.cnt || 0);
 }
 
+async function getExpectedSurvivorsForLocation(locationId) {
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? String(locationId).trim()
+    : null;
+  if (cleanLoc) {
+    const locRes = await q(
+      `SELECT DISTINCT s.id::text AS id, s.full_name AS "fullName"
+         FROM public.expenses e
+         JOIN public.expense_shares es ON es.expense_id = e.id
+         JOIN public.survivors s ON s.id = es.survivor_id
+        WHERE e.location_id = $1::bigint
+        ORDER BY s.full_name ASC, s.id ASC`,
+      [cleanLoc],
+    );
+    if (locRes.rows?.length) {
+      return {
+        survivors: locRes.rows,
+        count: locRes.rows.length,
+        scopedToLocation: true,
+      };
+    }
+  }
+  const all = await fetchAllSurvivors();
+  return {
+    survivors: all,
+    count: all.length,
+    scopedToLocation: false,
+  };
+}
+
+async function fetchSurvivorsByLocationMap() {
+  const res = await q(
+    `SELECT DISTINCT e.location_id::text AS "locationId",
+                     s.id::text AS id,
+                     s.full_name AS "fullName"
+       FROM public.expenses e
+       JOIN public.expense_shares es ON es.expense_id = e.id
+       JOIN public.survivors s ON s.id = es.survivor_id
+      WHERE e.location_id IS NOT NULL
+      ORDER BY e.location_id ASC, s.full_name ASC, s.id ASC`,
+  );
+  const map = new Map();
+  for (const row of res.rows || []) {
+    if (!map.has(row.locationId)) map.set(row.locationId, []);
+    map.get(row.locationId).push({
+      id: row.id,
+      fullName: row.fullName,
+    });
+  }
+  return map;
+}
+
 export async function acceptExpenseAnomaly({ anomalyType, anomalyKey, userId = null } = {}) {
   await ensureExpenseAnomalySchema();
   const type = String(anomalyType || "").trim();
@@ -166,7 +218,7 @@ export async function checkExpenseAnomalies({
       .filter(Boolean),
   ).size;
 
-  const [dupRes, activeHeadcount, dismissed] = await Promise.all([
+  const [dupRes, locationExpected, dismissed] = await Promise.all([
     /^\d{4}-\d{2}-\d{2}$/.test(cleanDate) && cleanAmount > 0
       ? q(
           `SELECT e.id,
@@ -190,9 +242,10 @@ export async function checkExpenseAnomalies({
           [cleanDate, cleanAmount, cleanLoc, cleanExcludeId],
         )
       : Promise.resolve({ rows: [] }),
-    getActiveHeadcount(),
+    getExpectedSurvivorsForLocation(cleanLoc),
     getDismissedSets(),
   ]);
+  const activeHeadcount = locationExpected.count;
 
   const dupDismissed = dismissed.duplicateKeys.has(duplicateKey);
   const headcountDismissed = cleanExcludeId
@@ -219,6 +272,8 @@ export async function checkExpenseAnomalies({
     duplicateKey,
     duplicates,
     activeHeadcount,
+    expectedHeadcount: activeHeadcount,
+    headcountScope: locationExpected.scopedToLocation ? "location" : "global",
     allocatedCount: uniqueSurvivorCount,
     headcountMismatch,
   };
@@ -265,21 +320,33 @@ export async function scanPastExpenseAnomalies() {
     ),
     activeHeadcount > 0
       ? q(
-          `SELECT e.id,
+          `WITH loc_headcount AS (
+             SELECT e.location_id,
+                    COUNT(DISTINCT es.survivor_id)::int AS loc_cnt
+               FROM public.expenses e
+               JOIN public.expense_shares es ON es.expense_id = e.id
+              WHERE e.location_id IS NOT NULL
+              GROUP BY e.location_id
+           )
+           SELECT e.id,
                   e.expense_date::text AS "expenseDate",
                   e.total_cost::float8 AS "totalCost",
                   e.expense_type AS "expenseType",
+                  e.location_id::text AS "locationId",
                   c.name AS category,
                   COALESCE(i.name, e.other_item, 'Total') AS item,
                   ml.name AS "locationName",
-                  COUNT(DISTINCT es.survivor_id)::int AS "allocatedCount"
+                  COUNT(DISTINCT es.survivor_id)::int AS "allocatedCount",
+                  COALESCE(lh.loc_cnt, $1)::int AS "expectedHeadcount",
+                  (lh.loc_cnt IS NOT NULL) AS "scopedToLocation"
              FROM public.expenses e
              JOIN public.categories c ON c.id = e.category_id
              LEFT JOIN public.items i ON i.id = e.item_id
              LEFT JOIN public.marketing_locations ml ON ml.id = e.location_id
              LEFT JOIN public.expense_shares es ON es.expense_id = e.id
-            GROUP BY e.id, c.name, i.name, ml.name
-           HAVING COUNT(DISTINCT es.survivor_id) <> $1
+             LEFT JOIN loc_headcount lh ON lh.location_id = e.location_id
+            GROUP BY e.id, e.location_id, c.name, i.name, ml.name, lh.loc_cnt
+           HAVING COUNT(DISTINCT es.survivor_id) <> COALESCE(lh.loc_cnt, $1)
             ORDER BY e.expense_date DESC, e.id DESC
             LIMIT 300`,
           [activeHeadcount],
@@ -321,9 +388,10 @@ export async function scanPastExpenseAnomalies() {
     ...duplicateGroups.flatMap((g) => g.expenses.map((e) => e.id)),
     ...filteredHeadcountRows.map((r) => r.id),
   ];
-  const [sharesMap, allSurvivors] = await Promise.all([
+  const [sharesMap, allSurvivors, locSurvivorsMap] = await Promise.all([
     fetchSharesByExpenseIds(allFlaggedIds),
     filteredHeadcountRows.length ? fetchAllSurvivors() : Promise.resolve([]),
+    filteredHeadcountRows.length ? fetchSurvivorsByLocationMap() : Promise.resolve(new Map()),
   ]);
 
   for (const group of duplicateGroups) {
@@ -337,15 +405,21 @@ export async function scanPastExpenseAnomalies() {
   const headcountAnomalies = filteredHeadcountRows.map((r) => {
     const shares = sharesMap.get(String(r.id)) || [];
     const presentIds = new Set(shares.map((s) => String(s.survivorId)));
-    const missingSurvivors = allSurvivors
+    const locPool =
+      r.locationId && locSurvivorsMap.has(String(r.locationId))
+        ? locSurvivorsMap.get(String(r.locationId))
+        : allSurvivors;
+    const expectedHeadcount = Number(r.expectedHeadcount || locPool.length || activeHeadcount);
+    const missingSurvivors = locPool
       .filter((s) => !presentIds.has(String(s.id)))
       .map((s) => s.fullName);
     return {
       ...r,
       totalCost: round2(r.totalCost),
       locationName: r.locationName || "No Location",
-      expectedHeadcount: activeHeadcount,
-      delta: Number(r.allocatedCount || 0) - activeHeadcount,
+      expectedHeadcount,
+      headcountScope: r.scopedToLocation ? "location" : "global",
+      delta: Number(r.allocatedCount || 0) - expectedHeadcount,
       shares,
       missingSurvivors,
     };
