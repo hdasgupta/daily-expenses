@@ -3368,7 +3368,7 @@ export async function getDietChartStockCoverage({
          LEFT JOIN public.items i ON i.id = m.item_id
          LEFT JOIN public.units u ON u.id = m.unit_id
         WHERE LOWER(TRIM(COALESCE(m.status, ''))) = 'pending'
-          AND m.purchase_date::date BETWEEN $1::date AND $2::date
+          AND m.purchase_date::date BETWEEN ($1::date - INTERVAL '7 days')::date AND $2::date
           AND ($3 = '' OR m.location_id = NULLIF($3, '')::bigint OR m.location_id IS NULL)
           AND COALESCE(m.quantity, 0) > 0
         ORDER BY m.purchase_date::date ASC, m.id ASC`,
@@ -3467,6 +3467,7 @@ export async function getDietChartStockCoverage({
         itemId: st?.itemId || cleanId || null,
         itemName: st?.itemName || cleanName,
         initialStockBase: st ? st.baseQty : 0,
+        priorPendingBase: 0,
         stockFamily: st ? st.family : "unknown",
         baseLabel: st?.baseLabel || "",
         families: new Set(st && st.baseQty > 0 && st.family !== "unknown" ? [st.family] : []),
@@ -3507,23 +3508,28 @@ export async function getDietChartStockCoverage({
     }
   }
 
-  // Accumulate pending ("to be purchased") marketing list items per day
+  // Accumulate pending ("to be purchased") marketing list items per day,
+  // carrying forward still-pending items from the prior 7 days into Day 1 opening.
   for (const m of mktRes.rows || []) {
     const d = String(m.purchase_date || "").slice(0, 10);
     const b = ensureBucket(m.item_id, m.item_name);
-    if (!b.byDay[d]) continue;
     const norm = covNormalizeUnit(m.unit_name);
     if (norm.family !== "unknown") b.families.add(norm.family);
     if (!b.baseLabel && norm.baseLabel) b.baseLabel = norm.baseLabel;
-    b.byDay[d].toPurchase += Number(m.quantity || 0) * norm.factor;
+    const qtyBase = Number(m.quantity || 0) * norm.factor;
+    if (b.byDay[d]) {
+      b.byDay[d].toPurchase += qtyBase;
+    } else if (d && d < start) {
+      b.priorPendingBase += qtyBase;
+    }
   }
 
   // Compute cumulative day-by-day balances
   const items = [];
   for (const b of buckets.values()) {
     const hasMismatch = b.mismatch || b.families.size > 1;
-    let running = b.initialStockBase;
-    let totalPurchaseBase = 0;
+    let running = b.initialStockBase + b.priorPendingBase;
+    let totalPurchaseBase = b.priorPendingBase;
     let totalPlannedBase = 0;
     let hasShortfall = false;
     let usedPurchase = false;
@@ -3546,7 +3552,11 @@ export async function getDietChartStockCoverage({
         status = "shortfall";
         hasShortfall = true;
         if (!firstShortfallDate) firstShortfallDate = d;
-      } else if (planned > 0 && opening + 1e-6 < planned && closing >= -1e-6) {
+      } else if (
+        planned > 0 &&
+        totalPlannedBase > b.initialStockBase + 1e-6 &&
+        closing >= -1e-6
+      ) {
         status = "covered";
         usedPurchase = true;
       } else if (planned > 0) {
@@ -3585,6 +3595,7 @@ export async function getDietChartStockCoverage({
       itemName: b.itemName,
       baseLabel: b.baseLabel,
       initialStock: covFormatQty(b.initialStockBase, b.baseLabel),
+      priorPending: covFormatQty(b.priorPendingBase, b.baseLabel),
       totalToPurchase: covFormatQty(totalPurchaseBase, b.baseLabel),
       totalPlanned: covFormatQty(totalPlannedBase, b.baseLabel),
       finalBalance: covFormatQty(running, b.baseLabel),

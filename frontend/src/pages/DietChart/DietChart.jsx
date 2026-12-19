@@ -2676,7 +2676,14 @@ export default function DietChart({ user } = {}) {
                                   </div>
                                 ) : null}
                               </td>
-                              <td style={{ whiteSpace: "nowrap" }}>{fmtQty(it.initialStock)}</td>
+                              <td style={{ whiteSpace: "nowrap" }}>
+                                <div>{fmtQty(it.initialStock)}</div>
+                                {Number(it.priorPending?.value) > 0 ? (
+                                  <div className="cov-text-buy" style={{ fontSize: "0.68rem" }} title="Pending marketing list items from the prior 7 days carried forward">
+                                    +{fmtQty(it.priorPending)} carried
+                                  </div>
+                                ) : null}
+                              </td>
                               {(it.daily || []).map((cell) => {
                                 const cellBgClass =
                                   cell.status === "shortfall"
