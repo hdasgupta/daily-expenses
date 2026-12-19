@@ -2203,6 +2203,7 @@ export default function MarketingList({
                 const cat = categories.find((c) => String(c.id) === String(form.categoryId));
                 return cat?.name ? `Category: ${cat.name}` : "Category: All";
               })(),
+              showingAllUnpurchased ? `Unpurchased only (${allUnpurchasedCount})` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
