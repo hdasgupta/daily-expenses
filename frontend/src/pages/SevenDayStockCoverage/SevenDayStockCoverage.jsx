@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { fetchLocationsWithGps } from "../../lib/locationTracker";
 import { todayKolkata } from "../../utils/dates.js";
 import "../DietChart/dietChart.css";
+import "./sevenDayStockCoverage.css";
 
 function fmtQty(q) {
   return q && Number.isFinite(Number(q.value))
@@ -43,7 +44,7 @@ export default function SevenDayStockCoverage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [data, setData] = useState(null);
-  const [shortfallOnly, setShortfallOnly] = useState(false);
+  const [activeTab, setActiveTab] = useState("all");
   const [cellModal, setCellModal] = useState(null);
 
   useEffect(() => {
@@ -92,10 +93,38 @@ export default function SevenDayStockCoverage() {
   }, [startDate, locationId, loadCoverage]);
 
   const allItems = Array.isArray(data?.items) ? data.items : [];
-  const rows = shortfallOnly
-    ? allItems.filter((it) => it.overallStatus === "shortfall" || it.overallStatus === "mismatch")
-    : allItems;
+  const tabCounts = useMemo(() => ({
+    all: allItems.length,
+    shortfall: allItems.filter(
+      (it) => it.overallStatus === "shortfall" || it.overallStatus === "mismatch",
+    ).length,
+    covered: allItems.filter((it) => it.overallStatus === "covered").length,
+    in_stock: allItems.filter((it) => it.overallStatus === "in_stock").length,
+  }), [allItems]);
+
+  const rows = useMemo(() => {
+    if (activeTab === "shortfall") {
+      return allItems.filter(
+        (it) => it.overallStatus === "shortfall" || it.overallStatus === "mismatch",
+      );
+    }
+    if (activeTab === "covered") {
+      return allItems.filter((it) => it.overallStatus === "covered");
+    }
+    if (activeTab === "in_stock") {
+      return allItems.filter((it) => it.overallStatus === "in_stock");
+    }
+    return allItems;
+  }, [allItems, activeTab]);
+
   const dayCols = Array.isArray(data?.days) ? data.days : [];
+
+  const filterTabs = [
+    { id: "all", label: "All", count: tabCounts.all, cls: "" },
+    { id: "shortfall", label: "Shortfall", count: tabCounts.shortfall, cls: " cov-tab-shortfall" },
+    { id: "covered", label: "w/ Purchase", count: tabCounts.covered, cls: " cov-tab-covered" },
+    { id: "in_stock", label: "In Stock", count: tabCounts.in_stock, cls: " cov-tab-in-stock" },
+  ];
 
   return (
     <div className="diet-page">
@@ -174,19 +203,11 @@ export default function SevenDayStockCoverage() {
           </label>
           <button
             type="button"
-            className={`diet-chip${shortfallOnly ? " active" : ""}`}
-            onClick={() => setShortfallOnly((v) => !v)}
-          >
-            Shortfall Only
-          </button>
-          <button
-            type="button"
-            className="diet-chip"
+            className="cov-refresh-btn"
             onClick={() => void loadCoverage(startDate, locationId)}
             disabled={loading}
-            style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}
           >
-            <RefreshCw size={14} />
+            <RefreshCw size={15} className={loading ? "cov-refresh-icon-spin" : undefined} />
             {loading ? "Refreshing…" : "Refresh"}
           </button>
           {data?.startDate && data?.endDate ? (
@@ -194,6 +215,25 @@ export default function SevenDayStockCoverage() {
               Window: {data.startDate} to {data.endDate}
             </span>
           ) : null}
+        </div>
+
+        <div className="cov-tabs" role="tablist" aria-label="Filter items by stock status">
+          {filterTabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`cov-tab${tab.cls}${isActive ? " is-active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                <span>{tab.label}</span>
+                <span className="cov-tab-count">{tab.count}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -206,9 +246,13 @@ export default function SevenDayStockCoverage() {
           </p>
         ) : !rows.length ? (
           <p className="diet-muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-            {shortfallOnly
+            {activeTab === "shortfall"
               ? "No shortfalls found for the selected 7-day window."
-              : "No planned recipe stock-outs or pending purchases found for the selected 7-day window."}
+              : activeTab === "covered"
+                ? "No items covered by pending purchases for the selected 7-day window."
+                : activeTab === "in_stock"
+                  ? "No items fully covered by current stock for the selected 7-day window."
+                  : "No planned recipe stock-outs or pending purchases found for the selected 7-day window."}
           </p>
         ) : (
           <div style={{ overflowX: "auto", width: "100%" }}>
