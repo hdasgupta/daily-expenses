@@ -2518,18 +2518,31 @@ export default function MarketingList({
               {autoCostHint && <small className="location-auto-hint">{autoCostHint}</small>}
             </label>
             <div className="marketing-list-form-actions">
-              <button
-                className="primary"
-                type="submit"
-                disabled={isSelectedDateLocked}
-                title={
-                  isSelectedDateLocked
-                    ? "Marketing list items that are 1 week old or older cannot be edited"
-                    : undefined
-                }
-              >
-                {editing ? "Save changes" : "Add to marketing list"}
-              </button>
+              {(() => {
+                const missingFields = [
+                  !String(form.purchaseDate || "").trim() ? "Date" : null,
+                  !String(form.locationId || "").trim() ? "Location" : null,
+                  !String(form.categoryId || "").trim() ? "Category" : null,
+                  !String(form.itemId || "").trim() ? "Known item" : null,
+                  !String(form.itemName || "").trim() ? "Item name" : null,
+                ].filter(Boolean);
+                const disabled = isSelectedDateLocked || missingFields.length > 0;
+                const title = isSelectedDateLocked
+                  ? "Marketing list items that are 1 week old or older cannot be edited"
+                  : missingFields.length > 0
+                    ? `Required: ${missingFields.join(", ")}`
+                    : undefined;
+                return (
+                  <button
+                    className="primary"
+                    type="submit"
+                    disabled={disabled}
+                    title={title}
+                  >
+                    {editing ? "Save changes" : "Add to marketing list"}
+                  </button>
+                );
+              })()}
               <button
                 type="button"
                 className="secondary"

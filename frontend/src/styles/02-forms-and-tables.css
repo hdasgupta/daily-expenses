@@ -581,50 +581,35 @@
 input[type="file"].expense-proof-file-input {
   width: 100%;
   padding: 6px 8px;
-  border-radius: 10px;
-  border: 1px dashed var(--line, #cbd5e1);
-  background: var(--surface, #ffffff);
-  color: var(--ink, #0f172a);
+  border-radius: 9px;
+  border: 1px dashed var(--line);
+  background: var(--soft);
+  color: var(--text);
   font-size: 0.86rem;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 input[type="file"].expense-proof-file-input:hover {
-  border-color: var(--accent, #2563eb);
+  border-color: var(--primary);
 }
 
 input[type="file"].expense-proof-file-input::file-selector-button,
 input[type="file"].expense-proof-file-input::-webkit-file-upload-button {
   margin-right: 10px;
-  padding: 7px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--accent, #2563eb);
-  background: var(--accent, #2563eb);
-  color: #ffffff;
-  font-size: 0.82rem;
+  padding: 8px 13px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+  color: #fff;
+  font-size: 0.84rem;
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
-  transition: opacity 0.15s ease, filter 0.15s ease;
+  transition: filter 0.15s ease;
 }
 
 input[type="file"].expense-proof-file-input::file-selector-button:hover,
 input[type="file"].expense-proof-file-input::-webkit-file-upload-button:hover {
-  filter: brightness(1.08);
-}
-
-.dark input[type="file"].expense-proof-file-input,
-html.dark input[type="file"].expense-proof-file-input {
-  border-color: rgba(148, 163, 184, 0.4);
-  background: rgba(15, 23, 42, 0.65);
-  color: #e2e8f0;
-}
-
-.dark input[type="file"].expense-proof-file-input::file-selector-button,
-.dark input[type="file"].expense-proof-file-input::-webkit-file-upload-button,
-html.dark input[type="file"].expense-proof-file-input::file-selector-button,
-html.dark input[type="file"].expense-proof-file-input::-webkit-file-upload-button {
-  border-color: #60a5fa;
-  background: #2563eb;
-  color: #ffffff;
+  filter: brightness(1.06);
 }
