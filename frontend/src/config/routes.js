@@ -70,6 +70,7 @@ import MarketingLocations from "../pages/MarketingLocations/MarketingLocations";
 import ReminderTimes from "../pages/ReminderTimes/ReminderTimes";
 import DietChart from "../pages/DietChart/DietChart";
 import MarketingVsRecipe from "../pages/MarketingVsRecipe/MarketingVsRecipe";
+import SevenDayStockCoverage from "../pages/SevenDayStockCoverage/SevenDayStockCoverage";
 import RecipeMaster from "../pages/RecipeMaster/RecipeMaster";
 import StockOutVariance from "../pages/StockOutVariance/StockOutVariance";
 import AuditPack from "../pages/AuditPack/AuditPack";
@@ -205,6 +206,7 @@ export const routes = {
   "/marketing-vs-recipe": { component: MarketingVsRecipe, permission: "add-expense", managerOrAdminOnly: true },
   "/recipe-master": { component: RecipeMaster, permission: "add-expense" },
   "/stock-out-variance": { component: StockOutVariance, permission: "add-expense", managerOrAdminOnly: true },
+  "/seven-day-stock-coverage": { component: SevenDayStockCoverage, permission: "add-expense", managerOrAdminOnly: true },
   "/audit-pack": { component: AuditPack, permission: "report" },
   "/holidays": { component: Holidays, permission: "add-item", adminOnly: true },
   "/reorder-forecast": { component: ReorderForecast, permission: "add-expense", managerOrAdminOnly: true },

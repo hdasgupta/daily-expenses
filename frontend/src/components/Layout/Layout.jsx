@@ -109,6 +109,14 @@ const navItems = [
     managerOrAdminOnly: true,
   },
   {
+    group: "Diet Chart",
+    path: "/seven-day-stock-coverage",
+    label: "7-Day Stock Coverage",
+    icon: BarChart3,
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+  },
+  {
     group: "Manipulation",
     path: "/report",
     label: "Reports",
