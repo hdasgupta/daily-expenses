@@ -3375,6 +3375,7 @@ export async function getDietChartStockCoverage({
     ),
     q(
       `SELECT chart_date::text AS chart_date,
+              meal,
               LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) AS recipe_key,
               COALESCE(recipe_snapshot->>'name', 'Recipe') AS recipe_name
          FROM public.food_chart_entries
@@ -3443,7 +3444,7 @@ export async function getDietChartStockCoverage({
       const st = stockByKey.get(key) || null;
       const byDay = {};
       for (const d of dayList) {
-        byDay[d] = { toPurchase: 0, planned: 0, recipes: [] };
+        byDay[d] = { toPurchase: 0, planned: 0, recipes: [], recipeDetails: [] };
       }
       buckets.set(key, {
         key,
@@ -3465,6 +3466,7 @@ export async function getDietChartStockCoverage({
     const d = String(entry.chart_date || "").slice(0, 10);
     const rk = String(entry.recipe_key || "").trim().toLowerCase();
     const rName = String(entry.recipe_name || "Recipe").trim();
+    const mealName = String(entry.meal || "").trim();
     const pRows = plannedByRecipeKey.get(rk);
     if (!pRows || !pRows.length) continue;
     for (const pr of pRows) {
@@ -3473,10 +3475,16 @@ export async function getDietChartStockCoverage({
       const norm = covNormalizeUnit(pr.unit_name);
       if (norm.family !== "unknown") b.families.add(norm.family);
       if (!b.baseLabel && norm.baseLabel) b.baseLabel = norm.baseLabel;
-      b.byDay[d].planned += Number(pr.quantity || 0) * norm.factor;
+      const addBase = Number(pr.quantity || 0) * norm.factor;
+      b.byDay[d].planned += addBase;
       if (!b.byDay[d].recipes.includes(rName)) {
         b.byDay[d].recipes.push(rName);
       }
+      b.byDay[d].recipeDetails.push({
+        meal: mealName || "—",
+        recipeName: rName,
+        planned: covFormatQty(addBase, norm.baseLabel || b.baseLabel),
+      });
     }
   }
 
@@ -3541,6 +3549,7 @@ export async function getDietChartStockCoverage({
         closing: closeFmt,
         hasActivity: toPurchase > 0 || planned > 0,
         recipes: cell.recipes,
+        recipeDetails: cell.recipeDetails,
         status,
       };
     });

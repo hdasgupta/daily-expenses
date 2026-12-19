@@ -466,6 +466,7 @@ export default function DietChart({ user } = {}) {
   const [coverageError, setCoverageError] = useState("");
   const [coverageData, setCoverageData] = useState(null);
   const [coverageShortfallOnly, setCoverageShortfallOnly] = useState(false);
+  const [coverageCellModal, setCoverageCellModal] = useState(null);
 
   const loadSevenDayCoverage = async (targetDate = date, targetLoc = locationId) => {
     if (!isManagerOrAdmin) return;
@@ -2699,12 +2700,32 @@ export default function DietChart({ user } = {}) {
                                 return (
                                   <td
                                     key={cell.date}
-                                    title={tip}
+                                    title={`${tip} — Click to view recipe breakdown`}
                                     className={cellBgClass || undefined}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() =>
+                                      setCoverageCellModal({
+                                        itemName: it.itemName,
+                                        hasMismatch: it.hasMismatch,
+                                        cell,
+                                      })
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        setCoverageCellModal({
+                                          itemName: it.itemName,
+                                          hasMismatch: it.hasMismatch,
+                                          cell,
+                                        });
+                                      }
+                                    }}
                                     style={{
                                       textAlign: "center",
                                       whiteSpace: "nowrap",
                                       padding: "4px 6px",
+                                      cursor: "pointer",
                                     }}
                                   >
                                     <div className={cellFgClass || undefined} style={{ fontWeight: 700 }}>
@@ -2758,6 +2779,141 @@ export default function DietChart({ user } = {}) {
           ) : null}
         </section>
       ) : null}
+      {coverageCellModal ? (() => {
+        const { itemName, hasMismatch, cell } = coverageCellModal;
+        const details = Array.isArray(cell?.recipeDetails) ? cell.recipeDetails : [];
+        const fmtQ = (q) =>
+          q && Number.isFinite(Number(q.value))
+            ? `${Number(q.value)}${q.unit ? ` ${q.unit}` : ""}`
+            : "0";
+        const locLabel = selectedLocationName || "All Locations";
+        const dateLabel = (() => {
+          const m = String(cell?.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (!m) return cell?.date || "";
+          const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
+          return new Intl.DateTimeFormat("en-IN", {
+            weekday: "short",
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(dt);
+        })();
+        return (
+          <div
+            className="diet-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${itemName} recipe breakdown for ${dateLabel}`}
+            onClick={() => setCoverageCellModal(null)}
+          >
+            <div
+              className="diet-modal"
+              style={{ maxWidth: "560px", width: "94vw" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <header>
+                <div>
+                  <h3 style={{ margin: 0 }}>{itemName}</h3>
+                  <div className="diet-muted" style={{ fontSize: "0.82rem", marginTop: "2px" }}>
+                    {dateLabel} · {locLabel}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Close"
+                  onClick={() => setCoverageCellModal(null)}
+                >
+                  <X size={18} />
+                </button>
+              </header>
+              <div className="diet-modal-body" style={{ display: "grid", gap: "10px" }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))",
+                    gap: "6px",
+                    fontSize: "0.8rem",
+                  }}
+                >
+                  <div style={{ padding: "6px 8px", borderRadius: "8px", border: "1px solid var(--line)" }}>
+                    <div className="diet-muted" style={{ fontSize: "0.7rem" }}>Opening</div>
+                    <strong>{fmtQ(cell.opening)}</strong>
+                  </div>
+                  <div style={{ padding: "6px 8px", borderRadius: "8px", border: "1px solid var(--line)" }}>
+                    <div className="diet-muted" style={{ fontSize: "0.7rem" }}>To Purchase</div>
+                    <strong className="cov-text-buy">
+                      {Number(cell.toPurchase?.value) > 0 ? `+${fmtQ(cell.toPurchase)}` : "—"}
+                    </strong>
+                  </div>
+                  <div style={{ padding: "6px 8px", borderRadius: "8px", border: "1px solid var(--line)" }}>
+                    <div className="diet-muted" style={{ fontSize: "0.7rem" }}>Planned Out</div>
+                    <strong>
+                      {Number(cell.planned?.value) > 0 ? `−${fmtQ(cell.planned)}` : "—"}
+                    </strong>
+                  </div>
+                  <div style={{ padding: "6px 8px", borderRadius: "8px", border: "1px solid var(--line)" }}>
+                    <div className="diet-muted" style={{ fontSize: "0.7rem" }}>Closing</div>
+                    <strong
+                      className={
+                        cell.status === "shortfall"
+                          ? "cov-text-shortfall"
+                          : cell.status === "covered"
+                            ? "cov-text-covered"
+                            : cell.status === "in_stock"
+                              ? "cov-text-in-stock"
+                              : undefined
+                      }
+                    >
+                      {hasMismatch ? "Unit mismatch" : fmtQ(cell.closing)}
+                    </strong>
+                  </div>
+                </div>
+
+                {details.length === 0 ? (
+                  <p className="diet-muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                    No recipes have planned stock-out for <strong>{itemName}</strong> on {dateLabel}.
+                  </p>
+                ) : (
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="data-table" style={{ width: "100%", minWidth: 0, fontSize: "0.84rem" }}>
+                      <thead>
+                        <tr>
+                          <th>Meal</th>
+                          <th>Recipe</th>
+                          <th style={{ textAlign: "right" }}>Planned Stock-Out</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {details.map((rd, idx) => (
+                          <tr key={`${rd.meal}-${rd.recipeName}-${idx}`}>
+                            <td style={{ whiteSpace: "nowrap" }}>{rd.meal}</td>
+                            <td>{rd.recipeName}</td>
+                            <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                              <strong>{fmtQ(rd.planned)}</strong>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <th colSpan={2} style={{ textAlign: "right" }}>
+                            Total Planned Stock-Out
+                          </th>
+                          <th style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                            {fmtQ(cell.planned)}
+                          </th>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })() : null}
       {showFloatingDate ? (
         <div className="diet-sticky-date-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <CalendarDays size={16} />
