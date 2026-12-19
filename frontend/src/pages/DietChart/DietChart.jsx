@@ -2587,7 +2587,7 @@ export default function DietChart({ user } = {}) {
                 </button>
                 {coverageData?.startDate && coverageData?.endDate ? (
                   <span className="diet-muted" style={{ fontSize: "0.78rem" }}>
-                    Window: {coverageData.startDate} to {coverageData.endDate} · Formula: Opening + To Purchase − Planned = Closing
+                    Window: {coverageData.startDate} to {coverageData.endDate} · Formula: Opening + To Purchase − Planned = Closing · Allows down to −2% of last bought
                   </span>
                 ) : null}
               </div>
@@ -2712,7 +2712,7 @@ export default function DietChart({ user } = {}) {
                                 return (
                                   <td
                                     key={cell.date}
-                                    title={`${tip} — Click to view recipe breakdown`}
+                                    title={`${tip}${cell.withinTolerance ? " (within −2% tolerance)" : ""} — Click to view recipe breakdown`}
                                     className={cellBgClass || undefined}
                                     role="button"
                                     tabIndex={0}

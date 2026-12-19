@@ -3382,7 +3382,7 @@ export async function getDietChartStockCoverage({
     ? String(locationId).trim()
     : "";
 
-  const [balRes, mktRes, dietRes, plannedRes, actualOutRes] = await Promise.all([
+  const [balRes, mktRes, dietRes, plannedRes, actualOutRes, lastInRes] = await Promise.all([
     q(
       `SELECT b.item_id,
               i.name AS item_name,
@@ -3447,6 +3447,24 @@ export async function getDietChartStockCoverage({
           AND COALESCE(t.quantity, 0) > 0
           AND NULLIF(TRIM(COALESCE(t.recipe_name, '')), '') IS NOT NULL`,
       [start, end, cleanLoc],
+    ),
+    q(
+      `SELECT DISTINCT ON (t.item_id)
+              t.item_id,
+              i.name AS item_name,
+              COALESCE(t.quantity, 0)::float8 AS quantity,
+              COALESCE(u.name, '') AS unit_name
+         FROM public.inventory_transactions t
+         JOIN public.items i ON i.id = t.item_id
+         LEFT JOIN public.units u ON u.id = t.unit_id
+        WHERE t.txn_type = 'stock_in'
+          AND COALESCE(t.quantity, 0) > 0
+          AND ($1 = '' OR t.location_id = NULLIF($1, '')::bigint OR t.location_id IS NULL)
+        ORDER BY t.item_id,
+                 (CASE WHEN $1 <> '' AND t.location_id = NULLIF($1, '')::bigint THEN 0 ELSE 1 END) ASC,
+                 t.txn_date DESC,
+                 t.id DESC`,
+      [cleanLoc],
     ),
   ]);
 
@@ -3591,10 +3609,37 @@ export async function getDietChartStockCoverage({
     }
   }
 
+  // Index last bought ("stock_in") quantity per item for the -2% negative stock tolerance.
+  const lastBoughtById = new Map();
+  const lastBoughtByName = new Map();
+  for (const row of lastInRes.rows || []) {
+    const cleanId = row.item_id ? String(row.item_id) : "";
+    const nameKey = normalizeItemName(row.item_name);
+    const norm = covNormalizeUnit(row.unit_name);
+    const baseQty = Number(row.quantity || 0) * norm.factor;
+    if (!(baseQty > 0)) continue;
+    const rec = { baseQty, family: norm.family };
+    if (cleanId) lastBoughtById.set(cleanId, rec);
+    if (nameKey && !lastBoughtByName.has(nameKey)) lastBoughtByName.set(nameKey, rec);
+  }
+
   // Compute cumulative day-by-day balances
   const items = [];
   for (const b of buckets.values()) {
     const hasMismatch = b.mismatch || b.families.size > 1;
+    const lastRec =
+      (b.itemId && lastBoughtById.get(String(b.itemId))) ||
+      lastBoughtByName.get(b.key) ||
+      null;
+    const lastCompatible =
+      lastRec &&
+      (b.families.size === 0 ||
+        lastRec.family === "unknown" ||
+        b.families.has(lastRec.family));
+    const minAllowedBase =
+      !hasMismatch && lastCompatible && lastRec.baseQty > 0
+        ? -Math.round(lastRec.baseQty * 0.02 * 1000) / 1000
+        : 0;
     let running = b.initialStockBase + b.priorPendingBase;
     let totalPurchaseBase = b.priorPendingBase;
     let totalPlannedBase = 0;
@@ -3612,17 +3657,19 @@ export async function getDietChartStockCoverage({
       totalPurchaseBase += toPurchase;
       totalPlannedBase += planned;
 
+      const withinTolerance =
+        !hasMismatch && closing < -1e-6 && closing >= minAllowedBase - 1e-6;
       let status = "idle";
       if (hasMismatch) {
         status = "mismatch";
-      } else if (closing < -1e-6) {
+      } else if (closing < minAllowedBase - 1e-6) {
         status = "shortfall";
         hasShortfall = true;
         if (!firstShortfallDate) firstShortfallDate = d;
       } else if (
         planned > 0 &&
         totalPlannedBase > b.initialStockBase + 1e-6 &&
-        closing >= -1e-6
+        closing >= minAllowedBase - 1e-6
       ) {
         status = "covered";
         usedPurchase = true;
@@ -3643,6 +3690,7 @@ export async function getDietChartStockCoverage({
         toPurchase: purchFmt,
         planned: planFmt,
         closing: closeFmt,
+        withinTolerance,
         hasActivity: toPurchase > 0 || planned > 0,
         recipes: cell.recipes,
         recipeDetails: cell.recipeDetails,
@@ -3666,6 +3714,7 @@ export async function getDietChartStockCoverage({
       totalToPurchase: covFormatQty(totalPurchaseBase, b.baseLabel),
       totalPlanned: covFormatQty(totalPlannedBase, b.baseLabel),
       finalBalance: covFormatQty(running, b.baseLabel),
+      minAllowedBalance: covFormatQty(minAllowedBase, b.baseLabel),
       hasMismatch,
       overallStatus,
       firstShortfallDate,
