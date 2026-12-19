@@ -1034,9 +1034,11 @@ export default function MarketingList({
   }, [isTodaySelected, showAllUnpurchased]);
 
   const allUnpurchasedCount = useMemo(() => {
+    const today = todayKolkata();
     let count = 0;
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i];
+      if (String(row.purchase_date || "").slice(0, 10) !== today) continue;
       if (String(row.status || "").toLowerCase() !== "pending") continue;
       if (form.locationId && String(row.location_id || "") !== String(form.locationId)) continue;
       count += 1;
@@ -1050,11 +1052,8 @@ export default function MarketingList({
     const byCat = new Map();
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i];
-      if (showingAllUnpurchased) {
-        if (String(row.status || "").toLowerCase() !== "pending") continue;
-      } else if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) {
-        continue;
-      }
+      if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) continue;
+      if (showingAllUnpurchased && String(row.status || "").toLowerCase() !== "pending") continue;
       if (form.locationId && String(row.location_id || "") !== String(form.locationId)) continue;
       count += 1;
       const catKey = String(row.category_id || "");
@@ -1071,11 +1070,9 @@ export default function MarketingList({
       .toLowerCase();
     const selectedDate = String(form.purchaseDate || "").slice(0, 10);
     const filtered = rows.filter((row) => {
-      if (showingAllUnpurchased) {
-        if (String(row.status || "").toLowerCase() !== "pending") return false;
-      } else if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) {
+      if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) return false;
+      if (showingAllUnpurchased && String(row.status || "").toLowerCase() !== "pending")
         return false;
-      }
       if (form.locationId && String(row.location_id || "") !== String(form.locationId))
         return false;
       if (form.categoryId && String(row.category_id || "") !== String(form.categoryId))
@@ -2329,12 +2326,12 @@ export default function MarketingList({
                       setShowAllUnpurchased((prev) => !prev);
                       setPage(1);
                     }}
-                    title="Show all unpurchased (pending) items across all dates"
+                    title="Show only unpurchased (pending) items for today and the selected location"
                   >
                     <span>
                       {showAllUnpurchased
-                        ? `All unpurchased: ON (${allUnpurchasedCount})`
-                        : `All unpurchased (${allUnpurchasedCount})`}
+                        ? `Today's unpurchased: ON (${allUnpurchasedCount})`
+                        : `Today's unpurchased (${allUnpurchasedCount})`}
                     </span>
                   </button>
                 ) : null}
