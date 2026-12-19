@@ -2746,6 +2746,7 @@ export default function Expense({ user } = {}) {
               <input
                 key={proofInputKey}
                 ref={proofInputRef}
+                className="expense-proof-file-input"
                 type="file"
                 accept="application/pdf,image/png,image/jpeg"
                 onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
@@ -2950,15 +2951,57 @@ export default function Expense({ user } = {}) {
               </div>
             ) : null}
 
+            {!editingId && (() => {
+              let linked = false;
+              try {
+                const mp = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
+                linked = Boolean(
+                  (Array.isArray(mp?.marketingItemIds) &&
+                    mp.marketingItemIds.some((v) => /^\d+$/.test(String(v ?? "").trim()))) ||
+                    (mp?.marketingItemId && /^\d+$/.test(String(mp.marketingItemId).trim())),
+                );
+              } catch {
+                linked = false;
+              }
+              return !linked ? (
+                <div className="notice" style={{ marginBottom: "8px", fontSize: "0.84rem" }}>
+                  New expenses must be linked to a Marketing List item. Open{" "}
+                  <strong>Marketing List</strong> and use <strong>Purchase</strong> to add an
+                  expense.
+                </div>
+              ) : null;
+            })()}
             <div className="form-actions">
               <button
                 className="primary"
                 type="submit"
-                disabled={isSelectedDateLocked}
+                disabled={
+                  isSelectedDateLocked ||
+                  (!editingId &&
+                    (() => {
+                      try {
+                        const mp = JSON.parse(
+                          localStorage.getItem("marketing-purchase-prefill") || "null",
+                        );
+                        const linked =
+                          (Array.isArray(mp?.marketingItemIds) &&
+                            mp.marketingItemIds.some((v) =>
+                              /^\d+$/.test(String(v ?? "").trim()),
+                            )) ||
+                          (mp?.marketingItemId &&
+                            /^\d+$/.test(String(mp.marketingItemId).trim()));
+                        return !linked;
+                      } catch {
+                        return true;
+                      }
+                    })())
+                }
                 title={
                   isSelectedDateLocked
                     ? "Expenses that are 1 week old or older cannot be edited"
-                    : undefined
+                    : !editingId
+                      ? "New expenses must be linked from the Marketing List"
+                      : undefined
                 }
               >
                 <UploadCloud size={18} />
