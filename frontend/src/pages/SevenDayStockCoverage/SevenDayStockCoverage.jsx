@@ -1,7 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Filter, RefreshCw, X } from "lucide-react";
-import { api } from "../../lib/api";
-import { fetchLocationsWithGps } from "../../lib/locationTracker";
+import { Filter, LocateFixed, RefreshCw, X } from "lucide-react";
+import { api, showToast } from "../../lib/api";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+  pickBestLocation,
+  recordLocationSelection,
+} from "../../lib/locationTracker";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import { usePagination } from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination/Pagination";
@@ -44,6 +52,9 @@ export default function SevenDayStockCoverage() {
   const [startDate, setStartDate] = useState(todayKolkata());
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState("");
+  const [gpsDetecting, setGpsDetecting] = useState(false);
+  const [autoLocationHint, setAutoLocationHint] = useState("");
+  const userChoseLocationRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [data, setData] = useState(null);
@@ -65,6 +76,17 @@ export default function SevenDayStockCoverage() {
         if (!active) return;
         const list = Array.isArray(bundle?.locations) ? bundle.locations : [];
         setLocations(list);
+        if (!userChoseLocationRef.current && list.length) {
+          const picked =
+            bundle?.bestLocation ||
+            (isValidCoordinates(bundle?.coords)
+              ? pickBestLocation(list, bundle.coords).bestLocation
+              : null);
+          if (picked?.id != null) {
+            setLocationId(String(picked.id));
+            setAutoLocationHint(describeAutoMatchReason(picked) || "");
+          }
+        }
       })
       .catch(() => {
         // Non-fatal: coverage still loads for all locations
@@ -73,6 +95,37 @@ export default function SevenDayStockCoverage() {
       active = false;
     };
   }, []);
+
+  const handleUseGpsLocation = async () => {
+    if (gpsDetecting) return;
+    setGpsDetecting(true);
+    try {
+      const coords = await getCurrentGpsPosition({
+        enableHighAccuracy: true,
+        allowCacheFallback: false,
+      });
+      if (!isValidCoordinates(coords)) {
+        showToast("error", "Unable to read live GPS coordinates");
+        return;
+      }
+      const bundle = await fetchLocationsWithGps({ coords, silent: true });
+      const list = Array.isArray(bundle?.locations) ? bundle.locations : [];
+      if (list.length) {
+        setLocations(list);
+        const picked = bundle.bestLocation || pickBestLocation(list, coords).bestLocation;
+        if (picked?.id != null) {
+          userChoseLocationRef.current = false;
+          setLocationId(String(picked.id));
+          setAutoLocationHint(describeAutoMatchReason(picked) || "");
+          showToast("success", `Selected nearest location: ${picked.name}`);
+        }
+      }
+    } catch {
+      showToast("error", "GPS location detection failed");
+    } finally {
+      setGpsDetecting(false);
+    }
+  };
 
   const selectedLocationName = useMemo(() => {
     if (!locationId) return "All Locations";
@@ -282,20 +335,36 @@ export default function SevenDayStockCoverage() {
               onChange={(e) => setStartDate(e.target.value || todayKolkata())}
             />
           </label>
-          <label style={{ display: "grid", gap: "4px", fontSize: "0.8rem", minWidth: "160px" }}>
+          <label style={{ display: "grid", gap: "4px", fontSize: "0.8rem", minWidth: "170px" }}>
             <span className="diet-muted">Location</span>
             <select
               value={locationId}
-              onChange={(e) => setLocationId(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                userChoseLocationRef.current = true;
+                setAutoLocationHint("");
+                setLocationId(next);
+                if (next) recordLocationSelection(next);
+              }}
             >
               <option value="">All Locations</option>
               {locations.map((loc) => (
                 <option key={loc.id} value={String(loc.id)}>
-                  {loc.name}
+                  {formatLocationOptionLabel(loc)}
                 </option>
               ))}
             </select>
           </label>
+          <button
+            type="button"
+            className="cov-refresh-btn"
+            onClick={() => void handleUseGpsLocation()}
+            disabled={gpsDetecting}
+            title="Select nearest location using GPS"
+          >
+            <LocateFixed size={15} className={gpsDetecting ? "cov-refresh-icon-spin" : undefined} />
+            {gpsDetecting ? "Locating…" : "GPS"}
+          </button>
           <button
             type="button"
             className="cov-refresh-btn"
@@ -308,6 +377,11 @@ export default function SevenDayStockCoverage() {
           {data?.startDate && data?.endDate ? (
             <span className="diet-muted" style={{ fontSize: "0.78rem", alignSelf: "center" }}>
               Window: {data.startDate} to {data.endDate}
+            </span>
+          ) : null}
+          {autoLocationHint ? (
+            <span className="diet-muted" style={{ fontSize: "0.76rem", alignSelf: "center" }}>
+              {autoLocationHint}
             </span>
           ) : null}
         </div>
