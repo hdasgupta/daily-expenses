@@ -1024,6 +1024,7 @@ export default function MarketingList({
   }, [previousMarketingDate, nextMarketingDate]);
 
   const [showAllUnpurchased, setShowAllUnpurchased] = useState(false);
+  const [purchaseValidationIssues, setPurchaseValidationIssues] = useState([]);
   const isTodaySelected = String(form.purchaseDate || "").slice(0, 10) === todayKolkata();
   const showingAllUnpurchased = isTodaySelected && showAllUnpurchased;
 
@@ -1691,6 +1692,38 @@ export default function MarketingList({
       setError(
         "Select items from one category at a time. Use the Category filter to narrow the list.",
       );
+      return;
+    }
+    const missingDetails = [];
+    for (const row of selectedPendingRows) {
+      const missing = [];
+      const qtyNum = Number(row.quantity);
+      if (
+        row.quantity === null ||
+        row.quantity === undefined ||
+        String(row.quantity).trim() === "" ||
+        !Number.isFinite(qtyNum) ||
+        qtyNum <= 0
+      ) {
+        missing.push("quantity");
+      }
+      if (!String(row.unit_id || "").trim()) {
+        missing.push("unit");
+      }
+      const approx = getEffectiveRowApproximateCost(row, rows, units);
+      if (approx === null || !Number.isFinite(approx) || approx <= 0) {
+        missing.push("price");
+      }
+      if (missing.length > 0) {
+        missingDetails.push({
+          id: String(row.id),
+          name: String(row.item_name || "Unnamed item").trim() || "Unnamed item",
+          missing,
+        });
+      }
+    }
+    if (missingDetails.length > 0) {
+      setPurchaseValidationIssues(missingDetails);
       return;
     }
     const first = selectedPendingRows[0];
@@ -3563,6 +3596,33 @@ export default function MarketingList({
             </label>
           </form>
         ) : null}
+      </Modal>
+      <Modal
+        open={purchaseValidationIssues.length > 0}
+        title="Missing item details"
+        onClose={() => setPurchaseValidationIssues([])}
+        footer={
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setPurchaseValidationIssues([])}
+          >
+            OK
+          </button>
+        }
+      >
+        <p style={{ marginTop: 0, fontSize: "0.9rem" }}>
+          All selected items must have <strong>quantity</strong>, <strong>unit</strong>, and{" "}
+          <strong>price</strong> before proceeding to purchase. Please update the following item
+          {purchaseValidationIssues.length === 1 ? "" : "s"}:
+        </p>
+        <ul style={{ margin: "8px 0 0", paddingLeft: "18px", display: "grid", gap: "6px" }}>
+          {purchaseValidationIssues.map((issue) => (
+            <li key={issue.id} style={{ fontSize: "0.9rem" }}>
+              <strong>{issue.name}</strong> — missing {issue.missing.join(", ")}
+            </li>
+          ))}
+        </ul>
       </Modal>
       <ProofViewer
         expenseId={proofViewerExpenseId}
