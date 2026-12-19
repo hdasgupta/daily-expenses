@@ -1,7 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, X } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Filter, RefreshCw, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { fetchLocationsWithGps } from "../../lib/locationTracker";
+import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
+import { usePagination } from "../../hooks/usePagination";
+import Pagination from "../../components/Pagination/Pagination";
 import { todayKolkata } from "../../utils/dates.js";
 import "../DietChart/dietChart.css";
 import "./sevenDayStockCoverage.css";
@@ -45,7 +48,15 @@ export default function SevenDayStockCoverage() {
   const [error, setError] = useState("");
   const [data, setData] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
+  const [page, setPage] = useState(1);
+  const pagination = usePagination("seven_day_stock_coverage", "status", "asc");
   const [cellModal, setCellModal] = useState(null);
+  const filterCardRef = useRef(null);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
+    activeTab,
+    startDate,
+    locationId,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -102,20 +113,56 @@ export default function SevenDayStockCoverage() {
     in_stock: allItems.filter((it) => it.overallStatus === "in_stock").length,
   }), [allItems]);
 
+  const statusRank = { shortfall: 0, mismatch: 1, covered: 2, in_stock: 3, no_plan: 4 };
   const rows = useMemo(() => {
+    let list = allItems;
     if (activeTab === "shortfall") {
-      return allItems.filter(
+      list = list.filter(
         (it) => it.overallStatus === "shortfall" || it.overallStatus === "mismatch",
       );
+    } else if (activeTab === "covered") {
+      list = list.filter((it) => it.overallStatus === "covered");
+    } else if (activeTab === "in_stock") {
+      list = list.filter((it) => it.overallStatus === "in_stock");
     }
-    if (activeTab === "covered") {
-      return allItems.filter((it) => it.overallStatus === "covered");
+    const term = String(pagination.search || "").trim().toLowerCase();
+    if (term) {
+      list = list.filter((it) => String(it.itemName || "").toLowerCase().includes(term));
     }
-    if (activeTab === "in_stock") {
-      return allItems.filter((it) => it.overallStatus === "in_stock");
-    }
-    return allItems;
-  }, [allItems, activeTab]);
+    const dir = pagination.sortDirection === "desc" ? -1 : 1;
+    const col = pagination.sortColumn || "status";
+    const sorted = [...list].sort((a, b) => {
+      if (col === "itemName") {
+        return String(a.itemName || "").localeCompare(String(b.itemName || "")) * dir;
+      }
+      if (col === "finalBalance") {
+        return ((Number(a.finalBalance?.value) || 0) - (Number(b.finalBalance?.value) || 0)) * dir;
+      }
+      if (col === "totalPlanned") {
+        return ((Number(a.totalPlanned?.value) || 0) - (Number(b.totalPlanned?.value) || 0)) * dir;
+      }
+      if (col === "totalToPurchase") {
+        return ((Number(a.totalToPurchase?.value) || 0) - (Number(b.totalToPurchase?.value) || 0)) * dir;
+      }
+      const ra = statusRank[a.overallStatus] ?? 9;
+      const rb = statusRank[b.overallStatus] ?? 9;
+      if (ra !== rb) return (ra - rb) * dir;
+      return String(a.itemName || "").localeCompare(String(b.itemName || ""));
+    });
+    return sorted;
+  }, [allItems, activeTab, pagination.search, pagination.sortColumn, pagination.sortDirection]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeTab, startDate, locationId, pagination.search, pagination.pageSize]);
+
+  const pageSize = Math.max(1, Number(pagination.pageSize) || 10);
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(Math.max(1, page), totalPages);
+  const pagedRows = useMemo(
+    () => rows.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [rows, currentPage, pageSize],
+  );
 
   const dayCols = Array.isArray(data?.days) ? data.days : [];
 
@@ -126,9 +173,57 @@ export default function SevenDayStockCoverage() {
     { id: "in_stock", label: "In Stock", count: tabCounts.in_stock, cls: " cov-tab-in-stock" },
   ];
 
+  const activeTabLabel =
+    filterTabs.find((t) => t.id === activeTab)?.label || "All";
+
+  const scrollToFilters = () => {
+    filterCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <div className="diet-page">
-      <section className="card" style={{ padding: "14px 16px" }}>
+      {showFloatingBanner ? (
+        <div
+          className="report-sticky-filter-banner cov-sticky-banner"
+          style={{ top: `${stickyHeaderOffset}px` }}
+          role="button"
+          tabIndex={0}
+          aria-label="Scroll to filters"
+          onClick={scrollToFilters}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              scrollToFilters();
+            }
+          }}
+        >
+          <div className="cov-sticky-summary">
+            <Filter size={14} />
+            <span>
+              <strong>{fmtShortDate(startDate)}</strong> · {selectedLocationName} ·{" "}
+              <strong>{activeTabLabel}</strong>
+            </span>
+          </div>
+          <div className="cov-sticky-tabs" onClick={(e) => e.stopPropagation()}>
+            {filterTabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={`cov-tab cov-tab-compact${tab.cls}${isActive ? " is-active" : ""}`}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  <span>{tab.label}</span>
+                  <span className="cov-tab-count">{tab.count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+      <section ref={filterCardRef} className="card" style={{ padding: "14px 16px" }}>
         <div
           style={{
             display: "flex",
@@ -275,7 +370,7 @@ export default function SevenDayStockCoverage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((it) => {
+                {pagedRows.map((it) => {
                   const statusTextClass =
                     it.overallStatus === "shortfall"
                       ? "cov-text-shortfall"
@@ -406,6 +501,30 @@ export default function SevenDayStockCoverage() {
             </table>
           </div>
         )}
+        {!loading ? (
+          <div style={{ marginTop: "12px" }}>
+            <Pagination
+              page={currentPage}
+              total={rows.length}
+              pageSize={pageSize}
+              setPage={setPage}
+              setPageSize={pagination.setPageSize}
+              search={pagination.search}
+              setSearch={pagination.setSearch}
+              sortColumn={pagination.sortColumn}
+              sortDirection={pagination.sortDirection}
+              setSort={pagination.setSort}
+              sortOptions={[
+                { value: "status", label: "Status" },
+                { value: "itemName", label: "Item Name" },
+                { value: "finalBalance", label: "Final Balance" },
+                { value: "totalPlanned", label: "7d Planned" },
+                { value: "totalToPurchase", label: "7d To Purchase" },
+              ]}
+              resetKey={`${activeTab}|${startDate}|${locationId}`}
+            />
+          </div>
+        ) : null}
       </section>
 
       {cellModal ? (() => {
