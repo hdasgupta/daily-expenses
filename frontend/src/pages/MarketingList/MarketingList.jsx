@@ -1025,6 +1025,8 @@ export default function MarketingList({
 
   const [showAllUnpurchased, setShowAllUnpurchased] = useState(false);
   const [purchaseValidationIssues, setPurchaseValidationIssues] = useState([]);
+  const [savingPurchaseIssues, setSavingPurchaseIssues] = useState(false);
+  const [purchaseIssuesError, setPurchaseIssuesError] = useState("");
   const isTodaySelected = String(form.purchaseDate || "").slice(0, 10) === todayKolkata();
   const showingAllUnpurchased = isTodaySelected && showAllUnpurchased;
 
@@ -1686,6 +1688,62 @@ export default function MarketingList({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const proceedToPurchase = (targetRows) => {
+    const first = targetRows[0];
+    if (!first) return;
+    let totalApproxCost = 0;
+    const comment = targetRows
+      .map((row) => {
+        const unitLabel =
+          row.unit_name ||
+          units.find((u) => String(u.id) === String(row.unit_id || ""))?.name ||
+          "";
+        const quantity =
+          row.quantity === null || row.quantity === undefined || row.quantity === ""
+            ? ""
+            : ` — ${row.quantity}${unitLabel ? ` ${unitLabel}` : ""}`;
+        const approx = getEffectiveRowApproximateCost(row, rows, units);
+        if (approx !== null && Number.isFinite(approx) && approx > 0) {
+          totalApproxCost += approx;
+        }
+        const approxText = approx !== null && approx > 0 ? ` (₹${approx.toFixed(2)})` : "";
+        return `• ${row.item_name}${quantity}${approxText}`;
+      })
+      .join("\n");
+    const totalCostPrefill = totalApproxCost > 0 ? totalApproxCost.toFixed(2) : "";
+    const isSingle = targetRows.length === 1;
+    localStorage.setItem(
+      "marketing-purchase-prefill",
+      JSON.stringify(
+        isSingle
+          ? {
+              marketingItemId: String(first.id),
+              locationId: String(first.location_id || form.locationId || ""),
+              categoryId: String(first.category_id || ""),
+              itemId: String(first.item_id || ""),
+              itemName: String(first.item_name || ""),
+              quantity: formatQuantityInputValue(first.quantity),
+              unitId: String(first.unit_id || ""),
+              totalCost: totalCostPrefill,
+              expenseDate: String(first.purchase_date || form.purchaseDate || todayKolkata()).slice(
+                0,
+                10,
+              ),
+              comment: `Marketing list item:\n${comment}`,
+            }
+          : {
+              marketingItemIds: targetRows.map((row) => String(row.id)),
+              locationId: String(first.location_id || form.locationId || ""),
+              categoryId: String(first.category_id || ""),
+              totalCost: totalCostPrefill,
+              expenseDate: String(form.purchaseDate || todayKolkata()).slice(0, 10),
+              comment: `Marketing list items:\n${comment}`,
+            },
+      ),
+    );
+    navigate("/add-expense");
+  };
+
   const buySelected = () => {
     if (!selectedPendingRows.length) return;
     if (!selectedCategoryCompatible) {
@@ -1717,63 +1775,97 @@ export default function MarketingList({
       if (missing.length > 0) {
         missingDetails.push({
           id: String(row.id),
+          row,
           name: String(row.item_name || "Unnamed item").trim() || "Unnamed item",
           missing,
+          quantity: formatQuantityInputValue(row.quantity),
+          unitId: String(row.unit_id || ""),
+          approximateCost:
+            approx !== null && Number.isFinite(approx) && approx > 0
+              ? formatCostInputValue(approx)
+              : "",
         });
       }
     }
     if (missingDetails.length > 0) {
+      setPurchaseIssuesError("");
       setPurchaseValidationIssues(missingDetails);
       return;
     }
-    const first = selectedPendingRows[0];
-    let totalApproxCost = 0;
-    const comment = selectedPendingRows
-      .map((row) => {
-        const quantity =
-          row.quantity === null || row.quantity === undefined || row.quantity === ""
-            ? ""
-            : ` — ${row.quantity}${row.unit_name ? ` ${row.unit_name}` : ""}`;
-        const approx = getEffectiveRowApproximateCost(row, rows, units);
-        if (approx !== null && Number.isFinite(approx) && approx > 0) {
-          totalApproxCost += approx;
-        }
-        const approxText = approx !== null && approx > 0 ? ` (₹${approx.toFixed(2)})` : "";
-        return `• ${row.item_name}${quantity}${approxText}`;
-      })
-      .join("\n");
-    const totalCostPrefill = totalApproxCost > 0 ? totalApproxCost.toFixed(2) : "";
-    const isSingle = selectedPendingRows.length === 1;
-    localStorage.setItem(
-      "marketing-purchase-prefill",
-      JSON.stringify(
-        isSingle
-          ? {
-              marketingItemId: String(first.id),
-              locationId: String(first.location_id || form.locationId || ""),
-              categoryId: String(first.category_id || ""),
-              itemId: String(first.item_id || ""),
-              itemName: String(first.item_name || ""),
-              quantity: formatQuantityInputValue(first.quantity),
-              unitId: String(first.unit_id || ""),
-              totalCost: totalCostPrefill,
-              expenseDate: String(first.purchase_date || form.purchaseDate || todayKolkata()).slice(
-                0,
-                10,
-              ),
-              comment: `Marketing list item:\n${comment}`,
-            }
-          : {
-              marketingItemIds: selectedPendingRows.map((row) => String(row.id)),
-              locationId: String(first.location_id || form.locationId || ""),
-              categoryId: String(first.category_id || ""),
-              totalCost: totalCostPrefill,
-              expenseDate: String(form.purchaseDate || todayKolkata()).slice(0, 10),
-              comment: `Marketing list items:\n${comment}`,
-            },
-      ),
+    proceedToPurchase(selectedPendingRows);
+  };
+
+  const updatePurchaseIssueField = (issueId, field, value) => {
+    setPurchaseIssuesError("");
+    setPurchaseValidationIssues((prev) =>
+      prev.map((item) => (item.id === issueId ? { ...item, [field]: value } : item)),
     );
-    navigate("/add-expense");
+  };
+
+  const saveAndProceedPurchase = async () => {
+    if (!purchaseValidationIssues.length || savingPurchaseIssues) return;
+    const stillInvalid = [];
+    for (const issue of purchaseValidationIssues) {
+      const bad = [];
+      const qVal = Number(issue.quantity);
+      if (!String(issue.quantity ?? "").trim() || !Number.isFinite(qVal) || qVal <= 0) {
+        bad.push("quantity");
+      }
+      if (!String(issue.unitId || "").trim()) {
+        bad.push("unit");
+      }
+      const pVal = Number(issue.approximateCost);
+      if (!String(issue.approximateCost ?? "").trim() || !Number.isFinite(pVal) || pVal <= 0) {
+        bad.push("price");
+      }
+      if (bad.length > 0) {
+        stillInvalid.push(`${issue.name} (${bad.join(", ")})`);
+      }
+    }
+    if (stillInvalid.length > 0) {
+      setPurchaseIssuesError(`Please fill valid values for: ${stillInvalid.join("; ")}`);
+      return;
+    }
+
+    setSavingPurchaseIssues(true);
+    setPurchaseIssuesError("");
+    try {
+      const patchedById = new Map();
+      for (const issue of purchaseValidationIssues) {
+        const src = issue.row;
+        const unitObj = units.find((u) => String(u.id) === String(issue.unitId));
+        await api(`/marketing-list/${src.id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            categoryId: String(src.category_id || ""),
+            itemId: String(src.item_id || ""),
+            itemName: src.item_name || "",
+            quantity: String(issue.quantity).trim(),
+            unitId: String(issue.unitId),
+            approximateCost: String(issue.approximateCost).trim(),
+            purchaseDate: String(src.purchase_date || "").slice(0, 10),
+            locationId: String(src.location_id || ""),
+          }),
+        });
+        patchedById.set(String(src.id), {
+          ...src,
+          quantity: Number(issue.quantity),
+          unit_id: issue.unitId,
+          unit_name: unitObj?.name || src.unit_name || "",
+          approximate_cost: Number(issue.approximateCost),
+        });
+      }
+      const updatedTargets = selectedPendingRows.map(
+        (row) => patchedById.get(String(row.id)) || row,
+      );
+      setPurchaseValidationIssues([]);
+      await load();
+      proceedToPurchase(updatedTargets);
+    } catch (e) {
+      setPurchaseIssuesError(e.message || "Unable to save item details. Please try again.");
+    } finally {
+      setSavingPurchaseIssues(false);
+    }
   };
 
   const confirmBulkRemove = async () => {
@@ -3600,29 +3692,131 @@ export default function MarketingList({
       <Modal
         open={purchaseValidationIssues.length > 0}
         title="Missing item details"
-        onClose={() => setPurchaseValidationIssues([])}
+        onClose={() => {
+          if (!savingPurchaseIssues) {
+            setPurchaseValidationIssues([]);
+            setPurchaseIssuesError("");
+          }
+        }}
         footer={
-          <button
-            type="button"
-            className="primary"
-            onClick={() => setPurchaseValidationIssues([])}
-          >
-            OK
-          </button>
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={savingPurchaseIssues}
+              onClick={() => {
+                setPurchaseValidationIssues([]);
+                setPurchaseIssuesError("");
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={savingPurchaseIssues}
+              onClick={() => void saveAndProceedPurchase()}
+            >
+              {savingPurchaseIssues ? "Saving…" : "Save & Purchase"}
+            </button>
+          </>
         }
       >
-        <p style={{ marginTop: 0, fontSize: "0.9rem" }}>
-          All selected items must have <strong>quantity</strong>, <strong>unit</strong>, and{" "}
-          <strong>price</strong> before proceeding to purchase. Please update the following item
-          {purchaseValidationIssues.length === 1 ? "" : "s"}:
+        <p style={{ marginTop: 0, fontSize: "0.88rem" }}>
+          Enter missing <strong>quantity</strong>, <strong>unit</strong>, and{" "}
+          <strong>price</strong> below to save and continue to purchase:
         </p>
-        <ul style={{ margin: "8px 0 0", paddingLeft: "18px", display: "grid", gap: "6px" }}>
+        {purchaseIssuesError ? (
+          <div className="notice error-notice" style={{ marginBottom: "10px", fontSize: "0.84rem" }}>
+            {purchaseIssuesError}
+          </div>
+        ) : null}
+        <div style={{ display: "grid", gap: "10px" }}>
           {purchaseValidationIssues.map((issue) => (
-            <li key={issue.id} style={{ fontSize: "0.9rem" }}>
-              <strong>{issue.name}</strong> — missing {issue.missing.join(", ")}
-            </li>
+            <div
+              key={issue.id}
+              style={{
+                padding: "10px",
+                borderRadius: "9px",
+                border: "1px solid var(--line)",
+                background: "var(--soft)",
+                display: "grid",
+                gap: "8px",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                <strong>{issue.name}</strong>
+                <small style={{ color: "var(--danger, #dc2626)", fontWeight: 600 }}>
+                  Missing: {issue.missing.join(", ")}
+                </small>
+              </div>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))",
+                  gap: "8px",
+                }}
+              >
+                <label style={{ display: "grid", gap: "3px", fontSize: "0.78rem" }}>
+                  <span>Quantity *</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={issue.quantity}
+                    placeholder="Qty"
+                    disabled={savingPurchaseIssues}
+                    onChange={(e) => updatePurchaseIssueField(issue.id, "quantity", e.target.value)}
+                    style={
+                      issue.missing.includes("quantity")
+                        ? { borderColor: "var(--danger, #dc2626)" }
+                        : undefined
+                    }
+                  />
+                </label>
+                <label style={{ display: "grid", gap: "3px", fontSize: "0.78rem" }}>
+                  <span>Unit *</span>
+                  <select
+                    value={issue.unitId}
+                    disabled={savingPurchaseIssues}
+                    onChange={(e) => updatePurchaseIssueField(issue.id, "unitId", e.target.value)}
+                    style={
+                      issue.missing.includes("unit")
+                        ? { borderColor: "var(--danger, #dc2626)" }
+                        : undefined
+                    }
+                  >
+                    <option value="">Select unit</option>
+                    {units.map((u) => (
+                      <option key={u.id} value={String(u.id)}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label style={{ display: "grid", gap: "3px", fontSize: "0.78rem" }}>
+                  <span>Price (₹) *</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={issue.approximateCost}
+                    placeholder="₹0.00"
+                    disabled={savingPurchaseIssues}
+                    onChange={(e) =>
+                      updatePurchaseIssueField(issue.id, "approximateCost", e.target.value)
+                    }
+                    style={
+                      issue.missing.includes("price")
+                        ? { borderColor: "var(--danger, #dc2626)" }
+                        : undefined
+                    }
+                  />
+                </label>
+              </div>
+            </div>
           ))}
-        </ul>
+        </div>
       </Modal>
       <ProofViewer
         expenseId={proofViewerExpenseId}
