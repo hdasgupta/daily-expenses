@@ -2102,7 +2102,7 @@ export default function DietChart({ user } = {}) {
       target &&
       typeof target.closest === "function" &&
       target.closest(
-        "button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop",
+        "[data-no-date-swipe], button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop",
       )
     ) {
       return;
@@ -2484,6 +2484,9 @@ export default function DietChart({ user } = {}) {
       {isManagerOrAdmin ? (
         <section
           className="card"
+          data-no-date-swipe="true"
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
           style={{ marginTop: "10px", marginBottom: "10px", padding: "10px 12px" }}
           aria-label="7-day cumulative stock coverage"
         >
