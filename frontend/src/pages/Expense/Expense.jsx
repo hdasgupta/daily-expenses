@@ -1574,14 +1574,29 @@ export default function Expense({ user } = {}) {
       return;
     }
 
-    let hasMarketingPrefill = false;
+    let marketingItemIds = [];
     try {
       const mp = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
-      hasMarketingPrefill = Boolean(mp?.marketingItemId || Array.isArray(mp?.marketingItemIds));
+      if (Array.isArray(mp?.marketingItemIds)) {
+        marketingItemIds = mp.marketingItemIds.filter((v) => /^\d+$/.test(String(v ?? "").trim()));
+      } else if (mp?.marketingItemId && /^\d+$/.test(String(mp.marketingItemId).trim())) {
+        marketingItemIds = [mp.marketingItemId];
+      }
     } catch {
-      hasMarketingPrefill = false;
+      marketingItemIds = [];
     }
-    const payload = { ...form, fromMarketingList: hasMarketingPrefill };
+    const hasMarketingPrefill = marketingItemIds.length > 0;
+    if (!editingId && !hasMarketingPrefill) {
+      setFormError(
+        "New expenses must be linked to a Marketing List item. Open Marketing List and use Purchase to add an expense.",
+      );
+      return;
+    }
+    const payload = {
+      ...form,
+      fromMarketingList: hasMarketingPrefill,
+      marketingItemIds,
+    };
     delete payload.proofFile;
 
     const saveContext = {

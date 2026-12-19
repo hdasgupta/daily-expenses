@@ -264,14 +264,11 @@ export async function checkExpenseAnomalies({
     totalCost: round2(r.totalCost),
     shares: dupSharesMap.get(String(r.id)) || [],
   }));
-  const headcountMismatch =
-    !headcountDismissed &&
-    activeHeadcount > 0 &&
-    uniqueSurvivorCount > 0 &&
-    uniqueSurvivorCount !== activeHeadcount;
+  // Survivor count comparison disabled per policy; only check duplicate expenses.
+  const headcountMismatch = false;
 
   return {
-    hasAnomalies: duplicates.length > 0 || headcountMismatch,
+    hasAnomalies: duplicates.length > 0,
     duplicateKey,
     duplicates,
     activeHeadcount,
@@ -330,46 +327,8 @@ export async function scanPastExpenseAnomalies() {
         ORDER BY e.expense_date DESC, ROUND(e.total_cost::numeric, 2) DESC, COALESCE(e.location_id, 0) ASC, e.id ASC
         LIMIT 500`,
     ),
-    activeHeadcount > 0
-      ? q(
-          `WITH loc_headcount AS (
-             SELECT e.location_id,
-                    COUNT(DISTINCT es.survivor_id)::int AS loc_cnt
-               FROM public.expenses e
-               JOIN public.expense_shares es ON es.expense_id = e.id
-              WHERE e.location_id IS NOT NULL
-              GROUP BY e.location_id
-           )
-           SELECT e.id,
-                  e.expense_date::text AS "expenseDate",
-                  e.total_cost::float8 AS "totalCost",
-                  e.expense_type AS "expenseType",
-                  e.location_id::text AS "locationId",
-                  c.name AS category,
-                  COALESCE(i.name, e.other_item, 'Total') AS item,
-                  ml.name AS "locationName",
-                  COUNT(DISTINCT es.survivor_id)::int AS "allocatedCount",
-                  COALESCE(lh.loc_cnt, $1)::int AS "expectedHeadcount",
-                  (lh.loc_cnt IS NOT NULL) AS "scopedToLocation"
-             FROM public.expenses e
-             JOIN public.categories c ON c.id = e.category_id
-             LEFT JOIN public.items i ON i.id = e.item_id
-             LEFT JOIN public.marketing_locations ml ON ml.id = e.location_id
-             LEFT JOIN public.expense_shares es ON es.expense_id = e.id
-             LEFT JOIN loc_headcount lh ON lh.location_id = e.location_id
-            GROUP BY e.id, e.location_id, c.name, i.name, ml.name, lh.loc_cnt
-           HAVING COUNT(DISTINCT es.survivor_id) <> COALESCE(lh.loc_cnt, $1)
-              AND NOT EXISTS (
-                SELECT 1
-                  FROM public.expense_anomaly_dismissals d
-                 WHERE d.anomaly_type = 'headcount'
-                   AND d.anomaly_key = e.id::text
-              )
-            ORDER BY e.expense_date DESC, e.id DESC
-            LIMIT 300`,
-          [activeHeadcount],
-        )
-      : Promise.resolve({ rows: [] }),
+    // Survivor count comparison disabled; return empty headcount anomalies.
+    Promise.resolve({ rows: [] }),
     q(`SELECT COUNT(*)::int AS cnt FROM public.expenses`),
   ]);
 
