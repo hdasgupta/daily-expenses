@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, PackageMinus, Plus, Trash2, ArrowLeft, RefreshCw } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import "../../pages/DietChart/dietChart.css";
 import "./missingStockOutBlocker.css";
 
 function fmtDate(iso) {
@@ -26,6 +27,7 @@ export default function MissingStockOutBlocker({ user, path }) {
   const [catalogItems, setCatalogItems] = useState([]);
   const [catalogUnits, setCatalogUnits] = useState([]);
   const [draftRows, setDraftRows] = useState([]);
+  const [batchMeta, setBatchMeta] = useState({ source: "", lastDate: "" });
 
   const fetchMissing = useCallback(async () => {
     if (!user) {
@@ -101,6 +103,10 @@ export default function MissingStockOutBlocker({ user, path }) {
       });
       if (entry.locationId) qs.set("locationId", entry.locationId);
       const res = await api(`/inventory?${qs.toString()}`, { silent: true }).catch(() => null);
+      setBatchMeta({
+        source: String(res?.source || ""),
+        lastDate: String(res?.lastDate || res?.txnDate || ""),
+      });
       const suggested = Array.isArray(res?.items)
         ? res.items
         : Array.isArray(res?.plannedItems)
@@ -217,7 +223,7 @@ export default function MissingStockOutBlocker({ user, path }) {
             <div>
               <h2 className="msob-title">
                 {activeEntry
-                  ? `Actual Stock-Out: ${activeEntry.recipeName}`
+                  ? `Update Inventory — ${activeEntry.recipeName}`
                   : "Pending Stock-Out Required (Past 7 Days)"}
               </h2>
               <p className="msob-subtitle">
@@ -269,67 +275,122 @@ export default function MissingStockOutBlocker({ user, path }) {
               ))}
             </div>
           ) : entryLoading ? (
-            <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-              Loading recipe ingredients…
+            <p className="muted" style={{ margin: 0 }}>
+              Loading last stock out items…
             </p>
           ) : (
-            <form id="msob-stockout-form" className="msob-form-panel" onSubmit={saveStockOut}>
-              {draftRows.map((row) => (
-                <div key={row.key} className="msob-item-row">
-                  <select
-                    value={row.itemId}
-                    disabled={saving}
-                    onChange={(e) => updateDraft(row.key, "itemId", e.target.value)}
-                    required
-                  >
-                    <option value="">Select item</option>
-                    {catalogItems.map((it) => (
-                      <option key={it.id} value={String(it.id)}>
-                        {it.name}
-                      </option>
+            <form
+              id="msob-stockout-form"
+              className="fc-batch-inv-form"
+              onSubmit={saveStockOut}
+            >
+              {batchMeta.source === "planned" ? (
+                <p
+                  className="muted"
+                  style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
+                >
+                  Pre-filled from <strong>Recipe Master planned stock-out list</strong>. Edit, add,
+                  or remove items below.
+                </p>
+              ) : batchMeta.lastDate ? (
+                <p
+                  className="muted"
+                  style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
+                >
+                  Pre-filled from last Stock Out on <strong>{fmtDate(batchMeta.lastDate)}</strong>.
+                  Edit, add, or remove items below.
+                </p>
+              ) : (
+                <p
+                  className="muted"
+                  style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
+                >
+                  No previous Stock Out found for this recipe. Add items below to register Stock Out.
+                </p>
+              )}
+              <div className="table-scroll">
+                <table className="data-table fc-batch-inv-table">
+                  <thead>
+                    <tr>
+                      <th>
+                        Item <span style={{ color: "var(--danger, #dc2626)" }}>*</span>
+                      </th>
+                      <th style={{ width: "74px" }}>
+                        Qty <span style={{ color: "var(--danger, #dc2626)" }}>*</span>
+                      </th>
+                      <th style={{ width: "92px" }}>Unit</th>
+                      <th style={{ width: "30px" }} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {draftRows.map((row) => (
+                      <tr key={row.key}>
+                        <td>
+                          <select
+                            required
+                            disabled={saving}
+                            value={row.itemId}
+                            onChange={(e) => updateDraft(row.key, "itemId", e.target.value)}
+                          >
+                            <option value="">Select item</option>
+                            {catalogItems.map((it) => (
+                              <option key={it.id} value={String(it.id)}>
+                                {it.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            placeholder="0"
+                            required
+                            disabled={saving}
+                            value={row.quantity}
+                            onChange={(e) => updateDraft(row.key, "quantity", e.target.value)}
+                          />
+                        </td>
+                        <td>
+                          <select
+                            disabled={saving}
+                            value={row.unitId}
+                            onChange={(e) => updateDraft(row.key, "unitId", e.target.value)}
+                          >
+                            <option value="">Unit</option>
+                            {catalogUnits.map((u) => (
+                              <option key={u.id} value={String(u.id)}>
+                                {u.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            title="Remove row"
+                            aria-label="Remove row"
+                            disabled={saving || draftRows.length <= 1}
+                            onClick={() => removeDraftRow(row.key)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </td>
+                      </tr>
                     ))}
-                  </select>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    placeholder="Qty"
-                    value={row.quantity}
-                    disabled={saving}
-                    onChange={(e) => updateDraft(row.key, "quantity", e.target.value)}
-                    required
-                  />
-                  <select
-                    value={row.unitId}
-                    disabled={saving}
-                    onChange={(e) => updateDraft(row.key, "unitId", e.target.value)}
-                  >
-                    <option value="">Unit</option>
-                    {catalogUnits.map((u) => (
-                      <option key={u.id} value={String(u.id)}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="msob-icon-btn is-remove"
-                    title="Remove row"
-                    disabled={saving || draftRows.length <= 1}
-                    onClick={() => removeDraftRow(row.key)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              ))}
-              <div>
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ marginTop: "8px" }}>
                 <button
                   type="button"
                   className="secondary"
                   disabled={saving}
                   onClick={addDraftRow}
                 >
-                  <Plus size={15} /> Add ingredient
+                  <Plus size={15} /> Add item
                 </button>
               </div>
             </form>
@@ -371,7 +432,7 @@ export default function MissingStockOutBlocker({ user, path }) {
                 className="primary"
                 disabled={saving || entryLoading}
               >
-                {saving ? "Saving…" : "Save Actual Stock-Out"}
+                {saving ? "Submitting…" : "Submit Stock Out"}
               </button>
             </>
           )}
