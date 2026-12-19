@@ -467,9 +467,10 @@ export default function DietChart({ user } = {}) {
   const [coverageData, setCoverageData] = useState(null);
   const [coverageShortfallOnly, setCoverageShortfallOnly] = useState(false);
   const [coverageCellModal, setCoverageCellModal] = useState(null);
+  const isTodaySelected = date === todayKolkata();
 
   const loadSevenDayCoverage = async (targetDate = date, targetLoc = locationId) => {
-    if (!isManagerOrAdmin) return;
+    if (!isManagerOrAdmin || targetDate !== todayKolkata()) return;
     setCoverageLoading(true);
     setCoverageError("");
     try {
@@ -490,9 +491,13 @@ export default function DietChart({ user } = {}) {
   };
 
   useEffect(() => {
+    if (!isTodaySelected) {
+      setCoverageCellModal(null);
+      return;
+    }
     if (!coverageOpen || !isManagerOrAdmin) return;
     void loadSevenDayCoverage(date, locationId);
-  }, [coverageOpen, date, locationId, isManagerOrAdmin]);
+  }, [coverageOpen, date, locationId, isManagerOrAdmin, isTodaySelected]);
   const [adding, setAdding] = usePersistedModalState("adding", false);
   const addingPresence = useAnimatedPresence(adding, 190);
   const [collapsedMeals, toggleMealCollapse] = useCollapsibleMap("diet-chart-meals");
@@ -2482,7 +2487,7 @@ export default function DietChart({ user } = {}) {
           </span>
         ) : null}
       </div>
-      {isManagerOrAdmin ? (
+      {isManagerOrAdmin && isTodaySelected ? (
         <section
           className="card"
           data-no-date-swipe="true"
@@ -2786,7 +2791,7 @@ export default function DietChart({ user } = {}) {
           ) : null}
         </section>
       ) : null}
-      {coverageCellModal ? (() => {
+      {isManagerOrAdmin && isTodaySelected && coverageCellModal ? (() => {
         const { itemName, hasMismatch, cell } = coverageCellModal;
         const details = Array.isArray(cell?.recipeDetails) ? cell.recipeDetails : [];
         const fmtQ = (q) =>
