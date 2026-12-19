@@ -5,6 +5,7 @@ import {
   deleteTodayStockOutTransaction,
   getInventoryUserPreferences,
   getLastStockOutForRecipe,
+  getDietChartStockCoverage,
   getPlannedStockOutForRecipe,
   savePlannedStockOutForRecipe,
   getTodayStockOutReminder,
@@ -37,6 +38,15 @@ export async function listBalances(req, res) {
   }
   if (req.query.mode === "recipe-last-stock-out") {
     return getRecipeLastStockOut(req, res);
+  }
+  if (req.query.mode === "diet-chart-stock-coverage") {
+    return res.json(
+      await getDietChartStockCoverage({
+        startDate: req.query.startDate,
+        days: req.query.days,
+        locationId: req.query.locationId,
+      }),
+    );
   }
   if (req.query.mode === "recipe-planned-stock-out") {
     return res.json(

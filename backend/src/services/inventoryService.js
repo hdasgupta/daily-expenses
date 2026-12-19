@@ -3280,3 +3280,315 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     mealSchedules: effectiveByMeal,
   };
 }
+
+function covNormalizeUnit(unitName) {
+  const raw = String(unitName || "").trim().toLowerCase();
+  const compact = raw.replace(/[^a-z0-9]/g, "");
+  if (!compact) return { family: "unknown", factor: 1, baseLabel: "" };
+  if (["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramkg", "kgkilogram"].includes(compact)) {
+    return { family: "mass", factor: 1000, baseLabel: "g" };
+  }
+  if (["g", "gm", "gms", "gram", "grams", "gramg", "ggram", "gramme", "grammes"].includes(compact)) {
+    return { family: "mass", factor: 1, baseLabel: "g" };
+  }
+  if (["mg", "milligram", "milligrams", "milligramme", "milligrammes"].includes(compact)) {
+    return { family: "mass", factor: 0.001, baseLabel: "g" };
+  }
+  if (["l", "lt", "ltr", "ltrs", "liter", "liters", "litre", "litres", "litrel", "llitre", "literl", "lliter"].includes(compact)) {
+    return { family: "volume", factor: 1000, baseLabel: "ml" };
+  }
+  if (["ml", "milliliter", "milliliters", "millilitre", "millilitres", "millilitreml", "mlmillilitre"].includes(compact)) {
+    return { family: "volume", factor: 1, baseLabel: "ml" };
+  }
+  if (["pc", "pcs", "piece", "pieces", "nos", "no", "unit", "units"].includes(compact)) {
+    return { family: "count", factor: 1, baseLabel: "pcs" };
+  }
+  return { family: compact, factor: 1, baseLabel: raw };
+}
+
+function covAddDays(isoDate, offset) {
+  const [y, m, d] = String(isoDate).slice(0, 10).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + offset));
+  return dt.toISOString().slice(0, 10);
+}
+
+function covFormatQty(baseQty, baseLabel) {
+  const val = Number(baseQty || 0);
+  if (!Number.isFinite(val)) return { value: 0, unit: baseLabel || "" };
+  if (baseLabel === "g" && Math.abs(val) >= 1000) {
+    return { value: Math.round((val / 1000) * 1000) / 1000, unit: "kg" };
+  }
+  if (baseLabel === "ml" && Math.abs(val) >= 1000) {
+    return { value: Math.round((val / 1000) * 1000) / 1000, unit: "l" };
+  }
+  return { value: Math.round(val * 100) / 100, unit: baseLabel || "" };
+}
+
+export async function getDietChartStockCoverage({
+  startDate = "",
+  days = 7,
+  locationId = "",
+} = {}) {
+  await ensureInventorySchema();
+  await ensureRecipePlannedStockOutTable();
+
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(String(startDate || "").trim())
+    ? String(startDate).trim()
+    : todayIso();
+  const numDays = Math.min(Math.max(Number(days) || 7, 1), 14);
+  const dayList = [];
+  for (let i = 0; i < numDays; i += 1) {
+    dayList.push(covAddDays(start, i));
+  }
+  const end = dayList[dayList.length - 1];
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? String(locationId).trim()
+    : "";
+
+  const [balRes, mktRes, dietRes, plannedRes] = await Promise.all([
+    q(
+      `SELECT b.item_id,
+              i.name AS item_name,
+              COALESCE(u.name, '') AS unit_name,
+              COALESCE(SUM(b.quantity_on_hand), 0)::float8 AS quantity_on_hand
+         FROM public.inventory_balances b
+         JOIN public.items i ON i.id = b.item_id
+         LEFT JOIN public.units u ON u.id = b.unit_id
+        WHERE ($1 = '' OR b.location_id = NULLIF($1, '')::bigint OR b.location_id IS NULL)
+        GROUP BY b.item_id, i.name, COALESCE(u.name, '')`,
+      [cleanLoc],
+    ),
+    q(
+      `SELECT m.item_id,
+              COALESCE(i.name, m.item_name, 'Item') AS item_name,
+              m.purchase_date::text AS purchase_date,
+              COALESCE(m.quantity, 0)::float8 AS quantity,
+              COALESCE(u.name, '') AS unit_name
+         FROM public.marketing_list_items m
+         LEFT JOIN public.items i ON i.id = m.item_id
+         LEFT JOIN public.units u ON u.id = m.unit_id
+        WHERE LOWER(COALESCE(m.status, '')) = 'pending'
+          AND m.purchase_date BETWEEN $1::date AND $2::date
+          AND ($3 = '' OR m.location_id = NULLIF($3, '')::bigint OR m.location_id IS NULL)
+          AND COALESCE(m.quantity, 0) > 0`,
+      [start, end, cleanLoc],
+    ),
+    q(
+      `SELECT chart_date::text AS chart_date,
+              LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) AS recipe_key,
+              COALESCE(recipe_snapshot->>'name', 'Recipe') AS recipe_name
+         FROM public.food_chart_entries
+        WHERE chart_date BETWEEN $1::date AND $2::date
+          AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)
+          AND NULLIF(TRIM(COALESCE(recipe_snapshot->>'name', '')), '') IS NOT NULL
+        ORDER BY chart_date ASC, meal ASC, sort_order ASC, id ASC`,
+      [start, end, cleanLoc],
+    ),
+    q(
+      `SELECT p.recipe_key,
+              p.recipe_name,
+              p.item_id,
+              i.name AS item_name,
+              COALESCE(p.quantity, 0)::float8 AS quantity,
+              COALESCE(u.name, '') AS unit_name
+         FROM public.recipe_planned_stock_outs p
+         JOIN public.items i ON i.id = p.item_id
+         LEFT JOIN public.units u ON u.id = p.unit_id
+        WHERE COALESCE(p.quantity, 0) > 0`,
+    ),
+  ]);
+
+  // Index planned stock-out rows by recipe_key
+  const plannedByRecipeKey = new Map();
+  for (const row of plannedRes.rows || []) {
+    const rk = String(row.recipe_key || "").trim().toLowerCase();
+    if (!rk) continue;
+    if (!plannedByRecipeKey.has(rk)) plannedByRecipeKey.set(rk, []);
+    plannedByRecipeKey.get(rk).push(row);
+  }
+
+  // Index current stock by item key
+  const stockByKey = new Map();
+  for (const row of balRes.rows || []) {
+    const cleanId = row.item_id ? String(row.item_id) : "";
+    const cleanName = String(row.item_name || "Item").trim();
+    const key = cleanId ? `id:${cleanId}` : `name:${cleanName.toLowerCase()}`;
+    const norm = covNormalizeUnit(row.unit_name);
+    const baseQty = Number(row.quantity_on_hand || 0) * norm.factor;
+    if (!stockByKey.has(key)) {
+      stockByKey.set(key, {
+        itemId: cleanId || null,
+        itemName: cleanName,
+        baseQty,
+        family: norm.family,
+        baseLabel: norm.baseLabel,
+        mismatch: false,
+      });
+    } else {
+      const ex = stockByKey.get(key);
+      if (ex.family !== "unknown" && norm.family !== "unknown" && ex.family !== norm.family) {
+        ex.mismatch = true;
+      }
+      ex.baseQty += baseQty;
+    }
+  }
+
+  // Build item buckets only for items referenced by planned recipes or pending purchases in the window
+  const buckets = new Map();
+  const ensureBucket = (itemId, itemName) => {
+    const cleanId = itemId ? String(itemId) : "";
+    const cleanName = String(itemName || "Item").trim();
+    const key = cleanId ? `id:${cleanId}` : `name:${cleanName.toLowerCase()}`;
+    if (!buckets.has(key)) {
+      const st = stockByKey.get(key) || null;
+      const byDay = {};
+      for (const d of dayList) {
+        byDay[d] = { toPurchase: 0, planned: 0, recipes: [] };
+      }
+      buckets.set(key, {
+        key,
+        itemId: cleanId || null,
+        itemName: st?.itemName || cleanName,
+        initialStockBase: st ? st.baseQty : 0,
+        stockFamily: st ? st.family : "unknown",
+        baseLabel: st?.baseLabel || "",
+        families: new Set(st && st.baseQty > 0 && st.family !== "unknown" ? [st.family] : []),
+        mismatch: Boolean(st?.mismatch),
+        byDay,
+      });
+    }
+    return buckets.get(key);
+  };
+
+  // Accumulate planned stock-out per day from the diet chart entries
+  for (const entry of dietRes.rows || []) {
+    const d = String(entry.chart_date || "").slice(0, 10);
+    const rk = String(entry.recipe_key || "").trim().toLowerCase();
+    const rName = String(entry.recipe_name || "Recipe").trim();
+    const pRows = plannedByRecipeKey.get(rk);
+    if (!pRows || !pRows.length) continue;
+    for (const pr of pRows) {
+      const b = ensureBucket(pr.item_id, pr.item_name);
+      if (!b.byDay[d]) continue;
+      const norm = covNormalizeUnit(pr.unit_name);
+      if (norm.family !== "unknown") b.families.add(norm.family);
+      if (!b.baseLabel && norm.baseLabel) b.baseLabel = norm.baseLabel;
+      b.byDay[d].planned += Number(pr.quantity || 0) * norm.factor;
+      if (!b.byDay[d].recipes.includes(rName)) {
+        b.byDay[d].recipes.push(rName);
+      }
+    }
+  }
+
+  // Accumulate pending ("to be purchased") marketing list items per day
+  for (const m of mktRes.rows || []) {
+    const d = String(m.purchase_date || "").slice(0, 10);
+    const b = ensureBucket(m.item_id, m.item_name);
+    if (!b.byDay[d]) continue;
+    const norm = covNormalizeUnit(m.unit_name);
+    if (norm.family !== "unknown") b.families.add(norm.family);
+    if (!b.baseLabel && norm.baseLabel) b.baseLabel = norm.baseLabel;
+    b.byDay[d].toPurchase += Number(m.quantity || 0) * norm.factor;
+  }
+
+  // Compute cumulative day-by-day balances
+  const items = [];
+  for (const b of buckets.values()) {
+    const hasMismatch = b.mismatch || b.families.size > 1;
+    let running = b.initialStockBase;
+    let totalPurchaseBase = 0;
+    let totalPlannedBase = 0;
+    let hasShortfall = false;
+    let usedPurchase = false;
+    let firstShortfallDate = null;
+
+    const daily = dayList.map((d) => {
+      const cell = b.byDay[d];
+      const opening = running;
+      const toPurchase = cell.toPurchase;
+      const planned = cell.planned;
+      const closing = opening + toPurchase - planned;
+      running = closing;
+      totalPurchaseBase += toPurchase;
+      totalPlannedBase += planned;
+
+      let status = "idle";
+      if (hasMismatch) {
+        status = "mismatch";
+      } else if (closing < -1e-6) {
+        status = "shortfall";
+        hasShortfall = true;
+        if (!firstShortfallDate) firstShortfallDate = d;
+      } else if (planned > 0 && opening + 1e-6 < planned && closing >= -1e-6) {
+        status = "covered";
+        usedPurchase = true;
+      } else if (planned > 0) {
+        status = "in_stock";
+      } else if (toPurchase > 0) {
+        status = "restock";
+      }
+
+      const openFmt = covFormatQty(opening, b.baseLabel);
+      const purchFmt = covFormatQty(toPurchase, b.baseLabel);
+      const planFmt = covFormatQty(planned, b.baseLabel);
+      const closeFmt = covFormatQty(closing, b.baseLabel);
+
+      return {
+        date: d,
+        opening: openFmt,
+        toPurchase: purchFmt,
+        planned: planFmt,
+        closing: closeFmt,
+        hasActivity: toPurchase > 0 || planned > 0,
+        recipes: cell.recipes,
+        status,
+      };
+    });
+
+    let overallStatus = "in_stock";
+    if (hasMismatch) overallStatus = "mismatch";
+    else if (hasShortfall) overallStatus = "shortfall";
+    else if (usedPurchase) overallStatus = "covered";
+    else if (totalPlannedBase <= 0) overallStatus = "no_plan";
+
+    items.push({
+      key: b.key,
+      itemId: b.itemId,
+      itemName: b.itemName,
+      baseLabel: b.baseLabel,
+      initialStock: covFormatQty(b.initialStockBase, b.baseLabel),
+      totalToPurchase: covFormatQty(totalPurchaseBase, b.baseLabel),
+      totalPlanned: covFormatQty(totalPlannedBase, b.baseLabel),
+      finalBalance: covFormatQty(running, b.baseLabel),
+      hasMismatch,
+      overallStatus,
+      firstShortfallDate,
+      daily,
+    });
+  }
+
+  const rank = { shortfall: 0, mismatch: 1, covered: 2, in_stock: 3, no_plan: 4 };
+  items.sort((a, b) => {
+    if ((rank[a.overallStatus] ?? 9) !== (rank[b.overallStatus] ?? 9)) {
+      return (rank[a.overallStatus] ?? 9) - (rank[b.overallStatus] ?? 9);
+    }
+    return a.itemName.localeCompare(b.itemName);
+  });
+
+  const summary = {
+    totalItems: items.length,
+    shortfallItems: items.filter((i) => i.overallStatus === "shortfall").length,
+    coveredItems: items.filter((i) => i.overallStatus === "covered").length,
+    inStockItems: items.filter((i) => i.overallStatus === "in_stock").length,
+    mismatchItems: items.filter((i) => i.overallStatus === "mismatch").length,
+  };
+
+  return {
+    startDate: start,
+    endDate: end,
+    days: dayList,
+    locationId: cleanLoc || null,
+    summary,
+    items,
+  };
+}

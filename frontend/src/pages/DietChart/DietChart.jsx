@@ -461,6 +461,37 @@ export default function DietChart({ user } = {}) {
   const [localMealWeekdayUsage, setLocalMealWeekdayUsage] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [coverageOpen, setCoverageOpen] = useState(false);
+  const [coverageLoading, setCoverageLoading] = useState(false);
+  const [coverageError, setCoverageError] = useState("");
+  const [coverageData, setCoverageData] = useState(null);
+  const [coverageShortfallOnly, setCoverageShortfallOnly] = useState(false);
+
+  const loadSevenDayCoverage = async (targetDate = date, targetLoc = locationId) => {
+    if (!isManagerOrAdmin) return;
+    setCoverageLoading(true);
+    setCoverageError("");
+    try {
+      const qs = new URLSearchParams({
+        mode: "diet-chart-stock-coverage",
+        startDate: targetDate || todayKolkata(),
+        days: "7",
+      });
+      if (targetLoc) qs.set("locationId", String(targetLoc));
+      const res = await api(`/inventory?${qs.toString()}`, { silent: true });
+      setCoverageData(res || null);
+    } catch (err) {
+      setCoverageError(err?.message || "Failed to load 7-day stock coverage.");
+      setCoverageData(null);
+    } finally {
+      setCoverageLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!coverageOpen || !isManagerOrAdmin) return;
+    void loadSevenDayCoverage(date, locationId);
+  }, [coverageOpen, date, locationId, isManagerOrAdmin]);
   const [adding, setAdding] = usePersistedModalState("adding", false);
   const addingPresence = useAnimatedPresence(adding, 190);
   const [collapsedMeals, toggleMealCollapse] = useCollapsibleMap("diet-chart-meals");
@@ -2450,6 +2481,288 @@ export default function DietChart({ user } = {}) {
           </span>
         ) : null}
       </div>
+      {isManagerOrAdmin ? (
+        <section
+          className="card"
+          style={{ marginTop: "10px", marginBottom: "10px", padding: "10px 12px" }}
+          aria-label="7-day cumulative stock coverage"
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "8px",
+              flexWrap: "wrap",
+              cursor: "pointer",
+            }}
+            onClick={() => setCoverageOpen((prev) => !prev)}
+            role="button"
+            tabIndex={0}
+            aria-expanded={coverageOpen}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setCoverageOpen((prev) => !prev);
+              }
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+              {coverageOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <strong style={{ fontSize: "0.94rem" }}>
+                7-Day Stock + To Purchase vs. Planned Stock-Out
+              </strong>
+              <span className="diet-muted" style={{ fontSize: "0.78rem" }}>
+                (Cumulative)
+              </span>
+            </div>
+            {coverageData?.summary ? (
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", fontSize: "0.76rem" }}>
+                <span
+                  style={{
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                    fontWeight: 600,
+                    background: "rgba(185,28,28,0.12)",
+                    color: "#b91c1c",
+                  }}
+                >
+                  Shortfall: {coverageData.summary.shortfallItems}
+                </span>
+                <span
+                  style={{
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                    fontWeight: 600,
+                    background: "rgba(217,119,6,0.14)",
+                    color: "#b45309",
+                  }}
+                >
+                  w/ Purchase: {coverageData.summary.coveredItems}
+                </span>
+                <span
+                  style={{
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                    fontWeight: 600,
+                    background: "rgba(21,128,61,0.12)",
+                    color: "#15803d",
+                  }}
+                >
+                  In Stock: {coverageData.summary.inStockItems}
+                </span>
+              </div>
+            ) : (
+              <span className="diet-muted" style={{ fontSize: "0.78rem" }}>
+                Tap to compare next 7 days
+              </span>
+            )}
+          </div>
+
+          {coverageOpen ? (
+            <div style={{ marginTop: "10px", display: "grid", gap: "8px" }}>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                <button
+                  type="button"
+                  className={coverageShortfallOnly ? "diet-primary" : "diet-secondary"}
+                  style={{ padding: "4px 10px", fontSize: "0.8rem" }}
+                  onClick={() => setCoverageShortfallOnly((prev) => !prev)}
+                >
+                  {coverageShortfallOnly ? "Showing Shortfall Only" : "Shortfall Only"}
+                </button>
+                <button
+                  type="button"
+                  className="diet-secondary"
+                  style={{ padding: "4px 10px", fontSize: "0.8rem" }}
+                  disabled={coverageLoading}
+                  onClick={() => void loadSevenDayCoverage(date, locationId)}
+                >
+                  {coverageLoading ? "Refreshing…" : "Refresh"}
+                </button>
+                {coverageData?.startDate && coverageData?.endDate ? (
+                  <span className="diet-muted" style={{ fontSize: "0.78rem" }}>
+                    Window: {coverageData.startDate} to {coverageData.endDate} · Formula: Opening + To Purchase − Planned = Closing
+                  </span>
+                ) : null}
+              </div>
+
+              {coverageError ? <div className="diet-error">{coverageError}</div> : null}
+
+              {coverageLoading ? (
+                <p className="diet-muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                  Calculating 7-day cumulative stock coverage…
+                </p>
+              ) : (() => {
+                const allItems = Array.isArray(coverageData?.items) ? coverageData.items : [];
+                const rows = coverageShortfallOnly
+                  ? allItems.filter(
+                      (it) => it.overallStatus === "shortfall" || it.overallStatus === "mismatch",
+                    )
+                  : allItems;
+                const dayCols = Array.isArray(coverageData?.days) ? coverageData.days : [];
+                if (!rows.length) {
+                  return (
+                    <p className="diet-muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                      {coverageShortfallOnly
+                        ? "No shortfalls found for the next 7 days."
+                        : "No planned recipe stock-outs or pending purchases found for the next 7 days."}
+                    </p>
+                  );
+                }
+                const fmtQty = (q) =>
+                  q && Number.isFinite(Number(q.value))
+                    ? `${Number(q.value)}${q.unit ? ` ${q.unit}` : ""}`
+                    : "0";
+                const fmtShortDate = (iso) => {
+                  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                  if (!m) return iso;
+                  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
+                  return new Intl.DateTimeFormat("en-IN", {
+                    weekday: "short",
+                    day: "2-digit",
+                    month: "short",
+                    timeZone: "UTC",
+                  }).format(dt);
+                };
+                return (
+                  <div style={{ overflowX: "auto", width: "100%" }}>
+                    <table
+                      className="data-table"
+                      style={{ width: "100%", fontSize: "0.8rem", minWidth: "760px" }}
+                    >
+                      <thead>
+                        <tr>
+                          <th style={{ position: "sticky", left: 0, background: "var(--card)", zIndex: 1 }}>
+                            Item
+                          </th>
+                          <th>Opening</th>
+                          {dayCols.map((d) => (
+                            <th key={d} style={{ whiteSpace: "nowrap", textAlign: "center" }}>
+                              {fmtShortDate(d)}
+                            </th>
+                          ))}
+                          <th>7d Buy</th>
+                          <th>7d Plan</th>
+                          <th>Final Bal</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((it) => {
+                          const rowColor =
+                            it.overallStatus === "shortfall"
+                              ? "#b91c1c"
+                              : it.overallStatus === "covered"
+                                ? "#b45309"
+                                : it.overallStatus === "in_stock"
+                                  ? "#15803d"
+                                  : undefined;
+                          return (
+                            <tr key={it.key}>
+                              <td
+                                style={{
+                                  position: "sticky",
+                                  left: 0,
+                                  background: "var(--card)",
+                                  zIndex: 1,
+                                  minWidth: "130px",
+                                }}
+                              >
+                                <strong style={rowColor ? { color: rowColor } : undefined}>
+                                  {it.itemName}
+                                </strong>
+                                {it.hasMismatch ? (
+                                  <div className="diet-muted" style={{ fontSize: "0.7rem" }}>
+                                    Unit mismatch
+                                  </div>
+                                ) : it.firstShortfallDate ? (
+                                  <div style={{ fontSize: "0.7rem", color: "#b91c1c" }}>
+                                    Short from {fmtShortDate(it.firstShortfallDate)}
+                                  </div>
+                                ) : null}
+                              </td>
+                              <td style={{ whiteSpace: "nowrap" }}>{fmtQty(it.initialStock)}</td>
+                              {(it.daily || []).map((cell) => {
+                                const bg =
+                                  cell.status === "shortfall"
+                                    ? "rgba(185,28,28,0.12)"
+                                    : cell.status === "covered"
+                                      ? "rgba(217,119,6,0.14)"
+                                      : cell.status === "in_stock"
+                                        ? "rgba(21,128,61,0.1)"
+                                        : undefined;
+                                const fg =
+                                  cell.status === "shortfall"
+                                    ? "#b91c1c"
+                                    : cell.status === "covered"
+                                      ? "#b45309"
+                                      : cell.status === "in_stock"
+                                        ? "#15803d"
+                                        : undefined;
+                                const tip = cell.hasActivity
+                                  ? `${fmtShortDate(cell.date)}: Open ${fmtQty(cell.opening)} + Buy ${fmtQty(cell.toPurchase)} − Plan ${fmtQty(cell.planned)} = ${fmtQty(cell.closing)}${cell.recipes?.length ? ` (${cell.recipes.join(", ")})` : ""}`
+                                  : `${fmtShortDate(cell.date)}: Balance ${fmtQty(cell.closing)}`;
+                                return (
+                                  <td
+                                    key={cell.date}
+                                    title={tip}
+                                    style={{
+                                      textAlign: "center",
+                                      whiteSpace: "nowrap",
+                                      background: bg,
+                                      padding: "4px 6px",
+                                    }}
+                                  >
+                                    <div style={{ fontWeight: 700, color: fg }}>
+                                      {it.hasMismatch ? "Check" : fmtQty(cell.closing)}
+                                    </div>
+                                    {cell.hasActivity && !it.hasMismatch ? (
+                                      <div style={{ fontSize: "0.68rem", lineHeight: 1.2 }}>
+                                        {Number(cell.toPurchase?.value) > 0 ? (
+                                          <span style={{ color: "#1d4ed8", marginRight: "3px" }}>
+                                            +{fmtQty(cell.toPurchase)}
+                                          </span>
+                                        ) : null}
+                                        {Number(cell.planned?.value) > 0 ? (
+                                          <span className="diet-muted">
+                                            −{fmtQty(cell.planned)}
+                                          </span>
+                                        ) : null}
+                                      </div>
+                                    ) : null}
+                                  </td>
+                                );
+                              })}
+                              <td style={{ whiteSpace: "nowrap", color: "#1d4ed8" }}>
+                                {Number(it.totalToPurchase?.value) > 0
+                                  ? `+${fmtQty(it.totalToPurchase)}`
+                                  : "—"}
+                              </td>
+                              <td style={{ whiteSpace: "nowrap" }}>
+                                {Number(it.totalPlanned?.value) > 0
+                                  ? `−${fmtQty(it.totalPlanned)}`
+                                  : "—"}
+                              </td>
+                              <td
+                                style={{
+                                  whiteSpace: "nowrap",
+                                  fontWeight: 700,
+                                  color: rowColor,
+                                }}
+                              >
+                                {it.hasMismatch ? "Check" : fmtQty(it.finalBalance)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
       {showFloatingDate ? (
         <div className="diet-sticky-date-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <CalendarDays size={16} />

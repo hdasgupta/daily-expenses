@@ -67,6 +67,44 @@ function formatDayHeader(isoDate) {
   }).format(new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), 12)));
 }
 
+function normalizeUnitInfo(unitName) {
+  const raw = String(unitName || "").trim().toLowerCase();
+  const compact = raw.replace(/[^a-z0-9]/g, "");
+  if (!compact) return { family: "unknown", factor: 1, baseLabel: "" };
+  if (["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramkg", "kgkilogram"].includes(compact)) {
+    return { family: "mass", factor: 1000, baseLabel: "g" };
+  }
+  if (["g", "gm", "gms", "gram", "grams", "gramg", "ggram", "gramme", "grammes"].includes(compact)) {
+    return { family: "mass", factor: 1, baseLabel: "g" };
+  }
+  if (["mg", "milligram", "milligrams", "milligramme", "milligrammes"].includes(compact)) {
+    return { family: "mass", factor: 0.001, baseLabel: "g" };
+  }
+  if (["l", "lt", "ltr", "ltrs", "liter", "liters", "litre", "litres", "litrel", "llitre", "literl", "lliter"].includes(compact)) {
+    return { family: "volume", factor: 1000, baseLabel: "ml" };
+  }
+  if (["ml", "milliliter", "milliliters", "millilitre", "millilitres", "millilitreml", "mlmillilitre"].includes(compact)) {
+    return { family: "volume", factor: 1, baseLabel: "ml" };
+  }
+  if (["pc", "pcs", "piece", "pieces", "nos", "no", "unit", "units"].includes(compact)) {
+    return { family: "count", factor: 1, baseLabel: "pcs" };
+  }
+  return { family: compact, factor: 1, baseLabel: raw };
+}
+
+function formatBaseAmount(baseQty, baseLabel) {
+  const val = Number(baseQty || 0);
+  if (!Number.isFinite(val)) return "—";
+  if (baseLabel === "g" && Math.abs(val) >= 1000) {
+    return `${Math.round((val / 1000) * 1000) / 1000} kg`;
+  }
+  if (baseLabel === "ml" && Math.abs(val) >= 1000) {
+    return `${Math.round((val / 1000) * 1000) / 1000} l`;
+  }
+  const rounded = Math.round(val * 100) / 100;
+  return baseLabel ? `${rounded} ${baseLabel}` : String(rounded);
+}
+
 export default function MarketingVsRecipe() {
   const [anchorDate, setAnchorDate] = useState(() => todayKolkata());
   const holidays = useHolidaysList();
@@ -116,6 +154,7 @@ export default function MarketingVsRecipe() {
     null,
   );
   const [loading, setLoading] = useState(false);
+  const [stockPlanShortfallOnly, setStockPlanShortfallOnly] = useState(false);
 
   const { weekStart, weekEnd, days } = useMemo(
     () => getSundayToSaturdayBounds(anchorDate),
@@ -485,6 +524,178 @@ export default function MarketingVsRecipe() {
     ),
   );
   const safeMktPage = Math.min(Math.max(1, Number(mktPage) || 1), mktTotalPages);
+
+  const stockVsPlannedComparison = useMemo(() => {
+    const map = new Map();
+
+    const ensureEntry = (itemId, itemName, stockInfo) => {
+      const cleanId = itemId ? String(itemId) : "";
+      const cleanName = String(itemName || "Item").trim();
+      const nameKey = cleanName.toLowerCase();
+      const key = cleanId ? `id:${cleanId}` : `name:${nameKey}`;
+      if (!map.has(key)) {
+        const stock =
+          stockInfo ||
+          (cleanId && (itemStockLookup[cleanId] || globalStockLookup[cleanId])) ||
+          (nameKey && stockByNameLookup[nameKey]) ||
+          null;
+        const stockRawQty = Number(stock?.qty || 0);
+        const stockUnitName = String(stock?.unitName || "").trim();
+        const stockNorm = normalizeUnitInfo(stockUnitName);
+        map.set(key, {
+          key,
+          itemId: cleanId,
+          itemName: cleanName,
+          stockRawQty: Number.isFinite(stockRawQty) ? stockRawQty : 0,
+          stockUnitName,
+          stockBaseQty: stockRawQty * stockNorm.factor,
+          stockFamily: stockNorm.family,
+          stockBaseLabel: stockNorm.baseLabel,
+          toPurchaseBaseQty: 0,
+          toPurchaseRawList: [],
+          toPurchaseFamily: "unknown",
+          toPurchaseBaseLabel: "",
+          plannedBaseQty: 0,
+          plannedRawList: [],
+          plannedFamily: "unknown",
+          plannedBaseLabel: "",
+          unitMismatch: false,
+        });
+      }
+      return map.get(key);
+    };
+
+    // 1. Sum planned stock-out amounts across all un-deducted diet entries in the selected week
+    for (const entry of dietEntries) {
+      const proj = stockProjectionByEntryId?.[String(entry?.id)];
+      if (!proj || proj.alreadyDeducted) continue;
+      const items = Array.isArray(proj.items) ? proj.items : [];
+      for (const it of items) {
+        const outQty = Number(it?.stockOutAmount || 0);
+        if (!Number.isFinite(outQty) || outQty <= 0) continue;
+        const row = ensureEntry(it.itemId, it.itemName, null);
+        const unitName = String(it.stockOutUnitName || it.stockUnitName || "").trim();
+        const norm = normalizeUnitInfo(unitName);
+        if (row.plannedFamily === "unknown") {
+          row.plannedFamily = norm.family;
+          row.plannedBaseLabel = norm.baseLabel;
+        } else if (norm.family !== "unknown" && row.plannedFamily !== norm.family) {
+          row.unitMismatch = true;
+        }
+        row.plannedBaseQty += outQty * norm.factor;
+        row.plannedRawList.push({ qty: outQty, unit: unitName });
+      }
+    }
+
+    // 2. Sum pending ("to be purchased") marketing list items for the selected week & location
+    for (const m of marketingItems) {
+      const status = String(m?.status || "").toLowerCase();
+      if (status !== "pending") continue;
+      const pDate = String(m?.purchase_date || "").slice(0, 10);
+      if (!pDate || pDate < weekStart || pDate > weekEnd) continue;
+      if (locationId && String(m?.location_id || "") !== String(locationId)) continue;
+      const qty = Number(m?.quantity || 0);
+      if (!Number.isFinite(qty) || qty <= 0) continue;
+      const row = ensureEntry(m?.item_id, m?.item_name || m?.other_item, null);
+      const unitName = String(m?.unit_name || "").trim();
+      const norm = normalizeUnitInfo(unitName);
+      if (row.toPurchaseFamily === "unknown") {
+        row.toPurchaseFamily = norm.family;
+        row.toPurchaseBaseLabel = norm.baseLabel;
+      } else if (norm.family !== "unknown" && row.toPurchaseFamily !== norm.family) {
+        row.unitMismatch = true;
+      }
+      row.toPurchaseBaseQty += qty * norm.factor;
+      row.toPurchaseRawList.push({ qty, unit: unitName });
+    }
+
+    const rows = Array.from(map.values()).map((row) => {
+      // Determine common unit family for exact comparison when possible
+      const families = new Set(
+        [
+          row.stockRawQty > 0 ? row.stockFamily : "unknown",
+          row.toPurchaseBaseQty > 0 ? row.toPurchaseFamily : "unknown",
+          row.plannedBaseQty > 0 ? row.plannedFamily : "unknown",
+        ].filter((f) => f && f !== "unknown"),
+      );
+      const hasMismatch = row.unitMismatch || families.size > 1;
+      const activeFamily =
+        row.plannedBaseLabel || row.toPurchaseBaseLabel || row.stockBaseLabel || "";
+
+      const stockVal = row.stockBaseQty;
+      const purchaseVal = row.toPurchaseBaseQty;
+      const plannedVal = row.plannedBaseQty;
+      const totalAvail = stockVal + purchaseVal;
+      const gap = totalAvail - plannedVal;
+
+      let status = "surplus";
+      let statusLabel = "Enough in Stock";
+      if (hasMismatch) {
+        status = "mismatch";
+        statusLabel = "Unit Mismatch";
+      } else if (plannedVal <= 0) {
+        status = "no_plan";
+        statusLabel = "No Plan";
+      } else if (stockVal + 1e-6 >= plannedVal) {
+        status = "in_stock";
+        statusLabel = "Enough in Stock";
+      } else if (totalAvail + 1e-6 >= plannedVal) {
+        status = "covered";
+        statusLabel = "Covered w/ Purchase";
+      } else {
+        status = "shortfall";
+        statusLabel = "Shortfall";
+      }
+
+      return {
+        ...row,
+        hasMismatch,
+        activeFamily,
+        totalAvail,
+        gap,
+        status,
+        statusLabel,
+      };
+    });
+
+    const rank = { shortfall: 0, mismatch: 1, covered: 2, in_stock: 3, no_plan: 4 };
+    rows.sort((a, b) => {
+      if ((rank[a.status] ?? 9) !== (rank[b.status] ?? 9)) {
+        return (rank[a.status] ?? 9) - (rank[b.status] ?? 9);
+      }
+      return a.itemName.localeCompare(b.itemName);
+    });
+
+    const summary = {
+      total: rows.length,
+      inStock: rows.filter((r) => r.status === "in_stock").length,
+      covered: rows.filter((r) => r.status === "covered").length,
+      shortfall: rows.filter((r) => r.status === "shortfall").length,
+      mismatch: rows.filter((r) => r.status === "mismatch").length,
+    };
+
+    return { rows, summary };
+  }, [
+    dietEntries,
+    stockProjectionByEntryId,
+    marketingItems,
+    weekStart,
+    weekEnd,
+    locationId,
+    itemStockLookup,
+    globalStockLookup,
+    stockByNameLookup,
+  ]);
+
+  const visibleStockVsPlannedRows = useMemo(
+    () =>
+      stockPlanShortfallOnly
+        ? stockVsPlannedComparison.rows.filter(
+            (r) => r.status === "shortfall" || r.status === "mismatch",
+          )
+        : stockVsPlannedComparison.rows,
+    [stockVsPlannedComparison.rows, stockPlanShortfallOnly],
+  );
 
   const mktSwipe = useSwipePagination({
     page: safeMktPage,
@@ -1133,6 +1344,166 @@ export default function MarketingVsRecipe() {
                 ]}
               />
             </>
+          )}
+        </section>
+
+        {/* 3. Stock + To Purchase vs. Recipe Planned Stock-Out */}
+        <section
+          className="card mvr-panel"
+          aria-label="Stock plus to purchase versus recipe planned stock-out"
+        >
+          <div className="mvr-panel-header">
+            <div className="mvr-panel-title">
+              <Utensils size={18} />
+              <h2>Stock + To Purchase vs. Planned Stock-Out</h2>
+            </div>
+            <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", alignItems: "center" }}>
+              <span className="mvr-count-pill">
+                {stockVsPlannedComparison.summary.total} items
+              </span>
+              <button
+                type="button"
+                className={stockPlanShortfallOnly ? "primary" : "secondary"}
+                style={{ padding: "0.28rem 0.65rem", fontSize: "0.78rem" }}
+                onClick={() => setStockPlanShortfallOnly((prev) => !prev)}
+              >
+                {stockPlanShortfallOnly ? "Showing Shortfall Only" : "Shortfall Only"}
+              </button>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              gap: "0.5rem",
+              flexWrap: "wrap",
+              marginBottom: "0.65rem",
+              fontSize: "0.8rem",
+            }}
+          >
+            <span className="mvr-status-pill is-purchased">
+              Enough in Stock: {stockVsPlannedComparison.summary.inStock}
+            </span>
+            <span className="mvr-status-pill" style={{ background: "rgba(217,119,6,0.14)", color: "#b45309" }}>
+              Covered w/ Purchase: {stockVsPlannedComparison.summary.covered}
+            </span>
+            <span className="mvr-status-pill is-insufficient">
+              Shortfall: {stockVsPlannedComparison.summary.shortfall}
+            </span>
+            {stockVsPlannedComparison.summary.mismatch > 0 ? (
+              <span className="mvr-status-pill" style={{ background: "rgba(100,116,139,0.15)", color: "#475569" }}>
+                Unit Mismatch: {stockVsPlannedComparison.summary.mismatch}
+              </span>
+            ) : null}
+          </div>
+
+          {loading ? (
+            <p className="muted">Calculating stock vs. planned stock-out…</p>
+          ) : visibleStockVsPlannedRows.length === 0 ? (
+            <p className="muted" style={{ margin: 0 }}>
+              {stockPlanShortfallOnly
+                ? "No shortfalls found for the selected week and location."
+                : "No planned recipe stock-outs or pending marketing items found for this week."}
+            </p>
+          ) : (
+            <div className="mvr-table-wrap">
+              <table className="mvr-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>In Stock</th>
+                    <th>To Purchase</th>
+                    <th>Available (Stock + Purchase)</th>
+                    <th>Planned Stock-Out</th>
+                    <th>Gap</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleStockVsPlannedRows.map((row) => {
+                    const inStockText =
+                      row.stockRawQty > 0
+                        ? formatBaseAmount(row.stockBaseQty, row.stockBaseLabel)
+                        : "0";
+                    const purchaseText =
+                      row.toPurchaseBaseQty > 0
+                        ? formatBaseAmount(row.toPurchaseBaseQty, row.toPurchaseBaseLabel)
+                        : "—";
+                    const availText = row.hasMismatch
+                      ? "Check units"
+                      : formatBaseAmount(row.totalAvail, row.activeFamily);
+                    const plannedText =
+                      row.plannedBaseQty > 0
+                        ? formatBaseAmount(row.plannedBaseQty, row.plannedBaseLabel)
+                        : "—";
+                    const gapText = row.hasMismatch
+                      ? "—"
+                      : row.plannedBaseQty <= 0
+                        ? "—"
+                        : row.gap >= 0
+                          ? `+${formatBaseAmount(row.gap, row.activeFamily)}`
+                          : `-${formatBaseAmount(Math.abs(row.gap), row.activeFamily)}`;
+                    const nameColor =
+                      row.status === "shortfall"
+                        ? "#b91c1c"
+                        : row.status === "covered"
+                          ? "#b45309"
+                          : row.status === "in_stock"
+                            ? "#15803d"
+                            : undefined;
+                    return (
+                      <tr key={row.key}>
+                        <td>
+                          <strong style={nameColor ? { color: nameColor } : undefined}>
+                            {row.itemName}
+                          </strong>
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>{inStockText}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>{purchaseText}</td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <strong>{availText}</strong>
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>{plannedText}</td>
+                        <td
+                          style={{
+                            whiteSpace: "nowrap",
+                            fontWeight: 600,
+                            color:
+                              row.status === "shortfall"
+                                ? "#b91c1c"
+                                : row.gap >= 0 && row.plannedBaseQty > 0 && !row.hasMismatch
+                                  ? "#15803d"
+                                  : undefined,
+                          }}
+                        >
+                          {gapText}
+                        </td>
+                        <td>
+                          <span
+                            className={`mvr-status-pill ${
+                              row.status === "shortfall"
+                                ? "is-insufficient"
+                                : row.status === "in_stock"
+                                  ? "is-purchased"
+                                  : ""
+                            }`.trim()}
+                            style={
+                              row.status === "covered"
+                                ? { background: "rgba(217,119,6,0.14)", color: "#b45309" }
+                                : row.status === "mismatch" || row.status === "no_plan"
+                                  ? { background: "rgba(100,116,139,0.15)", color: "#475569" }
+                                  : undefined
+                            }
+                          >
+                            {row.statusLabel}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       </div>
