@@ -2522,34 +2522,31 @@ export default function DietChart({ user } = {}) {
             {coverageData?.summary ? (
               <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", fontSize: "0.76rem" }}>
                 <span
+                  className="cov-pill-shortfall"
                   style={{
                     padding: "2px 8px",
                     borderRadius: "999px",
                     fontWeight: 600,
-                    background: "rgba(185,28,28,0.12)",
-                    color: "#b91c1c",
                   }}
                 >
                   Shortfall: {coverageData.summary.shortfallItems}
                 </span>
                 <span
+                  className="cov-pill-covered"
                   style={{
                     padding: "2px 8px",
                     borderRadius: "999px",
                     fontWeight: 600,
-                    background: "rgba(217,119,6,0.14)",
-                    color: "#b45309",
                   }}
                 >
                   w/ Purchase: {coverageData.summary.coveredItems}
                 </span>
                 <span
+                  className="cov-pill-in-stock"
                   style={{
                     padding: "2px 8px",
                     borderRadius: "999px",
                     fontWeight: 600,
-                    background: "rgba(21,128,61,0.12)",
-                    color: "#15803d",
                   }}
                 >
                   In Stock: {coverageData.summary.inStockItems}
@@ -2635,7 +2632,7 @@ export default function DietChart({ user } = {}) {
                     >
                       <thead>
                         <tr>
-                          <th style={{ position: "sticky", left: 0, background: "var(--card)", zIndex: 1 }}>
+                          <th className="cov-sticky-col">
                             Item
                           </th>
                           <th>Opening</th>
@@ -2651,26 +2648,21 @@ export default function DietChart({ user } = {}) {
                       </thead>
                       <tbody>
                         {rows.map((it) => {
-                          const rowColor =
+                          const statusTextClass =
                             it.overallStatus === "shortfall"
-                              ? "#b91c1c"
+                              ? "cov-text-shortfall"
                               : it.overallStatus === "covered"
-                                ? "#b45309"
+                                ? "cov-text-covered"
                                 : it.overallStatus === "in_stock"
-                                  ? "#15803d"
-                                  : undefined;
+                                  ? "cov-text-in-stock"
+                                  : "";
                           return (
                             <tr key={it.key}>
                               <td
-                                style={{
-                                  position: "sticky",
-                                  left: 0,
-                                  background: "var(--card)",
-                                  zIndex: 1,
-                                  minWidth: "130px",
-                                }}
+                                className="cov-sticky-col"
+                                style={{ minWidth: "130px" }}
                               >
-                                <strong style={rowColor ? { color: rowColor } : undefined}>
+                                <strong className={statusTextClass || undefined}>
                                   {it.itemName}
                                 </strong>
                                 {it.hasMismatch ? (
@@ -2678,29 +2670,29 @@ export default function DietChart({ user } = {}) {
                                     Unit mismatch
                                   </div>
                                 ) : it.firstShortfallDate ? (
-                                  <div style={{ fontSize: "0.7rem", color: "#b91c1c" }}>
+                                  <div className="cov-text-shortfall" style={{ fontSize: "0.7rem" }}>
                                     Short from {fmtShortDate(it.firstShortfallDate)}
                                   </div>
                                 ) : null}
                               </td>
                               <td style={{ whiteSpace: "nowrap" }}>{fmtQty(it.initialStock)}</td>
                               {(it.daily || []).map((cell) => {
-                                const bg =
+                                const cellBgClass =
                                   cell.status === "shortfall"
-                                    ? "rgba(185,28,28,0.12)"
+                                    ? "cov-cell-shortfall"
                                     : cell.status === "covered"
-                                      ? "rgba(217,119,6,0.14)"
+                                      ? "cov-cell-covered"
                                       : cell.status === "in_stock"
-                                        ? "rgba(21,128,61,0.1)"
-                                        : undefined;
-                                const fg =
+                                        ? "cov-cell-in-stock"
+                                        : "";
+                                const cellFgClass =
                                   cell.status === "shortfall"
-                                    ? "#b91c1c"
+                                    ? "cov-text-shortfall"
                                     : cell.status === "covered"
-                                      ? "#b45309"
+                                      ? "cov-text-covered"
                                       : cell.status === "in_stock"
-                                        ? "#15803d"
-                                        : undefined;
+                                        ? "cov-text-in-stock"
+                                        : "";
                                 const tip = cell.hasActivity
                                   ? `${fmtShortDate(cell.date)}: Open ${fmtQty(cell.opening)} + Buy ${fmtQty(cell.toPurchase)} − Plan ${fmtQty(cell.planned)} = ${fmtQty(cell.closing)}${cell.recipes?.length ? ` (${cell.recipes.join(", ")})` : ""}`
                                   : `${fmtShortDate(cell.date)}: Balance ${fmtQty(cell.closing)}`;
@@ -2708,20 +2700,20 @@ export default function DietChart({ user } = {}) {
                                   <td
                                     key={cell.date}
                                     title={tip}
+                                    className={cellBgClass || undefined}
                                     style={{
                                       textAlign: "center",
                                       whiteSpace: "nowrap",
-                                      background: bg,
                                       padding: "4px 6px",
                                     }}
                                   >
-                                    <div style={{ fontWeight: 700, color: fg }}>
+                                    <div className={cellFgClass || undefined} style={{ fontWeight: 700 }}>
                                       {it.hasMismatch ? "Check" : fmtQty(cell.closing)}
                                     </div>
                                     {cell.hasActivity && !it.hasMismatch ? (
                                       <div style={{ fontSize: "0.68rem", lineHeight: 1.2 }}>
                                         {Number(cell.toPurchase?.value) > 0 ? (
-                                          <span style={{ color: "#1d4ed8", marginRight: "3px" }}>
+                                          <span className="cov-text-buy" style={{ marginRight: "3px" }}>
                                             +{fmtQty(cell.toPurchase)}
                                           </span>
                                         ) : null}
@@ -2735,7 +2727,7 @@ export default function DietChart({ user } = {}) {
                                   </td>
                                 );
                               })}
-                              <td style={{ whiteSpace: "nowrap", color: "#1d4ed8" }}>
+                              <td className="cov-text-buy" style={{ whiteSpace: "nowrap" }}>
                                 {Number(it.totalToPurchase?.value) > 0
                                   ? `+${fmtQty(it.totalToPurchase)}`
                                   : "—"}
@@ -2746,10 +2738,10 @@ export default function DietChart({ user } = {}) {
                                   : "—"}
                               </td>
                               <td
+                                className={statusTextClass || undefined}
                                 style={{
                                   whiteSpace: "nowrap",
                                   fontWeight: 700,
-                                  color: rowColor,
                                 }}
                               >
                                 {it.hasMismatch ? "Check" : fmtQty(it.finalBalance)}
