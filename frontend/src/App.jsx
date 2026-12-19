@@ -5,6 +5,7 @@ import Toast from "./components/Toast/Toast";
 import ScreenMagnifier from "./components/ScreenMagnifier/ScreenMagnifier";
 import MandatoryFieldFeedback from "./components/MandatoryFieldFeedback/MandatoryFieldFeedback";
 import ReminderModal from "./components/ReminderModal/ReminderModal";
+import MissingStockOutBlocker from "./components/MissingStockOutBlocker/MissingStockOutBlocker";
 import RouteErrorBoundary from "./components/RouteErrorBoundary/RouteErrorBoundary";
 import Login from "./pages/Login/Login";
 import { api } from "./lib/api";
@@ -485,6 +486,7 @@ export default function App() {
       <MandatoryFieldFeedback />
 
       {isAdmin ? <ReminderModal user={user} navigate={navigate} /> : null}
+      {isManagerOrAdmin ? <MissingStockOutBlocker user={user} path={path} /> : null}
       <Layout
         user={user}
         path={path}

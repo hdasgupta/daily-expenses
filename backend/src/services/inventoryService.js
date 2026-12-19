@@ -3747,3 +3747,95 @@ export async function getDietChartStockCoverage({
     items,
   };
 }
+
+export async function getPastSevenDaysMissingStockOutRecipes({ locationId = "" } = {}) {
+  await ensureInventorySchema();
+  const end = todayIso();
+  const start = covAddDays(end, -6);
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? String(locationId).trim()
+    : "";
+
+  const [dietRes, actualOutRes] = await Promise.all([
+    q(
+      `SELECT f.id,
+              to_char(f.chart_date::date, 'YYYY-MM-DD') AS chart_date,
+              f.meal,
+              f.location_id,
+              ml.name AS location_name,
+              LOWER(TRIM(COALESCE(f.recipe_snapshot->>'name', ''))) AS recipe_key,
+              COALESCE(f.recipe_snapshot->>'name', 'Recipe') AS recipe_name,
+              f.servings
+         FROM public.food_chart_entries f
+         LEFT JOIN public.marketing_locations ml ON ml.id = f.location_id
+        WHERE f.chart_date::date BETWEEN $1::date AND $2::date
+          AND ($3 = '' OR f.location_id = NULLIF($3, '')::bigint OR f.location_id IS NULL)
+          AND NULLIF(TRIM(COALESCE(f.recipe_snapshot->>'name', '')), '') IS NOT NULL
+        ORDER BY f.chart_date::date DESC, f.meal ASC, f.sort_order ASC, f.id ASC`,
+      [start, end, cleanLoc],
+    ),
+    q(
+      `SELECT DISTINCT
+              to_char(t.txn_date::date, 'YYYY-MM-DD') AS txn_date,
+              COALESCE(t.location_id, 0)::text AS loc_key,
+              LOWER(TRIM(COALESCE(t.food_timing, ''))) AS timing_key,
+              LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_key
+         FROM public.inventory_transactions t
+        WHERE t.txn_type = 'stock_out'
+          AND t.txn_date::date BETWEEN $1::date AND $2::date
+          AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)
+          AND COALESCE(t.quantity, 0) > 0
+          AND NULLIF(TRIM(COALESCE(t.recipe_name, '')), '') IS NOT NULL`,
+      [start, end, cleanLoc],
+    ),
+  ]);
+
+  const exactSet = new Set();
+  const anyTimingSet = new Set();
+  const anyLocExactSet = new Set();
+  const anyLocAnyTimingSet = new Set();
+  for (const row of actualOutRes.rows || []) {
+    const td = String(row.txn_date || "").slice(0, 10);
+    const lk = String(row.loc_key || "0");
+    const tk = String(row.timing_key || "").trim().toLowerCase();
+    const rk = String(row.recipe_key || "").trim().toLowerCase();
+    if (!td || !rk) continue;
+    exactSet.add(`${td}|${lk}|${tk}|${rk}`);
+    if (!tk) anyTimingSet.add(`${td}|${lk}|${rk}`);
+    if (lk === "0") {
+      anyLocExactSet.add(`${td}|${tk}|${rk}`);
+      if (!tk) anyLocAnyTimingSet.add(`${td}|${rk}`);
+    }
+  }
+
+  const missingRecipes = [];
+  for (const entry of dietRes.rows || []) {
+    const d = String(entry.chart_date || "").slice(0, 10);
+    const lk = entry.location_id ? String(entry.location_id) : "0";
+    const mealName = String(entry.meal || "").trim();
+    const tk = mealName.toLowerCase();
+    const rk = String(entry.recipe_key || "").trim().toLowerCase();
+    if (!d || !rk) continue;
+    const matched =
+      exactSet.has(`${d}|${lk}|${tk}|${rk}`) ||
+      anyTimingSet.has(`${d}|${lk}|${rk}`) ||
+      anyLocExactSet.has(`${d}|${tk}|${rk}`) ||
+      anyLocAnyTimingSet.has(`${d}|${rk}`);
+    if (matched) continue;
+    missingRecipes.push({
+      entryId: String(entry.id),
+      chartDate: d,
+      meal: mealName || "—",
+      locationId: entry.location_id ? String(entry.location_id) : "",
+      locationName: entry.location_name || "No Location",
+      recipeName: String(entry.recipe_name || "Recipe").trim(),
+      servings: entry.servings ?? null,
+    });
+  }
+
+  return {
+    startDate: start,
+    endDate: end,
+    missingRecipes,
+  };
+}

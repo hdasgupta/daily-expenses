@@ -6,6 +6,7 @@ import {
   getInventoryUserPreferences,
   getLastStockOutForRecipe,
   getDietChartStockCoverage,
+  getPastSevenDaysMissingStockOutRecipes,
   getPlannedStockOutForRecipe,
   savePlannedStockOutForRecipe,
   getTodayStockOutReminder,
@@ -44,6 +45,13 @@ export async function listBalances(req, res) {
       await getDietChartStockCoverage({
         startDate: req.query.startDate,
         days: req.query.days,
+        locationId: req.query.locationId,
+      }),
+    );
+  }
+  if (req.query.mode === "past-7-days-missing-stock-out") {
+    return res.json(
+      await getPastSevenDaysMissingStockOutRecipes({
         locationId: req.query.locationId,
       }),
     );
