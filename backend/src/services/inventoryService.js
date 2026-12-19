@@ -925,7 +925,7 @@ export async function recordInventoryTransaction({
     let nextQty = prevQty;
     if (cleanType === "stock_in") nextQty = prevQty + effectiveQty;
     else if (cleanType === "stock_out") {
-      // Allow stock_out to go down to -20% of the most recent stock_in ("last bought") quantity.
+      // Allow stock_out to go down to -2% of the most recent stock_in ("last bought") quantity.
       const lastInRes = await q(
         `SELECT t.quantity::float8 AS quantity,
                 t.unit_id,
@@ -957,7 +957,7 @@ export async function recordInventoryTransaction({
           if (convertedLast !== null) lastBoughtQty = convertedLast;
         }
         if (Number.isFinite(lastBoughtQty) && lastBoughtQty > 0) {
-          minAllowedQty = -Math.round(lastBoughtQty * 0.2 * 1000) / 1000;
+          minAllowedQty = -Math.round(lastBoughtQty * 0.02 * 1000) / 1000;
         }
       }
       nextQty = Math.max(minAllowedQty, prevQty - effectiveQty);
