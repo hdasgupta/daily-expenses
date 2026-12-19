@@ -924,7 +924,44 @@ export async function recordInventoryTransaction({
     const prevQty = Number(balanceRow.quantity_on_hand || 0);
     let nextQty = prevQty;
     if (cleanType === "stock_in") nextQty = prevQty + effectiveQty;
-    else if (cleanType === "stock_out") nextQty = Math.max(0, prevQty - effectiveQty);
+    else if (cleanType === "stock_out") {
+      // Allow stock_out to go down to -20% of the most recent stock_in ("last bought") quantity.
+      const lastInRes = await q(
+        `SELECT t.quantity::float8 AS quantity,
+                t.unit_id,
+                u.name AS unit_name
+           FROM public.inventory_transactions t
+           LEFT JOIN public.units u ON u.id = t.unit_id
+          WHERE t.item_id = $1
+            AND t.txn_type = 'stock_in'
+            AND COALESCE(t.quantity, 0) > 0
+            AND ($2::bigint IS NULL OR t.location_id = $2::bigint OR t.location_id IS NULL)
+          ORDER BY (CASE WHEN $2::bigint IS NOT NULL AND t.location_id = $2::bigint THEN 0 ELSE 1 END) ASC,
+                   t.txn_date DESC,
+                   t.id DESC
+          LIMIT 1`,
+        [cleanItem, effectiveLoc],
+      );
+      let minAllowedQty = 0;
+      if (lastInRes.rowCount) {
+        const lastRow = lastInRes.rows[0];
+        let lastBoughtQty = Number(lastRow.quantity || 0);
+        if (balanceRow.unit_id && lastRow.unit_id) {
+          const convertedLast = convertQty(
+            lastBoughtQty,
+            lastRow.unit_id,
+            lastRow.unit_name,
+            balanceRow.unit_id,
+            balanceRow.unit_name,
+          );
+          if (convertedLast !== null) lastBoughtQty = convertedLast;
+        }
+        if (Number.isFinite(lastBoughtQty) && lastBoughtQty > 0) {
+          minAllowedQty = -Math.round(lastBoughtQty * 0.2 * 1000) / 1000;
+        }
+      }
+      nextQty = Math.max(minAllowedQty, prevQty - effectiveQty);
+    }
     else nextQty = effectiveQty;
 
     nextQty = Math.round(nextQty * 1000) / 1000;
