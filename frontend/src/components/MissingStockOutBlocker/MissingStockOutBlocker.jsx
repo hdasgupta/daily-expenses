@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, PackageMinus, Plus, Trash2, ArrowLeft, RefreshCw } from "lucide-react";
 import { api, showToast } from "../../lib/api";
 import "../../pages/DietChart/dietChart.css";
@@ -24,10 +24,23 @@ export default function MissingStockOutBlocker({ user, path }) {
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState("");
   const [error, setError] = useState("");
-  const [catalogItems, setCatalogItems] = useState([]);
+  const [catalogCategories, setCatalogCategories] = useState([]);
+  const [itemsByCat, setItemsByCat] = useState({});
   const [catalogUnits, setCatalogUnits] = useState([]);
   const [draftRows, setDraftRows] = useState([]);
   const [batchMeta, setBatchMeta] = useState({ source: "", lastDate: "" });
+
+  const allCatalogItemIds = useMemo(() => {
+    const set = new Set();
+    Object.values(itemsByCat).forEach((list) => {
+      if (Array.isArray(list)) {
+        list.forEach((it) => {
+          if (it?.id != null) set.add(String(it.id));
+        });
+      }
+    });
+    return set;
+  }, [itemsByCat]);
 
   const fetchMissing = useCallback(async () => {
     if (!user) {
@@ -71,24 +84,50 @@ export default function MissingStockOutBlocker({ user, path }) {
   }, [missingRecipes.length]);
 
   const ensureCatalogs = useCallback(async () => {
-    if (catalogItems.length > 0 && catalogUnits.length > 0) return;
-    const [itemsRes, unitsRes] = await Promise.all([
-      api("/items", { silent: true }).catch(() => []),
-      api("/units", { silent: true }).catch(() => []),
+    if (catalogCategories.length > 0 && Object.keys(itemsByCat).length > 0 && catalogUnits.length > 0) {
+      return;
+    }
+    const [catsRes, unitsRes] = await Promise.all([
+      api("/meta/categories", { silent: true }).catch(() => []),
+      api("/meta/units", { silent: true }).catch(() => []),
     ]);
-    const itemsList = Array.isArray(itemsRes)
-      ? itemsRes
-      : Array.isArray(itemsRes?.items)
-        ? itemsRes.items
+    const catsList = Array.isArray(catsRes)
+      ? catsRes
+      : Array.isArray(catsRes?.rows)
+        ? catsRes.rows
         : [];
+    const visibleCats = catsList.filter(
+      (c) => c.show_in_inventory !== false && c.showInInventory !== false,
+    );
+    const catsToLoad = visibleCats.length > 0 ? visibleCats : catsList;
     const unitsList = Array.isArray(unitsRes)
       ? unitsRes
-      : Array.isArray(unitsRes?.units)
-        ? unitsRes.units
+      : Array.isArray(unitsRes?.rows)
+        ? unitsRes.rows
         : [];
-    setCatalogItems(itemsList);
+
+    const itemEntries = await Promise.all(
+      catsToLoad.map(async (cat) => {
+        const res = await api(`/meta/items/${encodeURIComponent(cat.id)}`, { silent: true }).catch(
+          () => [],
+        );
+        const rows = Array.isArray(res) ? res : Array.isArray(res?.rows) ? res.rows : [];
+        const visibleRows = rows.filter(
+          (it) => it.show_in_inventory !== false && it.showInInventory !== false,
+        );
+        return [String(cat.id), visibleRows.length > 0 ? visibleRows : rows];
+      }),
+    );
+
+    const nextItemsByCat = {};
+    for (const [catId, list] of itemEntries) {
+      nextItemsByCat[catId] = list;
+    }
+
+    setCatalogCategories(catsToLoad);
+    setItemsByCat(nextItemsByCat);
     setCatalogUnits(unitsList);
-  }, [catalogItems.length, catalogUnits.length]);
+  }, [catalogCategories.length, itemsByCat, catalogUnits.length]);
 
   const openStockOutForm = async (entry) => {
     setError("");
@@ -117,16 +156,21 @@ export default function MissingStockOutBlocker({ user, path }) {
           suggested.map((it, idx) => ({
             key: `row-${Date.now()}-${idx}`,
             itemId: it.itemId ? String(it.itemId) : it.item_id ? String(it.item_id) : "",
+            itemName: String(it.itemName || it.item_name || it.name || ""),
             quantity:
               it.quantity != null && Number(it.quantity) > 0 ? String(it.quantity) : "",
             unitId: it.unitId ? String(it.unitId) : it.unit_id ? String(it.unit_id) : "",
           })),
         );
       } else {
-        setDraftRows([{ key: `row-${Date.now()}-0`, itemId: "", quantity: "", unitId: "" }]);
+        setDraftRows([
+          { key: `row-${Date.now()}-0`, itemId: "", itemName: "", quantity: "", unitId: "" },
+        ]);
       }
     } catch {
-      setDraftRows([{ key: `row-${Date.now()}-0`, itemId: "", quantity: "", unitId: "" }]);
+      setDraftRows([
+        { key: `row-${Date.now()}-0`, itemId: "", itemName: "", quantity: "", unitId: "" },
+      ]);
     } finally {
       setEntryLoading(false);
     }
@@ -134,13 +178,23 @@ export default function MissingStockOutBlocker({ user, path }) {
 
   const updateDraft = (key, field, value) => {
     setError("");
-    setDraftRows((prev) => prev.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
+    setDraftRows((prev) =>
+      prev.map((r) =>
+        r.key === key
+          ? {
+              ...r,
+              [field]: value,
+              ...(field === "itemId" ? { itemName: "" } : {}),
+            }
+          : r,
+      ),
+    );
   };
 
   const addDraftRow = () => {
     setDraftRows((prev) => [
       ...prev,
-      { key: `row-${Date.now()}-${prev.length}`, itemId: "", quantity: "", unitId: "" },
+      { key: `row-${Date.now()}-${prev.length}`, itemId: "", itemName: "", quantity: "", unitId: "" },
     ]);
   };
 
@@ -319,7 +373,7 @@ export default function MissingStockOutBlocker({ user, path }) {
                         Qty <span style={{ color: "var(--danger, #dc2626)" }}>*</span>
                       </th>
                       <th style={{ width: "92px" }}>Unit</th>
-                      <th style={{ width: "30px" }} />
+                      <th style={{ width: "32px" }} />
                     </tr>
                   </thead>
                   <tbody>
@@ -333,17 +387,30 @@ export default function MissingStockOutBlocker({ user, path }) {
                             onChange={(e) => updateDraft(row.key, "itemId", e.target.value)}
                           >
                             <option value="">Select item</option>
-                            {catalogItems.map((it) => (
-                              <option key={it.id} value={String(it.id)}>
-                                {it.name}
+                            {row.itemId && !allCatalogItemIds.has(String(row.itemId)) ? (
+                              <option value={String(row.itemId)}>
+                                {row.itemName || `Item #${row.itemId}`}
                               </option>
-                            ))}
+                            ) : null}
+                            {catalogCategories.map((cat) => {
+                              const catItems = itemsByCat[String(cat.id)] || [];
+                              if (!catItems.length) return null;
+                              return (
+                                <optgroup key={cat.id} label={cat.name}>
+                                  {catItems.map((it) => (
+                                    <option key={it.id} value={String(it.id)}>
+                                      {it.name}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              );
+                            })}
                           </select>
                         </td>
                         <td>
                           <input
                             type="number"
-                            min="0"
+                            min="0.001"
                             step="any"
                             placeholder="0"
                             required
