@@ -3360,21 +3360,22 @@ export async function getDietChartStockCoverage({
     ),
     q(
       `SELECT m.item_id,
-              COALESCE(i.name, m.item_name, 'Item') AS item_name,
-              m.purchase_date::text AS purchase_date,
+              COALESCE(NULLIF(TRIM(i.name), ''), NULLIF(TRIM(m.item_name), ''), 'Item') AS item_name,
+              to_char(m.purchase_date::date, 'YYYY-MM-DD') AS purchase_date,
               COALESCE(m.quantity, 0)::float8 AS quantity,
               COALESCE(u.name, '') AS unit_name
          FROM public.marketing_list_items m
          LEFT JOIN public.items i ON i.id = m.item_id
          LEFT JOIN public.units u ON u.id = m.unit_id
-        WHERE LOWER(COALESCE(m.status, '')) = 'pending'
-          AND m.purchase_date BETWEEN $1::date AND $2::date
+        WHERE LOWER(TRIM(COALESCE(m.status, ''))) = 'pending'
+          AND m.purchase_date::date BETWEEN $1::date AND $2::date
           AND ($3 = '' OR m.location_id = NULLIF($3, '')::bigint OR m.location_id IS NULL)
-          AND COALESCE(m.quantity, 0) > 0`,
+          AND COALESCE(m.quantity, 0) > 0
+        ORDER BY m.purchase_date::date ASC, m.id ASC`,
       [start, end, cleanLoc],
     ),
     q(
-      `SELECT chart_date::text AS chart_date,
+      `SELECT to_char(chart_date::date, 'YYYY-MM-DD') AS chart_date,
               meal,
               LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) AS recipe_key,
               COALESCE(recipe_snapshot->>'name', 'Recipe') AS recipe_name
@@ -3408,14 +3409,20 @@ export async function getDietChartStockCoverage({
     plannedByRecipeKey.get(rk).push(row);
   }
 
-  // Index current stock by item key
+  const normalizeItemName = (name) =>
+    String(name || "Item").trim().replace(/\s+/g, " ").toLowerCase();
+
+  // Index current stock by both item_id and normalized item_name so marketing list items
+  // entered without item_id (or with duplicate name entries) still merge into the same row.
   const stockByKey = new Map();
+  const stockIdToKey = new Map();
   for (const row of balRes.rows || []) {
     const cleanId = row.item_id ? String(row.item_id) : "";
-    const cleanName = String(row.item_name || "Item").trim();
-    const key = cleanId ? `id:${cleanId}` : `name:${cleanName.toLowerCase()}`;
+    const cleanName = String(row.item_name || "Item").trim().replace(/\s+/g, " ");
+    const key = normalizeItemName(cleanName);
     const norm = covNormalizeUnit(row.unit_name);
     const baseQty = Number(row.quantity_on_hand || 0) * norm.factor;
+    if (cleanId) stockIdToKey.set(cleanId, key);
     if (!stockByKey.has(key)) {
       stockByKey.set(key, {
         itemId: cleanId || null,
@@ -3427,6 +3434,7 @@ export async function getDietChartStockCoverage({
       });
     } else {
       const ex = stockByKey.get(key);
+      if (!ex.itemId && cleanId) ex.itemId = cleanId;
       if (ex.family !== "unknown" && norm.family !== "unknown" && ex.family !== norm.family) {
         ex.mismatch = true;
       }
@@ -3436,19 +3444,27 @@ export async function getDietChartStockCoverage({
 
   // Build item buckets only for items referenced by planned recipes or pending purchases in the window
   const buckets = new Map();
+  const bucketIdToKey = new Map();
   const ensureBucket = (itemId, itemName) => {
     const cleanId = itemId ? String(itemId) : "";
-    const cleanName = String(itemName || "Item").trim();
-    const key = cleanId ? `id:${cleanId}` : `name:${cleanName.toLowerCase()}`;
+    const cleanName = String(itemName || "Item").trim().replace(/\s+/g, " ");
+    const nameKey = normalizeItemName(cleanName);
+    const key =
+      (cleanId && bucketIdToKey.get(cleanId)) ||
+      (cleanId && stockIdToKey.get(cleanId)) ||
+      nameKey;
+    if (cleanId && !bucketIdToKey.has(cleanId)) {
+      bucketIdToKey.set(cleanId, key);
+    }
     if (!buckets.has(key)) {
-      const st = stockByKey.get(key) || null;
+      const st = stockByKey.get(key) || stockByKey.get(nameKey) || null;
       const byDay = {};
       for (const d of dayList) {
         byDay[d] = { toPurchase: 0, planned: 0, recipes: [], recipeDetails: [] };
       }
       buckets.set(key, {
         key,
-        itemId: cleanId || null,
+        itemId: st?.itemId || cleanId || null,
         itemName: st?.itemName || cleanName,
         initialStockBase: st ? st.baseQty : 0,
         stockFamily: st ? st.family : "unknown",
@@ -3457,6 +3473,9 @@ export async function getDietChartStockCoverage({
         mismatch: Boolean(st?.mismatch),
         byDay,
       });
+    } else {
+      const existing = buckets.get(key);
+      if (!existing.itemId && cleanId) existing.itemId = cleanId;
     }
     return buckets.get(key);
   };
