@@ -299,15 +299,6 @@ export async function scanPastExpenseAnomalies() {
            FROM public.expenses
           GROUP BY expense_date, ROUND(total_cost::numeric, 2), COALESCE(location_id, 0)
          HAVING COUNT(*) > 1
-            AND NOT EXISTS (
-              SELECT 1
-                FROM public.expense_anomaly_dismissals d
-               WHERE d.anomaly_type = 'duplicate'
-                 AND d.anomaly_key =
-                   expense_date::text || '|' ||
-                   TO_CHAR(ROUND(total_cost::numeric, 2), 'FM999999999990.00') || '|' ||
-                   COALESCE(location_id, 0)::text
-            )
        )
        SELECT e.id,
               e.expense_date::text AS "expenseDate",
@@ -327,6 +318,15 @@ export async function scanPastExpenseAnomalies() {
          JOIN public.categories c ON c.id = e.category_id
          LEFT JOIN public.items i ON i.id = e.item_id
          LEFT JOIN public.marketing_locations ml ON ml.id = e.location_id
+        WHERE NOT EXISTS (
+          SELECT 1
+            FROM public.expense_anomaly_dismissals d
+           WHERE d.anomaly_type = 'duplicate'
+             AND d.anomaly_key =
+               dk.expense_date::text || '|' ||
+               TO_CHAR(dk.amt, 'FM999999999990.00') || '|' ||
+               dk.loc_key::text
+        )
         ORDER BY e.expense_date DESC, ROUND(e.total_cost::numeric, 2) DESC, COALESCE(e.location_id, 0) ASC, e.id ASC
         LIMIT 500`,
     ),
