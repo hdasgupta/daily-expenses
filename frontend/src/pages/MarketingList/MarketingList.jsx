@@ -1023,13 +1023,38 @@ export default function MarketingList({
     return () => window.removeEventListener("app:voice-action", onVoice);
   }, [previousMarketingDate, nextMarketingDate]);
 
+  const [showAllUnpurchased, setShowAllUnpurchased] = useState(false);
+  const isTodaySelected = String(form.purchaseDate || "").slice(0, 10) === todayKolkata();
+  const showingAllUnpurchased = isTodaySelected && showAllUnpurchased;
+
+  useEffect(() => {
+    if (!isTodaySelected && showAllUnpurchased) {
+      setShowAllUnpurchased(false);
+    }
+  }, [isTodaySelected, showAllUnpurchased]);
+
+  const allUnpurchasedCount = useMemo(() => {
+    let count = 0;
+    for (let i = 0; i < rows.length; i += 1) {
+      const row = rows[i];
+      if (String(row.status || "").toLowerCase() !== "pending") continue;
+      if (form.locationId && String(row.location_id || "") !== String(form.locationId)) continue;
+      count += 1;
+    }
+    return count;
+  }, [rows, form.locationId]);
+
   const { dateLocationCount, dateLocationCategoryCounts } = useMemo(() => {
     const selectedDate = String(form.purchaseDate || "").slice(0, 10);
     let count = 0;
     const byCat = new Map();
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i];
-      if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) continue;
+      if (showingAllUnpurchased) {
+        if (String(row.status || "").toLowerCase() !== "pending") continue;
+      } else if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) {
+        continue;
+      }
       if (form.locationId && String(row.location_id || "") !== String(form.locationId)) continue;
       count += 1;
       const catKey = String(row.category_id || "");
@@ -1038,7 +1063,7 @@ export default function MarketingList({
       }
     }
     return { dateLocationCount: count, dateLocationCategoryCounts: byCat };
-  }, [rows, form.purchaseDate, form.locationId]);
+  }, [rows, form.purchaseDate, form.locationId, showingAllUnpurchased]);
 
   const filteredRows = useMemo(() => {
     const term = String(pagination.search || "")
@@ -1046,7 +1071,11 @@ export default function MarketingList({
       .toLowerCase();
     const selectedDate = String(form.purchaseDate || "").slice(0, 10);
     const filtered = rows.filter((row) => {
-      if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) return false;
+      if (showingAllUnpurchased) {
+        if (String(row.status || "").toLowerCase() !== "pending") return false;
+      } else if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) {
+        return false;
+      }
       if (form.locationId && String(row.location_id || "") !== String(form.locationId))
         return false;
       if (form.categoryId && String(row.category_id || "") !== String(form.categoryId))
@@ -1085,6 +1114,7 @@ export default function MarketingList({
     form.purchaseDate,
     form.locationId,
     form.categoryId,
+    showingAllUnpurchased,
     pagination.search,
     pagination.sortColumn,
     pagination.sortDirection,
@@ -2288,6 +2318,26 @@ export default function MarketingList({
                   <span>Next date</span>
                   <ChevronRight size={14} />
                 </button>
+                {isTodaySelected ? (
+                  <button
+                    type="button"
+                    className={
+                      showAllUnpurchased ? "primary date-nav-btn" : "secondary date-nav-btn"
+                    }
+                    aria-pressed={showAllUnpurchased}
+                    onClick={() => {
+                      setShowAllUnpurchased((prev) => !prev);
+                      setPage(1);
+                    }}
+                    title="Show all unpurchased (pending) items across all dates"
+                  >
+                    <span>
+                      {showAllUnpurchased
+                        ? `All unpurchased: ON (${allUnpurchasedCount})`
+                        : `All unpurchased (${allUnpurchasedCount})`}
+                    </span>
+                  </button>
+                ) : null}
               </div>
             </label>
             <label>
