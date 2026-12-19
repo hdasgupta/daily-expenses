@@ -3345,7 +3345,7 @@ export async function getDietChartStockCoverage({
     ? String(locationId).trim()
     : "";
 
-  const [balRes, mktRes, dietRes, plannedRes] = await Promise.all([
+  const [balRes, mktRes, dietRes, plannedRes, actualOutRes] = await Promise.all([
     q(
       `SELECT b.item_id,
               i.name AS item_name,
@@ -3398,7 +3398,32 @@ export async function getDietChartStockCoverage({
          LEFT JOIN public.units u ON u.id = p.unit_id
         WHERE COALESCE(p.quantity, 0) > 0`,
     ),
+    q(
+      `SELECT DISTINCT
+              to_char(t.txn_date::date, 'YYYY-MM-DD') AS txn_date,
+              LOWER(TRIM(COALESCE(t.food_timing, ''))) AS timing_key,
+              LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_key
+         FROM public.inventory_transactions t
+        WHERE t.txn_type = 'stock_out'
+          AND t.txn_date::date BETWEEN $1::date AND $2::date
+          AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)
+          AND COALESCE(t.quantity, 0) > 0
+          AND NULLIF(TRIM(COALESCE(t.recipe_name, '')), '') IS NOT NULL`,
+      [start, end, cleanLoc],
+    ),
   ]);
+
+  // Build lookup of recipes that already have an actual stock-out recorded in this window
+  const actualOutExact = new Set();
+  const actualOutAnyTiming = new Set();
+  for (const row of actualOutRes.rows || []) {
+    const td = String(row.txn_date || "").slice(0, 10);
+    const tk = String(row.timing_key || "").trim().toLowerCase();
+    const rk = String(row.recipe_key || "").trim().toLowerCase();
+    if (!td || !rk) continue;
+    actualOutExact.add(`${td}|${tk}|${rk}`);
+    if (!tk) actualOutAnyTiming.add(`${td}|${rk}`);
+  }
 
   // Index planned stock-out rows by recipe_key
   const plannedByRecipeKey = new Map();
@@ -3481,12 +3506,17 @@ export async function getDietChartStockCoverage({
     return buckets.get(key);
   };
 
-  // Accumulate planned stock-out per day from the diet chart entries
+  // Accumulate planned stock-out per day from the diet chart entries,
+  // skipping any recipe that already has an actual stock-out recorded for that date/meal.
   for (const entry of dietRes.rows || []) {
     const d = String(entry.chart_date || "").slice(0, 10);
     const rk = String(entry.recipe_key || "").trim().toLowerCase();
     const rName = String(entry.recipe_name || "Recipe").trim();
     const mealName = String(entry.meal || "").trim();
+    const mealKey = mealName.toLowerCase();
+    if (actualOutExact.has(`${d}|${mealKey}|${rk}`) || actualOutAnyTiming.has(`${d}|${rk}`)) {
+      continue;
+    }
     const pRows = plannedByRecipeKey.get(rk);
     if (!pRows || !pRows.length) continue;
     for (const pr of pRows) {
