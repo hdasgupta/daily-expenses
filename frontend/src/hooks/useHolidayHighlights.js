@@ -105,12 +105,33 @@ function setAutoTitle(el, reason) {
   }
 }
 
+const EXCLUDED_HOLIDAY_HIGHLIGHT_PATHS = new Set([
+  "/stock-out-variance",
+]);
+
 export function useHolidayHighlights(mainRef, path) {
   const holidays = useHolidaysList();
 
   useEffect(() => {
     const root = mainRef?.current;
     if (!root) return undefined;
+
+    if (EXCLUDED_HOLIDAY_HIGHLIGHT_PATHS.has(path)) {
+      root
+        .querySelectorAll(
+          ".holiday-date-input, .holiday-section, .holiday-table-col, .holiday-table-row",
+        )
+        .forEach((el) => {
+          el.classList.remove(
+            "holiday-date-input",
+            "holiday-section",
+            "holiday-table-col",
+            "holiday-table-row",
+          );
+          setAutoTitle(el, null);
+        });
+      return undefined;
+    }
 
     const holidayMap = new Map();
     for (const h of holidays || []) {
