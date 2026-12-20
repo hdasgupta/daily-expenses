@@ -741,8 +741,31 @@ table tbody th.holiday-table-col {
 
 /* High-contrast readable overrides for red/danger text on holiday/Sunday reddish theme */
 html.holiday-theme .required-star,
+html.holiday-theme .icon-button.danger,
 html.holiday-theme .msob-alert-icon,
 html.holiday-theme .msob-icon-btn.is-remove,
+html.holiday-theme .diet-error,
+html.holiday-theme .diet-stock-out-btn,
+html.holiday-theme .diet-stock-badge.out-of-stock,
+html.holiday-theme .diet-recipe-feedback-btn.is-diet-chart-readonly.is-dislike:disabled,
+html.holiday-theme .cov-text-shortfall,
+html.holiday-theme .cov-pill-shortfall,
+html.holiday-theme .mvr-compact-recipe-chip.is-stock-red,
+html.holiday-theme .mvr-legend-item.is-stock-red,
+html.holiday-theme .mvr-status-pill.is-insufficient,
+html.holiday-theme .mvr-mkt-item-name.is-stock-red,
+html.holiday-theme .inventory-kpi-card.is-danger strong,
+html.holiday-theme .inventory-status-pill.out_of_stock,
+html.holiday-theme .inventory-txn-badge.stock_out,
+html.holiday-theme .inventory-status-icon-badge.is-out_of_stock,
+html.holiday-theme .sov-kpi-value.is-over,
+html.holiday-theme .sov-badge.is-over,
+html.holiday-theme .sov-delta-pos,
+html.holiday-theme .marketing-page .marketing-error,
+html.holiday-theme .marketing-locations-page .location-card-actions button.location-delete-icon,
+html.holiday-theme .marketing-page.marketing-list-page button.marketing-item-remove-icon,
+html.holiday-theme .marketing-page.marketing-list-page button.marketing-bulk-remove-btn:hover,
+html.holiday-theme .marketing-list-page .marketing-audit-badge.duplicate,
 html.holiday-theme [style*="color: #dc2626"],
 html.holiday-theme [style*="color:#dc2626"],
 html.holiday-theme [style*="color: #ef4444"],
@@ -760,9 +783,52 @@ html.holiday-theme [style*="color: rgb(239, 68, 68)"] {
   color: #92400e !important;
 }
 
+html.holiday-theme .diet-stock-badge.out-of-stock,
+html.holiday-theme .cov-pill-shortfall,
+html.holiday-theme .mvr-status-pill.is-insufficient,
+html.holiday-theme .inventory-status-pill.out_of_stock,
+html.holiday-theme .inventory-txn-badge.stock_out,
+html.holiday-theme .inventory-status-icon-badge.is-out_of_stock,
+html.holiday-theme .sov-badge.is-over,
+html.holiday-theme .marketing-list-page .marketing-audit-badge.duplicate,
+html.holiday-theme .msob-badge {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: rgba(180, 83, 9, 0.35) !important;
+}
+
+html.holiday-theme button.mvr-compact-recipe-chip.is-stock-red,
+html.holiday-theme .diet-stock-out-btn,
+html.holiday-theme .diet-recipe-feedback-btn.is-diet-chart-readonly.is-dislike:disabled {
+  border-color: rgba(180, 83, 9, 0.45) !important;
+}
+
 html.dark.holiday-theme .required-star,
+html.dark.holiday-theme .icon-button.danger,
 html.dark.holiday-theme .msob-alert-icon,
 html.dark.holiday-theme .msob-icon-btn.is-remove,
+html.dark.holiday-theme .diet-error,
+html.dark.holiday-theme .diet-stock-out-btn,
+html.dark.holiday-theme .diet-stock-badge.out-of-stock,
+html.dark.holiday-theme .diet-recipe-feedback-btn.is-diet-chart-readonly.is-dislike:disabled,
+html.dark.holiday-theme .cov-text-shortfall,
+html.dark.holiday-theme .cov-pill-shortfall,
+html.dark.holiday-theme .mvr-compact-recipe-chip.is-stock-red,
+html.dark.holiday-theme .mvr-legend-item.is-stock-red,
+html.dark.holiday-theme .mvr-status-pill.is-insufficient,
+html.dark.holiday-theme .mvr-mkt-item-name.is-stock-red,
+html.dark.holiday-theme .inventory-kpi-card.is-danger strong,
+html.dark.holiday-theme .inventory-status-pill.out_of_stock,
+html.dark.holiday-theme .inventory-txn-badge.stock_out,
+html.dark.holiday-theme .inventory-status-icon-badge.is-out_of_stock,
+html.dark.holiday-theme .sov-kpi-value.is-over,
+html.dark.holiday-theme .sov-badge.is-over,
+html.dark.holiday-theme .sov-delta-pos,
+html.dark.holiday-theme .marketing-page .marketing-error,
+html.dark.holiday-theme .marketing-locations-page .location-card-actions button.location-delete-icon,
+html.dark.holiday-theme .marketing-page.marketing-list-page button.marketing-item-remove-icon,
+html.dark.holiday-theme .marketing-page.marketing-list-page button.marketing-bulk-remove-btn:hover,
+html.dark.holiday-theme .marketing-list-page .marketing-audit-badge.duplicate,
 html.dark.holiday-theme [style*="color: #dc2626"],
 html.dark.holiday-theme [style*="color:#dc2626"],
 html.dark.holiday-theme [style*="color: #ef4444"],
@@ -780,20 +846,31 @@ html.dark.holiday-theme [style*="color: rgb(239, 68, 68)"] {
   color: #fcd34d !important;
 }
 
+html.dark.holiday-theme .diet-stock-badge.out-of-stock,
+html.dark.holiday-theme .cov-pill-shortfall,
+html.dark.holiday-theme .mvr-status-pill.is-insufficient,
+html.dark.holiday-theme .inventory-status-pill.out_of_stock,
+html.dark.holiday-theme .inventory-txn-badge.stock_out,
+html.dark.holiday-theme .inventory-status-icon-badge.is-out_of_stock,
+html.dark.holiday-theme .sov-badge.is-over,
+html.dark.holiday-theme .marketing-list-page .marketing-audit-badge.duplicate,
+html.dark.holiday-theme .msob-badge {
+  background: rgba(252, 211, 77, 0.18) !important;
+  color: #fde68a !important;
+  border-color: rgba(252, 211, 77, 0.45) !important;
+}
+
+html.dark.holiday-theme button.mvr-compact-recipe-chip.is-stock-red,
+html.dark.holiday-theme .diet-stock-out-btn,
+html.dark.holiday-theme .diet-recipe-feedback-btn.is-diet-chart-readonly.is-dislike:disabled,
+html.dark.holiday-theme .cov-tab.cov-tab-shortfall.is-active {
+  border-color: rgba(252, 211, 77, 0.55) !important;
+}
+
 html.holiday-theme button.danger:not(.icon-button),
 html.dark.holiday-theme button.danger:not(.icon-button) {
   background: #b45309;
   color: #ffffff;
-}
-
-html.holiday-theme .msob-badge {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-html.dark.holiday-theme .msob-badge {
-  background: rgba(252, 211, 77, 0.2);
-  color: #fde68a;
 }
 
 html.dark.holiday-theme .holiday-date-pill {
