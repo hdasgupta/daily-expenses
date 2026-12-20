@@ -962,3 +962,24 @@ html.dark.holiday-theme .cov-tab.cov-tab-shortfall.is-active {
     transition: none;
   }
 }
+
+/* High-contrast Covered w/ Purchase tokens across light, dark, and holiday themes */
+:root {
+  --covered-fg: #b45309;
+  --covered-bg: rgba(217, 119, 6, 0.14);
+}
+
+html.dark {
+  --covered-fg: #fcd34d;
+  --covered-bg: rgba(245, 158, 11, 0.22);
+}
+
+html.holiday-theme {
+  --covered-fg: #92400e;
+  --covered-bg: rgba(251, 191, 36, 0.28);
+}
+
+html.dark.holiday-theme {
+  --covered-fg: #fde68a;
+  --covered-bg: rgba(251, 191, 36, 0.24);
+}

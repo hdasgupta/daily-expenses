@@ -1453,7 +1453,7 @@ export default function MarketingVsRecipe() {
                 </span>
                 <span
                   className="mvr-status-pill"
-                  style={{ background: "rgba(217,119,6,0.14)", color: "#b45309" }}
+                  style={{ background: "var(--covered-bg, rgba(217,119,6,0.14))", color: "var(--covered-fg, #b45309)" }}
                 >
                   Covered w/ Purchase: {stockVsPlannedComparison.summary.covered}
                 </span>
@@ -1520,7 +1520,7 @@ export default function MarketingVsRecipe() {
                           row.status === "shortfall"
                             ? "var(--danger)"
                             : row.status === "covered"
-                              ? "#b45309"
+                              ? "var(--covered-fg, #b45309)"
                               : row.status === "in_stock"
                                 ? "#15803d"
                                 : undefined;
@@ -1562,7 +1562,7 @@ export default function MarketingVsRecipe() {
                                 }`.trim()}
                                 style={
                                   row.status === "covered"
-                                    ? { background: "rgba(217,119,6,0.14)", color: "#b45309" }
+                                    ? { background: "var(--covered-bg, rgba(217,119,6,0.14))", color: "var(--covered-fg, #b45309)" }
                                     : row.status === "mismatch" || row.status === "no_plan"
                                       ? { background: "rgba(100,116,139,0.15)", color: "#475569" }
                                       : undefined
