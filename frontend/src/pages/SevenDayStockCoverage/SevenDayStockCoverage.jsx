@@ -199,7 +199,11 @@ export default function SevenDayStockCoverage() {
 
   const openAddToMarketingModal = useCallback(
     async (it) => {
-      const targetLocId = String(locationId || locations[0]?.id || "");
+      if (!String(locationId || "").trim()) {
+        showToast("Please select a location on the page first", "error");
+        return;
+      }
+      const targetLocId = String(locationId);
       const weekdays = getWeekdaysForLocation(targetLocId);
       const baseIso =
         it?.firstShortfallDate && it.firstShortfallDate >= startDate
@@ -1130,7 +1134,7 @@ export default function SevenDayStockCoverage() {
                       <div className="cov-mkt-field">
                         <span>Location</span>
                         <div className="cov-mkt-readonly-box">
-                          {chosenLoc?.name || "—"}
+                          {chosenLoc?.name || selectedLocationName || "—"}
                         </div>
                         <small className="diet-muted">
                           Marketing days:{" "}
