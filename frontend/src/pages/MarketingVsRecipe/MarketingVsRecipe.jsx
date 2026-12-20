@@ -184,7 +184,7 @@ export default function MarketingVsRecipe() {
 
         const liveCoords = await getCurrentGpsPosition({
           timeout: 4500,
-          allowCacheFallback: false,
+          allowCacheFallback: true,
         });
         if (!active || !isValidCoordinates(liveCoords)) return;
         setCurrentCoords(liveCoords);
@@ -218,7 +218,7 @@ export default function MarketingVsRecipe() {
       const coords = await getCurrentGpsPosition({
         timeout: 6000,
         enableHighAccuracy: true,
-        allowCacheFallback: false,
+        allowCacheFallback: true,
       });
       if (!isValidCoordinates(coords)) {
         showToast("Unable to read live GPS coordinates", "error");
