@@ -1818,18 +1818,45 @@ export default function Inventory({ user }) {
             <button type="button" className="secondary" onClick={() => setTxnModalOpen(false)}>
               Cancel
             </button>
-            <button
-              type="submit"
-              form="inventory-txn-form"
-              className="primary"
-              disabled={savingTxn}
-            >
-              {savingTxn ? "Saving…" : "Save"}
-            </button>
+            {(() => {
+              const missing = [];
+              if (!String(txnForm.categoryId || "").trim()) missing.push("Category");
+              if (!String(txnForm.itemId || "").trim()) missing.push("Item");
+              const rawQty = String(txnForm.quantity ?? "").trim();
+              const numQty = Number(rawQty);
+              const qtyOk =
+                rawQty !== "" &&
+                Number.isFinite(numQty) &&
+                (txnForm.txnType === "adjustment" ? numQty >= 0 : numQty > 0);
+              if (!qtyOk) missing.push("Quantity");
+              if (!String(txnForm.unitId || "").trim()) missing.push("Unit");
+              const canSubmit = missing.length === 0;
+              return (
+                <button
+                  type="submit"
+                  form="inventory-txn-form"
+                  className="primary"
+                  disabled={savingTxn || !canSubmit}
+                  title={
+                    !canSubmit ? `Required: ${missing.join(", ")}` : undefined
+                  }
+                >
+                  {savingTxn ? "Saving…" : "Save"}
+                </button>
+              );
+            })()}
           </>
         }
       >
         <form id="inventory-txn-form" className="form-grid" onSubmit={submitTransaction}>
+          <label>
+            Date
+            <input
+              type="date"
+              value={txnForm.txnDate}
+              onChange={(e) => setTxnForm((c) => ({ ...c, txnDate: e.target.value }))}
+            />
+          </label>
           <label>
             Location
             <select
@@ -1919,8 +1946,11 @@ export default function Inventory({ user }) {
             />
           </label>
           <label>
-            Unit
+            <span>
+              Unit <RequiredStar />
+            </span>
             <select
+              required
               value={txnForm.unitId}
               onChange={(e) => setTxnForm((c) => ({ ...c, unitId: e.target.value }))}
             >
@@ -1931,14 +1961,6 @@ export default function Inventory({ user }) {
                 </option>
               ))}
             </select>
-          </label>
-          <label>
-            Date
-            <input
-              type="date"
-              value={txnForm.txnDate}
-              onChange={(e) => setTxnForm((c) => ({ ...c, txnDate: e.target.value }))}
-            />
           </label>
           {isSelectedStockOutRecipeCategory ? (
             <>
