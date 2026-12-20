@@ -4,6 +4,7 @@ import { api, showToast } from "../../lib/api";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { formatLongDateWithWeekday, todayKolkata } from "../../utils/dates.js";
 import { isSundayDate, setHolidaysCache, useHolidayTheme } from "../../hooks/useHolidayTheme";
+import "./holidays.css";
 
 export default function Holidays() {
   const [rows, setRows] = useState([]);
@@ -11,10 +12,11 @@ export default function Holidays() {
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [yearFilter, setYearFilter] = useState(() => {
+    const currentYear = String(todayKolkata() || "").slice(0, 4) || "all";
     try {
-      return window.localStorage.getItem("daily-expenses:holidays-year-filter") || "all";
+      return window.localStorage.getItem("daily-expenses:holidays-year-filter") || currentYear;
     } catch {
-      return "all";
+      return currentYear;
     }
   });
 
@@ -61,6 +63,15 @@ export default function Holidays() {
     }
     return Array.from(set).sort((a, b) => b.localeCompare(a));
   }, [rows, yearFilter]);
+
+  const yearCounts = useMemo(() => {
+    const counts = { all: rows.length };
+    for (const row of rows) {
+      const y = String(row.holidayDate || "").slice(0, 4);
+      if (/^\d{4}$/.test(y)) counts[y] = (counts[y] || 0) + 1;
+    }
+    return counts;
+  }, [rows]);
 
   const filteredRows = useMemo(() => {
     if (yearFilter === "all") return rows;
@@ -216,19 +227,32 @@ export default function Holidays() {
           <h2 className="section-title" style={{ margin: 0 }}>
             Marked Holidays ({filteredRows.length})
           </h2>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
-            <span className="muted" style={{ fontSize: "0.85rem" }}>
-              Year
-            </span>
-            <select value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}>
-              <option value="all">All Years</option>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </label>
+        </div>
+
+        <div className="holidays-year-tabs" role="tablist" aria-label="Filter holidays by year">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={yearFilter === "all"}
+            className={`holidays-year-tab${yearFilter === "all" ? " is-active" : ""}`}
+            onClick={() => setYearFilter("all")}
+          >
+            All Years
+            <span className="holidays-year-tab-count">{yearCounts.all || 0}</span>
+          </button>
+          {years.map((y) => (
+            <button
+              key={y}
+              type="button"
+              role="tab"
+              aria-selected={yearFilter === y}
+              className={`holidays-year-tab${yearFilter === y ? " is-active" : ""}`}
+              onClick={() => setYearFilter(y)}
+            >
+              {y}
+              <span className="holidays-year-tab-count">{yearCounts[y] || 0}</span>
+            </button>
+          ))}
         </div>
 
         {loading ? (
