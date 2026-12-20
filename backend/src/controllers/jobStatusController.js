@@ -1,5 +1,5 @@
 import { getJobStatus, runSchedulerTick } from "../services/jobStatusService.js";
-import { isSchedulerActive, setSchedulerActive } from "../services/schedulerControlService.js";
+import { isSchedulerActive, setSchedulerActive, setJobActive } from "../services/schedulerControlService.js";
 
 export async function status(req, res) {
   const page = Number(req.query.page || 1);
@@ -25,5 +25,18 @@ export async function updateSchedulerState(req, res) {
     return res.status(400).json({ error: "Boolean 'active' field is required" });
   }
   const result = await setSchedulerActive(raw, req.user?.id || null);
+  res.json(result);
+}
+
+export async function updateJobState(req, res) {
+  const jobName = String(req.params?.jobName || "").trim();
+  const raw = req.body?.active;
+  if (!jobName) {
+    return res.status(400).json({ error: "jobName is required" });
+  }
+  if (typeof raw !== "boolean") {
+    return res.status(400).json({ error: "Boolean 'active' field is required" });
+  }
+  const result = await setJobActive(jobName, raw, req.user?.id || null);
   res.json(result);
 }

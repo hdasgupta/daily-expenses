@@ -291,3 +291,38 @@
   color: inherit;
   font-size: 0.86rem;
 }
+
+.job-schedule-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 8px;
+}
+
+.job-status-scheduler-switch.is-compact {
+  height: 28px;
+  padding: 0 10px 0 5px;
+  font-size: 0.74rem;
+  gap: 6px;
+}
+
+.job-status-scheduler-switch.is-compact .job-status-switch-track {
+  width: 32px;
+  height: 18px;
+}
+
+.job-status-scheduler-switch.is-compact .job-status-switch-thumb {
+  width: 12px;
+  height: 12px;
+}
+
+.job-status-scheduler-switch.is-compact.is-active .job-status-switch-thumb {
+  transform: translateX(14px);
+}
+
+.job-status-master-note {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}

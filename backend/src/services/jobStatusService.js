@@ -1,7 +1,7 @@
 import cron from "node-cron";
 import { q } from "../db/index.js";
 import { env } from "../config/env.js";
-import { isSchedulerActive } from "./schedulerControlService.js";
+import { isSchedulerActive, getJobActiveStates } from "./schedulerControlService.js";
 import {
   reconcileStaleScheduledReportRuns,
   processDueScheduledReportJobs,
@@ -298,6 +298,7 @@ export async function getJobStatus({
     return { ...job, config: { ...config, filters } };
   });
 
+  const jobActiveStates = await getJobActiveStates();
   const schedules = scheduleDefinitions
     .filter((item) => isAdmin || !item.adminOnly)
     .map((item) => {
@@ -329,7 +330,13 @@ export async function getJobStatus({
           console.error(`Unable to calculate next run for ${item.jobName}`, error);
         }
       }
-      return { ...item, configured: Boolean(item.cron), valid, nextRunAt };
+      return {
+        ...item,
+        configured: Boolean(item.cron),
+        valid,
+        nextRunAt,
+        active: jobActiveStates[item.jobName] !== false,
+      };
     });
 
   return {

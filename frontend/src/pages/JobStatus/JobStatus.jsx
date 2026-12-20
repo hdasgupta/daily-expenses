@@ -479,6 +479,7 @@ export default function JobStatus({ user, navigate }) {
   const [schedules, setSchedules] = useState([]);
   const [schedulerActive, setSchedulerActive] = useState(true);
   const [savingSchedulerState, setSavingSchedulerState] = useState(false);
+  const [savingJobNames, setSavingJobNames] = useState({});
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [scheduledJobs, setScheduledJobs] = useState([]);
@@ -1170,13 +1171,82 @@ export default function JobStatus({ user, navigate }) {
               <div className="job-schedule-head">
                 <strong>{schedule.label}</strong>
 
-                <span
-                  className={`job-config-badge ${
-                    schedule.configured && schedule.valid ? "configured" : "not-configured"
+                <div className="job-schedule-head-right">
+                  <span
+                    className={`job-config-badge ${
+                      schedule.configured && schedule.valid ? "configured" : "not-configured"
+                    }`}
+                  >
+                    {schedule.configured && schedule.valid ? "Configured" : "Not configured"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="job-schedule-toggle-row">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={schedule.active !== false}
+                  disabled={Boolean(savingJobNames[schedule.jobName])}
+                  className={`job-status-scheduler-switch is-compact${
+                    schedule.active !== false ? " is-active" : " is-inactive"
                   }`}
+                  onClick={async (event) => {
+                    event.stopPropagation();
+                    if (savingJobNames[schedule.jobName]) return;
+                    const prev = schedule.active !== false;
+                    const next = !prev;
+                    setSavingJobNames((curr) => ({ ...curr, [schedule.jobName]: true }));
+                    setSchedules((curr) =>
+                      curr.map((item) =>
+                        item.jobName === schedule.jobName ? { ...item, active: next } : item,
+                      ),
+                    );
+                    try {
+                      const res = await api(
+                        `/job-status/scheduler/jobs/${encodeURIComponent(schedule.jobName)}`,
+                        {
+                          method: "PUT",
+                          body: JSON.stringify({ active: next }),
+                        },
+                      );
+                      const confirmed = typeof res?.active === "boolean" ? res.active : next;
+                      setSchedules((curr) =>
+                        curr.map((item) =>
+                          item.jobName === schedule.jobName ? { ...item, active: confirmed } : item,
+                        ),
+                      );
+                      showToast(
+                        `${schedule.label}: ${confirmed ? "Activated" : "Paused"}`,
+                        confirmed ? "success" : "info",
+                      );
+                    } catch (err) {
+                      setSchedules((curr) =>
+                        curr.map((item) =>
+                          item.jobName === schedule.jobName ? { ...item, active: prev } : item,
+                        ),
+                      );
+                      showToast(err?.message || "Could not update job status", "error");
+                    } finally {
+                      setSavingJobNames((curr) => ({ ...curr, [schedule.jobName]: false }));
+                    }
+                  }}
+                  title={
+                    schedule.active !== false
+                      ? `Pause ${schedule.label}`
+                      : `Activate ${schedule.label}`
+                  }
                 >
-                  {schedule.configured && schedule.valid ? "Configured" : "Not configured"}
-                </span>
+                  <span className="job-status-switch-track" aria-hidden="true">
+                    <span className="job-status-switch-thumb" />
+                  </span>
+                  <span className="job-status-switch-label">
+                    {schedule.active !== false ? "Active" : "Inactive"}
+                  </span>
+                </button>
+                {!schedulerActive && schedule.active !== false ? (
+                  <small className="job-status-master-note">Paused by master switch</small>
+                ) : null}
               </div>
 
               <div className="job-schedule-details">

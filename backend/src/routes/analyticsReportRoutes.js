@@ -208,6 +208,12 @@ export function createAnalyticsReportRouter() {
     permit("job-status"),
     jobStatusController.updateSchedulerState,
   );
+  router.put(
+    "/job-status/scheduler/jobs/:jobName",
+    auth,
+    permit("job-status"),
+    jobStatusController.updateJobState,
+  );
   router.get("/scheduled-reports", auth, permit("job-status"), scheduledReportController.list);
   router.get(
     "/scheduled-reports/recipients",

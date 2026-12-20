@@ -1,5 +1,6 @@
 import cron from "node-cron";
 import { env } from "../src/config/env.js";
+import { isSchedulerActive, isJobActive } from "../src/services/schedulerControlService.js";
 import { q } from "../src/db/index.js";
 import { sendDailyEmailReportToManagers } from "../src/services/dailyEmailReportService.js";
 import { sendMonthlyEmailReportToManagers } from "../src/services/monthlyEmailReportService.js";
@@ -238,6 +239,14 @@ function timezoneForJob(jobName) {
 }
 
 async function runEmailJobOnce(jobName, scheduledKey, send) {
+  if (!(await isSchedulerActive())) {
+    logSchedulerEvent("scheduler_job_skipped_paused", { jobName, scheduledKey });
+    return false;
+  }
+  if (!(await isJobActive(jobName))) {
+    logSchedulerEvent("scheduler_job_skipped_inactive", { jobName, scheduledKey });
+    return false;
+  }
   const lockKey = `${jobName}:${scheduledKey}`;
   if (activeEmailJobs.has(lockKey)) {
     logSchedulerEvent("scheduler_job_skipped_locked", { jobName, scheduledKey });
