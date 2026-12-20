@@ -1445,7 +1445,7 @@ export default function MarketingVsRecipe() {
                           : `-${formatBaseAmount(Math.abs(row.gap), row.activeFamily)}`;
                     const nameColor =
                       row.status === "shortfall"
-                        ? "#b91c1c"
+                        ? "var(--danger)"
                         : row.status === "covered"
                           ? "#b45309"
                           : row.status === "in_stock"
@@ -1470,7 +1470,7 @@ export default function MarketingVsRecipe() {
                             fontWeight: 600,
                             color:
                               row.status === "shortfall"
-                                ? "#b91c1c"
+                                ? "var(--danger)"
                                 : row.gap >= 0 && row.plannedBaseQty > 0 && !row.hasMismatch
                                   ? "#15803d"
                                   : undefined,
@@ -1571,7 +1571,7 @@ export default function MarketingVsRecipe() {
                             <td>
                               <strong
                                 style={{
-                                  color: it.isEnough ? "#15803d" : "#b91c1c",
+                                  color: it.isEnough ? "#15803d" : "var(--danger)",
                                 }}
                               >
                                 {it.itemName}

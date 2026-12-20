@@ -779,7 +779,11 @@ html.holiday-theme [style*="color:#be123c"],
 html.holiday-theme [style*="color: #e11d48"],
 html.holiday-theme [style*="color:#e11d48"],
 html.holiday-theme [style*="color: rgb(220, 38, 38)"],
-html.holiday-theme [style*="color: rgb(239, 68, 68)"] {
+html.holiday-theme [style*="color: rgb(239, 68, 68)"],
+html.holiday-theme [style*="color: rgb(185, 28, 28)"],
+html.holiday-theme [style*="color: rgb(153, 27, 27)"],
+html.holiday-theme [style*="color: rgb(190, 18, 60)"],
+html.holiday-theme [style*="color: rgb(225, 29, 72)"] {
   color: #92400e !important;
 }
 
@@ -842,7 +846,11 @@ html.dark.holiday-theme [style*="color:#be123c"],
 html.dark.holiday-theme [style*="color: #e11d48"],
 html.dark.holiday-theme [style*="color:#e11d48"],
 html.dark.holiday-theme [style*="color: rgb(220, 38, 38)"],
-html.dark.holiday-theme [style*="color: rgb(239, 68, 68)"] {
+html.dark.holiday-theme [style*="color: rgb(239, 68, 68)"],
+html.dark.holiday-theme [style*="color: rgb(185, 28, 28)"],
+html.dark.holiday-theme [style*="color: rgb(153, 27, 27)"],
+html.dark.holiday-theme [style*="color: rgb(190, 18, 60)"],
+html.dark.holiday-theme [style*="color: rgb(225, 29, 72)"] {
   color: #fcd34d !important;
 }
 
