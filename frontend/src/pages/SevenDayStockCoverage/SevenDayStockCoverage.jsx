@@ -49,7 +49,7 @@ function fmtLongDate(iso) {
 }
 
 export default function SevenDayStockCoverage() {
-  const [startDate, setStartDate] = useState(todayKolkata());
+  const startDate = todayKolkata();
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState("");
   const [gpsDetecting, setGpsDetecting] = useState(false);
@@ -327,14 +327,6 @@ export default function SevenDayStockCoverage() {
             marginTop: "14px",
           }}
         >
-          <label style={{ display: "grid", gap: "4px", fontSize: "0.8rem" }}>
-            <span className="diet-muted">Start Date</span>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value || todayKolkata())}
-            />
-          </label>
           <label style={{ display: "grid", gap: "4px", fontSize: "0.8rem", minWidth: "170px" }}>
             <span className="diet-muted">Location</span>
             <select
