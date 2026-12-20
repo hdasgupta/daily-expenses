@@ -566,8 +566,8 @@ html.holiday-theme {
   --line: #f1cdd3;
   --primary: #be2d44;
   --primary-deep: #981e32;
-  --danger: #92400e;
-  --danger-soft: #fef3c7;
+  --danger: #6d28d9;
+  --danger-soft: #f3e8ff;
   --soft: #fff0f2;
   --soft-strong: #ffe1e6;
   --shadow: 0 12px 35px rgba(152, 30, 50, 0.1);
@@ -604,8 +604,8 @@ html.dark.holiday-theme {
   --line: #8c3f55;
   --primary: #fda4af;
   --primary-deep: #f43f5e;
-  --danger: #fcd34d;
-  --danger-soft: #4a2d10;
+  --danger: #d8b4fe;
+  --danger-soft: #3b1d5a;
   --soft: #66283c;
   --soft-strong: #7a3149;
   --shadow: 0 12px 32px rgba(24, 6, 12, 0.28);
@@ -784,7 +784,7 @@ html.holiday-theme [style*="color: rgb(185, 28, 28)"],
 html.holiday-theme [style*="color: rgb(153, 27, 27)"],
 html.holiday-theme [style*="color: rgb(190, 18, 60)"],
 html.holiday-theme [style*="color: rgb(225, 29, 72)"] {
-  color: #92400e !important;
+  color: #6d28d9 !important;
 }
 
 html.holiday-theme .diet-stock-badge.out-of-stock,
@@ -796,15 +796,15 @@ html.holiday-theme .inventory-status-icon-badge.is-out_of_stock,
 html.holiday-theme .sov-badge.is-over,
 html.holiday-theme .marketing-list-page .marketing-audit-badge.duplicate,
 html.holiday-theme .msob-badge {
-  background: #fef3c7 !important;
-  color: #92400e !important;
-  border-color: rgba(180, 83, 9, 0.35) !important;
+  background: #f3e8ff !important;
+  color: #6d28d9 !important;
+  border-color: rgba(109, 40, 217, 0.35) !important;
 }
 
 html.holiday-theme button.mvr-compact-recipe-chip.is-stock-red,
 html.holiday-theme .diet-stock-out-btn,
 html.holiday-theme .diet-recipe-feedback-btn.is-diet-chart-readonly.is-dislike:disabled {
-  border-color: rgba(180, 83, 9, 0.45) !important;
+  border-color: rgba(109, 40, 217, 0.45) !important;
 }
 
 html.dark.holiday-theme .required-star,
@@ -851,7 +851,7 @@ html.dark.holiday-theme [style*="color: rgb(185, 28, 28)"],
 html.dark.holiday-theme [style*="color: rgb(153, 27, 27)"],
 html.dark.holiday-theme [style*="color: rgb(190, 18, 60)"],
 html.dark.holiday-theme [style*="color: rgb(225, 29, 72)"] {
-  color: #fcd34d !important;
+  color: #d8b4fe !important;
 }
 
 html.dark.holiday-theme .diet-stock-badge.out-of-stock,
@@ -863,21 +863,21 @@ html.dark.holiday-theme .inventory-status-icon-badge.is-out_of_stock,
 html.dark.holiday-theme .sov-badge.is-over,
 html.dark.holiday-theme .marketing-list-page .marketing-audit-badge.duplicate,
 html.dark.holiday-theme .msob-badge {
-  background: rgba(252, 211, 77, 0.18) !important;
-  color: #fde68a !important;
-  border-color: rgba(252, 211, 77, 0.45) !important;
+  background: rgba(192, 132, 252, 0.2) !important;
+  color: #e9d5ff !important;
+  border-color: rgba(192, 132, 252, 0.5) !important;
 }
 
 html.dark.holiday-theme button.mvr-compact-recipe-chip.is-stock-red,
 html.dark.holiday-theme .diet-stock-out-btn,
 html.dark.holiday-theme .diet-recipe-feedback-btn.is-diet-chart-readonly.is-dislike:disabled,
 html.dark.holiday-theme .cov-tab.cov-tab-shortfall.is-active {
-  border-color: rgba(252, 211, 77, 0.55) !important;
+  border-color: rgba(192, 132, 252, 0.6) !important;
 }
 
 html.holiday-theme button.danger:not(.icon-button),
 html.dark.holiday-theme button.danger:not(.icon-button) {
-  background: #b45309;
+  background: #7c3aed;
   color: #ffffff;
 }
 
@@ -885,4 +885,11 @@ html.dark.holiday-theme .holiday-date-pill {
   color: #ffe4e6;
   background: rgba(253, 164, 175, 0.18);
   border-color: rgba(253, 164, 175, 0.45);
+}
+
+html.holiday-theme .cov-tab.cov-tab-shortfall.is-active,
+html.dark.holiday-theme .cov-tab.cov-tab-shortfall.is-active {
+  background: #7c3aed !important;
+  border-color: #c084fc !important;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.35) !important;
 }
