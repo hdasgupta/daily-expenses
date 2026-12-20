@@ -1,4 +1,8 @@
 import ExcelJS from "exceljs";
+import { runDashboardReport } from "./dashboardReportService.js";
+import { isStorageConfigured, signedObjectUrl } from "./storageService.js";
+
+const PROOF_LINK_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 function sanitizeSheetName(name, fallback = "Sheet") {
   const cleaned = String(name || fallback)
@@ -30,9 +34,41 @@ function computeColWidth(header, rows, getter) {
   return Math.min(48, Math.max(12, maxLen + 3));
 }
 
+async function resolveProofUrlMap(rows) {
+  const urlCache = new Map();
+  if (!isStorageConfigured()) return urlCache;
+  const uniqueKeys = [
+    ...new Set(
+      (rows || [])
+        .map((r) => String(r?.proof_key || r?.proofKey || "").trim())
+        .filter(Boolean),
+    ),
+  ];
+  const batchSize = 8;
+  for (let i = 0; i < uniqueKeys.length; i += batchSize) {
+    const slice = uniqueKeys.slice(i, i + batchSize);
+    const pairs = await Promise.all(
+      slice.map(async (key) => {
+        try {
+          const url = await signedObjectUrl(key, { expiresIn: PROOF_LINK_TTL_SECONDS });
+          return [key, url || null];
+        } catch {
+          return [key, null];
+        }
+      }),
+    );
+    for (const [key, url] of pairs) {
+      urlCache.set(key, url);
+    }
+  }
+  return urlCache;
+}
+
 export async function buildDashboardDetailXlsx({
   title = "Dashboard Details",
   description = "",
+  reportKey = "",
+  selection = {},
   columns = [],
   rows = [],
   chartLabels = [],
@@ -41,6 +77,25 @@ export async function buildDashboardDetailXlsx({
   chartWidth = 960,
   chartHeight = 420,
 }) {
+  // Fetch true dashboard drilldown raw rows when reportKey is supplied
+  let rawColumns = Array.isArray(columns) ? columns : [];
+  let rawRows = Array.isArray(rows) ? rows : [];
+  let proofUrlMap = new Map();
+
+  if (reportKey) {
+    try {
+      const drill = await runDashboardReport(reportKey, "drilldown", selection || {});
+      if (Array.isArray(drill?.rows) && drill.rows.length > 0) {
+        rawRows = drill.rows;
+        rawColumns = Array.isArray(drill.columns) && drill.columns.length > 0
+          ? drill.columns
+          : Object.keys(drill.rows[0] || {});
+      }
+      proofUrlMap = await resolveProofUrlMap(rawRows);
+    } catch (err) {
+      console.error("Failed to fetch dashboard drilldown rows for Excel export", err);
+    }
+  }
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Daily Expenses Tracker";
   workbook.created = new Date();
@@ -64,7 +119,7 @@ export async function buildDashboardDetailXlsx({
   const metaLine = [
     description ? String(description) : null,
     `Exported: ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`,
-    `Rows: ${rows.length}`,
+    `Raw Drilldown Rows: ${rawRows.length}`,
   ]
     .filter(Boolean)
     .join("  |  ");
@@ -160,16 +215,25 @@ export async function buildDashboardDetailXlsx({
     });
   }
 
-  // ---- Sheet 2: Raw Data ----
+  // ---- Sheet 2: Raw Data (Dashboard Drilldown with clickable Proof Links) ----
   const rawSheet = workbook.addWorksheet(sanitizeSheetName("Raw Data"));
   rawSheet.views = [{ state: "frozen", ySplit: 1 }];
 
-  const safeCols = (Array.isArray(columns) ? columns : []).map((col) =>
-    typeof col === "string"
-      ? { key: col, label: col }
-      : { key: String(col?.key || col?.field || col?.label || ""), label: String(col?.label || col?.key || "") },
-  );
-  const safeRows = Array.isArray(rows) ? rows : [];
+  const baseCols = rawColumns
+    .map((col) =>
+      typeof col === "string"
+        ? { key: col, label: col.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase()) }
+        : {
+            key: String(col?.key || col?.field || col?.label || ""),
+            label: String(col?.label || col?.key || ""),
+          },
+    )
+    .filter((col) => col.key && col.key !== "proof_key" && col.key !== "has_proof");
+
+  const hasAnyProofKey = rawRows.some((r) => Boolean(String(r?.proof_key || r?.proofKey || "").trim()));
+  const safeCols = hasAnyProofKey
+    ? [...baseCols, { key: "__proof_link__", label: "Proof Link" }]
+    : baseCols;
 
   if (safeCols.length > 0) {
     const headerRow = rawSheet.getRow(1);
@@ -186,15 +250,28 @@ export async function buildDashboardDetailXlsx({
     });
     headerRow.height = 24;
 
-    safeRows.forEach((row, rIdx) => {
+    rawRows.forEach((row, rIdx) => {
       const xlRow = rawSheet.getRow(rIdx + 2);
       safeCols.forEach((col, cIdx) => {
-        const rawVal = Array.isArray(row) ? row[cIdx] : row?.[col.key];
-        const val = toSafeCellValue(rawVal);
         const cell = xlRow.getCell(cIdx + 1);
-        cell.value = val;
-        if (typeof val === "number" && isCurrencyColumn(col.label)) {
-          cell.numFmt = "₹#,##0.00";
+        if (col.key === "__proof_link__") {
+          const proofKey = String(row?.proof_key || row?.proofKey || "").trim();
+          const url = proofKey ? proofUrlMap.get(proofKey) : null;
+          if (url) {
+            cell.value = { text: "Open Proof", hyperlink: url };
+            cell.font = { color: { argb: "FF2563EB" }, underline: true };
+          } else if (proofKey) {
+            cell.value = proofKey;
+          } else {
+            cell.value = "—";
+          }
+        } else {
+          const rawVal = Array.isArray(row) ? row[cIdx] : row?.[col.key];
+          const val = toSafeCellValue(rawVal);
+          cell.value = val;
+          if (typeof val === "number" && isCurrencyColumn(col.label)) {
+            cell.numFmt = "₹#,##0.00";
+          }
         }
         if (rIdx % 2 === 1) {
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
@@ -203,17 +280,20 @@ export async function buildDashboardDetailXlsx({
     });
 
     safeCols.forEach((col, cIdx) => {
-      rawSheet.getColumn(cIdx + 1).width = computeColWidth(col.label, safeRows, (row) =>
-        Array.isArray(row) ? row[cIdx] : row?.[col.key],
-      );
+      rawSheet.getColumn(cIdx + 1).width =
+        col.key === "__proof_link__"
+          ? 16
+          : computeColWidth(col.label, rawRows, (row) =>
+              Array.isArray(row) ? row[cIdx] : row?.[col.key],
+            );
     });
 
     rawSheet.autoFilter = {
       from: { row: 1, column: 1 },
-      to: { row: Math.max(1, safeRows.length + 1), column: safeCols.length },
+      to: { row: Math.max(1, rawRows.length + 1), column: safeCols.length },
     };
   } else {
-    rawSheet.getCell("A1").value = "No rows available for export.";
+    rawSheet.getCell("A1").value = "No drilldown rows available for export.";
   }
 
   return workbook.xlsx.writeBuffer();

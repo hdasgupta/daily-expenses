@@ -790,6 +790,8 @@ export default function DashboardDetail({ navigate, user }) {
       const blob = await downloadApiPostBlob("/dashboard/export-xlsx", {
         title: report?.label || "Dashboard Details",
         description: chartModel?.description || report?.help || "",
+        reportKey: report?.key || "",
+        selection: {},
         columns,
         rows,
         chartLabels,

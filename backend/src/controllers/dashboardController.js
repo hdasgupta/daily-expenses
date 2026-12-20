@@ -57,6 +57,8 @@ export async function exportReportXlsx(req, res) {
   const buffer = await buildDashboardDetailXlsx({
     title,
     description: String(b.description || ""),
+    reportKey: String(b.reportKey || ""),
+    selection: b.selection && typeof b.selection === "object" ? b.selection : {},
     columns: Array.isArray(b.columns) ? b.columns : [],
     rows: Array.isArray(b.rows) ? b.rows : [],
     chartLabels: Array.isArray(b.chartLabels) ? b.chartLabels : [],
