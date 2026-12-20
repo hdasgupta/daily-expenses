@@ -140747,5 +140747,350 @@
       }
     ],
     "notes": "Squeezing all excess water out of boiled soya chunks ensures a crisp crust and juicy center."
+  },
+  {
+    "id": "static-2112",
+    "name": "Khurma / Shakarpara (Crispy Sugar-Coated Sweet Flour Diamonds)",
+    "category": "Sweets",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 25,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "Ghee (Melted)",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Water",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Green Cardamom Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Oil or Ghee (for deep-frying)",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Knead firm dough",
+        "text": "Rub melted ghee and a pinch of salt into maida until the mixture holds shape when pressed. Add water gradually to knead a stiff, smooth dough, then rest covered for 15 minutes.",
+        "minutes": 15
+      },
+      {
+        "section": "Shape and fry diamonds",
+        "text": "Roll the dough into a thick 1/4-inch sheet and cut into diamond or square pieces. Deep-fry on low-medium heat until golden and crisp all the way through; drain well.",
+        "minutes": 15
+      },
+      {
+        "section": "Coat with sugar syrup",
+        "text": "Boil sugar with 1/2 cup water and cardamom powder to a soft one-string consistency. Switch off heat, toss in the warm fried diamonds, and stir gently until the syrup crystallizes into a white coating.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Frying on low-medium heat keeps the inside flaky and crisp instead of soft. Store airtight once completely cool."
+  },
+  {
+    "id": "static-2113",
+    "name": "Dil Khush / Dilpasand (Flaky Sweet Coconut, Tutti-Frutti & Nut Stuffed Pastry)",
+    "category": "Sweets",
+    "region": "Indian",
+    "prepMinutes": 25,
+    "cookMinutes": 25,
+    "servings": 8,
+    "ingredients": [
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "Butter or Ghee (Softened)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Grated Dry Coconut (Copra)",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Tutti-Frutti",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Cashews (Chopped)",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Raisins",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Cardamom Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Milk",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Baking Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "1",
+        "unit": "pinch"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prepare pastry dough",
+        "text": "Whisk maida, baking powder, and salt. Rub in 6 tbsp butter/ghee until crumbly, then bind with milk into a soft pliable dough. Rest covered for 20 minutes.",
+        "minutes": 20
+      },
+      {
+        "section": "Mix sweet filling",
+        "text": "Combine grated dry coconut, tutti-frutti, sugar, chopped cashews, raisins, cardamom powder, and 1 tbsp melted butter/ghee.",
+        "minutes": 5
+      },
+      {
+        "section": "Assemble and bake",
+        "text": "Divide dough into 2 portions. Roll one into an 8-inch circle on a greased tray, spread the filling leaving a 1/2-inch border, cover with the second rolled circle, and seal the edges tightly. Brush with milk and bake at 180°C for 22–25 minutes until golden brown; brush warm top with butter and slice into wedges.",
+        "minutes": 25
+      }
+    ],
+    "notes": "Can also be baked in a preheated heavy-bottomed kadhai/pressure cooker on a wire stand with salt bed for 30–35 minutes on low-medium flame."
+  },
+  {
+    "id": "static-2114",
+    "name": "Thekua (Crispy Whole Wheat, Jaggery & Fennel Sweet Cookies)",
+    "category": "Sweets",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 20,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Whole Wheat Flour (Atta)",
+        "quantity": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "Jaggery (Grated)",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Ghee (Melted)",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Grated Dry Coconut",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Fennel Seeds (Saunf)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Green Cardamom Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Water",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Oil or Ghee (for frying)",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Dissolve jaggery and mix dough",
+        "text": "Melt jaggery in warm water and strain. Combine wheat flour, ghee, coconut, fennel seeds, and cardamom powder, then bind with cooled jaggery syrup into a firm crumbly dough.",
+        "minutes": 10
+      },
+      {
+        "section": "Shape and fry",
+        "text": "Press small portions into slightly thick ovals or discs (imprint with a fork or mould if desired). Deep-fry on low heat until deep golden brown; cool completely until crisp.",
+        "minutes": 20
+      }
+    ],
+    "notes": "Thekua firms up and turns crunchy as it cools. Keeps well for up to 2 weeks in an airtight jar."
+  },
+  {
+    "id": "static-2115",
+    "name": "Laktho (Crispy Sugar-Glazed Fried Flour Sweet Sticks)",
+    "category": "Sweets",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 25,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "1.5",
+        "unit": "cups"
+      },
+      {
+        "name": "Rice Flour",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Ghee",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Water",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Fennel Seeds (Saunf)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Oil (for deep-frying)",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Knead and cut sticks",
+        "text": "Mix maida, rice flour, salt, and ghee until crumbly. Knead into a stiff dough with a little water, roll thick, and cut into finger-length sticks.",
+        "minutes": 15
+      },
+      {
+        "section": "Fry and sugar-glaze",
+        "text": "Deep-fry sticks on low-medium flame until crisp and light golden. Boil sugar, water, and fennel seeds to a thick sticky syrup, toss in fried sticks, and stir off heat until coated with dry white sugar crystals.",
+        "minutes": 25
+      }
+    ],
+    "notes": "Rice flour gives Laktho its signature crunchy snap inside the powdery sugar coat."
+  },
+  {
+    "id": "static-2116",
+    "name": "Nankhatai (Cardamom-Scented Indian Shortbread Bakery Cookies)",
+    "category": "Sweets",
+    "region": "Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 18,
+    "servings": 8,
+    "ingredients": [
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Gram Flour (Besan)",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Semolina (Sooji)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Powdered Sugar",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Ghee (Semi-solid)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Green Cardamom Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Baking Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Almonds or Pistachios (Slivered)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "1",
+        "unit": "pinch"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cream ghee and sugar",
+        "text": "Beat semi-solid ghee and powdered sugar until light and fluffy. Fold in sieved maida, besan, sooji, baking powder, cardamom powder, and salt to form a soft dough.",
+        "minutes": 10
+      },
+      {
+        "section": "Shape and bake",
+        "text": "Roll small balls, flatten lightly, press a few nut slivers on top, and place spaced apart on a lined tray. Bake at 170°C for 15–18 minutes until pale golden at the edges; cool on the tray before removing.",
+        "minutes": 20
+      }
+    ],
+    "notes": "Nankhatai is very soft when hot and sets into a melt-in-the-mouth crumbly cookie once cooled."
   }
 ]
