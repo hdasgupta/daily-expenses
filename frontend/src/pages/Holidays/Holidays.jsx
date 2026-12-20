@@ -11,22 +11,9 @@ export default function Holidays() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [yearFilter, setYearFilter] = useState(() => {
-    const currentYear = String(todayKolkata() || "").slice(0, 4) || "all";
-    try {
-      return window.localStorage.getItem("daily-expenses:holidays-year-filter") || currentYear;
-    } catch {
-      return currentYear;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem("daily-expenses:holidays-year-filter", yearFilter);
-    } catch {
-      // ignore storage errors
-    }
-  }, [yearFilter]);
+  const [yearFilter, setYearFilter] = useState(
+    () => String(todayKolkata() || "").slice(0, 4) || "all",
+  );
   const [form, setForm] = useState({
     holidayDate: todayKolkata(),
     name: "",
