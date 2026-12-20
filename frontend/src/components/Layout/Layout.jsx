@@ -332,7 +332,9 @@ function normalizePermissions(permissions) {
 
 export function getNavigationItems(permissions, role = "") {
   const normalized = normalizePermissions(permissions);
-  const roleLower = String(role || "").trim().toLowerCase();
+  const roleLower = String(role || "")
+    .trim()
+    .toLowerCase();
   const isAdmin = roleLower === "admin";
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
 
@@ -791,10 +793,7 @@ export default function Layout({
         {groupedNavigation.map((groupEntry) => {
           const isCollapsed = Boolean(collapsedGroups[groupEntry.group]);
           return (
-            <div
-              key={groupEntry.group}
-              className="drawer-group"
-            >
+            <div key={groupEntry.group} className="drawer-group">
               <button
                 type="button"
                 className="drawer-section-toggle drawer-folder-row"

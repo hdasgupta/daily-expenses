@@ -1149,7 +1149,12 @@ export default function Inventory({ user }) {
       <section
         className="card"
         style={{ touchAction: "pan-y" }}
-        onTouchStart={handleSectionTouchStart(stockSwipeRef, safeStockPage, stockPageCount, setStockPage)}
+        onTouchStart={handleSectionTouchStart(
+          stockSwipeRef,
+          safeStockPage,
+          stockPageCount,
+          setStockPage,
+        )}
         onTouchEnd={handleSectionTouchEnd(
           stockSwipeRef,
           safeStockPage,
@@ -1837,9 +1842,7 @@ export default function Inventory({ user }) {
                   form="inventory-txn-form"
                   className="primary"
                   disabled={savingTxn || !canSubmit}
-                  title={
-                    !canSubmit ? `Required: ${missing.join(", ")}` : undefined
-                  }
+                  title={!canSubmit ? `Required: ${missing.join(", ")}` : undefined}
                 >
                   {savingTxn ? "Saving…" : "Save"}
                 </button>

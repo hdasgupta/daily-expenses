@@ -31,7 +31,8 @@ export function createMasterDataRouter() {
   router.get(
     "/ingredient-mappings",
     auth,
-    requireAdmin, permit("add-item"),
+    requireAdmin,
+    permit("add-item"),
     ingredientMappingController.getIngredientMappings,
   );
   router.get(
@@ -42,44 +43,57 @@ export function createMasterDataRouter() {
   router.post(
     "/ingredient-mappings/auto-map",
     auth,
-    requireAdmin, permit("add-item"),
+    requireAdmin,
+    permit("add-item"),
     ingredientMappingController.autoMapIngredients,
   );
   router.put(
     "/ingredient-mappings/category-visibility",
     auth,
-    requireAdmin, permit("add-item"),
+    requireAdmin,
+    permit("add-item"),
     ingredientMappingController.updateCategoryVisibility,
   );
   router.put(
     "/ingredient-mappings",
     auth,
-    requireAdmin, permit("add-item"),
+    requireAdmin,
+    permit("add-item"),
     ingredientMappingController.saveIngredientMapping,
   );
   router.put(
     "/ingredient-mappings/:ingredientKey",
     auth,
-    requireAdmin, permit("add-item"),
+    requireAdmin,
+    permit("add-item"),
     ingredientMappingController.saveIngredientMapping,
   );
-  router.get("/similar-items", auth, requireAdmin, permit("add-item"), itemEquivalenceController.getSimilarItems);
+  router.get(
+    "/similar-items",
+    auth,
+    requireAdmin,
+    permit("add-item"),
+    itemEquivalenceController.getSimilarItems,
+  );
   router.post(
     "/similar-items",
     auth,
-    requireAdmin, permit("add-item"),
+    requireAdmin,
+    permit("add-item"),
     itemEquivalenceController.createSimilarItemGroup,
   );
   router.put(
     "/similar-items/:id",
     auth,
-    requireAdmin, permit("add-item"),
+    requireAdmin,
+    permit("add-item"),
     itemEquivalenceController.updateSimilarItemGroup,
   );
   router.delete(
     "/similar-items/:id",
     auth,
-    requireAdmin, permit("add-item"),
+    requireAdmin,
+    permit("add-item"),
     itemEquivalenceController.removeSimilarItemGroup,
   );
   router.get("/units", auth, permit("add-unit"), masterDataController.units);

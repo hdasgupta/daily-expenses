@@ -578,7 +578,9 @@ function writeLocalRecipeMasterPrefs(userId, prefs) {
 }
 
 export default function RecipeMaster({ user }) {
-  const roleLower = String(user?.role || "").trim().toLowerCase();
+  const roleLower = String(user?.role || "")
+    .trim()
+    .toLowerCase();
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
   const initialCachedRecipes = useMemo(() => readCachedRecipesList(), []);
   const initialIngMeta = useMemo(() => readCachedIngMeta(), []);
@@ -764,9 +766,12 @@ export default function RecipeMaster({ user }) {
     if (!name) return;
     let cancelled = false;
     setStockOutModalLoading((prev) => prev || !stockOutModalData);
-    api(`/inventory/recipe-last-stock-out?includePlanned=false&recipeName=${encodeURIComponent(name)}`, {
-      silent: true,
-    })
+    api(
+      `/inventory/recipe-last-stock-out?includePlanned=false&recipeName=${encodeURIComponent(name)}`,
+      {
+        silent: true,
+      },
+    )
       .then((res) => {
         if (!cancelled) setStockOutModalData(res || null);
       })
@@ -827,9 +832,7 @@ export default function RecipeMaster({ user }) {
         const extraCatIds = (Array.isArray(plannedRows) ? plannedRows : [])
           .map((r) => String(r.categoryId || ""))
           .filter(Boolean);
-        const allCatIds = [
-          ...new Set([...visibleCats.map((c) => String(c.id)), ...extraCatIds]),
-        ];
+        const allCatIds = [...new Set([...visibleCats.map((c) => String(c.id)), ...extraCatIds])];
         await Promise.all(allCatIds.map((cid) => ensurePlannedCategoryItems(cid)));
       } catch {
         // ignore hydration errors
@@ -932,17 +935,23 @@ export default function RecipeMaster({ user }) {
     if (!plannedRecipe?.name) return { similar: [], others: [], total: 0 };
     const targetName = String(plannedRecipe.name || "").trim();
     const targetLower = targetName.toLowerCase();
-    const targetCat = String(plannedRecipe.category || "").trim().toLowerCase();
-    const targetReg = String(plannedRecipe.region || "").trim().toLowerCase();
+    const targetCat = String(plannedRecipe.category || "")
+      .trim()
+      .toLowerCase();
+    const targetReg = String(plannedRecipe.region || "")
+      .trim()
+      .toLowerCase();
     const stopWords = new Set(["with", "and", "the", "for", "style", "recipe", "masala", "curry"]);
     const targetWords = new Set(
-      targetLower
-        .split(/[^a-z0-9]+/)
-        .filter((w) => w.length >= 3 && !stopWords.has(w)),
+      targetLower.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !stopWords.has(w)),
     );
     const targetIngs = new Set(
       (Array.isArray(plannedRecipe.ingredients) ? plannedRecipe.ingredients : [])
-        .map((ing) => String(typeof ing === "string" ? ing : ing?.name || "").trim().toLowerCase())
+        .map((ing) =>
+          String(typeof ing === "string" ? ing : ing?.name || "")
+            .trim()
+            .toLowerCase(),
+        )
         .filter(Boolean),
     );
 
@@ -954,9 +963,15 @@ export default function RecipeMaster({ user }) {
           (r.hasPlannedStockOut || r.hasRecentStockOut),
       )
       .map((r) => {
-        const nameLower = String(r.name || "").trim().toLowerCase();
-        const catLower = String(r.category || "").trim().toLowerCase();
-        const regLower = String(r.region || "").trim().toLowerCase();
+        const nameLower = String(r.name || "")
+          .trim()
+          .toLowerCase();
+        const catLower = String(r.category || "")
+          .trim()
+          .toLowerCase();
+        const regLower = String(r.region || "")
+          .trim()
+          .toLowerCase();
         let score = 0;
         if (targetCat && catLower === targetCat) score += 3;
         if (targetReg && regLower === targetReg) score += 2;
@@ -1007,9 +1022,7 @@ export default function RecipeMaster({ user }) {
         showToast(`No stock-out items found for "${sourceName}".`, "info");
         return;
       }
-      const rowCats = [
-        ...new Set(items.map((it) => String(it.categoryId || "")).filter(Boolean)),
-      ];
+      const rowCats = [...new Set(items.map((it) => String(it.categoryId || "")).filter(Boolean))];
       await Promise.all(rowCats.map((cid) => ensurePlannedCategoryItems(cid)));
       setPlannedPrefillDate("");
       setPlannedRows(
@@ -1072,7 +1085,11 @@ export default function RecipeMaster({ user }) {
       (r) => r.itemId || (r.quantity !== "" && Number(r.quantity) > 0),
     );
     const invalidRow = nonEmptyRows.find(
-      (r) => !r.itemId || r.quantity === "" || !Number.isFinite(Number(r.quantity)) || Number(r.quantity) <= 0,
+      (r) =>
+        !r.itemId ||
+        r.quantity === "" ||
+        !Number.isFinite(Number(r.quantity)) ||
+        Number(r.quantity) <= 0,
     );
     if (invalidRow) {
       setPlannedError("Each row must have an item and a quantity greater than 0.");
@@ -1110,10 +1127,14 @@ export default function RecipeMaster({ user }) {
         return;
       }
       const hasPlanned = Number(res?.count || 0) > 0;
-      const targetName = String(plannedRecipe.name || "").trim().toLowerCase();
+      const targetName = String(plannedRecipe.name || "")
+        .trim()
+        .toLowerCase();
       setRecipes((prev) =>
         (Array.isArray(prev) ? prev : []).map((r) =>
-          String(r?.name || "").trim().toLowerCase() === targetName
+          String(r?.name || "")
+            .trim()
+            .toLowerCase() === targetName
             ? {
                 ...r,
                 hasPlannedStockOut: hasPlanned,
@@ -2052,15 +2073,17 @@ export default function RecipeMaster({ user }) {
                         : neverChosen
                           ? "Disabled: recipe has never been chosen in Diet Chart"
                           : fb === "like"
-                          ? "Liked — click to dislike"
-                          : fb === "dislike"
-                            ? "Disliked — click to clear"
-                            : "No answer — click to like";
+                            ? "Liked — click to dislike"
+                            : fb === "dislike"
+                              ? "Disliked — click to clear"
+                              : "No answer — click to like";
                       return (
                         <button
                           type="button"
                           className={`icon-button diet-recipe-feedback-btn ${fbClass}`}
-                          disabled={!isManagerOrAdmin || neverChosen || feedbackBusyId === String(recipe.id)}
+                          disabled={
+                            !isManagerOrAdmin || neverChosen || feedbackBusyId === String(recipe.id)
+                          }
                           title={fbTitle}
                           aria-label={fbTitle}
                           onClick={() => void toggleRecipeFeedback(recipe)}
@@ -2320,7 +2343,9 @@ export default function RecipeMaster({ user }) {
                       plannedRows.map((r) => String(r.categoryId || "")).filter(Boolean),
                     );
                     const visibleCats = invCats.filter(
-                      (c) => baseCats.some((b) => String(b.id) === String(c.id)) || extraCatIds.has(String(c.id)),
+                      (c) =>
+                        baseCats.some((b) => String(b.id) === String(c.id)) ||
+                        extraCatIds.has(String(c.id)),
                     );
                     return (
                       <tr key={row.key}>
@@ -2350,12 +2375,18 @@ export default function RecipeMaster({ user }) {
                                 ? stockStatusByItemId?.[String(nextItemId)]
                                 : null;
                               let autoUnitId = "";
-                              if (statusBal?.unitId && plannedUnits.some((u) => String(u.id) === String(statusBal.unitId))) {
+                              if (
+                                statusBal?.unitId &&
+                                plannedUnits.some((u) => String(u.id) === String(statusBal.unitId))
+                              ) {
                                 autoUnitId = String(statusBal.unitId);
                               } else if (statusBal?.unitName) {
                                 const normName = String(statusBal.unitName).trim().toLowerCase();
                                 const foundUnit = plannedUnits.find(
-                                  (u) => String(u.name || "").trim().toLowerCase() === normName,
+                                  (u) =>
+                                    String(u.name || "")
+                                      .trim()
+                                      .toLowerCase() === normName,
                                 );
                                 if (foundUnit) autoUnitId = String(foundUnit.id);
                               }
@@ -2540,7 +2571,9 @@ export default function RecipeMaster({ user }) {
               type="button"
               className="primary"
               disabled={plannedSaving}
-              onClick={() => void submitPlannedStockOut(true, Boolean(plannedThresholdWarning?.keepOpen))}
+              onClick={() =>
+                void submitPlannedStockOut(true, Boolean(plannedThresholdWarning?.keepOpen))
+              }
             >
               {plannedSaving ? "Saving…" : "Confirm & Save"}
             </button>
@@ -2548,8 +2581,8 @@ export default function RecipeMaster({ user }) {
         }
       >
         <p style={{ marginTop: 0, fontSize: "0.85rem" }}>
-          Review planned quantities vs. threshold (−20% of min to +20% of max across all recipes’ actual stock-outs) for{" "}
-          <strong>{plannedThresholdWarning?.recipeName}</strong>:
+          Review planned quantities vs. threshold (−20% of min to +20% of max across all recipes’
+          actual stock-outs) for <strong>{plannedThresholdWarning?.recipeName}</strong>:
         </p>
         <div className="table-scroll">
           <table className="data-table recipe-last-stockout-table">
@@ -2565,16 +2598,16 @@ export default function RecipeMaster({ user }) {
                 const showBase =
                   row.plannedBaseQty != null &&
                   row.baseUnit &&
-                  String(row.plannedUnit || "").trim().toLowerCase() !==
-                    String(row.baseUnit || "").trim().toLowerCase();
+                  String(row.plannedUnit || "")
+                    .trim()
+                    .toLowerCase() !==
+                    String(row.baseUnit || "")
+                      .trim()
+                      .toLowerCase();
                 return (
                   <tr
                     key={row.itemId}
-                    style={
-                      !row.inRange
-                        ? { background: "rgba(217, 119, 6, 0.12)" }
-                        : undefined
-                    }
+                    style={!row.inRange ? { background: "rgba(217, 119, 6, 0.12)" } : undefined}
                   >
                     <td>
                       <strong>{row.itemName}</strong>

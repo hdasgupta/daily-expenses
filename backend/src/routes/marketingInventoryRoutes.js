@@ -21,127 +21,165 @@ export function createMarketingInventoryRouter() {
   router.post("/marketing-list/remove-bulk", auth, marketingController.removeItemsBulk);
   router.post("/marketing-list/change-date-bulk", auth, marketingController.changeDateBulk);
 
-  router.get("/inventory", auth, requireManagerOrAdmin, permit("add-expense"), inventoryController.listBalances);
-  router.post("/inventory", auth, requireManagerOrAdmin, permit("add-expense"), inventoryController.handleInventoryAction);
+  router.get(
+    "/inventory",
+    auth,
+    requireManagerOrAdmin,
+    permit("add-expense"),
+    inventoryController.listBalances,
+  );
+  router.post(
+    "/inventory",
+    auth,
+    requireManagerOrAdmin,
+    permit("add-expense"),
+    inventoryController.handleInventoryAction,
+  );
   router.get(
     "/inventory/transactions",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.listTransactions,
   );
   router.post(
     "/inventory/transactions",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.addTransaction,
   );
   router.delete(
     "/inventory/transactions/:id",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.deleteStockOut,
   );
   router.get(
     "/inventory/reorder-forecast",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.reorderForecast,
   );
   router.put(
     "/inventory/reorder-level",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.saveReorderLevel,
   );
   router.post(
     "/inventory/sync-purchases",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.syncPurchases,
   );
   router.post(
     "/inventory/deduct-diet-chart",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.deductDietChart,
   );
   router.post(
     "/inventory/deduct-food-chart",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.deductDietChart,
   );
   router.put(
     "/inventory/category-visibility",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.updateCategoryVisibility,
   );
   router.get(
     "/inventory/item-visibility",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.getItemVisibilityList,
   );
   router.put(
     "/inventory/item-visibility",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.updateItemVisibility,
   );
   router.get(
     "/inventory/preferences",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.getPreferences,
   );
   router.put(
     "/inventory/preferences",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.updatePreferences,
   );
-  router.put("/inventory/pin", auth, requireManagerOrAdmin, permit("add-expense"), inventoryController.togglePin);
+  router.put(
+    "/inventory/pin",
+    auth,
+    requireManagerOrAdmin,
+    permit("add-expense"),
+    inventoryController.togglePin,
+  );
   router.get(
     "/inventory/recipe-categories",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.getRecipeCategories,
   );
   router.put(
     "/inventory/recipe-categories",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.updateRecipeCategoryFlag,
   );
   router.get(
     "/inventory/today-recipes",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.getTodayDietChartRecipes,
   );
   router.get(
     "/inventory/recipe-last-stock-out",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.getRecipeLastStockOut,
   );
   router.get(
     "/inventory/diet-chart-stock-outs",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.getDietChartStockOuts,
   );
   router.get(
     "/inventory/food-chart-stock-outs",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.getDietChartStockOuts,
   );
   router.post(
     "/inventory/recipe-stock-out-batch",
     auth,
-    requireManagerOrAdmin, permit("add-expense"),
+    requireManagerOrAdmin,
+    permit("add-expense"),
     inventoryController.batchRecipeStockOut,
   );
   router.get("/marketing-locations", auth, marketingController.listLocations);

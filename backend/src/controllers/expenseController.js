@@ -58,7 +58,11 @@ export async function create(req, res) {
 }
 export async function update(req, res) {
   try {
-    await assertEditorCanModifyRecord(q, { table: "public.expenses", id: req.params.id, user: req.user });
+    await assertEditorCanModifyRecord(q, {
+      table: "public.expenses",
+      id: req.params.id,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
@@ -73,7 +77,11 @@ export async function update(req, res) {
 }
 export async function remove(req, res) {
   try {
-    await assertEditorCanModifyRecord(q, { table: "public.expenses", id: req.params.id, user: req.user });
+    await assertEditorCanModifyRecord(q, {
+      table: "public.expenses",
+      id: req.params.id,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
@@ -88,7 +96,11 @@ export async function remove(req, res) {
 
 export async function uploadProof(req, res) {
   try {
-    await assertEditorCanModifyRecord(q, { table: "public.expenses", id: req.params.id, user: req.user });
+    await assertEditorCanModifyRecord(q, {
+      table: "public.expenses",
+      id: req.params.id,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }

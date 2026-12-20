@@ -17,8 +17,10 @@ const MONTH_MAP = {
   nov: "11",
   dec: "12",
 };
-const TEXT_DATE_RE = /\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})\b/gi;
-const TEXT_DATE_US_RE = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b/gi;
+const TEXT_DATE_RE =
+  /\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})\b/gi;
+const TEXT_DATE_US_RE =
+  /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b/gi;
 
 function isValidIso(y, m, d) {
   const yr = Number(y);
@@ -105,9 +107,7 @@ function setAutoTitle(el, reason) {
   }
 }
 
-const EXCLUDED_HOLIDAY_HIGHLIGHT_PATHS = new Set([
-  "/stock-out-variance",
-]);
+const EXCLUDED_HOLIDAY_HIGHLIGHT_PATHS = new Set(["/stock-out-variance"]);
 
 export function useHolidayHighlights(mainRef, path) {
   const holidays = useHolidaysList();

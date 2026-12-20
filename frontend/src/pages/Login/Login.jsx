@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
-import { ArrowLeft, KeyRound, LogIn, Moon, Plus, RotateCcw, ShieldCheck, Sun, X } from "lucide-react";
+import {
+  ArrowLeft,
+  KeyRound,
+  LogIn,
+  Moon,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Sun,
+  X,
+} from "lucide-react";
 import { api } from "../../lib/api";
 import { APP_VERSION } from "../../lib/appVersion";
 import RequirementsModal from "../../components/RequirementsModal/RequirementsModal";

@@ -102,7 +102,9 @@ export function isSundayDate(isoDate) {
   if (!ISO_DATE_RE.test(clean)) return false;
   const [y, m, d] = clean.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
-  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d && dt.getDay() === 0;
+  return (
+    dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d && dt.getDay() === 0
+  );
 }
 
 export function useHolidaysList() {
@@ -162,7 +164,8 @@ export function useHolidayTheme(isoDate) {
       return { isHolidayTheme: false, isSunday: false, isHoliday: false, holiday: null, label: "" };
     }
     const isSunday = isSundayDate(cleanDate);
-    const holiday = holidays.find((h) => String(h.holidayDate || "").slice(0, 10) === cleanDate) || null;
+    const holiday =
+      holidays.find((h) => String(h.holidayDate || "").slice(0, 10) === cleanDate) || null;
     const isHoliday = Boolean(holiday);
     const isHolidayTheme = isSunday || isHoliday;
     let label = "";

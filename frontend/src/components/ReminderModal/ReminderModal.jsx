@@ -102,7 +102,9 @@ function formatReadableDate(isoDate) {
 }
 
 export default function ReminderModal({ user, navigate }) {
-  const roleLower = String(user?.role || "").trim().toLowerCase();
+  const roleLower = String(user?.role || "")
+    .trim()
+    .toLowerCase();
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
   const isAdmin = roleLower === "admin";
   const [stockOutReminder, setStockOutReminder] = useState(null);

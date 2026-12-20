@@ -49,9 +49,7 @@ async function fetchAuditData({ month = "", locationId = "" } = {}) {
   await ensureExpenseLocationSchema();
   const ym = normalizeMonth(month);
   const monthStart = `${ym}-01`;
-  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
-    ? String(locationId).trim()
-    : "";
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
 
   const boundsRes = await q(
     `SELECT (DATE_TRUNC('month', $1::date) + INTERVAL '1 month - 1 day')::date::text AS month_end`,
@@ -338,7 +336,11 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
         // ignore outline errors in older pdfkit builds
       }
 
-      doc.font("Helvetica-Bold").fontSize(13).fillColor("#1769aa").text(title, doc.page.margins.left, doc.y);
+      doc
+        .font("Helvetica-Bold")
+        .fontSize(13)
+        .fillColor("#1769aa")
+        .text(title, doc.page.margins.left, doc.y);
       if (subtitle) {
         doc.font("Helvetica").fontSize(8.2).fillColor("#64748b").text(subtitle);
       }
@@ -409,7 +411,9 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
             cell && typeof cell === "object" && cell.label !== undefined
               ? String(cell.label)
               : String(cell ?? "—");
-          doc.font(cell && typeof cell === "object" && cell.bold ? "Helvetica-Bold" : "Helvetica").fontSize(fontSize);
+          doc
+            .font(cell && typeof cell === "object" && cell.bold ? "Helvetica-Bold" : "Helvetica")
+            .fontSize(fontSize);
           const h = doc.heightOfString(text, {
             width: Math.max(colWidths[i] - padX * 2, 10),
           });
@@ -424,9 +428,7 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
 
         const y = doc.y;
         doc.save();
-        doc
-          .rect(startX, y, availW, rowH)
-          .fill(rowIdx % 2 === 1 ? "#f8fafc" : "#ffffff");
+        doc.rect(startX, y, availW, rowH).fill(rowIdx % 2 === 1 ? "#f8fafc" : "#ffffff");
         doc
           .moveTo(startX, y + rowH)
           .lineTo(startX + availW, y + rowH)
@@ -441,11 +443,7 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
           const isObj = cell && typeof cell === "object" && !Array.isArray(cell);
           const text = isObj ? String(cell.label ?? "—") : String(cell ?? "—");
           const linkUrl = isObj && cell.link ? String(cell.link) : null;
-          const color = linkUrl
-            ? "#1769aa"
-            : isObj && cell.color
-              ? cell.color
-              : "#1e293b";
+          const color = linkUrl ? "#1769aa" : isObj && cell.color ? cell.color : "#1e293b";
           const font = (isObj && cell.bold) || linkUrl ? "Helvetica-Bold" : "Helvetica";
           const cellWidth = Math.max(colWidths[i] - padX * 2, 10);
 
@@ -470,12 +468,18 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
 
     // --- PAGE 1: Cover, KPI Summary & Reserved TOC ---
     const tocPageIndex = 0;
-    doc.font("Helvetica-Bold").fontSize(20).fillColor("#0f172a").text("Monthly Closing / Audit Pack");
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(20)
+      .fillColor("#0f172a")
+      .text("Monthly Closing / Audit Pack");
     doc
       .font("Helvetica")
       .fontSize(10)
       .fillColor("#475569")
-      .text(`Period: ${data.monthLabel} (${data.monthStart} to ${data.monthEnd})  |  Location: ${data.locationName}`);
+      .text(
+        `Period: ${data.monthLabel} (${data.monthStart} to ${data.monthEnd})  |  Location: ${data.locationName}`,
+      );
     doc
       .fontSize(8.8)
       .fillColor("#64748b")
@@ -502,7 +506,10 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
       ["Cash / Online", `${formatInr(s.cashSpend)} / ${formatInr(s.onlineSpend)}`],
       ["Expenses Recorded", String(s.expenseCount)],
       ["Survivors Allocated", String(s.survivorCount)],
-      ["Proof Links Available", `${proofIndex.filter((p) => p.status === "linked").length} / ${s.expenseCount}`],
+      [
+        "Proof Links Available",
+        `${proofIndex.filter((p) => p.status === "linked").length} / ${s.expenseCount}`,
+      ],
       ["Diet Entries / Stock-Out", `${s.dietMealCount} meals / ${s.stockOutItemsCount} items`],
     ];
     const boxY = doc.y;
@@ -513,14 +520,26 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
       const x = doc.page.margins.left + col * colW;
       const y = boxY + row * 46;
       doc.roundedRect(x + 2, y, colW - 6, 39, 5).fillAndStroke("#f1f5f9", "#cbd5e1");
-      doc.font("Helvetica").fontSize(7.6).fillColor("#64748b").text(label, x + 9, y + 6, { width: colW - 20 });
-      doc.font("Helvetica-Bold").fontSize(9.8).fillColor("#0f172a").text(val, x + 9, y + 19, { width: colW - 20 });
+      doc
+        .font("Helvetica")
+        .fontSize(7.6)
+        .fillColor("#64748b")
+        .text(label, x + 9, y + 6, { width: colW - 20 });
+      doc
+        .font("Helvetica-Bold")
+        .fontSize(9.8)
+        .fillColor("#0f172a")
+        .text(val, x + 9, y + 19, { width: colW - 20 });
     });
     doc.y = boxY + 104;
 
     // Reserve Table of Contents box on Page 1 (filled with exact page numbers & links at end)
     const tocHeadingY = doc.y;
-    doc.font("Helvetica-Bold").fontSize(13).fillColor("#1769aa").text("Table of Contents", doc.page.margins.left, tocHeadingY);
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(13)
+      .fillColor("#1769aa")
+      .text("Table of Contents", doc.page.margins.left, tocHeadingY);
     doc
       .moveTo(doc.page.margins.left, doc.y + 3)
       .lineTo(doc.page.width - doc.page.margins.right, doc.y + 3)
@@ -545,11 +564,19 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
     ];
     if (mealParts.length) guideLines.push(`• Diet meal mix: ${mealParts.join("  |  ")}`);
     if (!data.storageConfigured && s.proofsAttached > 0) {
-      guideLines.push(`• Note: Object storage is not configured in this environment, so signed proof URLs could not be generated.`);
+      guideLines.push(
+        `• Note: Object storage is not configured in this environment, so signed proof URLs could not be generated.`,
+      );
     }
 
-    doc.roundedRect(doc.page.margins.left, guideY, guideW, guideLines.length * 14 + 20, 5).fillAndStroke("#f8fafc", "#e2e8f0");
-    doc.font("Helvetica-Bold").fontSize(8.8).fillColor("#334155").text("About This Report", doc.page.margins.left + 12, guideY + 9);
+    doc
+      .roundedRect(doc.page.margins.left, guideY, guideW, guideLines.length * 14 + 20, 5)
+      .fillAndStroke("#f8fafc", "#e2e8f0");
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(8.8)
+      .fillColor("#334155")
+      .text("About This Report", doc.page.margins.left + 12, guideY + 9);
     let gy = guideY + 23;
     doc.font("Helvetica").fontSize(8.1).fillColor("#475569");
     for (const line of guideLines) {
@@ -629,7 +656,8 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
         const url = proofUrlByExpenseId.get(String(e.id)) || null;
         let proofCell = "—";
         if (url) proofCell = { label: "Open Proof", link: url };
-        else if (e.proofKey && !data.storageConfigured) proofCell = { label: "Storage N/A", color: "#b45309" };
+        else if (e.proofKey && !data.storageConfigured)
+          proofCell = { label: "Storage N/A", color: "#b45309" };
         else if (e.proofKey) proofCell = { label: "Link Failed", color: "#b91c1c" };
 
         const qtyStr =
@@ -665,7 +693,15 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
           proof: proofCell,
         };
       }),
-      { layout: "landscape", fontSize: 6.4, headerFontSize: 6.9, padX: 2.5, padY: 3.5, minRowHeight: 16, emptyText: "No expenses recorded for this period." },
+      {
+        layout: "landscape",
+        fontSize: 6.4,
+        headerFontSize: 6.9,
+        padX: 2.5,
+        padY: 3.5,
+        minRowHeight: 16,
+        emptyText: "No expenses recorded for this period.",
+      },
     );
 
     // --- SECTION 5: Diet Plan Entries ---
@@ -816,12 +852,11 @@ function renderAuditPackPdf(data, proofIndex, proofUrlByExpenseId) {
         .font("Helvetica")
         .fontSize(7.5)
         .fillColor("#64748b")
-        .text(
-          `Page ${i + 1} of ${totalPages}`,
-          doc.page.margins.left,
-          footerY,
-          { width: doc.page.width - doc.page.margins.left - doc.page.margins.right, align: "right", lineBreak: false },
-        );
+        .text(`Page ${i + 1} of ${totalPages}`, doc.page.margins.left, footerY, {
+          width: doc.page.width - doc.page.margins.left - doc.page.margins.right,
+          align: "right",
+          lineBreak: false,
+        });
       doc.page.margins.bottom = savedBottom;
     }
 

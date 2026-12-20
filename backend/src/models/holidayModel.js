@@ -125,8 +125,9 @@ export async function updateHoliday(id, { holidayDate, name, notes = "" }) {
 
 export async function deleteHoliday(id) {
   await ensureHolidaySchema();
-  const res = await q(`DELETE FROM public.holidays WHERE id = $1::bigint RETURNING id::text AS id`, [
-    id,
-  ]);
+  const res = await q(
+    `DELETE FROM public.holidays WHERE id = $1::bigint RETURNING id::text AS id`,
+    [id],
+  );
   return Boolean(res.rows?.length);
 }

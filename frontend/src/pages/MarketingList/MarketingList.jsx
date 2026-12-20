@@ -517,12 +517,16 @@ function analyzeWeeklyDuplicatesAndOverOrders(allRows, allUnits, targetDate, loc
   return { weekStart, weekEnd, alerts };
 }
 
-export default function MarketingList({
-  user, navigate }) {
-  const isEditor = String(user?.role || "").trim().toLowerCase() === "editor";
+export default function MarketingList({ user, navigate }) {
+  const isEditor =
+    String(user?.role || "")
+      .trim()
+      .toLowerCase() === "editor";
   const isProtectedForEditor = (row) => {
     if (!isEditor) return false;
-    const creatorRole = String(row?.created_by_role || row?.createdByRole || "").trim().toLowerCase();
+    const creatorRole = String(row?.created_by_role || row?.createdByRole || "")
+      .trim()
+      .toLowerCase();
     return creatorRole === "admin" || creatorRole === "manager";
   };
   const [rows, setRows] = useState([]);
@@ -597,7 +601,9 @@ export default function MarketingList({
     if (!row) return;
     setError("");
     setEditing(null);
-    userEditedCostRef.current = Boolean(row.approximate_cost != null && Number(row.approximate_cost) > 0);
+    userEditedCostRef.current = Boolean(
+      row.approximate_cost != null && Number(row.approximate_cost) > 0,
+    );
     setAutoCostHint("");
     setForm((current) => ({
       ...empty(),
@@ -2395,7 +2401,10 @@ export default function MarketingList({
                 </span>
               ) : null}
               {holidayInfo.isHolidayTheme ? (
-                <span className="holiday-date-pill" style={{ marginTop: "0.25rem", width: "fit-content" }}>
+                <span
+                  className="holiday-date-pill"
+                  style={{ marginTop: "0.25rem", width: "fit-content" }}
+                >
                   {holidayInfo.label}
                 </span>
               ) : null}
@@ -2658,12 +2667,7 @@ export default function MarketingList({
                     ? `Required: ${missingFields.join(", ")}`
                     : undefined;
                 return (
-                  <button
-                    className="primary"
-                    type="submit"
-                    disabled={disabled}
-                    title={title}
-                  >
+                  <button className="primary" type="submit" disabled={disabled} title={title}>
                     {editing ? "Save changes" : "Add to marketing list"}
                   </button>
                 );
@@ -2859,19 +2863,22 @@ export default function MarketingList({
                     key={row.id}
                   >
                     <div className="marketing-item-card-top">
-                      {status === "pending" && !rowLocked && canSelectMarketingItems && !isProtectedForEditor(row) && (
-                        <label
-                          className="marketing-item-checkbox"
-                          aria-label={`Select ${row.item_name}`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.includes(String(row.id))}
-                            onChange={() => toggleOne(row.id)}
-                          />
-                          <span>Select</span>
-                        </label>
-                      )}
+                      {status === "pending" &&
+                        !rowLocked &&
+                        canSelectMarketingItems &&
+                        !isProtectedForEditor(row) && (
+                          <label
+                            className="marketing-item-checkbox"
+                            aria-label={`Select ${row.item_name}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(String(row.id))}
+                              onChange={() => toggleOne(row.id)}
+                            />
+                            <span>Select</span>
+                          </label>
+                        )}
                     </div>
                     <div className="marketing-item-main">
                       <div className="marketing-item-icon">
@@ -3723,11 +3730,14 @@ export default function MarketingList({
         }
       >
         <p style={{ marginTop: 0, fontSize: "0.88rem" }}>
-          Enter missing <strong>quantity</strong>, <strong>unit</strong>, and{" "}
-          <strong>price</strong> below to save and continue to purchase:
+          Enter missing <strong>quantity</strong>, <strong>unit</strong>, and <strong>price</strong>{" "}
+          below to save and continue to purchase:
         </p>
         {purchaseIssuesError ? (
-          <div className="notice error-notice" style={{ marginBottom: "10px", fontSize: "0.84rem" }}>
+          <div
+            className="notice error-notice"
+            style={{ marginBottom: "10px", fontSize: "0.84rem" }}
+          >
             {purchaseIssuesError}
           </div>
         ) : null}
@@ -3744,7 +3754,14 @@ export default function MarketingList({
                 gap: "8px",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                  flexWrap: "wrap",
+                }}
+              >
                 <strong>{issue.name}</strong>
                 <small style={{ color: "var(--danger, #dc2626)", fontWeight: 600 }}>
                   Missing: {issue.missing.join(", ")}

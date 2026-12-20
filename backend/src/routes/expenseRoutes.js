@@ -7,10 +7,34 @@ export function createExpenseRouter(upload) {
   const router = Router();
 
   router.get("/expenses", auth, permit("add-expense"), expenseController.list);
-  router.get("/expenses/anomalies", auth, requireAdmin, permit("add-expense"), expenseController.scanAnomalies);
-  router.post("/expenses/anomalies/accept", auth, requireAdmin, permit("add-expense"), expenseController.acceptAnomaly);
-  router.post("/expenses/anomalies/accept-all", auth, requireAdmin, permit("add-expense"), expenseController.acceptAllAnomalies);
-  router.delete("/expenses/anomalies/:id", auth, requireAdmin, permit("add-expense"), expenseController.rejectAnomaly);
+  router.get(
+    "/expenses/anomalies",
+    auth,
+    requireAdmin,
+    permit("add-expense"),
+    expenseController.scanAnomalies,
+  );
+  router.post(
+    "/expenses/anomalies/accept",
+    auth,
+    requireAdmin,
+    permit("add-expense"),
+    expenseController.acceptAnomaly,
+  );
+  router.post(
+    "/expenses/anomalies/accept-all",
+    auth,
+    requireAdmin,
+    permit("add-expense"),
+    expenseController.acceptAllAnomalies,
+  );
+  router.delete(
+    "/expenses/anomalies/:id",
+    auth,
+    requireAdmin,
+    permit("add-expense"),
+    expenseController.rejectAnomaly,
+  );
   router.post(
     "/expenses/check-anomalies",
     auth,
@@ -30,49 +54,57 @@ export function createExpenseRouter(upload) {
   router.get(
     "/expenses/proofs/duplicate-pdfs",
     auth,
-    requireAdmin, permit("add-expense"),
+    requireAdmin,
+    permit("add-expense"),
     expenseController.listDuplicatePdfProofs,
   );
   router.post(
     "/expenses/proofs/deduplicate-pdfs",
     auth,
-    requireAdmin, permit("add-expense"),
+    requireAdmin,
+    permit("add-expense"),
     expenseController.removeDuplicatePdfProofs,
   );
   router.get(
     "/expenses/proofs/unlinked-pdfs",
     auth,
-    requireAdmin, permit("add-expense"),
+    requireAdmin,
+    permit("add-expense"),
     expenseController.listUnlinkedPdfProofs,
   );
   router.post(
     "/expenses/proofs/delete-unlinked-pdfs",
     auth,
-    requireAdmin, permit("add-expense"),
+    requireAdmin,
+    permit("add-expense"),
     expenseController.removeUnlinkedPdfProofs,
   );
   router.post(
     "/expenses/proofs/remap-unlinked-pdfs",
     auth,
-    requireAdmin, permit("add-expense"),
+    requireAdmin,
+    permit("add-expense"),
     expenseController.remapUnlinkedPdfProofs,
   );
   router.get(
     "/expenses/proofs/missing-proof-expenses",
     auth,
-    requireAdmin, permit("add-expense"),
+    requireAdmin,
+    permit("add-expense"),
     expenseController.listMissingProofs,
   );
   router.get(
     "/expenses/proofs/expenses-by-date",
     auth,
-    requireAdmin, permit("add-expense"),
+    requireAdmin,
+    permit("add-expense"),
     expenseController.listProofExpensesByDate,
   );
   router.get(
     "/expenses/proofs/unlinked-pdf-file",
     auth,
-    requireAdmin, permit("add-expense"),
+    requireAdmin,
+    permit("add-expense"),
     expenseController.unlinkedPdfFile,
   );
   router.get("/expenses/:id/proof-url", auth, permit("add-expense"), expenseController.proofUrl);

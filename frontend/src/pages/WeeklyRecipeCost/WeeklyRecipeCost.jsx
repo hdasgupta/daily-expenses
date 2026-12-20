@@ -398,9 +398,8 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
   const openWeekDrilldown = (wk, mealFilter = "") => {
     if (!wk || typeof navigate !== "function") return;
     const fullWeek =
-      (data.weeks || []).find(
-        (w) => String(w?.weekStart || "") === String(wk?.weekStart || ""),
-      ) || wk;
+      (data.weeks || []).find((w) => String(w?.weekStart || "") === String(wk?.weekStart || "")) ||
+      wk;
     const locName =
       locations.find((l) => String(l.id) === String(locationId))?.name || "All locations";
     const drilldownPayload = JSON.stringify({
@@ -747,7 +746,9 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                                 />
                                 <span>{entry.name}</span>
                               </span>
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <span
+                                style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                              >
                                 <strong>₹{Number(entry.value || 0).toFixed(2)}</strong>
                                 <button
                                   type="button"
@@ -798,7 +799,6 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                               ).toFixed(2)}
                             </strong>
                           </div>
-
                         </div>
                       </div>
                     );

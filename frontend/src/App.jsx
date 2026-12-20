@@ -100,7 +100,9 @@ export default function App() {
 
   const permissions = useMemo(() => normalizePermissions(user?.permissions), [user]);
 
-  const roleLower = String(user?.role || "").trim().toLowerCase();
+  const roleLower = String(user?.role || "")
+    .trim()
+    .toLowerCase();
   const isAdmin = roleLower === "admin";
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
 

@@ -658,11 +658,7 @@ html.dark.holiday-theme {
 }
 
 .dark .holiday-section {
-  background: linear-gradient(
-    145deg,
-    rgba(116, 38, 60, 0.86),
-    rgba(88, 28, 46, 0.82)
-  ) !important;
+  background: linear-gradient(145deg, rgba(116, 38, 60, 0.86), rgba(88, 28, 46, 0.82)) !important;
   border-color: rgba(253, 164, 175, 0.48) !important;
   box-shadow: 0 10px 26px rgba(24, 6, 12, 0.26);
 }
@@ -829,7 +825,10 @@ html.dark.holiday-theme .sov-kpi-value.is-over,
 html.dark.holiday-theme .sov-badge.is-over,
 html.dark.holiday-theme .sov-delta-pos,
 html.dark.holiday-theme .marketing-page .marketing-error,
-html.dark.holiday-theme .marketing-locations-page .location-card-actions button.location-delete-icon,
+html.dark.holiday-theme
+  .marketing-locations-page
+  .location-card-actions
+  button.location-delete-icon,
 html.dark.holiday-theme .marketing-page.marketing-list-page button.marketing-item-remove-icon,
 html.dark.holiday-theme .marketing-page.marketing-list-page button.marketing-bulk-remove-btn:hover,
 html.dark.holiday-theme .marketing-list-page .marketing-audit-badge.duplicate,

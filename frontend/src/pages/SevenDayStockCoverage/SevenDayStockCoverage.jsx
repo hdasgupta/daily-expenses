@@ -167,14 +167,17 @@ export default function SevenDayStockCoverage() {
   }, [startDate, locationId, loadCoverage]);
 
   const allItems = Array.isArray(data?.items) ? data.items : [];
-  const tabCounts = useMemo(() => ({
-    all: allItems.length,
-    shortfall: allItems.filter(
-      (it) => it.overallStatus === "shortfall" || it.overallStatus === "mismatch",
-    ).length,
-    covered: allItems.filter((it) => it.overallStatus === "covered").length,
-    in_stock: allItems.filter((it) => it.overallStatus === "in_stock").length,
-  }), [allItems]);
+  const tabCounts = useMemo(
+    () => ({
+      all: allItems.length,
+      shortfall: allItems.filter(
+        (it) => it.overallStatus === "shortfall" || it.overallStatus === "mismatch",
+      ).length,
+      covered: allItems.filter((it) => it.overallStatus === "covered").length,
+      in_stock: allItems.filter((it) => it.overallStatus === "in_stock").length,
+    }),
+    [allItems],
+  );
 
   const statusRank = { shortfall: 0, mismatch: 1, covered: 2, in_stock: 3, no_plan: 4 };
   const rows = useMemo(() => {
@@ -188,9 +191,15 @@ export default function SevenDayStockCoverage() {
     } else if (activeTab === "in_stock") {
       list = list.filter((it) => it.overallStatus === "in_stock");
     }
-    const term = String(pagination.search || "").trim().toLowerCase();
+    const term = String(pagination.search || "")
+      .trim()
+      .toLowerCase();
     if (term) {
-      list = list.filter((it) => String(it.itemName || "").toLowerCase().includes(term));
+      list = list.filter((it) =>
+        String(it.itemName || "")
+          .toLowerCase()
+          .includes(term),
+      );
     }
     const dir = pagination.sortDirection === "desc" ? -1 : 1;
     const col = pagination.sortColumn || "status";
@@ -205,7 +214,9 @@ export default function SevenDayStockCoverage() {
         return ((Number(a.totalPlanned?.value) || 0) - (Number(b.totalPlanned?.value) || 0)) * dir;
       }
       if (col === "totalToPurchase") {
-        return ((Number(a.totalToPurchase?.value) || 0) - (Number(b.totalToPurchase?.value) || 0)) * dir;
+        return (
+          ((Number(a.totalToPurchase?.value) || 0) - (Number(b.totalToPurchase?.value) || 0)) * dir
+        );
       }
       const ra = statusRank[a.overallStatus] ?? 9;
       const rb = statusRank[b.overallStatus] ?? 9;
@@ -236,8 +247,7 @@ export default function SevenDayStockCoverage() {
     { id: "in_stock", label: "In Stock", count: tabCounts.in_stock, cls: " cov-tab-in-stock" },
   ];
 
-  const activeTabLabel =
-    filterTabs.find((t) => t.id === activeTab)?.label || "All";
+  const activeTabLabel = filterTabs.find((t) => t.id === activeTab)?.label || "All";
 
   const scrollToFilters = () => {
     filterCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -302,7 +312,8 @@ export default function SevenDayStockCoverage() {
               7-Day Stock + To Purchase vs. Planned Stock-Out
             </h1>
             <p className="diet-muted" style={{ margin: "4px 0 0", fontSize: "0.84rem" }}>
-              Cumulative day-by-day balance · Opening + To Purchase − Planned = Closing · Allows down to −2% of last bought
+              Cumulative day-by-day balance · Opening + To Purchase − Planned = Closing · Allows
+              down to −2% of last bought
             </p>
           </div>
         </div>
@@ -314,7 +325,10 @@ export default function SevenDayStockCoverage() {
           style={{ marginBottom: filtersCollapsed ? 0 : "10px" }}
         >
           <span className="sec-section-toggle-title">
-            <ChevronRight size={16} className={`sec-chevron${!filtersCollapsed ? " is-open" : ""}`} />
+            <ChevronRight
+              size={16}
+              className={`sec-chevron${!filtersCollapsed ? " is-open" : ""}`}
+            />
             <span>Filters &amp; Status Tabs</span>
           </span>
           {filtersCollapsed ? (
@@ -323,119 +337,125 @@ export default function SevenDayStockCoverage() {
             </span>
           ) : null}
         </button>
-        <div className={`sec-collapse${!filtersCollapsed ? " is-open" : ""}`} aria-hidden={filtersCollapsed}>
+        <div
+          className={`sec-collapse${!filtersCollapsed ? " is-open" : ""}`}
+          aria-hidden={filtersCollapsed}
+        >
           <div className="sec-collapse-inner">
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: "12px",
-            flexWrap: "wrap",
-          }}
-        >
-          {data?.summary ? (
-            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", fontSize: "0.78rem" }}>
-              <span
-                className="cov-pill-shortfall"
-                style={{ padding: "3px 10px", borderRadius: "999px", fontWeight: 600 }}
-              >
-                Shortfall: {data.summary.shortfallItems}
-              </span>
-              <span
-                className="cov-pill-covered"
-                style={{ padding: "3px 10px", borderRadius: "999px", fontWeight: 600 }}
-              >
-                w/ Purchase: {data.summary.coveredItems}
-              </span>
-              <span
-                className="cov-pill-in-stock"
-                style={{ padding: "3px 10px", borderRadius: "999px", fontWeight: 600 }}
-              >
-                In Stock: {data.summary.inStockItems}
-              </span>
-            </div>
-          ) : null}
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-end",
-            gap: "10px",
-            flexWrap: "wrap",
-            marginTop: "14px",
-          }}
-        >
-          <label style={{ display: "grid", gap: "4px", fontSize: "0.8rem", minWidth: "170px" }}>
-            <span className="diet-muted">Location</span>
-            <select
-              value={locationId}
-              onChange={(e) => {
-                const next = e.target.value;
-                userChoseLocationRef.current = true;
-                setAutoLocationHint("");
-                setLocationId(next);
-                if (next) recordLocationSelection(next);
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "space-between",
+                gap: "12px",
+                flexWrap: "wrap",
               }}
             >
-              <option value="">All Locations</option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={String(loc.id)}>
-                  {formatLocationOptionLabel(loc)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="cov-refresh-btn"
-            onClick={() => void handleUseGpsLocation()}
-            disabled={gpsDetecting}
-            title="Select nearest location using GPS"
-          >
-            <LocateFixed size={15} className={gpsDetecting ? "cov-refresh-icon-spin" : undefined} />
-            {gpsDetecting ? "Locating…" : "GPS"}
-          </button>
-          <button
-            type="button"
-            className="cov-refresh-btn"
-            onClick={() => void loadCoverage(startDate, locationId)}
-            disabled={loading}
-          >
-            <RefreshCw size={15} className={loading ? "cov-refresh-icon-spin" : undefined} />
-            {loading ? "Refreshing…" : "Refresh"}
-          </button>
-          {data?.startDate && data?.endDate ? (
-            <span className="diet-muted" style={{ fontSize: "0.78rem", alignSelf: "center" }}>
-              Window: {data.startDate} to {data.endDate}
-            </span>
-          ) : null}
-          {autoLocationHint ? (
-            <span className="diet-muted" style={{ fontSize: "0.76rem", alignSelf: "center" }}>
-              {autoLocationHint}
-            </span>
-          ) : null}
-        </div>
+              {data?.summary ? (
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", fontSize: "0.78rem" }}>
+                  <span
+                    className="cov-pill-shortfall"
+                    style={{ padding: "3px 10px", borderRadius: "999px", fontWeight: 600 }}
+                  >
+                    Shortfall: {data.summary.shortfallItems}
+                  </span>
+                  <span
+                    className="cov-pill-covered"
+                    style={{ padding: "3px 10px", borderRadius: "999px", fontWeight: 600 }}
+                  >
+                    w/ Purchase: {data.summary.coveredItems}
+                  </span>
+                  <span
+                    className="cov-pill-in-stock"
+                    style={{ padding: "3px 10px", borderRadius: "999px", fontWeight: 600 }}
+                  >
+                    In Stock: {data.summary.inStockItems}
+                  </span>
+                </div>
+              ) : null}
+            </div>
 
-        <div className="cov-tabs" role="tablist" aria-label="Filter items by stock status">
-          {filterTabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-end",
+                gap: "10px",
+                flexWrap: "wrap",
+                marginTop: "14px",
+              }}
+            >
+              <label style={{ display: "grid", gap: "4px", fontSize: "0.8rem", minWidth: "170px" }}>
+                <span className="diet-muted">Location</span>
+                <select
+                  value={locationId}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    userChoseLocationRef.current = true;
+                    setAutoLocationHint("");
+                    setLocationId(next);
+                    if (next) recordLocationSelection(next);
+                  }}
+                >
+                  <option value="">All Locations</option>
+                  {locations.map((loc) => (
+                    <option key={loc.id} value={String(loc.id)}>
+                      {formatLocationOptionLabel(loc)}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button
-                key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`cov-tab${tab.cls}${isActive ? " is-active" : ""}`}
-                onClick={() => setActiveTab(tab.id)}
+                className="cov-refresh-btn"
+                onClick={() => void handleUseGpsLocation()}
+                disabled={gpsDetecting}
+                title="Select nearest location using GPS"
               >
-                <span>{tab.label}</span>
-                <span className="cov-tab-count">{tab.count}</span>
+                <LocateFixed
+                  size={15}
+                  className={gpsDetecting ? "cov-refresh-icon-spin" : undefined}
+                />
+                {gpsDetecting ? "Locating…" : "GPS"}
               </button>
-            );
-          })}
-        </div>
+              <button
+                type="button"
+                className="cov-refresh-btn"
+                onClick={() => void loadCoverage(startDate, locationId)}
+                disabled={loading}
+              >
+                <RefreshCw size={15} className={loading ? "cov-refresh-icon-spin" : undefined} />
+                {loading ? "Refreshing…" : "Refresh"}
+              </button>
+              {data?.startDate && data?.endDate ? (
+                <span className="diet-muted" style={{ fontSize: "0.78rem", alignSelf: "center" }}>
+                  Window: {data.startDate} to {data.endDate}
+                </span>
+              ) : null}
+              {autoLocationHint ? (
+                <span className="diet-muted" style={{ fontSize: "0.76rem", alignSelf: "center" }}>
+                  {autoLocationHint}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="cov-tabs" role="tablist" aria-label="Filter items by stock status">
+              {filterTabs.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`cov-tab${tab.cls}${isActive ? " is-active" : ""}`}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    <span>{tab.label}</span>
+                    <span className="cov-tab-count">{tab.count}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
@@ -453,326 +473,367 @@ export default function SevenDayStockCoverage() {
             <span>7-Day Coverage Table ({rows.length})</span>
           </span>
         </button>
-        <div className={`sec-collapse${!tableCollapsed ? " is-open" : ""}`} aria-hidden={tableCollapsed}>
+        <div
+          className={`sec-collapse${!tableCollapsed ? " is-open" : ""}`}
+          aria-hidden={tableCollapsed}
+        >
           <div className="sec-collapse-inner">
-        {error ? <div className="diet-error" style={{ marginBottom: "10px" }}>{error}</div> : null}
+            {error ? (
+              <div className="diet-error" style={{ marginBottom: "10px" }}>
+                {error}
+              </div>
+            ) : null}
 
-        {loading ? (
-          <p className="diet-muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-            Calculating 7-day cumulative stock coverage…
-          </p>
-        ) : !rows.length ? (
-          <p className="diet-muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-            {activeTab === "shortfall"
-              ? "No shortfalls found for the selected 7-day window."
-              : activeTab === "covered"
-                ? "No items covered by pending purchases for the selected 7-day window."
-                : activeTab === "in_stock"
-                  ? "No items fully covered by current stock for the selected 7-day window."
-                  : "No planned recipe stock-outs or pending purchases found for the selected 7-day window."}
-          </p>
-        ) : (
-          <div style={{ overflowX: "auto", width: "100%" }}>
-            <table
-              className="data-table"
-              style={{ width: "100%", fontSize: "0.8rem", minWidth: "760px" }}
-            >
-              <thead>
-                <tr>
-                  <th className="cov-sticky-col">Item</th>
-                  <th>Opening</th>
-                  {dayCols.map((d) => (
-                    <th key={d} style={{ whiteSpace: "nowrap", textAlign: "center" }}>
-                      {fmtShortDate(d)}
-                    </th>
-                  ))}
-                  <th>7d Buy</th>
-                  <th>7d Plan</th>
-                  <th>Final Bal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedRows.map((it) => {
-                  const statusTextClass =
-                    it.overallStatus === "shortfall"
-                      ? "cov-text-shortfall"
-                      : it.overallStatus === "covered"
-                        ? "cov-text-covered"
-                        : it.overallStatus === "in_stock"
-                          ? "cov-text-in-stock"
-                          : "";
-                  return (
-                    <tr key={it.key}>
-                      <td className="cov-sticky-col" style={{ minWidth: "130px" }}>
-                        <strong className={statusTextClass || undefined}>
-                          {it.itemName}
-                        </strong>
-                        {it.hasMismatch ? (
-                          <div className="diet-muted" style={{ fontSize: "0.7rem" }}>
-                            Unit mismatch
-                          </div>
-                        ) : it.firstShortfallDate ? (
-                          <div className="cov-text-shortfall" style={{ fontSize: "0.7rem" }}>
-                            Short from {fmtShortDate(it.firstShortfallDate)}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>
-                        <div>{fmtQty(it.initialStock)}</div>
-                        {Number(it.priorPending?.value) > 0 ? (
-                          <div
-                            className="cov-text-buy"
-                            style={{ fontSize: "0.68rem" }}
-                            title="Pending marketing list items from the prior 7 days carried forward"
-                          >
-                            +{fmtQty(it.priorPending)} carried
-                          </div>
-                        ) : null}
-                      </td>
-                      {(it.daily || []).map((cell) => {
-                        const cellBgClass =
-                          cell.status === "shortfall"
-                            ? "cov-cell-shortfall"
-                            : cell.status === "covered"
-                              ? "cov-cell-covered"
-                              : cell.status === "in_stock"
-                                ? "cov-cell-in-stock"
-                                : "";
-                        const cellFgClass =
-                          cell.status === "shortfall"
-                            ? "cov-text-shortfall"
-                            : cell.status === "covered"
-                              ? "cov-text-covered"
-                              : cell.status === "in_stock"
-                                ? "cov-text-in-stock"
-                                : "";
-                        const tip = cell.hasActivity
-                          ? `${fmtShortDate(cell.date)}: Open ${fmtQty(cell.opening)} + Buy ${fmtQty(cell.toPurchase)} − Plan ${fmtQty(cell.planned)} = ${fmtQty(cell.closing)}${cell.recipes?.length ? ` (${cell.recipes.join(", ")})` : ""}`
-                          : `${fmtShortDate(cell.date)}: Balance ${fmtQty(cell.closing)}`;
-                        return (
-                          <td
-                            key={cell.date}
-                            title={`${tip}${cell.withinTolerance ? " (within −2% tolerance)" : ""} — Click to view recipe breakdown`}
-                            className={cellBgClass || undefined}
-                            role="button"
-                            tabIndex={0}
-                            onClick={() =>
-                              setCellModal({
-                                itemName: it.itemName,
-                                hasMismatch: it.hasMismatch,
-                                cell,
-                              })
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                setCellModal({
-                                  itemName: it.itemName,
-                                  hasMismatch: it.hasMismatch,
-                                  cell,
-                                });
-                              }
-                            }}
-                            style={{
-                              textAlign: "center",
-                              whiteSpace: "nowrap",
-                              padding: "4px 6px",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <div className={cellFgClass || undefined} style={{ fontWeight: 700 }}>
-                              {it.hasMismatch ? "Check" : fmtQty(cell.closing)}
-                            </div>
-                            {cell.hasActivity && !it.hasMismatch ? (
-                              <div style={{ fontSize: "0.68rem", lineHeight: 1.2 }}>
-                                {Number(cell.toPurchase?.value) > 0 ? (
-                                  <span className="cov-text-buy" style={{ marginRight: "3px" }}>
-                                    +{fmtQty(cell.toPurchase)}
-                                  </span>
-                                ) : null}
-                                {Number(cell.planned?.value) > 0 ? (
-                                  <span className="diet-muted">
-                                    −{fmtQty(cell.planned)}
-                                  </span>
-                                ) : null}
+            {loading ? (
+              <p className="diet-muted" style={{ margin: 0, fontSize: "0.88rem" }}>
+                Calculating 7-day cumulative stock coverage…
+              </p>
+            ) : !rows.length ? (
+              <p className="diet-muted" style={{ margin: 0, fontSize: "0.88rem" }}>
+                {activeTab === "shortfall"
+                  ? "No shortfalls found for the selected 7-day window."
+                  : activeTab === "covered"
+                    ? "No items covered by pending purchases for the selected 7-day window."
+                    : activeTab === "in_stock"
+                      ? "No items fully covered by current stock for the selected 7-day window."
+                      : "No planned recipe stock-outs or pending purchases found for the selected 7-day window."}
+              </p>
+            ) : (
+              <div style={{ overflowX: "auto", width: "100%" }}>
+                <table
+                  className="data-table"
+                  style={{ width: "100%", fontSize: "0.8rem", minWidth: "760px" }}
+                >
+                  <thead>
+                    <tr>
+                      <th className="cov-sticky-col">Item</th>
+                      <th>Opening</th>
+                      {dayCols.map((d) => (
+                        <th key={d} style={{ whiteSpace: "nowrap", textAlign: "center" }}>
+                          {fmtShortDate(d)}
+                        </th>
+                      ))}
+                      <th>7d Buy</th>
+                      <th>7d Plan</th>
+                      <th>Final Bal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedRows.map((it) => {
+                      const statusTextClass =
+                        it.overallStatus === "shortfall"
+                          ? "cov-text-shortfall"
+                          : it.overallStatus === "covered"
+                            ? "cov-text-covered"
+                            : it.overallStatus === "in_stock"
+                              ? "cov-text-in-stock"
+                              : "";
+                      return (
+                        <tr key={it.key}>
+                          <td className="cov-sticky-col" style={{ minWidth: "130px" }}>
+                            <strong className={statusTextClass || undefined}>{it.itemName}</strong>
+                            {it.hasMismatch ? (
+                              <div className="diet-muted" style={{ fontSize: "0.7rem" }}>
+                                Unit mismatch
+                              </div>
+                            ) : it.firstShortfallDate ? (
+                              <div className="cov-text-shortfall" style={{ fontSize: "0.7rem" }}>
+                                Short from {fmtShortDate(it.firstShortfallDate)}
                               </div>
                             ) : null}
                           </td>
-                        );
-                      })}
-                      <td className="cov-text-buy" style={{ whiteSpace: "nowrap" }}>
-                        {Number(it.totalToPurchase?.value) > 0
-                          ? `+${fmtQty(it.totalToPurchase)}`
-                          : "—"}
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>
-                        {Number(it.totalPlanned?.value) > 0
-                          ? `−${fmtQty(it.totalPlanned)}`
-                          : "—"}
-                      </td>
-                      <td
-                        className={statusTextClass || undefined}
-                        style={{ whiteSpace: "nowrap", fontWeight: 700 }}
-                      >
-                        {it.hasMismatch ? "Check" : fmtQty(it.finalBalance)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {!loading ? (
-          <div style={{ marginTop: "12px" }}>
-            <Pagination
-              page={currentPage}
-              total={rows.length}
-              pageSize={pageSize}
-              setPage={setPage}
-              setPageSize={pagination.setPageSize}
-              search={pagination.search}
-              setSearch={pagination.setSearch}
-              sortColumn={pagination.sortColumn}
-              sortDirection={pagination.sortDirection}
-              setSort={pagination.setSort}
-              sortOptions={[
-                { value: "status", label: "Status" },
-                { value: "itemName", label: "Item Name" },
-                { value: "finalBalance", label: "Final Balance" },
-                { value: "totalPlanned", label: "7d Planned" },
-                { value: "totalToPurchase", label: "7d To Purchase" },
-              ]}
-              resetKey={`${activeTab}|${startDate}|${locationId}`}
-            />
-          </div>
-        ) : null}
+                          <td style={{ whiteSpace: "nowrap" }}>
+                            <div>{fmtQty(it.initialStock)}</div>
+                            {Number(it.priorPending?.value) > 0 ? (
+                              <div
+                                className="cov-text-buy"
+                                style={{ fontSize: "0.68rem" }}
+                                title="Pending marketing list items from the prior 7 days carried forward"
+                              >
+                                +{fmtQty(it.priorPending)} carried
+                              </div>
+                            ) : null}
+                          </td>
+                          {(it.daily || []).map((cell) => {
+                            const cellBgClass =
+                              cell.status === "shortfall"
+                                ? "cov-cell-shortfall"
+                                : cell.status === "covered"
+                                  ? "cov-cell-covered"
+                                  : cell.status === "in_stock"
+                                    ? "cov-cell-in-stock"
+                                    : "";
+                            const cellFgClass =
+                              cell.status === "shortfall"
+                                ? "cov-text-shortfall"
+                                : cell.status === "covered"
+                                  ? "cov-text-covered"
+                                  : cell.status === "in_stock"
+                                    ? "cov-text-in-stock"
+                                    : "";
+                            const tip = cell.hasActivity
+                              ? `${fmtShortDate(cell.date)}: Open ${fmtQty(cell.opening)} + Buy ${fmtQty(cell.toPurchase)} − Plan ${fmtQty(cell.planned)} = ${fmtQty(cell.closing)}${cell.recipes?.length ? ` (${cell.recipes.join(", ")})` : ""}`
+                              : `${fmtShortDate(cell.date)}: Balance ${fmtQty(cell.closing)}`;
+                            return (
+                              <td
+                                key={cell.date}
+                                title={`${tip}${cell.withinTolerance ? " (within −2% tolerance)" : ""} — Click to view recipe breakdown`}
+                                className={cellBgClass || undefined}
+                                role="button"
+                                tabIndex={0}
+                                onClick={() =>
+                                  setCellModal({
+                                    itemName: it.itemName,
+                                    hasMismatch: it.hasMismatch,
+                                    cell,
+                                  })
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    setCellModal({
+                                      itemName: it.itemName,
+                                      hasMismatch: it.hasMismatch,
+                                      cell,
+                                    });
+                                  }
+                                }}
+                                style={{
+                                  textAlign: "center",
+                                  whiteSpace: "nowrap",
+                                  padding: "4px 6px",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <div
+                                  className={cellFgClass || undefined}
+                                  style={{ fontWeight: 700 }}
+                                >
+                                  {it.hasMismatch ? "Check" : fmtQty(cell.closing)}
+                                </div>
+                                {cell.hasActivity && !it.hasMismatch ? (
+                                  <div style={{ fontSize: "0.68rem", lineHeight: 1.2 }}>
+                                    {Number(cell.toPurchase?.value) > 0 ? (
+                                      <span className="cov-text-buy" style={{ marginRight: "3px" }}>
+                                        +{fmtQty(cell.toPurchase)}
+                                      </span>
+                                    ) : null}
+                                    {Number(cell.planned?.value) > 0 ? (
+                                      <span className="diet-muted">−{fmtQty(cell.planned)}</span>
+                                    ) : null}
+                                  </div>
+                                ) : null}
+                              </td>
+                            );
+                          })}
+                          <td className="cov-text-buy" style={{ whiteSpace: "nowrap" }}>
+                            {Number(it.totalToPurchase?.value) > 0
+                              ? `+${fmtQty(it.totalToPurchase)}`
+                              : "—"}
+                          </td>
+                          <td style={{ whiteSpace: "nowrap" }}>
+                            {Number(it.totalPlanned?.value) > 0
+                              ? `−${fmtQty(it.totalPlanned)}`
+                              : "—"}
+                          </td>
+                          <td
+                            className={statusTextClass || undefined}
+                            style={{ whiteSpace: "nowrap", fontWeight: 700 }}
+                          >
+                            {it.hasMismatch ? "Check" : fmtQty(it.finalBalance)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {!loading ? (
+              <div style={{ marginTop: "12px" }}>
+                <Pagination
+                  page={currentPage}
+                  total={rows.length}
+                  pageSize={pageSize}
+                  setPage={setPage}
+                  setPageSize={pagination.setPageSize}
+                  search={pagination.search}
+                  setSearch={pagination.setSearch}
+                  sortColumn={pagination.sortColumn}
+                  sortDirection={pagination.sortDirection}
+                  setSort={pagination.setSort}
+                  sortOptions={[
+                    { value: "status", label: "Status" },
+                    { value: "itemName", label: "Item Name" },
+                    { value: "finalBalance", label: "Final Balance" },
+                    { value: "totalPlanned", label: "7d Planned" },
+                    { value: "totalToPurchase", label: "7d To Purchase" },
+                  ]}
+                  resetKey={`${activeTab}|${startDate}|${locationId}`}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
 
-      {cellModal ? (() => {
-        const { itemName, hasMismatch, cell } = cellModal;
-        const details = Array.isArray(cell?.recipeDetails) ? cell.recipeDetails : [];
-        const dateLabel = fmtLongDate(cell?.date);
-        return (
-          <div
-            className="diet-modal-backdrop"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${itemName} recipe breakdown for ${dateLabel}`}
-            onClick={() => setCellModal(null)}
-          >
-            <div
-              className="diet-modal"
-              style={{ maxWidth: "560px", width: "94vw" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <header>
-                <div>
-                  <h3 style={{ margin: 0 }}>{itemName}</h3>
-                  <div className="diet-muted" style={{ fontSize: "0.82rem", marginTop: "2px" }}>
-                    {dateLabel} · {selectedLocationName}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label="Close"
-                  onClick={() => setCellModal(null)}
-                >
-                  <X size={18} />
-                </button>
-              </header>
-              <div style={{ display: "grid", gap: "10px" }}>
+      {cellModal
+        ? (() => {
+            const { itemName, hasMismatch, cell } = cellModal;
+            const details = Array.isArray(cell?.recipeDetails) ? cell.recipeDetails : [];
+            const dateLabel = fmtLongDate(cell?.date);
+            return (
+              <div
+                className="diet-modal-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`${itemName} recipe breakdown for ${dateLabel}`}
+                onClick={() => setCellModal(null)}
+              >
                 <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))",
-                    gap: "6px",
-                    fontSize: "0.8rem",
-                  }}
+                  className="diet-modal"
+                  style={{ maxWidth: "560px", width: "94vw" }}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <div style={{ padding: "6px 8px", borderRadius: "8px", border: "1px solid var(--line)" }}>
-                    <div className="diet-muted" style={{ fontSize: "0.7rem" }}>Opening</div>
-                    <strong>{fmtQty(cell.opening)}</strong>
-                  </div>
-                  <div style={{ padding: "6px 8px", borderRadius: "8px", border: "1px solid var(--line)" }}>
-                    <div className="diet-muted" style={{ fontSize: "0.7rem" }}>To Purchase</div>
-                    <strong className="cov-text-buy">
-                      {Number(cell.toPurchase?.value) > 0 ? `+${fmtQty(cell.toPurchase)}` : "—"}
-                    </strong>
-                  </div>
-                  <div style={{ padding: "6px 8px", borderRadius: "8px", border: "1px solid var(--line)" }}>
-                    <div className="diet-muted" style={{ fontSize: "0.7rem" }}>Planned Out</div>
-                    <strong>
-                      {Number(cell.planned?.value) > 0 ? `−${fmtQty(cell.planned)}` : "—"}
-                    </strong>
-                  </div>
-                  <div style={{ padding: "6px 8px", borderRadius: "8px", border: "1px solid var(--line)" }}>
-                    <div className="diet-muted" style={{ fontSize: "0.7rem" }}>Closing</div>
-                    <strong
-                      className={
-                        cell.status === "shortfall"
-                          ? "cov-text-shortfall"
-                          : cell.status === "covered"
-                            ? "cov-text-covered"
-                            : cell.status === "in_stock"
-                              ? "cov-text-in-stock"
-                              : undefined
-                      }
+                  <header>
+                    <div>
+                      <h3 style={{ margin: 0 }}>{itemName}</h3>
+                      <div className="diet-muted" style={{ fontSize: "0.82rem", marginTop: "2px" }}>
+                        {dateLabel} · {selectedLocationName}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Close"
+                      onClick={() => setCellModal(null)}
                     >
-                      {hasMismatch ? "Unit mismatch" : fmtQty(cell.closing)}
-                    </strong>
+                      <X size={18} />
+                    </button>
+                  </header>
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))",
+                        gap: "6px",
+                        fontSize: "0.8rem",
+                      }}
+                    >
+                      <div
+                        style={{
+                          padding: "6px 8px",
+                          borderRadius: "8px",
+                          border: "1px solid var(--line)",
+                        }}
+                      >
+                        <div className="diet-muted" style={{ fontSize: "0.7rem" }}>
+                          Opening
+                        </div>
+                        <strong>{fmtQty(cell.opening)}</strong>
+                      </div>
+                      <div
+                        style={{
+                          padding: "6px 8px",
+                          borderRadius: "8px",
+                          border: "1px solid var(--line)",
+                        }}
+                      >
+                        <div className="diet-muted" style={{ fontSize: "0.7rem" }}>
+                          To Purchase
+                        </div>
+                        <strong className="cov-text-buy">
+                          {Number(cell.toPurchase?.value) > 0 ? `+${fmtQty(cell.toPurchase)}` : "—"}
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          padding: "6px 8px",
+                          borderRadius: "8px",
+                          border: "1px solid var(--line)",
+                        }}
+                      >
+                        <div className="diet-muted" style={{ fontSize: "0.7rem" }}>
+                          Planned Out
+                        </div>
+                        <strong>
+                          {Number(cell.planned?.value) > 0 ? `−${fmtQty(cell.planned)}` : "—"}
+                        </strong>
+                      </div>
+                      <div
+                        style={{
+                          padding: "6px 8px",
+                          borderRadius: "8px",
+                          border: "1px solid var(--line)",
+                        }}
+                      >
+                        <div className="diet-muted" style={{ fontSize: "0.7rem" }}>
+                          Closing
+                        </div>
+                        <strong
+                          className={
+                            cell.status === "shortfall"
+                              ? "cov-text-shortfall"
+                              : cell.status === "covered"
+                                ? "cov-text-covered"
+                                : cell.status === "in_stock"
+                                  ? "cov-text-in-stock"
+                                  : undefined
+                          }
+                        >
+                          {hasMismatch ? "Unit mismatch" : fmtQty(cell.closing)}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {details.length === 0 ? (
+                      <p className="diet-muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                        No recipes have planned stock-out for <strong>{itemName}</strong> on{" "}
+                        {dateLabel}.
+                      </p>
+                    ) : (
+                      <div style={{ overflowX: "auto" }}>
+                        <table
+                          className="data-table"
+                          style={{ width: "100%", minWidth: 0, fontSize: "0.84rem" }}
+                        >
+                          <thead>
+                            <tr>
+                              <th>Meal</th>
+                              <th>Recipe</th>
+                              <th style={{ textAlign: "right" }}>Planned Stock-Out</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {details.map((rd, idx) => (
+                              <tr key={`${rd.meal}-${rd.recipeName}-${idx}`}>
+                                <td style={{ whiteSpace: "nowrap" }}>{rd.meal}</td>
+                                <td>{rd.recipeName}</td>
+                                <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                                  <strong>{fmtQty(rd.planned)}</strong>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                          <tfoot>
+                            <tr>
+                              <th colSpan={2} style={{ textAlign: "left" }}>
+                                Total Planned Stock-Out
+                              </th>
+                              <th style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                                {fmtQty(cell.planned)}
+                              </th>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                {details.length === 0 ? (
-                  <p className="diet-muted" style={{ margin: 0, fontSize: "0.86rem" }}>
-                    No recipes have planned stock-out for <strong>{itemName}</strong> on {dateLabel}.
-                  </p>
-                ) : (
-                  <div style={{ overflowX: "auto" }}>
-                    <table
-                      className="data-table"
-                      style={{ width: "100%", minWidth: 0, fontSize: "0.84rem" }}
-                    >
-                      <thead>
-                        <tr>
-                          <th>Meal</th>
-                          <th>Recipe</th>
-                          <th style={{ textAlign: "right" }}>Planned Stock-Out</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {details.map((rd, idx) => (
-                          <tr key={`${rd.meal}-${rd.recipeName}-${idx}`}>
-                            <td style={{ whiteSpace: "nowrap" }}>{rd.meal}</td>
-                            <td>{rd.recipeName}</td>
-                            <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                              <strong>{fmtQty(rd.planned)}</strong>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr>
-                          <th colSpan={2} style={{ textAlign: "left" }}>
-                            Total Planned Stock-Out
-                          </th>
-                          <th style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                            {fmtQty(cell.planned)}
-                          </th>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                )}
               </div>
-            </div>
-          </div>
-        );
-      })() : null}
+            );
+          })()
+        : null}
     </div>
   );
 }

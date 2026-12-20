@@ -868,11 +868,19 @@ function resolvedShares(totalCost, shares) {
 }
 
 export default function Expense({ user } = {}) {
-  const isAdmin = String(user?.role || "").trim().toLowerCase() === "admin";
-  const isEditor = String(user?.role || "").trim().toLowerCase() === "editor";
+  const isAdmin =
+    String(user?.role || "")
+      .trim()
+      .toLowerCase() === "admin";
+  const isEditor =
+    String(user?.role || "")
+      .trim()
+      .toLowerCase() === "editor";
   const isProtectedForEditor = (row) => {
     if (!isEditor) return false;
-    const creatorRole = String(row?.created_by_role || row?.createdByRole || "").trim().toLowerCase();
+    const creatorRole = String(row?.created_by_role || row?.createdByRole || "")
+      .trim()
+      .toLowerCase();
     return creatorRole === "admin" || creatorRole === "manager";
   };
   const pagination = usePagination("expenses", "expense_date");
@@ -1919,7 +1927,9 @@ export default function Expense({ user } = {}) {
       if (fromWarnModal) {
         setAnomalyWarnData((prev) => {
           if (!prev) return prev;
-          const nextDups = (prev.duplicates || []).filter((d) => String(d.id) !== String(target.id));
+          const nextDups = (prev.duplicates || []).filter(
+            (d) => String(d.id) !== String(target.id),
+          );
           return {
             ...prev,
             duplicates: nextDups,
@@ -1997,9 +2007,7 @@ export default function Expense({ user } = {}) {
           if (!prev) return prev;
           return {
             ...prev,
-            headcountAnomalies: (prev.headcountAnomalies || []).filter(
-              (r) => String(r.id) !== key,
-            ),
+            headcountAnomalies: (prev.headcountAnomalies || []).filter((r) => String(r.id) !== key),
           };
         });
       }
@@ -2038,9 +2046,7 @@ export default function Expense({ user } = {}) {
           return {
             ...prev,
             scannedExpenses: Math.max(0, Number(prev.scannedExpenses || 0) - 1),
-            headcountAnomalies: (prev.headcountAnomalies || []).filter(
-              (r) => String(r.id) !== key,
-            ),
+            headcountAnomalies: (prev.headcountAnomalies || []).filter((r) => String(r.id) !== key),
           };
         });
       }
@@ -2119,8 +2125,7 @@ export default function Expense({ user } = {}) {
         }
       })
       .catch((err) => {
-        if (!cancelled)
-          setUnlinkedError(err?.message || "Failed to scan for unlinked proof PDFs.");
+        if (!cancelled) setUnlinkedError(err?.message || "Failed to scan for unlinked proof PDFs.");
       })
       .finally(() => {
         if (!cancelled) setUnlinkedLoading(false);
@@ -2552,7 +2557,10 @@ export default function Expense({ user } = {}) {
                 </span>
               ) : null}
               {holidayInfo.isHolidayTheme ? (
-                <span className="holiday-date-pill" style={{ marginTop: "0.25rem", width: "fit-content" }}>
+                <span
+                  className="holiday-date-pill"
+                  style={{ marginTop: "0.25rem", width: "fit-content" }}
+                >
                   {holidayInfo.label}
                 </span>
               ) : null}
@@ -2951,26 +2959,29 @@ export default function Expense({ user } = {}) {
               </div>
             ) : null}
 
-            {!editingId && (() => {
-              let linked = false;
-              try {
-                const mp = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
-                linked = Boolean(
-                  (Array.isArray(mp?.marketingItemIds) &&
-                    mp.marketingItemIds.some((v) => /^\d+$/.test(String(v ?? "").trim()))) ||
+            {!editingId &&
+              (() => {
+                let linked = false;
+                try {
+                  const mp = JSON.parse(
+                    localStorage.getItem("marketing-purchase-prefill") || "null",
+                  );
+                  linked = Boolean(
+                    (Array.isArray(mp?.marketingItemIds) &&
+                      mp.marketingItemIds.some((v) => /^\d+$/.test(String(v ?? "").trim()))) ||
                     (mp?.marketingItemId && /^\d+$/.test(String(mp.marketingItemId).trim())),
-                );
-              } catch {
-                linked = false;
-              }
-              return !linked ? (
-                <div className="notice" style={{ marginBottom: "8px", fontSize: "0.84rem" }}>
-                  New expenses must be linked to a Marketing List item. Open{" "}
-                  <strong>Marketing List</strong> and use <strong>Purchase</strong> to add an
-                  expense.
-                </div>
-              ) : null;
-            })()}
+                  );
+                } catch {
+                  linked = false;
+                }
+                return !linked ? (
+                  <div className="notice" style={{ marginBottom: "8px", fontSize: "0.84rem" }}>
+                    New expenses must be linked to a Marketing List item. Open{" "}
+                    <strong>Marketing List</strong> and use <strong>Purchase</strong> to add an
+                    expense.
+                  </div>
+                ) : null;
+              })()}
             <div className="form-actions">
               <button
                 className="primary"
@@ -2988,8 +2999,7 @@ export default function Expense({ user } = {}) {
                             mp.marketingItemIds.some((v) =>
                               /^\d+$/.test(String(v ?? "").trim()),
                             )) ||
-                          (mp?.marketingItemId &&
-                            /^\d+$/.test(String(mp.marketingItemId).trim()));
+                          (mp?.marketingItemId && /^\d+$/.test(String(mp.marketingItemId).trim()));
                         return !linked;
                       } catch {
                         return true;
@@ -3947,7 +3957,11 @@ export default function Expense({ user } = {}) {
                 {anomalyWarnData.headcountScope === "location"
                   ? "expected headcount for this location"
                   : "current active headcount"}{" "}
-                is <strong>{anomalyWarnData.expectedHeadcount ?? anomalyWarnData.activeHeadcount}</strong>.
+                is{" "}
+                <strong>
+                  {anomalyWarnData.expectedHeadcount ?? anomalyWarnData.activeHeadcount}
+                </strong>
+                .
               </span>
               {anomalyPendingSave?.editingIdSnapshot ? (
                 <div className="form-actions" style={{ justifyContent: "flex-end" }}>
@@ -3956,10 +3970,7 @@ export default function Expense({ user } = {}) {
                     className="secondary"
                     disabled={Boolean(anomalyActionBusyKey)}
                     onClick={() =>
-                      void handleAcceptHeadcountAnomaly(
-                        anomalyPendingSave.editingIdSnapshot,
-                        true,
-                      )
+                      void handleAcceptHeadcountAnomaly(anomalyPendingSave.editingIdSnapshot, true)
                     }
                   >
                     <Check size={15} /> Accept
@@ -4018,7 +4029,9 @@ export default function Expense({ user } = {}) {
                         <td style={{ fontSize: "0.82rem", minWidth: "160px" }}>
                           {Array.isArray(d.shares) && d.shares.length > 0
                             ? d.shares
-                                .map((s) => `${s.survivorName} ₹${Number(s.amount || 0).toFixed(2)}`)
+                                .map(
+                                  (s) => `${s.survivorName} ₹${Number(s.amount || 0).toFixed(2)}`,
+                                )
                                 .join(", ")
                             : "—"}
                         </td>
@@ -4293,8 +4306,7 @@ export default function Expense({ user } = {}) {
                             {Array.isArray(row.shares) && row.shares.length > 0
                               ? row.shares
                                   .map(
-                                    (s) =>
-                                      `${s.survivorName} ₹${Number(s.amount || 0).toFixed(2)}`,
+                                    (s) => `${s.survivorName} ₹${Number(s.amount || 0).toFixed(2)}`,
                                   )
                                   .join(", ")
                               : "None allocated"}

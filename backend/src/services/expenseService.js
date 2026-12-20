@@ -134,11 +134,9 @@ export async function saveExpense(input, userId, id = null) {
       : input.marketingItemId
         ? [input.marketingItemId]
         : [];
-    const marketingItemIds = [...new Set(
-      rawIds
-        .map((v) => String(v ?? "").trim())
-        .filter((v) => /^\d+$/.test(v)),
-    )];
+    const marketingItemIds = [
+      ...new Set(rawIds.map((v) => String(v ?? "").trim()).filter((v) => /^\d+$/.test(v))),
+    ];
     if (!input.fromMarketingList || marketingItemIds.length === 0) {
       const err = new Error(
         "New expenses must be linked to a Marketing List item. Please purchase items from the Marketing List page.",
@@ -154,9 +152,7 @@ export async function saveExpense(input, userId, id = null) {
       [marketingItemIds],
     );
     if (Number(pendingRes.rows?.[0]?.cnt || 0) !== marketingItemIds.length) {
-      const err = new Error(
-        "Linked Marketing List item was not found or is already purchased.",
-      );
+      const err = new Error("Linked Marketing List item was not found or is already purchased.");
       err.status = 400;
       throw err;
     }

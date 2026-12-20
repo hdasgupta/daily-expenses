@@ -84,7 +84,11 @@ export default function MissingStockOutBlocker({ user, path }) {
   }, [missingRecipes.length]);
 
   const ensureCatalogs = useCallback(async () => {
-    if (catalogCategories.length > 0 && Object.keys(itemsByCat).length > 0 && catalogUnits.length > 0) {
+    if (
+      catalogCategories.length > 0 &&
+      Object.keys(itemsByCat).length > 0 &&
+      catalogUnits.length > 0
+    ) {
       return;
     }
     const [catsRes, unitsRes] = await Promise.all([
@@ -157,8 +161,7 @@ export default function MissingStockOutBlocker({ user, path }) {
             key: `row-${Date.now()}-${idx}`,
             itemId: it.itemId ? String(it.itemId) : it.item_id ? String(it.item_id) : "",
             itemName: String(it.itemName || it.item_name || it.name || ""),
-            quantity:
-              it.quantity != null && Number(it.quantity) > 0 ? String(it.quantity) : "",
+            quantity: it.quantity != null && Number(it.quantity) > 0 ? String(it.quantity) : "",
             unitId: it.unitId ? String(it.unitId) : it.unit_id ? String(it.unit_id) : "",
           })),
         );
@@ -194,7 +197,13 @@ export default function MissingStockOutBlocker({ user, path }) {
   const addDraftRow = () => {
     setDraftRows((prev) => [
       ...prev,
-      { key: `row-${Date.now()}-${prev.length}`, itemId: "", itemName: "", quantity: "", unitId: "" },
+      {
+        key: `row-${Date.now()}-${prev.length}`,
+        itemId: "",
+        itemName: "",
+        quantity: "",
+        unitId: "",
+      },
     ]);
   };
 
@@ -333,11 +342,7 @@ export default function MissingStockOutBlocker({ user, path }) {
               Loading last stock out items…
             </p>
           ) : (
-            <form
-              id="msob-stockout-form"
-              className="fc-batch-inv-form"
-              onSubmit={saveStockOut}
-            >
+            <form id="msob-stockout-form" className="fc-batch-inv-form" onSubmit={saveStockOut}>
               {batchMeta.source === "planned" ? (
                 <p
                   className="muted"
@@ -359,7 +364,8 @@ export default function MissingStockOutBlocker({ user, path }) {
                   className="muted"
                   style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
                 >
-                  No previous Stock Out found for this recipe. Add items below to register Stock Out.
+                  No previous Stock Out found for this recipe. Add items below to register Stock
+                  Out.
                 </p>
               )}
               <div className="table-scroll">
@@ -451,12 +457,7 @@ export default function MissingStockOutBlocker({ user, path }) {
                 </table>
               </div>
               <div style={{ marginTop: "8px" }}>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={saving}
-                  onClick={addDraftRow}
-                >
+                <button type="button" className="secondary" disabled={saving} onClick={addDraftRow}>
                   <Plus size={15} /> Add item
                 </button>
               </div>

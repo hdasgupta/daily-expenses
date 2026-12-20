@@ -67,7 +67,9 @@ export function permitAny(permissions) {
 }
 
 export function requireAdmin(req, res, next) {
-  const role = String(req.user?.role || req.user?.role_name || "").trim().toLowerCase();
+  const role = String(req.user?.role || req.user?.role_name || "")
+    .trim()
+    .toLowerCase();
   if (role === "admin") {
     return next();
   }
@@ -77,7 +79,9 @@ export function requireAdmin(req, res, next) {
 }
 
 export function requireManagerOrAdmin(req, res, next) {
-  const role = String(req.user?.role || req.user?.role_name || "").trim().toLowerCase();
+  const role = String(req.user?.role || req.user?.role_name || "")
+    .trim()
+    .toLowerCase();
   if (role === "admin" || role === "manager") {
     return next();
   }
@@ -87,7 +91,11 @@ export function requireManagerOrAdmin(req, res, next) {
 }
 
 export function isEditorRole(user) {
-  return String(user?.role || user?.role_name || "").trim().toLowerCase() === "editor";
+  return (
+    String(user?.role || user?.role_name || "")
+      .trim()
+      .toLowerCase() === "editor"
+  );
 }
 
 export async function assertEditorCanModifyRecord(

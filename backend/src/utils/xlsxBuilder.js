@@ -1,14 +1,16 @@
 import { buildZipBuffer } from "./zipBuilder.js";
 
 function xmlEscape(val) {
-  return String(val ?? "")
-    // Strip characters disallowed in XML 1.0
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
+  return (
+    String(val ?? "")
+      // Strip characters disallowed in XML 1.0
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;")
+  );
 }
 
 function colLetters(idxZeroBased) {
@@ -121,13 +123,13 @@ const STYLES_XML =
  * sheets: Array<{ name: string, headers: string[], rows: Array<Array<any>> }>
  */
 export function buildXlsxBuffer(sheets = []) {
-  const safeSheets = (Array.isArray(sheets) && sheets.length ? sheets : [{ name: "Sheet1", headers: [], rows: [] }]).map(
-    (s, i) => ({
-      name: sanitizeSheetName(s.name, i + 1),
-      headers: Array.isArray(s.headers) ? s.headers : [],
-      rows: Array.isArray(s.rows) ? s.rows : [],
-    }),
-  );
+  const safeSheets = (
+    Array.isArray(sheets) && sheets.length ? sheets : [{ name: "Sheet1", headers: [], rows: [] }]
+  ).map((s, i) => ({
+    name: sanitizeSheetName(s.name, i + 1),
+    headers: Array.isArray(s.headers) ? s.headers : [],
+    rows: Array.isArray(s.rows) ? s.rows : [],
+  }));
 
   // Deduplicate sheet names
   const used = new Set();
@@ -166,9 +168,7 @@ export function buildXlsxBuffer(sheets = []) {
     `</Relationships>`;
 
   const workbookSheetsXml = safeSheets
-    .map(
-      (s, i) => `<sheet name="${xmlEscape(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`,
-    )
+    .map((s, i) => `<sheet name="${xmlEscape(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`)
     .join("");
 
   const workbookXml =

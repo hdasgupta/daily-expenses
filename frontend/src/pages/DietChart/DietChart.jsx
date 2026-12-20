@@ -425,12 +425,16 @@ function RecipeViewer({
 }
 
 export default function DietChart({ user } = {}) {
-  const roleLower = String(user?.role || "").trim().toLowerCase();
+  const roleLower = String(user?.role || "")
+    .trim()
+    .toLowerCase();
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
   const isEditor = roleLower === "editor";
   const isProtectedForEditor = (row) => {
     if (!isEditor) return false;
-    const creatorRole = String(row?.createdByRole || row?.created_by_role || "").trim().toLowerCase();
+    const creatorRole = String(row?.createdByRole || row?.created_by_role || "")
+      .trim()
+      .toLowerCase();
     return creatorRole === "admin" || creatorRole === "manager";
   };
   const [date, setDate] = useState(todayKolkata());
@@ -2663,7 +2667,9 @@ export default function DietChart({ user } = {}) {
                                   <button
                                     type="button"
                                     className="icon-button diet-update-inventory-btn"
-                                    disabled={isSelectedDateLocked || !canRegisterIngredientStockOut}
+                                    disabled={
+                                      isSelectedDateLocked || !canRegisterIngredientStockOut
+                                    }
                                     title={
                                       isSelectedDateLocked
                                         ? "Locked: 1 week old or older"
@@ -2698,7 +2704,11 @@ export default function DietChart({ user } = {}) {
                                         : "Remove from this day's chart"
                                 }
                                 aria-label="Remove recipe"
-                                disabled={isSelectedDateLocked || hasRecipeStockOut || isProtectedForEditor(entry)}
+                                disabled={
+                                  isSelectedDateLocked ||
+                                  hasRecipeStockOut ||
+                                  isProtectedForEditor(entry)
+                                }
                                 onClick={() => remove(entry)}
                               >
                                 <Trash2 size={15} />
@@ -2866,7 +2876,9 @@ export default function DietChart({ user } = {}) {
                           </div>
                           <span>
                             {r.category} · {r.region} · {r.ingredients?.length || 0} ingredients
-                            {(mealWeekdayUsageCount > 0 || mealUsageCount > 0 || usageCount > 0) && (
+                            {(mealWeekdayUsageCount > 0 ||
+                              mealUsageCount > 0 ||
+                              usageCount > 0) && (
                               <span className="diet-usage-badge" style={{ marginLeft: 6 }}>
                                 {mealWeekdayUsageCount > 0
                                   ? `Used ${mealWeekdayUsageCount}x on ${selectedWeekdayLabel} ${meal}`
@@ -3144,8 +3156,8 @@ export default function DietChart({ user } = {}) {
                 className="muted"
                 style={{ margin: "0 0 6px", fontSize: "0.78rem", lineHeight: 1.25 }}
               >
-                Pre-filled from <strong>Recipe Master planned stock-out list</strong>. Edit, add,
-                or remove items below.
+                Pre-filled from <strong>Recipe Master planned stock-out list</strong>. Edit, add, or
+                remove items below.
               </p>
             ) : batchInvMeta.lastDate ? (
               <p

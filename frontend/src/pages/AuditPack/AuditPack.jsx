@@ -125,7 +125,8 @@ export default function AuditPack() {
       if (!cancelled && !userChoseLocationRef.current) {
         getCurrentGpsPosition({ timeout: 6000 })
           .then(async (liveCoords) => {
-            if (cancelled || !isValidCoordinates(liveCoords) || userChoseLocationRef.current) return;
+            if (cancelled || !isValidCoordinates(liveCoords) || userChoseLocationRef.current)
+              return;
             setCurrentCoords(liveCoords);
             const refreshed = await fetchLocationsWithGps({
               coords: liveCoords,
@@ -455,7 +456,8 @@ export default function AuditPack() {
               <em>Executive Summary &amp; KPIs</em>, <em>Category Spend Breakdown</em>,{" "}
               <em>Survivor-Wise Breakdown</em>, <em>Full Expense Ledger</em>,{" "}
               <em>Diet Plan Entries</em>, <em>Stock-Out Consumption Summary</em>, and{" "}
-              <em>Proof Index</em> with clickable links to {s.proofsAttached || 0} attached proof PDF
+              <em>Proof Index</em> with clickable links to {s.proofsAttached || 0} attached proof
+              PDF
               {s.proofsAttached === 1 ? "" : "s"}
               {preview.monthStart && preview.monthEnd
                 ? ` (${formatDateKolkata(preview.monthStart)} to ${formatDateKolkata(preview.monthEnd)})`

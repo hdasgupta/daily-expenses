@@ -25,14 +25,13 @@ function round2(val) {
 }
 
 export function buildDuplicateKey(expenseDate, totalCost, locationId) {
-  const dateKey = String(expenseDate || "").trim().slice(0, 10);
+  const dateKey = String(expenseDate || "")
+    .trim()
+    .slice(0, 10);
   const amt = round2(totalCost).toFixed(2);
-  const locKey = /^\d+$/.test(String(locationId || "").trim())
-    ? String(locationId).trim()
-    : "0";
+  const locKey = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "0";
   return `${dateKey}|${amt}|${locKey}`;
 }
-
 
 async function fetchSharesByExpenseIds(expenseIds) {
   const ids = Array.from(
@@ -83,9 +82,7 @@ export async function getActiveHeadcount() {
 }
 
 async function getExpectedSurvivorsForLocation(locationId) {
-  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
-    ? String(locationId).trim()
-    : null;
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : null;
   if (cleanLoc) {
     const locRes = await q(
       `SELECT DISTINCT s.id::text AS id, s.full_name AS "fullName"
@@ -139,7 +136,9 @@ export async function acceptExpenseAnomaly({ anomalyType, anomalyKey, userId = n
   const type = String(anomalyType || "").trim();
   const key = String(anomalyKey || "").trim();
   if (!["duplicate", "headcount"].includes(type) || !key) {
-    const err = new Error("Valid anomalyType ('duplicate' or 'headcount') and anomalyKey are required.");
+    const err = new Error(
+      "Valid anomalyType ('duplicate' or 'headcount') and anomalyKey are required.",
+    );
     err.status = 400;
     throw err;
   }
@@ -208,9 +207,7 @@ export async function checkExpenseAnomalies({
   await Promise.all([ensureExpenseLocationSchema(), ensureExpenseAnomalySchema()]);
   const cleanDate = String(expenseDate || "").trim();
   const cleanAmount = round2(totalCost);
-  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
-    ? String(locationId).trim()
-    : null;
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : null;
   const cleanExcludeId = /^\d+$/.test(String(excludeId || "").trim())
     ? String(excludeId).trim()
     : null;
@@ -251,9 +248,7 @@ export async function checkExpenseAnomalies({
   const activeHeadcount = locationExpected.count;
 
   const dupDismissed = dismissed.duplicateKeys.has(duplicateKey);
-  const headcountDismissed = cleanExcludeId
-    ? dismissed.headcountKeys.has(cleanExcludeId)
-    : false;
+  const headcountDismissed = cleanExcludeId ? dismissed.headcountKeys.has(cleanExcludeId) : false;
 
   const rawDuplicates = dupDismissed ? [] : dupRes.rows || [];
   const dupSharesMap = rawDuplicates.length
@@ -334,7 +329,9 @@ export async function scanPastExpenseAnomalies() {
 
   const groupMap = new Map();
   for (const row of dupRes.rows || []) {
-    const key = `${String(row.expenseDate || "").trim().slice(0, 10)}|${Number(row.amtKey || 0).toFixed(2)}|${String(row.locKey || "0").trim()}`;
+    const key = `${String(row.expenseDate || "")
+      .trim()
+      .slice(0, 10)}|${Number(row.amtKey || 0).toFixed(2)}|${String(row.locKey || "0").trim()}`;
     if (dismissed.duplicateKeys.has(key)) continue;
     if (!groupMap.has(key)) {
       groupMap.set(key, {

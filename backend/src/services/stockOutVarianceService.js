@@ -4,22 +4,55 @@ import { dateMinusDays, todayIso } from "../utils/dates.js";
 const DEFAULT_THRESHOLD_PCT = 20;
 
 function normalizeUnitFamily(unitName) {
-  const raw = String(unitName || "").trim().toLowerCase();
+  const raw = String(unitName || "")
+    .trim()
+    .toLowerCase();
   const compact = raw.replace(/[^a-z0-9]/g, "");
   if (!compact) return { family: "unknown", factor: 1, baseLabel: "" };
-  if (["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramkg", "kgkilogram"].includes(compact)) {
+  if (
+    ["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramkg", "kgkilogram"].includes(
+      compact,
+    )
+  ) {
     return { family: "mass", factor: 1000, baseLabel: "g" };
   }
-  if (["g", "gm", "gms", "gram", "grams", "gramg", "ggram", "gramme", "grammes"].includes(compact)) {
+  if (
+    ["g", "gm", "gms", "gram", "grams", "gramg", "ggram", "gramme", "grammes"].includes(compact)
+  ) {
     return { family: "mass", factor: 1, baseLabel: "g" };
   }
   if (["mg", "milligram", "milligrams", "milligramme", "milligrammes"].includes(compact)) {
     return { family: "mass", factor: 0.001, baseLabel: "g" };
   }
-  if (["l", "lt", "ltr", "ltrs", "liter", "liters", "litre", "litres", "litrel", "llitre", "literl", "lliter"].includes(compact)) {
+  if (
+    [
+      "l",
+      "lt",
+      "ltr",
+      "ltrs",
+      "liter",
+      "liters",
+      "litre",
+      "litres",
+      "litrel",
+      "llitre",
+      "literl",
+      "lliter",
+    ].includes(compact)
+  ) {
     return { family: "volume", factor: 1000, baseLabel: "ml" };
   }
-  if (["ml", "milliliter", "milliliters", "millilitre", "millilitres", "millilitreml", "mlmillilitre"].includes(compact)) {
+  if (
+    [
+      "ml",
+      "milliliter",
+      "milliliters",
+      "millilitre",
+      "millilitres",
+      "millilitreml",
+      "mlmillilitre",
+    ].includes(compact)
+  ) {
     return { family: "volume", factor: 1, baseLabel: "ml" };
   }
   if (["pc", "pcs", "piece", "pieces", "nos", "no", "unit", "units"].includes(compact)) {
@@ -282,8 +315,7 @@ export async function getStockOutVariance({
       const categoryName = p?.categoryName || a?.categoryName || "";
 
       const priceInfo = pricePerBaseUnit.get(itemId) || null;
-      const canPriceBase = (family) =>
-        Boolean(priceInfo && family && priceInfo.family === family);
+      const canPriceBase = (family) => Boolean(priceInfo && family && priceInfo.family === family);
 
       const plannedBaseQty = p ? p.baseQty : 0;
       const avgActualBaseQty = a && batchCount > 0 ? a.totalBaseQty / batchCount : 0;
@@ -352,8 +384,7 @@ export async function getStockOutVariance({
       const plannedDisp = p ? pickDisplayUnit(plannedBaseQty, p.baseLabel) : null;
       const actualDisp =
         a && batchCount > 0 ? pickDisplayUnit(avgActualBaseQty, a.baseLabel) : null;
-      const varDisp =
-        varianceBaseQty != null ? pickDisplayUnit(varianceBaseQty, baseLabel) : null;
+      const varDisp = varianceBaseQty != null ? pickDisplayUnit(varianceBaseQty, baseLabel) : null;
 
       items.push({
         itemId,
@@ -364,10 +395,10 @@ export async function getStockOutVariance({
         plannedUnit: plannedDisp?.unit || p?.unitName || "",
         avgActualQty: actualDisp?.value ?? null,
         avgActualUnit: actualDisp?.unit || a?.unitName || "",
-        totalActualQty:
-          a ? pickDisplayUnit(a.totalBaseQty, a.baseLabel).value : null,
-        totalActualUnit:
-          a ? pickDisplayUnit(a.totalBaseQty, a.baseLabel).unit || a.unitName || "" : "",
+        totalActualQty: a ? pickDisplayUnit(a.totalBaseQty, a.baseLabel).value : null,
+        totalActualUnit: a
+          ? pickDisplayUnit(a.totalBaseQty, a.baseLabel).unit || a.unitName || ""
+          : "",
         varianceQty: varDisp?.value ?? null,
         varianceUnit: varDisp?.unit || baseLabel || "",
         variancePct,
@@ -419,7 +450,10 @@ export async function getStockOutVariance({
       overallStatus = "over";
     } else if (unplannedCount > 0) {
       overallStatus = "unplanned";
-    } else if (underCount > 0 || (recipeCostVariancePct != null && recipeCostVariancePct < -thresh)) {
+    } else if (
+      underCount > 0 ||
+      (recipeCostVariancePct != null && recipeCostVariancePct < -thresh)
+    ) {
       overallStatus = "under";
     } else if (unusedCount > 0) {
       overallStatus = "unused";

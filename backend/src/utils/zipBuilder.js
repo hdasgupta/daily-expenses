@@ -30,9 +30,7 @@ function dosDateTime(date = new Date()) {
     ((date.getMinutes() & 0x3f) << 5) |
     ((date.getSeconds() >> 1) & 0x1f);
   const dosDate =
-    (((year - 1980) & 0x7f) << 9) |
-    (((date.getMonth() + 1) & 0x0f) << 5) |
-    (date.getDate() & 0x1f);
+    (((year - 1980) & 0x7f) << 9) | (((date.getMonth() + 1) & 0x0f) << 5) | (date.getDate() & 0x1f);
   return { dosTime, dosDate };
 }
 

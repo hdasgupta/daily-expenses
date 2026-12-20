@@ -419,7 +419,11 @@ export async function createItem(req, res) {
 
 export async function updateItem(req, res) {
   try {
-    await assertEditorCanModifyRecord(q, { table: "public.marketing_list_items", id: req.params.id, user: req.user });
+    await assertEditorCanModifyRecord(q, {
+      table: "public.marketing_list_items",
+      id: req.params.id,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
@@ -524,7 +528,11 @@ export async function updateItem(req, res) {
 
 export async function removeItem(req, res) {
   try {
-    await assertEditorCanModifyRecord(q, { table: "public.marketing_list_items", id: req.params.id, user: req.user });
+    await assertEditorCanModifyRecord(q, {
+      table: "public.marketing_list_items",
+      id: req.params.id,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
@@ -551,7 +559,11 @@ export async function removeItem(req, res) {
 
 export async function markPurchased(req, res) {
   try {
-    await assertEditorCanModifyRecord(q, { table: "public.marketing_list_items", id: req.params.id, user: req.user });
+    await assertEditorCanModifyRecord(q, {
+      table: "public.marketing_list_items",
+      id: req.params.id,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
@@ -610,7 +622,11 @@ export async function markPurchased(req, res) {
 export async function markPurchasedBulk(req, res) {
   try {
     const _bulkIds = req.body?.ids || req.body?.itemIds || [];
-    await assertEditorCanModifyRecords(q, { table: "public.marketing_list_items", ids: _bulkIds, user: req.user });
+    await assertEditorCanModifyRecords(q, {
+      table: "public.marketing_list_items",
+      ids: _bulkIds,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
@@ -679,7 +695,11 @@ export async function markPurchasedBulk(req, res) {
 export async function removeItemsBulk(req, res) {
   try {
     const _bulkIds = req.body?.ids || req.body?.itemIds || [];
-    await assertEditorCanModifyRecords(q, { table: "public.marketing_list_items", ids: _bulkIds, user: req.user });
+    await assertEditorCanModifyRecords(q, {
+      table: "public.marketing_list_items",
+      ids: _bulkIds,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
@@ -718,7 +738,11 @@ export async function removeItemsBulk(req, res) {
 export async function changeDateBulk(req, res) {
   try {
     const _bulkIds = req.body?.ids || req.body?.itemIds || [];
-    await assertEditorCanModifyRecords(q, { table: "public.marketing_list_items", ids: _bulkIds, user: req.user });
+    await assertEditorCanModifyRecords(q, {
+      table: "public.marketing_list_items",
+      ids: _bulkIds,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
@@ -1006,7 +1030,11 @@ export async function createLocation(req, res) {
 
 export async function updateLocation(req, res) {
   try {
-    await assertEditorCanModifyRecord(q, { table: "public.marketing_locations", id: req.params.id, user: req.user });
+    await assertEditorCanModifyRecord(q, {
+      table: "public.marketing_locations",
+      id: req.params.id,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
@@ -1072,7 +1100,11 @@ export async function trackLocationSelection(req, res) {
 
 export async function deleteLocation(req, res) {
   try {
-    await assertEditorCanModifyRecord(q, { table: "public.marketing_locations", id: req.params.id, user: req.user });
+    await assertEditorCanModifyRecord(q, {
+      table: "public.marketing_locations",
+      id: req.params.id,
+      user: req.user,
+    });
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }

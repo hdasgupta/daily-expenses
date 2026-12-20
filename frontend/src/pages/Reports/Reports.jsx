@@ -512,7 +512,9 @@ function consumeJobStatusReportPayload() {
 
 export default function Reports({ user, navigate }) {
   const [config, setConfig] = useState(() => readCachedReportConfig(user?.id) || initialConfig);
-  const holidayInfo = useHolidayTheme(config?.dateFilterType === "date" ? config?.filters?.date : "");
+  const holidayInfo = useHolidayTheme(
+    config?.dateFilterType === "date" ? config?.filters?.date : "",
+  );
   const preferencesHydratedRef = useRef(false);
   const savePreferenceTimerRef = useRef(null);
 
@@ -1629,7 +1631,7 @@ export default function Reports({ user, navigate }) {
             <>
               {config.activeFilters.map((type) => (
                 <FilterCard
-            holidayInfo={holidayInfo}
+                  holidayInfo={holidayInfo}
                   key={type}
                   type={type}
                   config={config}
@@ -2585,7 +2587,10 @@ function FilterCard({
                 onChange={(e) => setFilter("date", e.target.value)}
               />
               {holidayInfo?.isHolidayTheme ? (
-                <span className="holiday-date-pill" style={{ marginTop: "0.25rem", width: "fit-content" }}>
+                <span
+                  className="holiday-date-pill"
+                  style={{ marginTop: "0.25rem", width: "fit-content" }}
+                >
                   {holidayInfo?.label}
                 </span>
               ) : null}

@@ -296,7 +296,11 @@ function filterBlocks(blocks, q) {
     if (block.type === "hr") {
       continue;
     }
-    if (String(block.text || "").toLowerCase().includes(q)) {
+    if (
+      String(block.text || "")
+        .toLowerCase()
+        .includes(q)
+    ) {
       result.push(block);
     }
   }

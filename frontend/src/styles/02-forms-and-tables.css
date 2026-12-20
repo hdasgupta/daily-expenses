@@ -587,7 +587,9 @@ input[type="file"].expense-proof-file-input {
   color: var(--text);
   font-size: 0.86rem;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 input[type="file"].expense-proof-file-input:hover {

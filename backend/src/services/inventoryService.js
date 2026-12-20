@@ -961,8 +961,7 @@ export async function recordInventoryTransaction({
         }
       }
       nextQty = Math.max(minAllowedQty, prevQty - effectiveQty);
-    }
-    else nextQty = effectiveQty;
+    } else nextQty = effectiveQty;
 
     nextQty = Math.round(nextQty * 1000) / 1000;
     actualDeductedQty =
@@ -1823,7 +1822,12 @@ export async function getPlannedStockOutForRecipe({ recipeName } = {}) {
   };
 }
 
-export async function savePlannedStockOutForRecipe({ recipeName, items = [], userId = null, confirmThresholdWarning = false } = {}) {
+export async function savePlannedStockOutForRecipe({
+  recipeName,
+  items = [],
+  userId = null,
+  confirmThresholdWarning = false,
+} = {}) {
   await ensureInventorySchema();
   await ensureRecipePlannedStockOutTable();
   const cleanName = String(recipeName || "").trim();
@@ -1891,8 +1895,7 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
       if (!Number.isFinite(qty) || qty <= 0) return null;
       const meta = resolveUnitMeta(unitName);
       if (meta) {
-        const baseLabel =
-          meta.family === "mass" ? "g" : meta.family === "volume" ? "ml" : "pcs";
+        const baseLabel = meta.family === "mass" ? "g" : meta.family === "volume" ? "ml" : "pcs";
         return {
           qty: qty * meta.toBase,
           family: meta.family,
@@ -2002,7 +2005,15 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
         `INSERT INTO public.recipe_planned_stock_outs
            (recipe_key, recipe_name, item_id, category_id, quantity, unit_id, updated_by, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, now())`,
-        [recipeKey, cleanName, row.itemId, row.categoryId, row.quantity, row.unitId, userId || null],
+        [
+          recipeKey,
+          cleanName,
+          row.itemId,
+          row.categoryId,
+          row.quantity,
+          row.unitId,
+          userId || null,
+        ],
       );
     }
     await client.query("COMMIT");
@@ -2061,14 +2072,16 @@ export async function savePlannedStockOutForRecipe({ recipeName, items = [], use
         const id = String(row.item_id || "");
         const c = Number(row.approx_cost || 0);
         const qVal = Number(row.qty || 0);
-        if (id && c > 0 && qVal > 0) priceMap.set(id, { unitPrice: c / qVal, unitName: row.unit_name || "" });
+        if (id && c > 0 && qVal > 0)
+          priceMap.set(id, { unitPrice: c / qVal, unitName: row.unit_name || "" });
       }
       for (const row of expenseApproxRes?.rows || []) {
         const id = String(row.item_id || "");
         if (!id || priceMap.has(id)) continue;
         const c = Number(row.approx_cost || 0);
         const qVal = Number(row.qty || 0);
-        if (c > 0 && qVal > 0) priceMap.set(id, { unitPrice: c / qVal, unitName: row.unit_name || "" });
+        if (c > 0 && qVal > 0)
+          priceMap.set(id, { unitPrice: c / qVal, unitName: row.unit_name || "" });
       }
 
       let total = 0;
@@ -2556,7 +2569,9 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
       [lowerNames],
     ).catch(() => ({ rows: [] }));
     for (const r of plannedRes.rows || []) {
-      const k = String(r.recipe_key || "").trim().toLowerCase();
+      const k = String(r.recipe_key || "")
+        .trim()
+        .toLowerCase();
       if (!k) continue;
       if (!plannedStockOutByRecipe[k]) plannedStockOutByRecipe[k] = [];
       plannedStockOutByRecipe[k].push({
@@ -3319,22 +3334,55 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
 }
 
 function covNormalizeUnit(unitName) {
-  const raw = String(unitName || "").trim().toLowerCase();
+  const raw = String(unitName || "")
+    .trim()
+    .toLowerCase();
   const compact = raw.replace(/[^a-z0-9]/g, "");
   if (!compact) return { family: "unknown", factor: 1, baseLabel: "" };
-  if (["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramkg", "kgkilogram"].includes(compact)) {
+  if (
+    ["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramkg", "kgkilogram"].includes(
+      compact,
+    )
+  ) {
     return { family: "mass", factor: 1000, baseLabel: "g" };
   }
-  if (["g", "gm", "gms", "gram", "grams", "gramg", "ggram", "gramme", "grammes"].includes(compact)) {
+  if (
+    ["g", "gm", "gms", "gram", "grams", "gramg", "ggram", "gramme", "grammes"].includes(compact)
+  ) {
     return { family: "mass", factor: 1, baseLabel: "g" };
   }
   if (["mg", "milligram", "milligrams", "milligramme", "milligrammes"].includes(compact)) {
     return { family: "mass", factor: 0.001, baseLabel: "g" };
   }
-  if (["l", "lt", "ltr", "ltrs", "liter", "liters", "litre", "litres", "litrel", "llitre", "literl", "lliter"].includes(compact)) {
+  if (
+    [
+      "l",
+      "lt",
+      "ltr",
+      "ltrs",
+      "liter",
+      "liters",
+      "litre",
+      "litres",
+      "litrel",
+      "llitre",
+      "literl",
+      "lliter",
+    ].includes(compact)
+  ) {
     return { family: "volume", factor: 1000, baseLabel: "ml" };
   }
-  if (["ml", "milliliter", "milliliters", "millilitre", "millilitres", "millilitreml", "mlmillilitre"].includes(compact)) {
+  if (
+    [
+      "ml",
+      "milliliter",
+      "milliliters",
+      "millilitre",
+      "millilitres",
+      "millilitreml",
+      "mlmillilitre",
+    ].includes(compact)
+  ) {
     return { family: "volume", factor: 1, baseLabel: "ml" };
   }
   if (["pc", "pcs", "piece", "pieces", "nos", "no", "unit", "units"].includes(compact)) {
@@ -3378,9 +3426,7 @@ export async function getDietChartStockCoverage({
     dayList.push(covAddDays(start, i));
   }
   const end = dayList[dayList.length - 1];
-  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
-    ? String(locationId).trim()
-    : "";
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
 
   const [balRes, mktRes, dietRes, plannedRes, actualOutRes, lastInRes] = await Promise.all([
     q(
@@ -3473,8 +3519,12 @@ export async function getDietChartStockCoverage({
   const actualOutAnyTiming = new Set();
   for (const row of actualOutRes.rows || []) {
     const td = String(row.txn_date || "").slice(0, 10);
-    const tk = String(row.timing_key || "").trim().toLowerCase();
-    const rk = String(row.recipe_key || "").trim().toLowerCase();
+    const tk = String(row.timing_key || "")
+      .trim()
+      .toLowerCase();
+    const rk = String(row.recipe_key || "")
+      .trim()
+      .toLowerCase();
     if (!td || !rk) continue;
     actualOutExact.add(`${td}|${tk}|${rk}`);
     if (!tk) actualOutAnyTiming.add(`${td}|${rk}`);
@@ -3483,14 +3533,19 @@ export async function getDietChartStockCoverage({
   // Index planned stock-out rows by recipe_key
   const plannedByRecipeKey = new Map();
   for (const row of plannedRes.rows || []) {
-    const rk = String(row.recipe_key || "").trim().toLowerCase();
+    const rk = String(row.recipe_key || "")
+      .trim()
+      .toLowerCase();
     if (!rk) continue;
     if (!plannedByRecipeKey.has(rk)) plannedByRecipeKey.set(rk, []);
     plannedByRecipeKey.get(rk).push(row);
   }
 
   const normalizeItemName = (name) =>
-    String(name || "Item").trim().replace(/\s+/g, " ").toLowerCase();
+    String(name || "Item")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toLowerCase();
 
   // Index current stock by both item_id and normalized item_name so marketing list items
   // entered without item_id (or with duplicate name entries) still merge into the same row.
@@ -3498,7 +3553,9 @@ export async function getDietChartStockCoverage({
   const stockIdToKey = new Map();
   for (const row of balRes.rows || []) {
     const cleanId = row.item_id ? String(row.item_id) : "";
-    const cleanName = String(row.item_name || "Item").trim().replace(/\s+/g, " ");
+    const cleanName = String(row.item_name || "Item")
+      .trim()
+      .replace(/\s+/g, " ");
     const key = normalizeItemName(cleanName);
     const norm = covNormalizeUnit(row.unit_name);
     const baseQty = Number(row.quantity_on_hand || 0) * norm.factor;
@@ -3527,12 +3584,12 @@ export async function getDietChartStockCoverage({
   const bucketIdToKey = new Map();
   const ensureBucket = (itemId, itemName) => {
     const cleanId = itemId ? String(itemId) : "";
-    const cleanName = String(itemName || "Item").trim().replace(/\s+/g, " ");
+    const cleanName = String(itemName || "Item")
+      .trim()
+      .replace(/\s+/g, " ");
     const nameKey = normalizeItemName(cleanName);
     const key =
-      (cleanId && bucketIdToKey.get(cleanId)) ||
-      (cleanId && stockIdToKey.get(cleanId)) ||
-      nameKey;
+      (cleanId && bucketIdToKey.get(cleanId)) || (cleanId && stockIdToKey.get(cleanId)) || nameKey;
     if (cleanId && !bucketIdToKey.has(cleanId)) {
       bucketIdToKey.set(cleanId, key);
     }
@@ -3565,7 +3622,9 @@ export async function getDietChartStockCoverage({
   // skipping any recipe that already has an actual stock-out recorded for that date/meal.
   for (const entry of dietRes.rows || []) {
     const d = String(entry.chart_date || "").slice(0, 10);
-    const rk = String(entry.recipe_key || "").trim().toLowerCase();
+    const rk = String(entry.recipe_key || "")
+      .trim()
+      .toLowerCase();
     const rName = String(entry.recipe_name || "Recipe").trim();
     const mealName = String(entry.meal || "").trim();
     const mealKey = mealName.toLowerCase();
@@ -3628,14 +3687,10 @@ export async function getDietChartStockCoverage({
   for (const b of buckets.values()) {
     const hasMismatch = b.mismatch || b.families.size > 1;
     const lastRec =
-      (b.itemId && lastBoughtById.get(String(b.itemId))) ||
-      lastBoughtByName.get(b.key) ||
-      null;
+      (b.itemId && lastBoughtById.get(String(b.itemId))) || lastBoughtByName.get(b.key) || null;
     const lastCompatible =
       lastRec &&
-      (b.families.size === 0 ||
-        lastRec.family === "unknown" ||
-        b.families.has(lastRec.family));
+      (b.families.size === 0 || lastRec.family === "unknown" || b.families.has(lastRec.family));
     const minAllowedBase =
       !hasMismatch && lastCompatible && lastRec.baseQty > 0
         ? -Math.round(lastRec.baseQty * 0.02 * 1000) / 1000
@@ -3657,8 +3712,7 @@ export async function getDietChartStockCoverage({
       totalPurchaseBase += toPurchase;
       totalPlannedBase += planned;
 
-      const withinTolerance =
-        !hasMismatch && closing < -1e-6 && closing >= minAllowedBase - 1e-6;
+      const withinTolerance = !hasMismatch && closing < -1e-6 && closing >= minAllowedBase - 1e-6;
       let status = "idle";
       if (hasMismatch) {
         status = "mismatch";
@@ -3752,9 +3806,7 @@ export async function getPastSevenDaysMissingStockOutRecipes({ locationId = "" }
   await ensureInventorySchema();
   const end = covAddDays(todayIso(), -1);
   const start = covAddDays(end, -6);
-  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
-    ? String(locationId).trim()
-    : "";
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
 
   const [dietRes, actualOutRes] = await Promise.all([
     q(
@@ -3797,8 +3849,12 @@ export async function getPastSevenDaysMissingStockOutRecipes({ locationId = "" }
   for (const row of actualOutRes.rows || []) {
     const td = String(row.txn_date || "").slice(0, 10);
     const lk = String(row.loc_key || "0");
-    const tk = String(row.timing_key || "").trim().toLowerCase();
-    const rk = String(row.recipe_key || "").trim().toLowerCase();
+    const tk = String(row.timing_key || "")
+      .trim()
+      .toLowerCase();
+    const rk = String(row.recipe_key || "")
+      .trim()
+      .toLowerCase();
     if (!td || !rk) continue;
     exactSet.add(`${td}|${lk}|${tk}|${rk}`);
     if (!tk) anyTimingSet.add(`${td}|${lk}|${rk}`);
@@ -3814,7 +3870,9 @@ export async function getPastSevenDaysMissingStockOutRecipes({ locationId = "" }
     const lk = entry.location_id ? String(entry.location_id) : "0";
     const mealName = String(entry.meal || "").trim();
     const tk = mealName.toLowerCase();
-    const rk = String(entry.recipe_key || "").trim().toLowerCase();
+    const rk = String(entry.recipe_key || "")
+      .trim()
+      .toLowerCase();
     if (!d || !rk) continue;
     const matched =
       exactSet.has(`${d}|${lk}|${tk}|${rk}`) ||

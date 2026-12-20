@@ -66,22 +66,55 @@ function formatDayHeader(isoDate) {
 }
 
 function normalizeUnitInfo(unitName) {
-  const raw = String(unitName || "").trim().toLowerCase();
+  const raw = String(unitName || "")
+    .trim()
+    .toLowerCase();
   const compact = raw.replace(/[^a-z0-9]/g, "");
   if (!compact) return { family: "unknown", factor: 1, baseLabel: "" };
-  if (["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramkg", "kgkilogram"].includes(compact)) {
+  if (
+    ["kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramkg", "kgkilogram"].includes(
+      compact,
+    )
+  ) {
     return { family: "mass", factor: 1000, baseLabel: "g" };
   }
-  if (["g", "gm", "gms", "gram", "grams", "gramg", "ggram", "gramme", "grammes"].includes(compact)) {
+  if (
+    ["g", "gm", "gms", "gram", "grams", "gramg", "ggram", "gramme", "grammes"].includes(compact)
+  ) {
     return { family: "mass", factor: 1, baseLabel: "g" };
   }
   if (["mg", "milligram", "milligrams", "milligramme", "milligrammes"].includes(compact)) {
     return { family: "mass", factor: 0.001, baseLabel: "g" };
   }
-  if (["l", "lt", "ltr", "ltrs", "liter", "liters", "litre", "litres", "litrel", "llitre", "literl", "lliter"].includes(compact)) {
+  if (
+    [
+      "l",
+      "lt",
+      "ltr",
+      "ltrs",
+      "liter",
+      "liters",
+      "litre",
+      "litres",
+      "litrel",
+      "llitre",
+      "literl",
+      "lliter",
+    ].includes(compact)
+  ) {
     return { family: "volume", factor: 1000, baseLabel: "ml" };
   }
-  if (["ml", "milliliter", "milliliters", "millilitre", "millilitres", "millilitreml", "mlmillilitre"].includes(compact)) {
+  if (
+    [
+      "ml",
+      "milliliter",
+      "milliliters",
+      "millilitre",
+      "millilitres",
+      "millilitreml",
+      "mlmillilitre",
+    ].includes(compact)
+  ) {
     return { family: "volume", factor: 1, baseLabel: "ml" };
   }
   if (["pc", "pcs", "piece", "pieces", "nos", "no", "unit", "units"].includes(compact)) {
@@ -829,17 +862,17 @@ export default function MarketingVsRecipe() {
   const isInteractiveTapTarget = (target) =>
     Boolean(
       target &&
-        typeof target.closest === "function" &&
-        target.closest("button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop"),
+      typeof target.closest === "function" &&
+      target.closest(
+        "button, a, input, select, textarea, label, .modal-backdrop, .diet-modal-backdrop",
+      ),
     );
 
   const jumpToThisWeek = () => {
     const target = todayKolkata();
     const targetWeekStart = getSundayToSaturdayBounds(target).weekStart;
     if (weekStart !== targetWeekStart) {
-      triggerWeekSwipe(targetWeekStart > weekStart ? "next" : "prev", () =>
-        setAnchorDate(target),
-      );
+      triggerWeekSwipe(targetWeekStart > weekStart ? "next" : "prev", () => setAnchorDate(target));
     }
   };
 
@@ -909,7 +942,8 @@ export default function MarketingVsRecipe() {
               Diet & Stock
             </h1>
             <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
-              Read-only next 7 days (including today) comparison of planned Diet Chart recipes and Marketing List items
+              Read-only next 7 days (including today) comparison of planned Diet Chart recipes and
+              Marketing List items
             </p>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -1018,7 +1052,10 @@ export default function MarketingVsRecipe() {
             }}
           >
             <div className="mvr-panel-title">
-              <ChevronRight size={16} className={`sec-chevron${!dietPanelCollapsed ? " is-open" : ""}`} />
+              <ChevronRight
+                size={16}
+                className={`sec-chevron${!dietPanelCollapsed ? " is-open" : ""}`}
+              />
               <Utensils size={18} />
               <h2>Next 7 Days&apos; Diet Chart</h2>
               <span className="mvr-readonly-badge">Read Only</span>
@@ -1027,174 +1064,179 @@ export default function MarketingVsRecipe() {
               {dietEntries.length} {dietEntries.length === 1 ? "recipe" : "recipes"}
             </span>
           </div>
-          <div className={`sec-collapse${!dietPanelCollapsed ? " is-open" : ""}`} aria-hidden={dietPanelCollapsed}>
+          <div
+            className={`sec-collapse${!dietPanelCollapsed ? " is-open" : ""}`}
+            aria-hidden={dietPanelCollapsed}
+          >
             <div className="sec-collapse-inner">
-          <div className="mvr-stock-legend">
-            <span className="mvr-legend-item is-stock-green">All items in stock</span>
-            <span className="mvr-legend-item is-stock-amber">Some items low/short</span>
-            <span className="mvr-legend-item is-stock-red">All items insufficient</span>
-            <span className="mvr-legend-item is-stock-blue">No stock-out data</span>
-            <span className="mvr-legend-item is-stock-dark-grey">Stock-out recorded</span>
-            <span className="mvr-legend-item is-stock-grey">Past</span>
-          </div>
+              <div className="mvr-stock-legend">
+                <span className="mvr-legend-item is-stock-green">All items in stock</span>
+                <span className="mvr-legend-item is-stock-amber">Some items low/short</span>
+                <span className="mvr-legend-item is-stock-red">All items insufficient</span>
+                <span className="mvr-legend-item is-stock-blue">No stock-out data</span>
+                <span className="mvr-legend-item is-stock-dark-grey">Stock-out recorded</span>
+                <span className="mvr-legend-item is-stock-grey">Past</span>
+              </div>
 
-          {loading ? (
-            <p className="muted">Loading diet chart…</p>
-          ) : dietEntries.length === 0 ? (
-            <p className="muted">
-              No diet chart recipes planned for {selectedLocationName} in this week.
-            </p>
-          ) : (
-            <div className="mvr-table-wrap mvr-diet-table-wrap" ref={dietTableWrapRef}>
-              <table className="mvr-table mvr-diet-table">
-                <thead>
-                  <tr>
-                    <th className="mvr-diet-date-col">Date</th>
-                    {MEALS.map((meal) => (
-                      <th key={meal}>{meal}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {days.map((day) => {
-                    const dayMeals = dietByDate[day] || {};
-                    const isPastDay = day < todayKolkata();
-                    const dayHoliday = holidayByDate.get(day) || null;
-                    const isDaySun = isSundayDate(day);
-                    const holidayLabel = dayHoliday
-                      ? isDaySun
-                        ? `Sunday · ${dayHoliday.name}`
-                        : dayHoliday.name
-                      : isDaySun
-                        ? "Sunday"
-                        : "";
-                    return (
-                      <tr
-                        key={day}
-                        data-date={day}
-                        className={holidayLabel ? "holiday-table-row" : undefined}
-                        title={holidayLabel || undefined}
-                      >
-                        <td className="mvr-diet-date-col" data-date={day}>
-                          <div className="mvr-diet-date-wrap">
-                            {holidayLabel ? (
-                              <span className="holiday-date-pill mvr-holiday-badge-rotated">
-                                {holidayLabel}
-                              </span>
-                            ) : null}
-                            <strong>{formatDayHeader(day)}</strong>
-                          </div>
-                        </td>
-                        {MEALS.map((meal) => {
-                          const entries = dayMeals[meal] || [];
-                          return (
-                            <td key={meal} className="mvr-diet-cell">
-                              {entries.length === 0 ? (
-                                <span className="muted">—</span>
-                              ) : (
-                                <div className="mvr-compact-recipes">
-                                  {entries.map((entry) => {
-                                    const proj = stockProjectionByEntryId[String(entry.id)];
-                                    if (proj?.alreadyDeducted || proj?.status === "stock_out") {
-                                      return (
-                                        <button
-                                          key={entry.id}
-                                          type="button"
-                                          className="mvr-compact-recipe-chip is-stock-dark-grey"
-                                          title="Stock-out recorded — click to view stock-out list"
-                                          onClick={() =>
-                                            setSelectedRecipeModal({
-                                              recipeName: entry?.recipe?.name || "Untitled Recipe",
-                                              date: day,
-                                              meal,
-                                              projection: proj,
-                                            })
-                                          }
-                                        >
-                                          {entry?.recipe?.name || "Untitled Recipe"}
-                                        </button>
-                                      );
-                                    }
-                                    if (isPastDay || proj?.status === "past") {
-                                      return (
-                                        <span
-                                          key={entry.id}
-                                          className="mvr-compact-recipe-chip is-stock-grey"
-                                          title="Past date"
-                                        >
-                                          {entry?.recipe?.name || "Untitled Recipe"}
-                                        </span>
-                                      );
-                                    }
-                                    const hasStockOutData =
-                                      proj &&
-                                      proj.status !== "unknown" &&
-                                      Array.isArray(proj.items) &&
-                                      proj.items.length > 0;
-                                    if (!hasStockOutData) {
-                                      return (
-                                        <span
-                                          key={entry.id}
-                                          className="mvr-compact-recipe-chip is-stock-blue"
-                                          title="No probable stock-out data available"
-                                        >
-                                          {entry?.recipe?.name || "Untitled Recipe"}
-                                        </span>
-                                      );
-                                    }
-                                    const st = proj.status;
-                                    const stClass =
-                                      st === "green"
-                                        ? "is-stock-green"
-                                        : st === "amber"
-                                          ? "is-stock-amber"
-                                          : st === "red"
-                                            ? "is-stock-red"
-                                            : "is-stock-blue";
-                                    let tip = "";
-                                    if (proj.alreadyDeducted) {
-                                      tip = "Stock out already deducted";
-                                    } else if (st === "green") {
-                                      tip = `All ${proj.totalCount} probable stock-out items available`;
-                                    } else if (st === "amber" || st === "red") {
-                                      const missing =
-                                        Array.isArray(proj.insufficientItems) &&
-                                        proj.insufficientItems.length
-                                          ? ` (Low/Out: ${proj.insufficientItems.join(", ")})`
-                                          : "";
-                                      tip = `${proj.enoughCount} of ${proj.totalCount} probable stock-out items available${missing}`;
-                                    }
-                                    return (
-                                      <button
-                                        key={entry.id}
-                                        type="button"
-                                        className={`mvr-compact-recipe-chip ${stClass}`.trim()}
-                                        title={tip || "Click to view probable stock-out items"}
-                                        onClick={() =>
-                                          setSelectedRecipeModal({
-                                            recipeName: entry?.recipe?.name || "Untitled Recipe",
-                                            date: day,
-                                            meal,
-                                            projection: proj,
-                                          })
-                                        }
-                                      >
-                                        {entry?.recipe?.name || "Untitled Recipe"}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </td>
-                          );
-                        })}
+              {loading ? (
+                <p className="muted">Loading diet chart…</p>
+              ) : dietEntries.length === 0 ? (
+                <p className="muted">
+                  No diet chart recipes planned for {selectedLocationName} in this week.
+                </p>
+              ) : (
+                <div className="mvr-table-wrap mvr-diet-table-wrap" ref={dietTableWrapRef}>
+                  <table className="mvr-table mvr-diet-table">
+                    <thead>
+                      <tr>
+                        <th className="mvr-diet-date-col">Date</th>
+                        {MEALS.map((meal) => (
+                          <th key={meal}>{meal}</th>
+                        ))}
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                    </thead>
+                    <tbody>
+                      {days.map((day) => {
+                        const dayMeals = dietByDate[day] || {};
+                        const isPastDay = day < todayKolkata();
+                        const dayHoliday = holidayByDate.get(day) || null;
+                        const isDaySun = isSundayDate(day);
+                        const holidayLabel = dayHoliday
+                          ? isDaySun
+                            ? `Sunday · ${dayHoliday.name}`
+                            : dayHoliday.name
+                          : isDaySun
+                            ? "Sunday"
+                            : "";
+                        return (
+                          <tr
+                            key={day}
+                            data-date={day}
+                            className={holidayLabel ? "holiday-table-row" : undefined}
+                            title={holidayLabel || undefined}
+                          >
+                            <td className="mvr-diet-date-col" data-date={day}>
+                              <div className="mvr-diet-date-wrap">
+                                {holidayLabel ? (
+                                  <span className="holiday-date-pill mvr-holiday-badge-rotated">
+                                    {holidayLabel}
+                                  </span>
+                                ) : null}
+                                <strong>{formatDayHeader(day)}</strong>
+                              </div>
+                            </td>
+                            {MEALS.map((meal) => {
+                              const entries = dayMeals[meal] || [];
+                              return (
+                                <td key={meal} className="mvr-diet-cell">
+                                  {entries.length === 0 ? (
+                                    <span className="muted">—</span>
+                                  ) : (
+                                    <div className="mvr-compact-recipes">
+                                      {entries.map((entry) => {
+                                        const proj = stockProjectionByEntryId[String(entry.id)];
+                                        if (proj?.alreadyDeducted || proj?.status === "stock_out") {
+                                          return (
+                                            <button
+                                              key={entry.id}
+                                              type="button"
+                                              className="mvr-compact-recipe-chip is-stock-dark-grey"
+                                              title="Stock-out recorded — click to view stock-out list"
+                                              onClick={() =>
+                                                setSelectedRecipeModal({
+                                                  recipeName:
+                                                    entry?.recipe?.name || "Untitled Recipe",
+                                                  date: day,
+                                                  meal,
+                                                  projection: proj,
+                                                })
+                                              }
+                                            >
+                                              {entry?.recipe?.name || "Untitled Recipe"}
+                                            </button>
+                                          );
+                                        }
+                                        if (isPastDay || proj?.status === "past") {
+                                          return (
+                                            <span
+                                              key={entry.id}
+                                              className="mvr-compact-recipe-chip is-stock-grey"
+                                              title="Past date"
+                                            >
+                                              {entry?.recipe?.name || "Untitled Recipe"}
+                                            </span>
+                                          );
+                                        }
+                                        const hasStockOutData =
+                                          proj &&
+                                          proj.status !== "unknown" &&
+                                          Array.isArray(proj.items) &&
+                                          proj.items.length > 0;
+                                        if (!hasStockOutData) {
+                                          return (
+                                            <span
+                                              key={entry.id}
+                                              className="mvr-compact-recipe-chip is-stock-blue"
+                                              title="No probable stock-out data available"
+                                            >
+                                              {entry?.recipe?.name || "Untitled Recipe"}
+                                            </span>
+                                          );
+                                        }
+                                        const st = proj.status;
+                                        const stClass =
+                                          st === "green"
+                                            ? "is-stock-green"
+                                            : st === "amber"
+                                              ? "is-stock-amber"
+                                              : st === "red"
+                                                ? "is-stock-red"
+                                                : "is-stock-blue";
+                                        let tip = "";
+                                        if (proj.alreadyDeducted) {
+                                          tip = "Stock out already deducted";
+                                        } else if (st === "green") {
+                                          tip = `All ${proj.totalCount} probable stock-out items available`;
+                                        } else if (st === "amber" || st === "red") {
+                                          const missing =
+                                            Array.isArray(proj.insufficientItems) &&
+                                            proj.insufficientItems.length
+                                              ? ` (Low/Out: ${proj.insufficientItems.join(", ")})`
+                                              : "";
+                                          tip = `${proj.enoughCount} of ${proj.totalCount} probable stock-out items available${missing}`;
+                                        }
+                                        return (
+                                          <button
+                                            key={entry.id}
+                                            type="button"
+                                            className={`mvr-compact-recipe-chip ${stClass}`.trim()}
+                                            title={tip || "Click to view probable stock-out items"}
+                                            onClick={() =>
+                                              setSelectedRecipeModal({
+                                                recipeName:
+                                                  entry?.recipe?.name || "Untitled Recipe",
+                                                date: day,
+                                                meal,
+                                                projection: proj,
+                                              })
+                                            }
+                                          >
+                                            {entry?.recipe?.name || "Untitled Recipe"}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -1222,7 +1264,10 @@ export default function MarketingVsRecipe() {
             }}
           >
             <div className="mvr-panel-title">
-              <ChevronRight size={16} className={`sec-chevron${!mktPanelCollapsed ? " is-open" : ""}`} />
+              <ChevronRight
+                size={16}
+                className={`sec-chevron${!mktPanelCollapsed ? " is-open" : ""}`}
+              />
               <ClipboardList size={18} />
               <h2>Selected Week&apos;s Marketing List</h2>
               <span className="mvr-readonly-badge">Read Only</span>
@@ -1232,113 +1277,117 @@ export default function MarketingVsRecipe() {
               {purchasedMarketingItems.length === 1 ? "item" : "items"}
             </span>
           </div>
-          <div className={`sec-collapse${!mktPanelCollapsed ? " is-open" : ""}`} aria-hidden={mktPanelCollapsed}>
+          <div
+            className={`sec-collapse${!mktPanelCollapsed ? " is-open" : ""}`}
+            aria-hidden={mktPanelCollapsed}
+          >
             <div className="sec-collapse-inner">
+              {recipeCategoryNames.length > 0 ? (
+                <div className="mvr-hint muted">
+                  Recipe Categories: {recipeCategoryNames.join(", ")}
+                </div>
+              ) : !loading ? (
+                <div className="mvr-hint muted">No recipe categories selected in Inventory.</div>
+              ) : null}
 
-          {recipeCategoryNames.length > 0 ? (
-            <div className="mvr-hint muted">
-              Recipe Categories: {recipeCategoryNames.join(", ")}
-            </div>
-          ) : !loading ? (
-            <div className="mvr-hint muted">No recipe categories selected in Inventory.</div>
-          ) : null}
-
-          {loading ? (
-            <p className="muted">Loading marketing list…</p>
-          ) : purchasedMarketingItems.length === 0 ? (
-            <p className="muted">
-              No purchased or planned recipe-category items for {selectedLocationName} in this week.
-            </p>
-          ) : (
-            <>
-              <Pagination
-                page={safeMktPage}
-                total={sortedFilteredMarketingItems.length}
-                pageSize={mktPagination.pageSize}
-                setPage={setMktPage}
-                setPageSize={mktPagination.setPageSize}
-                search={mktPagination.search}
-                setSearch={mktPagination.setSearch}
-                sortColumn={mktPagination.sortColumn}
-                sortDirection={mktPagination.sortDirection}
-                setSort={mktPagination.setSort}
-                sortOptions={[
-                  { value: "itemName", label: "Item Name" },
-                  { value: "stockQty", label: "Currently In Stock" },
-                ]}
-              />
-              <div className="mvr-table-wrap" ref={mktTableWrapRef}>
-                <table className="mvr-table">
-                  <thead>
-                    <tr>
-                      <th>Marketing Item</th>
-                      <th>Currently In Stock</th>
-                    </tr>
-                  </thead>
-                  <tbody ref={mktSwipe.rowsRef}>
-                    {pagedMarketingItems.length === 0 ? (
-                      <tr>
-                        <td colSpan={2} className="muted">
-                          No matching items for &ldquo;{mktPagination.search}&rdquo;.
-                        </td>
-                      </tr>
-                    ) : (
-                      pagedMarketingItems.map((row) => {
-                        const stockText = row.stock
-                          ? formatInventoryAmount(row.stock.qty, row.stock.unitName)
-                          : "—";
-                        const stockStatus =
-                          row.stock?.status ||
-                          (row.stock
-                            ? Number(row.stock.qty || 0) <= 0
-                              ? "out_of_stock"
-                              : Number(row.stock.reorderLevel || 0) > 0 &&
-                                  Number(row.stock.qty || 0) <= Number(row.stock.reorderLevel || 0)
-                                ? "low_stock"
-                                : "in_stock"
-                            : "out_of_stock");
-                        const stockColorClass =
-                          stockStatus === "in_stock"
-                            ? "is-stock-green"
-                            : stockStatus === "low_stock"
-                              ? "is-stock-amber"
-                              : "is-stock-red";
-                        return (
-                          <tr key={row.key}>
-                            <td>
-                              <strong className={`mvr-mkt-item-name ${stockColorClass}`}>
-                                {row.itemName}
-                              </strong>
-                              {!row.hasPurchased && row.hasPlanned ? (
-                                <span className="mvr-planned-badge">Planned</span>
-                              ) : null}
+              {loading ? (
+                <p className="muted">Loading marketing list…</p>
+              ) : purchasedMarketingItems.length === 0 ? (
+                <p className="muted">
+                  No purchased or planned recipe-category items for {selectedLocationName} in this
+                  week.
+                </p>
+              ) : (
+                <>
+                  <Pagination
+                    page={safeMktPage}
+                    total={sortedFilteredMarketingItems.length}
+                    pageSize={mktPagination.pageSize}
+                    setPage={setMktPage}
+                    setPageSize={mktPagination.setPageSize}
+                    search={mktPagination.search}
+                    setSearch={mktPagination.setSearch}
+                    sortColumn={mktPagination.sortColumn}
+                    sortDirection={mktPagination.sortDirection}
+                    setSort={mktPagination.setSort}
+                    sortOptions={[
+                      { value: "itemName", label: "Item Name" },
+                      { value: "stockQty", label: "Currently In Stock" },
+                    ]}
+                  />
+                  <div className="mvr-table-wrap" ref={mktTableWrapRef}>
+                    <table className="mvr-table">
+                      <thead>
+                        <tr>
+                          <th>Marketing Item</th>
+                          <th>Currently In Stock</th>
+                        </tr>
+                      </thead>
+                      <tbody ref={mktSwipe.rowsRef}>
+                        {pagedMarketingItems.length === 0 ? (
+                          <tr>
+                            <td colSpan={2} className="muted">
+                              No matching items for &ldquo;{mktPagination.search}&rdquo;.
                             </td>
-                            <td>{stockText}</td>
                           </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <Pagination
-                page={safeMktPage}
-                total={sortedFilteredMarketingItems.length}
-                pageSize={mktPagination.pageSize}
-                setPage={setMktPage}
-                setPageSize={mktPagination.setPageSize}
-                search={mktPagination.search}
-                setSearch={mktPagination.setSearch}
-                sortColumn={mktPagination.sortColumn}
-                sortDirection={mktPagination.sortDirection}
-                setSort={mktPagination.setSort}
-                sortOptions={[
-                  { value: "itemName", label: "Item Name" },
-                  { value: "stockQty", label: "Currently In Stock" },
-                ]}
-              />
-            </>
-          )}
+                        ) : (
+                          pagedMarketingItems.map((row) => {
+                            const stockText = row.stock
+                              ? formatInventoryAmount(row.stock.qty, row.stock.unitName)
+                              : "—";
+                            const stockStatus =
+                              row.stock?.status ||
+                              (row.stock
+                                ? Number(row.stock.qty || 0) <= 0
+                                  ? "out_of_stock"
+                                  : Number(row.stock.reorderLevel || 0) > 0 &&
+                                      Number(row.stock.qty || 0) <=
+                                        Number(row.stock.reorderLevel || 0)
+                                    ? "low_stock"
+                                    : "in_stock"
+                                : "out_of_stock");
+                            const stockColorClass =
+                              stockStatus === "in_stock"
+                                ? "is-stock-green"
+                                : stockStatus === "low_stock"
+                                  ? "is-stock-amber"
+                                  : "is-stock-red";
+                            return (
+                              <tr key={row.key}>
+                                <td>
+                                  <strong className={`mvr-mkt-item-name ${stockColorClass}`}>
+                                    {row.itemName}
+                                  </strong>
+                                  {!row.hasPurchased && row.hasPlanned ? (
+                                    <span className="mvr-planned-badge">Planned</span>
+                                  ) : null}
+                                </td>
+                                <td>{stockText}</td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  <Pagination
+                    page={safeMktPage}
+                    total={sortedFilteredMarketingItems.length}
+                    pageSize={mktPagination.pageSize}
+                    setPage={setMktPage}
+                    setPageSize={mktPagination.setPageSize}
+                    search={mktPagination.search}
+                    setSearch={mktPagination.setSearch}
+                    sortColumn={mktPagination.sortColumn}
+                    sortDirection={mktPagination.sortDirection}
+                    setSort={mktPagination.setSort}
+                    sortOptions={[
+                      { value: "itemName", label: "Item Name" },
+                      { value: "stockQty", label: "Currently In Stock" },
+                    ]}
+                  />
+                </>
+              )}
             </div>
           </div>
         </section>
@@ -1363,7 +1412,10 @@ export default function MarketingVsRecipe() {
             }}
           >
             <div className="mvr-panel-title">
-              <ChevronRight size={16} className={`sec-chevron${!comparePanelCollapsed ? " is-open" : ""}`} />
+              <ChevronRight
+                size={16}
+                className={`sec-chevron${!comparePanelCollapsed ? " is-open" : ""}`}
+              />
               <Utensils size={18} />
               <h2>Stock + To Purchase vs. Planned Stock-Out</h2>
             </div>
@@ -1371,9 +1423,7 @@ export default function MarketingVsRecipe() {
               style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", alignItems: "center" }}
               onClick={(e) => e.stopPropagation()}
             >
-              <span className="mvr-count-pill">
-                {stockVsPlannedComparison.summary.total} items
-              </span>
+              <span className="mvr-count-pill">{stockVsPlannedComparison.summary.total} items</span>
               <button
                 type="button"
                 className={stockPlanShortfallOnly ? "primary" : "secondary"}
@@ -1384,142 +1434,150 @@ export default function MarketingVsRecipe() {
               </button>
             </div>
           </div>
-          <div className={`sec-collapse${!comparePanelCollapsed ? " is-open" : ""}`} aria-hidden={comparePanelCollapsed}>
-            <div className="sec-collapse-inner">
-
           <div
-            style={{
-              display: "flex",
-              gap: "0.5rem",
-              flexWrap: "wrap",
-              marginBottom: "0.65rem",
-              fontSize: "0.8rem",
-            }}
+            className={`sec-collapse${!comparePanelCollapsed ? " is-open" : ""}`}
+            aria-hidden={comparePanelCollapsed}
           >
-            <span className="mvr-status-pill is-purchased">
-              Enough in Stock: {stockVsPlannedComparison.summary.inStock}
-            </span>
-            <span className="mvr-status-pill" style={{ background: "rgba(217,119,6,0.14)", color: "#b45309" }}>
-              Covered w/ Purchase: {stockVsPlannedComparison.summary.covered}
-            </span>
-            <span className="mvr-status-pill is-insufficient">
-              Shortfall: {stockVsPlannedComparison.summary.shortfall}
-            </span>
-            {stockVsPlannedComparison.summary.mismatch > 0 ? (
-              <span className="mvr-status-pill" style={{ background: "rgba(100,116,139,0.15)", color: "#475569" }}>
-                Unit Mismatch: {stockVsPlannedComparison.summary.mismatch}
-              </span>
-            ) : null}
-          </div>
+            <div className="sec-collapse-inner">
+              <div
+                style={{
+                  display: "flex",
+                  gap: "0.5rem",
+                  flexWrap: "wrap",
+                  marginBottom: "0.65rem",
+                  fontSize: "0.8rem",
+                }}
+              >
+                <span className="mvr-status-pill is-purchased">
+                  Enough in Stock: {stockVsPlannedComparison.summary.inStock}
+                </span>
+                <span
+                  className="mvr-status-pill"
+                  style={{ background: "rgba(217,119,6,0.14)", color: "#b45309" }}
+                >
+                  Covered w/ Purchase: {stockVsPlannedComparison.summary.covered}
+                </span>
+                <span className="mvr-status-pill is-insufficient">
+                  Shortfall: {stockVsPlannedComparison.summary.shortfall}
+                </span>
+                {stockVsPlannedComparison.summary.mismatch > 0 ? (
+                  <span
+                    className="mvr-status-pill"
+                    style={{ background: "rgba(100,116,139,0.15)", color: "#475569" }}
+                  >
+                    Unit Mismatch: {stockVsPlannedComparison.summary.mismatch}
+                  </span>
+                ) : null}
+              </div>
 
-          {loading ? (
-            <p className="muted">Calculating stock vs. planned stock-out…</p>
-          ) : visibleStockVsPlannedRows.length === 0 ? (
-            <p className="muted" style={{ margin: 0 }}>
-              {stockPlanShortfallOnly
-                ? "No shortfalls found for the selected week and location."
-                : "No planned recipe stock-outs or pending marketing items found for this week."}
-            </p>
-          ) : (
-            <div className="mvr-table-wrap">
-              <table className="mvr-table">
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th>In Stock</th>
-                    <th>To Purchase</th>
-                    <th>Available (Stock + Purchase)</th>
-                    <th>Planned Stock-Out</th>
-                    <th>Gap</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleStockVsPlannedRows.map((row) => {
-                    const inStockText =
-                      row.stockRawQty > 0
-                        ? formatBaseAmount(row.stockBaseQty, row.stockBaseLabel)
-                        : "0";
-                    const purchaseText =
-                      row.toPurchaseBaseQty > 0
-                        ? formatBaseAmount(row.toPurchaseBaseQty, row.toPurchaseBaseLabel)
-                        : "—";
-                    const availText = row.hasMismatch
-                      ? "Check units"
-                      : formatBaseAmount(row.totalAvail, row.activeFamily);
-                    const plannedText =
-                      row.plannedBaseQty > 0
-                        ? formatBaseAmount(row.plannedBaseQty, row.plannedBaseLabel)
-                        : "—";
-                    const gapText = row.hasMismatch
-                      ? "—"
-                      : row.plannedBaseQty <= 0
-                        ? "—"
-                        : row.gap >= 0
-                          ? `+${formatBaseAmount(row.gap, row.activeFamily)}`
-                          : `-${formatBaseAmount(Math.abs(row.gap), row.activeFamily)}`;
-                    const nameColor =
-                      row.status === "shortfall"
-                        ? "var(--danger)"
-                        : row.status === "covered"
-                          ? "#b45309"
-                          : row.status === "in_stock"
-                            ? "#15803d"
-                            : undefined;
-                    return (
-                      <tr key={row.key}>
-                        <td>
-                          <strong style={nameColor ? { color: nameColor } : undefined}>
-                            {row.itemName}
-                          </strong>
-                        </td>
-                        <td style={{ whiteSpace: "nowrap" }}>{inStockText}</td>
-                        <td style={{ whiteSpace: "nowrap" }}>{purchaseText}</td>
-                        <td style={{ whiteSpace: "nowrap" }}>
-                          <strong>{availText}</strong>
-                        </td>
-                        <td style={{ whiteSpace: "nowrap" }}>{plannedText}</td>
-                        <td
-                          style={{
-                            whiteSpace: "nowrap",
-                            fontWeight: 600,
-                            color:
-                              row.status === "shortfall"
-                                ? "var(--danger)"
-                                : row.gap >= 0 && row.plannedBaseQty > 0 && !row.hasMismatch
-                                  ? "#15803d"
-                                  : undefined,
-                          }}
-                        >
-                          {gapText}
-                        </td>
-                        <td>
-                          <span
-                            className={`mvr-status-pill ${
-                              row.status === "shortfall"
-                                ? "is-insufficient"
-                                : row.status === "in_stock"
-                                  ? "is-purchased"
-                                  : ""
-                            }`.trim()}
-                            style={
-                              row.status === "covered"
-                                ? { background: "rgba(217,119,6,0.14)", color: "#b45309" }
-                                : row.status === "mismatch" || row.status === "no_plan"
-                                  ? { background: "rgba(100,116,139,0.15)", color: "#475569" }
-                                  : undefined
-                            }
-                          >
-                            {row.statusLabel}
-                          </span>
-                        </td>
+              {loading ? (
+                <p className="muted">Calculating stock vs. planned stock-out…</p>
+              ) : visibleStockVsPlannedRows.length === 0 ? (
+                <p className="muted" style={{ margin: 0 }}>
+                  {stockPlanShortfallOnly
+                    ? "No shortfalls found for the selected week and location."
+                    : "No planned recipe stock-outs or pending marketing items found for this week."}
+                </p>
+              ) : (
+                <div className="mvr-table-wrap">
+                  <table className="mvr-table">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>In Stock</th>
+                        <th>To Purchase</th>
+                        <th>Available (Stock + Purchase)</th>
+                        <th>Planned Stock-Out</th>
+                        <th>Gap</th>
+                        <th>Status</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                    </thead>
+                    <tbody>
+                      {visibleStockVsPlannedRows.map((row) => {
+                        const inStockText =
+                          row.stockRawQty > 0
+                            ? formatBaseAmount(row.stockBaseQty, row.stockBaseLabel)
+                            : "0";
+                        const purchaseText =
+                          row.toPurchaseBaseQty > 0
+                            ? formatBaseAmount(row.toPurchaseBaseQty, row.toPurchaseBaseLabel)
+                            : "—";
+                        const availText = row.hasMismatch
+                          ? "Check units"
+                          : formatBaseAmount(row.totalAvail, row.activeFamily);
+                        const plannedText =
+                          row.plannedBaseQty > 0
+                            ? formatBaseAmount(row.plannedBaseQty, row.plannedBaseLabel)
+                            : "—";
+                        const gapText = row.hasMismatch
+                          ? "—"
+                          : row.plannedBaseQty <= 0
+                            ? "—"
+                            : row.gap >= 0
+                              ? `+${formatBaseAmount(row.gap, row.activeFamily)}`
+                              : `-${formatBaseAmount(Math.abs(row.gap), row.activeFamily)}`;
+                        const nameColor =
+                          row.status === "shortfall"
+                            ? "var(--danger)"
+                            : row.status === "covered"
+                              ? "#b45309"
+                              : row.status === "in_stock"
+                                ? "#15803d"
+                                : undefined;
+                        return (
+                          <tr key={row.key}>
+                            <td>
+                              <strong style={nameColor ? { color: nameColor } : undefined}>
+                                {row.itemName}
+                              </strong>
+                            </td>
+                            <td style={{ whiteSpace: "nowrap" }}>{inStockText}</td>
+                            <td style={{ whiteSpace: "nowrap" }}>{purchaseText}</td>
+                            <td style={{ whiteSpace: "nowrap" }}>
+                              <strong>{availText}</strong>
+                            </td>
+                            <td style={{ whiteSpace: "nowrap" }}>{plannedText}</td>
+                            <td
+                              style={{
+                                whiteSpace: "nowrap",
+                                fontWeight: 600,
+                                color:
+                                  row.status === "shortfall"
+                                    ? "var(--danger)"
+                                    : row.gap >= 0 && row.plannedBaseQty > 0 && !row.hasMismatch
+                                      ? "#15803d"
+                                      : undefined,
+                              }}
+                            >
+                              {gapText}
+                            </td>
+                            <td>
+                              <span
+                                className={`mvr-status-pill ${
+                                  row.status === "shortfall"
+                                    ? "is-insufficient"
+                                    : row.status === "in_stock"
+                                      ? "is-purchased"
+                                      : ""
+                                }`.trim()}
+                                style={
+                                  row.status === "covered"
+                                    ? { background: "rgba(217,119,6,0.14)", color: "#b45309" }
+                                    : row.status === "mismatch" || row.status === "no_plan"
+                                      ? { background: "rgba(100,116,139,0.15)", color: "#475569" }
+                                      : undefined
+                                }
+                              >
+                                {row.statusLabel}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         </section>

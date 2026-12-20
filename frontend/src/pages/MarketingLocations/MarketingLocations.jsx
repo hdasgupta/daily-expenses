@@ -27,10 +27,15 @@ import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import "../MarketingList/marketing.css";
 
 export default function MarketingLocations({ user } = {}) {
-  const isEditor = String(user?.role || "").trim().toLowerCase() === "editor";
+  const isEditor =
+    String(user?.role || "")
+      .trim()
+      .toLowerCase() === "editor";
   const isProtectedForEditor = (row) => {
     if (!isEditor) return false;
-    const creatorRole = String(row?.created_by_role || row?.createdByRole || "").trim().toLowerCase();
+    const creatorRole = String(row?.created_by_role || row?.createdByRole || "")
+      .trim()
+      .toLowerCase();
     return creatorRole === "admin" || creatorRole === "manager";
   };
   const [rows, setRows] = useState([]);

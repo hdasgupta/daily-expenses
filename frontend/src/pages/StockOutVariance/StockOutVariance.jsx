@@ -151,7 +151,8 @@ export default function StockOutVariance() {
       if (!cancelled && !userChoseLocationRef.current) {
         getCurrentGpsPosition({ timeout: 6000 })
           .then(async (liveCoords) => {
-            if (cancelled || !isValidCoordinates(liveCoords) || userChoseLocationRef.current) return;
+            if (cancelled || !isValidCoordinates(liveCoords) || userChoseLocationRef.current)
+              return;
             setCurrentCoords(liveCoords);
             const refreshed = await fetchLocationsWithGps({
               coords: liveCoords,
@@ -268,7 +269,11 @@ export default function StockOutVariance() {
       ) {
         if (statusFilter === "over" && rec.overallStatus !== "over" && !rec.counts?.over) {
           return false;
-        } else if (statusFilter === "under" && rec.overallStatus !== "under" && !rec.counts?.under) {
+        } else if (
+          statusFilter === "under" &&
+          rec.overallStatus !== "under" &&
+          !rec.counts?.under
+        ) {
           return false;
         } else if (
           statusFilter === "unplanned" &&
@@ -287,8 +292,17 @@ export default function StockOutVariance() {
         }
       }
       if (!q) return true;
-      if (String(rec.recipeName || "").toLowerCase().includes(q)) return true;
-      return (rec.items || []).some((it) => String(it.itemName || "").toLowerCase().includes(q));
+      if (
+        String(rec.recipeName || "")
+          .toLowerCase()
+          .includes(q)
+      )
+        return true;
+      return (rec.items || []).some((it) =>
+        String(it.itemName || "")
+          .toLowerCase()
+          .includes(q),
+      );
     });
   }, [data, statusFilter, search]);
 
@@ -341,15 +355,15 @@ export default function StockOutVariance() {
   };
 
   const summary = data?.summary || {};
-  const activePeriodLabel =
-    PERIOD_OPTIONS.find((p) => p.key === period)?.label || "Custom Range";
+  const activePeriodLabel = PERIOD_OPTIONS.find((p) => p.key === period)?.label || "Custom Range";
   const effectiveLocations = locations.length
     ? locations
     : Array.isArray(data?.locations)
       ? data.locations
       : [];
   const selectedLocationName = locationId
-    ? effectiveLocations.find((l) => String(l.id) === String(locationId))?.name || "Selected Location"
+    ? effectiveLocations.find((l) => String(l.id) === String(locationId))?.name ||
+      "Selected Location"
     : "All Locations";
   const stickySummary = `${activePeriodLabel} · ${selectedLocationName}${thresholdPct !== undefined && thresholdPct !== "" ? ` · Drift ≥${thresholdPct}%` : ""}`;
 
@@ -421,119 +435,133 @@ export default function StockOutVariance() {
             <span className="muted sov-section-summary">{stickySummary}</span>
           ) : null}
         </button>
-        <div className={`sov-collapse${!filtersCollapsed ? " is-open" : ""}`} aria-hidden={filtersCollapsed}>
+        <div
+          className={`sov-collapse${!filtersCollapsed ? " is-open" : ""}`}
+          aria-hidden={filtersCollapsed}
+        >
           <div className="sov-collapse-inner">
-        <div className="sov-period-tabs" role="tablist" aria-label="Report period" style={{ marginTop: 10 }}>
-          {PERIOD_OPTIONS.map((opt) => (
-            <button
-              key={opt.key}
-              type="button"
-              role="tab"
-              aria-selected={period === opt.key}
-              className={`sov-period-tab${period === opt.key ? " is-active" : ""}`}
-              onClick={() => handlePeriodChange(opt.key)}
+            <div
+              className="sov-period-tabs"
+              role="tablist"
+              aria-label="Report period"
+              style={{ marginTop: 10 }}
             >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="sov-filter-grid">
-          <label>
-            From Date
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => {
-                setPeriod("custom");
-                setStartDate(e.target.value);
-              }}
-            />
-          </label>
-          <label>
-            To Date
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => {
-                setPeriod("custom");
-                setEndDate(e.target.value);
-              }}
-            />
-          </label>
-          <label>
-            <span className="sov-loc-label-row">
-              <span>Location</span>
-              <button
-                type="button"
-                className="secondary sov-gps-btn"
-                disabled={detectingGps || !effectiveLocations.length}
-                onClick={() => void handleUseGps()}
-              >
-                <LocateFixed size={12} /> {detectingGps ? "GPS…" : "GPS"}
-              </button>
-            </span>
-            <select value={locationId} onChange={(e) => handleLocationChange(e.target.value)}>
-              <option value="">All Locations</option>
-              {effectiveLocations.map((loc) => (
-                <option key={loc.id} value={String(loc.id)}>
-                  {formatLocationOptionLabel(loc)}
-                </option>
+              {PERIOD_OPTIONS.map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={period === opt.key}
+                  className={`sov-period-tab${period === opt.key ? " is-active" : ""}`}
+                  onClick={() => handlePeriodChange(opt.key)}
+                >
+                  {opt.label}
+                </button>
               ))}
-            </select>
-            {autoLocationHint ? (
-              <small style={{ color: "var(--muted)", fontSize: "0.72rem" }}>{autoLocationHint}</small>
-            ) : null}
-          </label>
-          <label>
-            Drift Threshold (%)
-            <input
-              type="number"
-              min="1"
-              max="200"
-              step="1"
-              value={thresholdPct}
-              onChange={(e) => setThresholdPct(e.target.value)}
-            />
-          </label>
-          <label>
-            View
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="attention">Needs Attention</option>
-              <option value="all">All Recipes</option>
-              <option value="over">Over Used (&gt; +{thresholdPct || DEFAULT_THRESHOLD_PCT}%)</option>
-              <option value="under">Under Used (&lt; -{thresholdPct || DEFAULT_THRESHOLD_PCT}%)</option>
-              <option value="unplanned">Unplanned Items</option>
-              <option value="unused">Unused Planned Items</option>
-              <option value="ok">On Target</option>
-              <option value="not_cooked">Planned Only (Not Cooked)</option>
-              <option value="no_plan">Cooked Only (No Plan)</option>
-            </select>
-          </label>
-          <label>
-            Search Recipe / Item
-            <div style={{ position: "relative" }}>
-              <Search
-                size={14}
-                style={{
-                  position: "absolute",
-                  left: 10,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  color: "var(--muted)",
-                  pointerEvents: "none",
-                }}
-              />
-              <input
-                type="search"
-                placeholder="Filter recipes or items…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{ paddingLeft: 30, width: "100%" }}
-              />
             </div>
-          </label>
-        </div>
+
+            <div className="sov-filter-grid">
+              <label>
+                From Date
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setPeriod("custom");
+                    setStartDate(e.target.value);
+                  }}
+                />
+              </label>
+              <label>
+                To Date
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => {
+                    setPeriod("custom");
+                    setEndDate(e.target.value);
+                  }}
+                />
+              </label>
+              <label>
+                <span className="sov-loc-label-row">
+                  <span>Location</span>
+                  <button
+                    type="button"
+                    className="secondary sov-gps-btn"
+                    disabled={detectingGps || !effectiveLocations.length}
+                    onClick={() => void handleUseGps()}
+                  >
+                    <LocateFixed size={12} /> {detectingGps ? "GPS…" : "GPS"}
+                  </button>
+                </span>
+                <select value={locationId} onChange={(e) => handleLocationChange(e.target.value)}>
+                  <option value="">All Locations</option>
+                  {effectiveLocations.map((loc) => (
+                    <option key={loc.id} value={String(loc.id)}>
+                      {formatLocationOptionLabel(loc)}
+                    </option>
+                  ))}
+                </select>
+                {autoLocationHint ? (
+                  <small style={{ color: "var(--muted)", fontSize: "0.72rem" }}>
+                    {autoLocationHint}
+                  </small>
+                ) : null}
+              </label>
+              <label>
+                Drift Threshold (%)
+                <input
+                  type="number"
+                  min="1"
+                  max="200"
+                  step="1"
+                  value={thresholdPct}
+                  onChange={(e) => setThresholdPct(e.target.value)}
+                />
+              </label>
+              <label>
+                View
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                  <option value="attention">Needs Attention</option>
+                  <option value="all">All Recipes</option>
+                  <option value="over">
+                    Over Used (&gt; +{thresholdPct || DEFAULT_THRESHOLD_PCT}%)
+                  </option>
+                  <option value="under">
+                    Under Used (&lt; -{thresholdPct || DEFAULT_THRESHOLD_PCT}%)
+                  </option>
+                  <option value="unplanned">Unplanned Items</option>
+                  <option value="unused">Unused Planned Items</option>
+                  <option value="ok">On Target</option>
+                  <option value="not_cooked">Planned Only (Not Cooked)</option>
+                  <option value="no_plan">Cooked Only (No Plan)</option>
+                </select>
+              </label>
+              <label>
+                Search Recipe / Item
+                <div style={{ position: "relative" }}>
+                  <Search
+                    size={14}
+                    style={{
+                      position: "absolute",
+                      left: 10,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      color: "var(--muted)",
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <input
+                    type="search"
+                    placeholder="Filter recipes or items…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    style={{ paddingLeft: 30, width: "100%" }}
+                  />
+                </div>
+              </label>
+            </div>
           </div>
         </div>
       </section>
@@ -546,10 +574,7 @@ export default function StockOutVariance() {
           onClick={() => setKpisCollapsed((prev) => !prev)}
         >
           <span className="sov-section-toggle-title">
-            <ChevronRight
-              size={16}
-              className={`sov-chevron${!kpisCollapsed ? " is-open" : ""}`}
-            />
+            <ChevronRight size={16} className={`sov-chevron${!kpisCollapsed ? " is-open" : ""}`} />
             <span>Summary KPIs</span>
           </span>
           {kpisCollapsed ? (
@@ -558,55 +583,62 @@ export default function StockOutVariance() {
             </span>
           ) : null}
         </button>
-        <div className={`sov-collapse${!kpisCollapsed ? " is-open" : ""}`} aria-hidden={kpisCollapsed}>
+        <div
+          className={`sov-collapse${!kpisCollapsed ? " is-open" : ""}`}
+          aria-hidden={kpisCollapsed}
+        >
           <div className="sov-collapse-inner">
-      <div className="sov-kpi-grid" style={{ marginTop: 10, marginBottom: 0 }}>
-        <div className="card sov-kpi-card">
-          <span className="sov-kpi-label">Recipes Compared</span>
-          <span className="sov-kpi-value">{summary.comparedRecipes || 0}</span>
-          <span className="sov-kpi-sub">
-            {activePeriodLabel} · {summary.totalRecipes || 0} total tracked
-          </span>
-        </div>
-        <div className="card sov-kpi-card">
-          <span className="sov-kpi-label">Needs Recalibration</span>
-          <span className={`sov-kpi-value ${summary.flaggedRecipes ? "is-over" : "is-ok"}`}>
-            {summary.flaggedRecipes || 0}
-          </span>
-          <span className="sov-kpi-sub">
-            {summary.overItems || 0} over · {summary.underItems || 0} under ·{" "}
-            {summary.unplannedItems || 0} unplanned
-          </span>
-        </div>
-        <div className="card sov-kpi-card">
-          <span className="sov-kpi-label">Avg Cost Variance</span>
-          <span
-            className={`sov-kpi-value ${
-              Number(summary.avgCostVariancePct || 0) >
-              Number(thresholdPct || DEFAULT_THRESHOLD_PCT)
-                ? "is-over"
-                : Number(summary.avgCostVariancePct || 0) <
-                    -Number(thresholdPct || DEFAULT_THRESHOLD_PCT)
-                  ? "is-under"
-                  : "is-ok"
-            }`}
-          >
-            {Number(summary.avgCostVariancePct || 0) > 0 ? "+" : ""}
-            {Number(summary.avgCostVariancePct || 0).toFixed(1)}%
-          </span>
-          <span className="sov-kpi-sub">Actual vs. planned cost</span>
-        </div>
-        <div className="card sov-kpi-card">
-          <span className="sov-kpi-label">Est. Over-Usage Cost</span>
-          <span className="sov-kpi-value is-over">{formatRs(summary.totalOverCost || 0)}</span>
-          <span className="sov-kpi-sub">Across cooked batches in range</span>
-        </div>
-        <div className="card sov-kpi-card">
-          <span className="sov-kpi-label">Est. Under-Usage Cost</span>
-          <span className="sov-kpi-value is-under">{formatRs(summary.totalUnderCost || 0)}</span>
-          <span className="sov-kpi-sub">Potential over-budgeted amount</span>
-        </div>
-      </div>
+            <div className="sov-kpi-grid" style={{ marginTop: 10, marginBottom: 0 }}>
+              <div className="card sov-kpi-card">
+                <span className="sov-kpi-label">Recipes Compared</span>
+                <span className="sov-kpi-value">{summary.comparedRecipes || 0}</span>
+                <span className="sov-kpi-sub">
+                  {activePeriodLabel} · {summary.totalRecipes || 0} total tracked
+                </span>
+              </div>
+              <div className="card sov-kpi-card">
+                <span className="sov-kpi-label">Needs Recalibration</span>
+                <span className={`sov-kpi-value ${summary.flaggedRecipes ? "is-over" : "is-ok"}`}>
+                  {summary.flaggedRecipes || 0}
+                </span>
+                <span className="sov-kpi-sub">
+                  {summary.overItems || 0} over · {summary.underItems || 0} under ·{" "}
+                  {summary.unplannedItems || 0} unplanned
+                </span>
+              </div>
+              <div className="card sov-kpi-card">
+                <span className="sov-kpi-label">Avg Cost Variance</span>
+                <span
+                  className={`sov-kpi-value ${
+                    Number(summary.avgCostVariancePct || 0) >
+                    Number(thresholdPct || DEFAULT_THRESHOLD_PCT)
+                      ? "is-over"
+                      : Number(summary.avgCostVariancePct || 0) <
+                          -Number(thresholdPct || DEFAULT_THRESHOLD_PCT)
+                        ? "is-under"
+                        : "is-ok"
+                  }`}
+                >
+                  {Number(summary.avgCostVariancePct || 0) > 0 ? "+" : ""}
+                  {Number(summary.avgCostVariancePct || 0).toFixed(1)}%
+                </span>
+                <span className="sov-kpi-sub">Actual vs. planned cost</span>
+              </div>
+              <div className="card sov-kpi-card">
+                <span className="sov-kpi-label">Est. Over-Usage Cost</span>
+                <span className="sov-kpi-value is-over">
+                  {formatRs(summary.totalOverCost || 0)}
+                </span>
+                <span className="sov-kpi-sub">Across cooked batches in range</span>
+              </div>
+              <div className="card sov-kpi-card">
+                <span className="sov-kpi-label">Est. Under-Usage Cost</span>
+                <span className="sov-kpi-value is-under">
+                  {formatRs(summary.totalUnderCost || 0)}
+                </span>
+                <span className="sov-kpi-sub">Potential over-budgeted amount</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -650,193 +682,199 @@ export default function StockOutVariance() {
               </button>
             ) : null}
             {statusFilter === "attention" &&
-          !loading &&
-          !filteredRecipes.length &&
-          (data?.recipes || []).length > 0 ? (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setStatusFilter("all")}
-            >
-              Show All Recipes ({data.recipes.length})
-            </button>
+            !loading &&
+            !filteredRecipes.length &&
+            (data?.recipes || []).length > 0 ? (
+              <button type="button" className="secondary" onClick={() => setStatusFilter("all")}>
+                Show All Recipes ({data.recipes.length})
+              </button>
             ) : null}
           </div>
         </div>
 
-        <div className={`sov-collapse${!breakdownCollapsed ? " is-open" : ""}`} aria-hidden={breakdownCollapsed}>
+        <div
+          className={`sov-collapse${!breakdownCollapsed ? " is-open" : ""}`}
+          aria-hidden={breakdownCollapsed}
+        >
           <div className="sov-collapse-inner" style={{ paddingTop: breakdownCollapsed ? 0 : 12 }}>
-        {error ? <div className="error-banner">{error}</div> : null}
+            {error ? <div className="error-banner">{error}</div> : null}
 
-        {loading && !data ? (
-          <p className="muted" style={{ margin: 0 }}>
-            Loading variance insights…
-          </p>
-        ) : !filteredRecipes.length ? (
-          <p className="muted" style={{ margin: 0 }}>
-            {statusFilter === "attention"
-              ? `No recipes crossed the ±${thresholdPct || DEFAULT_THRESHOLD_PCT}% drift threshold in ${activePeriodLabel.toLowerCase()}.`
-              : "No matching planned or cooked recipes found for the selected filters."}
-          </p>
-        ) : (
-          <div className="sov-recipe-list">
-            {filteredRecipes.map((rec) => {
-              const isOpen = expandedKeys.has(rec.recipeKey);
-              return (
-                <div className={`sov-recipe-card is-${rec.overallStatus}`} key={rec.recipeKey}>
-                  <button
-                    type="button"
-                    className="sov-recipe-head"
-                    aria-expanded={isOpen}
-                    onClick={() => toggleExpanded(rec.recipeKey)}
-                  >
-                    <div className="sov-recipe-title-group">
-                      <ChevronRight
-                        size={16}
-                        className={`sov-chevron${isOpen ? " is-open" : ""}`}
-                      />
-                      <div>
-                        <div className="sov-recipe-name">{rec.recipeName}</div>
-                        <div className="sov-recipe-meta">
-                          <span>
-                            {rec.batchCount > 0
-                              ? `${rec.batchCount} cooked batch${rec.batchCount === 1 ? "" : "es"}`
-                              : "0 cooked batches"}
-                          </span>
-                          {rec.lastActualDate ? <span>Last cooked: {rec.lastActualDate}</span> : null}
-                          <span>{rec.counts?.totalItems || 0} ingredients</span>
-                          {rec.counts?.over > 0 ? <span>{rec.counts.over} over</span> : null}
-                          {rec.counts?.under > 0 ? <span>{rec.counts.under} under</span> : null}
-                          {rec.counts?.unplanned > 0 ? (
-                            <span>{rec.counts.unplanned} unplanned</span>
+            {loading && !data ? (
+              <p className="muted" style={{ margin: 0 }}>
+                Loading variance insights…
+              </p>
+            ) : !filteredRecipes.length ? (
+              <p className="muted" style={{ margin: 0 }}>
+                {statusFilter === "attention"
+                  ? `No recipes crossed the ±${thresholdPct || DEFAULT_THRESHOLD_PCT}% drift threshold in ${activePeriodLabel.toLowerCase()}.`
+                  : "No matching planned or cooked recipes found for the selected filters."}
+              </p>
+            ) : (
+              <div className="sov-recipe-list">
+                {filteredRecipes.map((rec) => {
+                  const isOpen = expandedKeys.has(rec.recipeKey);
+                  return (
+                    <div className={`sov-recipe-card is-${rec.overallStatus}`} key={rec.recipeKey}>
+                      <button
+                        type="button"
+                        className="sov-recipe-head"
+                        aria-expanded={isOpen}
+                        onClick={() => toggleExpanded(rec.recipeKey)}
+                      >
+                        <div className="sov-recipe-title-group">
+                          <ChevronRight
+                            size={16}
+                            className={`sov-chevron${isOpen ? " is-open" : ""}`}
+                          />
+                          <div>
+                            <div className="sov-recipe-name">{rec.recipeName}</div>
+                            <div className="sov-recipe-meta">
+                              <span>
+                                {rec.batchCount > 0
+                                  ? `${rec.batchCount} cooked batch${rec.batchCount === 1 ? "" : "es"}`
+                                  : "0 cooked batches"}
+                              </span>
+                              {rec.lastActualDate ? (
+                                <span>Last cooked: {rec.lastActualDate}</span>
+                              ) : null}
+                              <span>{rec.counts?.totalItems || 0} ingredients</span>
+                              {rec.counts?.over > 0 ? <span>{rec.counts.over} over</span> : null}
+                              {rec.counts?.under > 0 ? <span>{rec.counts.under} under</span> : null}
+                              {rec.counts?.unplanned > 0 ? (
+                                <span>{rec.counts.unplanned} unplanned</span>
+                              ) : null}
+                              {rec.counts?.unused > 0 ? (
+                                <span>{rec.counts.unused} unused</span>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="sov-recipe-metrics">
+                          {rec.plannedCost != null ? (
+                            <div className="sov-metric-pill">
+                              <small>Planned</small>
+                              <strong>{formatRs(rec.plannedCost)}</strong>
+                            </div>
                           ) : null}
-                          {rec.counts?.unused > 0 ? <span>{rec.counts.unused} unused</span> : null}
+                          {rec.avgActualCost != null ? (
+                            <div className="sov-metric-pill">
+                              <small>Avg Actual</small>
+                              <strong>{formatRs(rec.avgActualCost)}</strong>
+                            </div>
+                          ) : null}
+                          {rec.costDelta != null ? (
+                            <div className="sov-metric-pill">
+                              <small>Delta</small>
+                              <strong
+                                className={
+                                  rec.costDelta > 0
+                                    ? "sov-delta-pos"
+                                    : rec.costDelta < 0
+                                      ? "sov-delta-neg"
+                                      : ""
+                                }
+                              >
+                                {formatSignedRs(rec.costDelta)}
+                                {rec.costVariancePct != null
+                                  ? ` (${rec.costVariancePct > 0 ? "+" : ""}${rec.costVariancePct.toFixed(1)}%)`
+                                  : ""}
+                              </strong>
+                            </div>
+                          ) : null}
+                          <span className={`sov-badge is-${rec.overallStatus}`}>
+                            {rec.overallStatus === "over" ? <AlertTriangle size={12} /> : null}
+                            {STATUS_LABELS[rec.overallStatus] || rec.overallStatus}
+                          </span>
+                        </div>
+                      </button>
+
+                      <div
+                        className={`sov-collapse${isOpen ? " is-open" : ""}`}
+                        aria-hidden={!isOpen}
+                      >
+                        <div className="sov-collapse-inner">
+                          <div className="sov-recipe-body">
+                            <div className="table-scroll" style={{ marginTop: 10 }}>
+                              <table className="data-table">
+                                <thead>
+                                  <tr>
+                                    <th>Ingredient</th>
+                                    <th>Planned</th>
+                                    <th>Avg Actual</th>
+                                    <th>Variance</th>
+                                    <th>Cost Delta</th>
+                                    <th>Status</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {(rec.items || []).map((it) => (
+                                    <tr key={`${rec.recipeKey}-${it.itemId}`}>
+                                      <td>
+                                        <strong>{it.itemName}</strong>
+                                        {it.categoryName ? (
+                                          <div className="muted" style={{ fontSize: "0.74rem" }}>
+                                            {it.categoryName}
+                                          </div>
+                                        ) : null}
+                                      </td>
+                                      <td>
+                                        {it.plannedQty != null
+                                          ? formatQty(it.plannedQty, it.plannedUnit)
+                                          : "—"}
+                                      </td>
+                                      <td>
+                                        {it.avgActualQty != null
+                                          ? formatQty(it.avgActualQty, it.avgActualUnit)
+                                          : "—"}
+                                      </td>
+                                      <td
+                                        className={
+                                          it.status === "over" || it.status === "unplanned"
+                                            ? "sov-delta-pos"
+                                            : it.status === "under" || it.status === "unused"
+                                              ? "sov-delta-neg"
+                                              : ""
+                                        }
+                                      >
+                                        {it.varianceQty != null
+                                          ? formatSignedQty(it.varianceQty, it.varianceUnit)
+                                          : it.status === "unplanned"
+                                            ? `+${formatQty(it.avgActualQty, it.avgActualUnit)}`
+                                            : "—"}
+                                        {it.variancePct != null
+                                          ? ` (${it.variancePct > 0 ? "+" : ""}${it.variancePct.toFixed(1)}%)`
+                                          : ""}
+                                      </td>
+                                      <td
+                                        className={
+                                          Number(it.costDelta || 0) > 0
+                                            ? "sov-delta-pos"
+                                            : Number(it.costDelta || 0) < 0
+                                              ? "sov-delta-neg"
+                                              : ""
+                                        }
+                                      >
+                                        {formatSignedRs(it.costDelta)}
+                                      </td>
+                                      <td>
+                                        <span className={`sov-badge is-${it.status}`}>
+                                          {STATUS_LABELS[it.status] || it.status}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
-
-                    <div className="sov-recipe-metrics">
-                      {rec.plannedCost != null ? (
-                        <div className="sov-metric-pill">
-                          <small>Planned</small>
-                          <strong>{formatRs(rec.plannedCost)}</strong>
-                        </div>
-                      ) : null}
-                      {rec.avgActualCost != null ? (
-                        <div className="sov-metric-pill">
-                          <small>Avg Actual</small>
-                          <strong>{formatRs(rec.avgActualCost)}</strong>
-                        </div>
-                      ) : null}
-                      {rec.costDelta != null ? (
-                        <div className="sov-metric-pill">
-                          <small>Delta</small>
-                          <strong
-                            className={
-                              rec.costDelta > 0
-                                ? "sov-delta-pos"
-                                : rec.costDelta < 0
-                                  ? "sov-delta-neg"
-                                  : ""
-                            }
-                          >
-                            {formatSignedRs(rec.costDelta)}
-                            {rec.costVariancePct != null
-                              ? ` (${rec.costVariancePct > 0 ? "+" : ""}${rec.costVariancePct.toFixed(1)}%)`
-                              : ""}
-                          </strong>
-                        </div>
-                      ) : null}
-                      <span className={`sov-badge is-${rec.overallStatus}`}>
-                        {rec.overallStatus === "over" ? <AlertTriangle size={12} /> : null}
-                        {STATUS_LABELS[rec.overallStatus] || rec.overallStatus}
-                      </span>
-                    </div>
-                  </button>
-
-                  <div className={`sov-collapse${isOpen ? " is-open" : ""}`} aria-hidden={!isOpen}>
-                    <div className="sov-collapse-inner">
-                    <div className="sov-recipe-body">
-                      <div className="table-scroll" style={{ marginTop: 10 }}>
-                        <table className="data-table">
-                          <thead>
-                            <tr>
-                              <th>Ingredient</th>
-                              <th>Planned</th>
-                              <th>Avg Actual</th>
-                              <th>Variance</th>
-                              <th>Cost Delta</th>
-                              <th>Status</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {(rec.items || []).map((it) => (
-                              <tr key={`${rec.recipeKey}-${it.itemId}`}>
-                                <td>
-                                  <strong>{it.itemName}</strong>
-                                  {it.categoryName ? (
-                                    <div className="muted" style={{ fontSize: "0.74rem" }}>
-                                      {it.categoryName}
-                                    </div>
-                                  ) : null}
-                                </td>
-                                <td>
-                                  {it.plannedQty != null
-                                    ? formatQty(it.plannedQty, it.plannedUnit)
-                                    : "—"}
-                                </td>
-                                <td>
-                                  {it.avgActualQty != null
-                                    ? formatQty(it.avgActualQty, it.avgActualUnit)
-                                    : "—"}
-                                </td>
-                                <td
-                                  className={
-                                    it.status === "over" || it.status === "unplanned"
-                                      ? "sov-delta-pos"
-                                      : it.status === "under" || it.status === "unused"
-                                        ? "sov-delta-neg"
-                                        : ""
-                                  }
-                                >
-                                  {it.varianceQty != null
-                                    ? formatSignedQty(it.varianceQty, it.varianceUnit)
-                                    : it.status === "unplanned"
-                                      ? `+${formatQty(it.avgActualQty, it.avgActualUnit)}`
-                                      : "—"}
-                                  {it.variancePct != null
-                                    ? ` (${it.variancePct > 0 ? "+" : ""}${it.variancePct.toFixed(1)}%)`
-                                    : ""}
-                                </td>
-                                <td
-                                  className={
-                                    Number(it.costDelta || 0) > 0
-                                      ? "sov-delta-pos"
-                                      : Number(it.costDelta || 0) < 0
-                                        ? "sov-delta-neg"
-                                        : ""
-                                  }
-                                >
-                                  {formatSignedRs(it.costDelta)}
-                                </td>
-                                <td>
-                                  <span className={`sov-badge is-${it.status}`}>
-                                    {STATUS_LABELS[it.status] || it.status}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </section>
