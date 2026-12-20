@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  FileSpreadsheet,
   Filter,
   RefreshCw,
   RotateCcw,
@@ -30,7 +31,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api } from "../../lib/api";
+import { api, downloadApiPostBlob, showToast } from "../../lib/api";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
 import WhatsAppIcon from "../../components/WhatsAppIcon/WhatsAppIcon";
 import Modal from "../../components/Modal/Modal";
@@ -723,7 +724,103 @@ export default function DashboardDetail({ navigate, user }) {
     [data, categoryFilters, survivorFilters, categories, survivors],
   );
 
+  const [exportingExcel, setExportingExcel] = useState(false);
   const chartModel = useMemo(() => buildChartModel(filteredData), [filteredData]);
+
+  async function captureChartPngBase64() {
+    const svgEl = document.querySelector(".dashboard-detail-chart svg.recharts-surface");
+    if (!svgEl) return { base64: "", width: 880, height: 380 };
+    try {
+      const rect = svgEl.getBoundingClientRect();
+      const width = Math.max(320, Math.round(rect.width || 880));
+      const height = Math.max(200, Math.round(rect.height || 380));
+      const clone = svgEl.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("width", String(width));
+      clone.setAttribute("height", String(height));
+      const svgText = new XMLSerializer().serializeToString(clone);
+      const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = url;
+      });
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      return { base64: canvas.toDataURL("image/png"), width, height };
+    } catch {
+      return { base64: "", width: 880, height: 380 };
+    }
+  }
+
+  async function handleDownloadExcel() {
+    if (exportingExcel) return;
+    const rows = Array.isArray(filteredData?.rows) ? filteredData.rows : [];
+    const columns = Array.isArray(filteredData?.columns) ? filteredData.columns : [];
+    if (!rows.length && !(chartData && chartData.length)) {
+      showToast("No dashboard data available to export", "error");
+      return;
+    }
+    setExportingExcel(true);
+    try {
+      const captured = await captureChartPngBase64();
+      const chartLabels = (chartData || []).map((pt) =>
+        String(pt.chartLabel || pt.label || pt.period || ""),
+      );
+      const seriesDefs =
+        Array.isArray(chartModel?.series) && chartModel.series.length
+          ? chartModel.series
+          : chartModel?.stackedCategory && Array.isArray(chartModel.categories)
+            ? chartModel.categories.map((c) => ({ dataKey: c.key, name: c.label }))
+            : [{ dataKey: "chartValue", name: "Total (₹)" }];
+      const chartSeries = seriesDefs.map((s) => ({
+        name: String(s.name || s.label || s.dataKey || "Value"),
+        values: (chartData || []).map((pt) => Number(pt[s.dataKey] ?? pt.total ?? pt.amount ?? 0)),
+      }));
+
+      const blob = await downloadApiPostBlob("/dashboard/export-xlsx", {
+        title: report?.label || "Dashboard Details",
+        description: chartModel?.description || report?.help || "",
+        columns,
+        rows,
+        chartLabels,
+        chartSeries,
+        chartImageBase64: captured.base64,
+        chartWidth: captured.width,
+        chartHeight: captured.height,
+      });
+
+      const slug =
+        String(report?.label || "dashboard-details")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 60) || "dashboard-details";
+      const fileName = `${slug}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      const downloadUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(downloadUrl);
+      showToast(`Downloaded ${fileName}`, "success");
+    } catch (err) {
+      showToast(err?.message || "Failed to export Excel file", "error");
+    } finally {
+      setExportingExcel(false);
+    }
+  }
 
   const chartData = chartModel.data;
 
@@ -977,6 +1074,17 @@ export default function DashboardDetail({ navigate, user }) {
           >
             <WhatsAppIcon size={17} />
             WhatsApp
+          </button>
+
+          <button
+            className="secondary"
+            type="button"
+            onClick={() => void handleDownloadExcel()}
+            disabled={(loading && !data) || exportingExcel}
+            title="Download dashboard details with bar chart and raw data as Excel (.xlsx)"
+          >
+            <FileSpreadsheet size={17} />
+            {exportingExcel ? "Exporting…" : "Excel"}
           </button>
 
           {canOpenReports ? (

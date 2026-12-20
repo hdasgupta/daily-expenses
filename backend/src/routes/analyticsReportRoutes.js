@@ -152,6 +152,7 @@ export function createAnalyticsReportRouter() {
     weeklyRecipeCostController.saveSpecialMapping,
   );
   router.post("/dashboard/query", auth, permit("dashboard"), dashboardController.queryReport);
+  router.post("/dashboard/export-xlsx", auth, permit("dashboard"), dashboardController.exportReportXlsx);
   router.get(
     "/dashboard/filters/:reportKey",
     auth,

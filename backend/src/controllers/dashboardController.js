@@ -1,3 +1,4 @@
+import { buildDashboardDetailXlsx } from "../services/dashboardExcelService.js";
 import { buildDashboard } from "../services/dashboardService.js";
 import { runDashboardReport } from "../services/dashboardReportService.js";
 import {
@@ -48,4 +49,32 @@ export async function saveFilterPreset(req, res) {
 
 export async function deleteFilterPreset(req, res) {
   res.json(await deleteUserDashboardFilterPreset(req.user.id, req.params.id));
+}
+
+export async function exportReportXlsx(req, res) {
+  const b = req.body || {};
+  const title = String(b.title || "Dashboard Details").trim() || "Dashboard Details";
+  const buffer = await buildDashboardDetailXlsx({
+    title,
+    description: String(b.description || ""),
+    columns: Array.isArray(b.columns) ? b.columns : [],
+    rows: Array.isArray(b.rows) ? b.rows : [],
+    chartLabels: Array.isArray(b.chartLabels) ? b.chartLabels : [],
+    chartSeries: Array.isArray(b.chartSeries) ? b.chartSeries : [],
+    chartImageBase64: typeof b.chartImageBase64 === "string" ? b.chartImageBase64 : "",
+    chartWidth: Number(b.chartWidth) || 920,
+    chartHeight: Number(b.chartHeight) || 400,
+  });
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60) || "dashboard-details";
+  const stamp = new Date().toISOString().slice(0, 10);
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  );
+  res.setHeader("Content-Disposition", `attachment; filename="${slug}-${stamp}.xlsx"`);
+  res.send(Buffer.from(buffer));
 }

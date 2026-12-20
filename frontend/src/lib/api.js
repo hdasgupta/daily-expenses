@@ -398,6 +398,33 @@ export function assetUrl(path) {
   return `${baseUrl}${path}`;
 }
 
+export async function downloadApiPostBlob(path, body = {}) {
+  const token = localStorage.getItem("token");
+  const headers = {
+    "Content-Type": "application/json",
+    "X-Timezone": getIndiaTimezone(),
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(`${baseUrl}${path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let msg = `Request failed (${res.status})`;
+    try {
+      const data = await res.json();
+      if (data?.error) msg = data.error;
+    } catch {
+      // ignore non-JSON error
+    }
+    throw new Error(msg);
+  }
+  return res.blob();
+}
+
 export async function fetchApiArrayBuffer(path) {
   const token = localStorage.getItem("token");
   const headers = {
