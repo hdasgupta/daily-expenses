@@ -171,23 +171,6 @@ const navItems = [
     permission: "job-status",
   },
   { group: "Metadata", path: "/add-item", label: "Add Items", icon: Tags, permission: "add-item" },
-  { group: "Metadata", path: "/holidays", label: "Holidays", icon: CalendarHeart, permission: "add-item", adminOnly: true },
-  {
-    group: "Metadata",
-    path: "/ingredient-mappings",
-    label: "Ingredient Mapping",
-    icon: Link2,
-    permission: "add-item",
-    adminOnly: true,
-  },
-  {
-    group: "Metadata",
-    path: "/similar-items",
-    label: "Similar Items",
-    icon: Layers,
-    permission: "add-item",
-    adminOnly: true,
-  },
   {
     group: "Metadata",
     path: "/add-unit",
@@ -211,6 +194,34 @@ const navItems = [
   },
   {
     group: "Metadata",
+    subGroup: "Configuration",
+    path: "/holidays",
+    label: "Holidays",
+    icon: CalendarHeart,
+    permission: "add-item",
+    adminOnly: true,
+  },
+  {
+    group: "Metadata",
+    subGroup: "Configuration",
+    path: "/ingredient-mappings",
+    label: "Ingredient Mapping",
+    icon: Link2,
+    permission: "add-item",
+    adminOnly: true,
+  },
+  {
+    group: "Metadata",
+    subGroup: "Configuration",
+    path: "/similar-items",
+    label: "Similar Items",
+    icon: Layers,
+    permission: "add-item",
+    adminOnly: true,
+  },
+  {
+    group: "Metadata",
+    subGroup: "Configuration",
     path: "/stock-out-reminder-times",
     label: "Reminder Times",
     icon: Clock,
@@ -547,9 +558,19 @@ export default function Layout({
 
   useEffect(() => {
     const activeGroup = groupedNavigation.find((g) => g.items.some((it) => isNavItemActive(it)));
-    if (activeGroup && collapsedGroups[activeGroup.group]) {
+    const activeItem = activeGroup?.items.find((it) => isNavItemActive(it));
+    const activeSubKey =
+      activeGroup && activeItem?.subGroup ? `${activeGroup.group}:${activeItem.subGroup}` : null;
+    if (
+      (activeGroup && collapsedGroups[activeGroup.group]) ||
+      (activeSubKey && collapsedGroups[activeSubKey])
+    ) {
       setCollapsedGroups((prev) => {
-        const next = { ...prev, [activeGroup.group]: false };
+        const next = {
+          ...prev,
+          ...(activeGroup ? { [activeGroup.group]: false } : {}),
+          ...(activeSubKey ? { [activeSubKey]: false } : {}),
+        };
         try {
           localStorage.setItem(navGroupStorageKey, JSON.stringify(next));
         } catch {
@@ -780,20 +801,70 @@ export default function Layout({
                 {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
               </button>
               {!isCollapsed
-                ? groupEntry.items.map((item) => {
-                    const Icon = item.icon;
+                ? (() => {
+                    const directItems = groupEntry.items.filter((it) => !it.subGroup);
+                    const subGroupMap = new Map();
+                    for (const it of groupEntry.items) {
+                      if (!it.subGroup) continue;
+                      if (!subGroupMap.has(it.subGroup)) subGroupMap.set(it.subGroup, []);
+                      subGroupMap.get(it.subGroup).push(it);
+                    }
                     return (
-                      <button
-                        key={item.path}
-                        type="button"
-                        className={isNavItemActive(item) ? "active" : ""}
-                        onClick={() => navigate(item.path)}
-                      >
-                        <Icon size={18} />
-                        {item.label}
-                      </button>
+                      <>
+                        {directItems.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <button
+                              key={item.path}
+                              type="button"
+                              className={isNavItemActive(item) ? "active" : ""}
+                              onClick={() => navigate(item.path)}
+                            >
+                              <Icon size={18} />
+                              {item.label}
+                            </button>
+                          );
+                        })}
+                        {Array.from(subGroupMap.entries()).map(([subName, subItems]) => {
+                          const subKey = `${groupEntry.group}:${subName}`;
+                          const isSubCollapsed = Boolean(collapsedGroups[subKey]);
+                          return (
+                            <div key={subKey} className="drawer-subgroup">
+                              <button
+                                type="button"
+                                className="drawer-section-toggle drawer-subsection-toggle"
+                                aria-expanded={!isSubCollapsed}
+                                onClick={() => toggleGroup(subKey)}
+                              >
+                                <span>{subName}</span>
+                                {isSubCollapsed ? (
+                                  <ChevronRight size={13} />
+                                ) : (
+                                  <ChevronDown size={13} />
+                                )}
+                              </button>
+                              {!isSubCollapsed
+                                ? subItems.map((item) => {
+                                    const Icon = item.icon;
+                                    return (
+                                      <button
+                                        key={item.path}
+                                        type="button"
+                                        className={`drawer-subitem${isNavItemActive(item) ? " active" : ""}`}
+                                        onClick={() => navigate(item.path)}
+                                      >
+                                        <Icon size={17} />
+                                        {item.label}
+                                      </button>
+                                    );
+                                  })
+                                : null}
+                            </div>
+                          );
+                        })}
+                      </>
                     );
-                  })
+                  })()
                 : null}
             </div>
           );

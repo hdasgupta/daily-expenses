@@ -430,3 +430,20 @@
   gap: 6px;
   min-width: 0;
 }
+
+.drawer-subgroup {
+  margin: 4px 0 4px 10px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+
+.navigation-drawer button.drawer-section-toggle.drawer-subsection-toggle {
+  font-size: 0.72rem;
+  opacity: 0.85;
+  padding: 6px 8px;
+}
+
+.navigation-drawer button.drawer-subitem {
+  font-size: 0.88rem;
+  padding-left: 10px;
+}
