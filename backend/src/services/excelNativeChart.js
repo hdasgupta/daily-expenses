@@ -52,9 +52,10 @@ function buildBarChartXml({
       const colLetter = colIndexToLetter(idx + 2);
       const txRef = `${safeSheet}!$${colLetter}$${headerRow}`;
       const valRef = `${safeSheet}!$${colLetter}$${dataStartRow}:$${colLetter}$${dataEndRow}`;
-      const hex = String(s?.color || CHART_PALETTE[idx % CHART_PALETTE.length])
-        .replace("#", "")
-        .toUpperCase();
+      const rawHex = String(s?.color || "").replace("#", "").trim().toUpperCase();
+      const hex = /^[0-9A-F]{6}$/.test(rawHex)
+        ? rawHex
+        : CHART_PALETTE[idx % CHART_PALETTE.length];
       return `<c:ser>
         <c:idx val="${idx}"/>
         <c:order val="${idx}"/>

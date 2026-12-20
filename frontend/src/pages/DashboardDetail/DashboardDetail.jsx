@@ -918,20 +918,37 @@ export default function DashboardDetail({ navigate, user }) {
     }
     setExportingExcel(true);
     try {
-      const isStacked = Boolean(chartModel?.stackedCategory) && Array.isArray(chartModel?.categories) && chartModel.categories.length > 0;
-      const chartLabels = (chartData || []).map((pt) =>
-        String(pt.chartLabel || pt.label || pt.period || pt[chartModel?.periodColumn] || ""),
-      );
-      const seriesDefs = isStacked
-        ? chartModel.categories.map((c) => ({ dataKey: c.key, name: c.label, color: c.color }))
-        : Array.isArray(chartModel?.series) && chartModel.series.length
+      const isStacked = Boolean(chartModel?.stackedCategory);
+      const chartLabels = (chartData || []).map((pt) => {
+        const rawLabel =
+          pt.chartLabel ||
+          pt.label ||
+          pt.period ||
+          (chartModel?.periodColumn ? pt[chartModel.periodColumn] : "") ||
+          "";
+        return String(rawLabel || "—");
+      });
+      const seriesDefs =
+        Array.isArray(chartModel?.series) && chartModel.series.length > 0
           ? chartModel.series
-          : [{ dataKey: "chartValue", name: report?.label || "Total (₹)", color: "#2563eb" }];
-      const chartSeries = seriesDefs.map((s) => ({
-        name: String(s.name || s.label || s.dataKey || "Value"),
-        color: s.color || "",
-        values: (chartData || []).map((pt) => Number(pt[s.dataKey] ?? pt.chartValue ?? pt.total ?? pt.amount ?? 0)),
-      }));
+          : [{ dataKey: "chartValue", label: report?.label || "Total (₹)", fill: "#2563eb" }];
+      const chartSeries = seriesDefs.map((s) => {
+        const baseLabel = String(s.name || s.label || s.dataKey || "Value");
+        const fullName =
+          s.survivor && !baseLabel.includes(String(s.survivor))
+            ? `${baseLabel} (${s.survivor})`
+            : baseLabel;
+        const rawColor = String(s.color || s.fill || "").replace("#", "").trim();
+        const safeColor = /^[0-9A-Fa-f]{6}$/.test(rawColor) ? rawColor : "";
+        return {
+          name: fullName,
+          color: safeColor,
+          values: (chartData || []).map((pt) => {
+            const v = Number(pt?.[s.dataKey] ?? 0);
+            return Number.isFinite(v) ? Number(v.toFixed(2)) : 0;
+          }),
+        };
+      });
 
       const blob = await downloadApiPostBlob("/dashboard/export-xlsx", {
         title: report?.label || "Dashboard Details",
