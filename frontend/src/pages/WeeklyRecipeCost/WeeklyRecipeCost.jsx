@@ -74,7 +74,7 @@ const PERIOD_CONFIG = {
   weekly: {
     title: "Weekly Diet Cost",
     subtitle:
-      "Last 4 weeks analysis · Per-week average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
+      "Current week + 4 complete past weeks analysis · Per-week average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
     chartTitle: "{cfg.chartTitle}",
     tableTitle: "Weekly Breakdown",
     periodColLabel: "Week (Sun–Sat)",
@@ -88,7 +88,7 @@ const PERIOD_CONFIG = {
   monthly: {
     title: "Monthly Diet Cost",
     subtitle:
-      "Last 3 months analysis · Per-month average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
+      "Current month + 3 complete past months analysis · Per-month average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
     chartTitle: "Average Daily Diet Cost per Month",
     tableTitle: "Monthly Breakdown",
     periodColLabel: "Month",
@@ -102,7 +102,7 @@ const PERIOD_CONFIG = {
   yearly: {
     title: "Yearly Diet Cost",
     subtitle:
-      "Last 2 years analysis · Per-year average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
+      "Current year + 2 complete past years analysis · Per-year average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
     chartTitle: "Average Daily Diet Cost per Year",
     tableTitle: "Yearly Breakdown",
     periodColLabel: "Year",
@@ -119,14 +119,18 @@ function getDefaultFromForPeriod(defaultTo, period) {
   if (period === "daily") return shiftIsoDate(defaultTo, -6);
   if (period === "monthly") {
     const [y, m] = String(defaultTo).split("-").map(Number);
-    const dt = new Date(Date.UTC(y, m - 1 - 2, 1));
+    const dt = new Date(Date.UTC(y, m - 1 - 3, 1));
     return dt.toISOString().slice(0, 10);
   }
   if (period === "yearly") {
     const y = Number(String(defaultTo).slice(0, 4)) || new Date().getUTCFullYear();
-    return `${y - 1}-01-01`;
+    return `${y - 2}-01-01`;
   }
-  return shiftIsoDate(defaultTo, -27);
+  // Weekly (Sun–Sat): current broken week + 4 complete past weeks
+  const [y, m, d] = String(defaultTo).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1, 12));
+  const currentWeekStart = shiftIsoDate(defaultTo, -dt.getUTCDay());
+  return shiftIsoDate(currentWeekStart, -28);
 }
 
 function formatPeriodDisplay(row, period) {
