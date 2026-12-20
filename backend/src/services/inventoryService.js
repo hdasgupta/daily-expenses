@@ -3750,7 +3750,7 @@ export async function getDietChartStockCoverage({
 
 export async function getPastSevenDaysMissingStockOutRecipes({ locationId = "" } = {}) {
   await ensureInventorySchema();
-  const end = todayIso();
+  const end = covAddDays(todayIso(), -1);
   const start = covAddDays(end, -6);
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
     ? String(locationId).trim()
