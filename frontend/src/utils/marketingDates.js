@@ -54,7 +54,7 @@ export function addDaysIso(iso, deltaDays) {
 }
 
 /**
- * Returns the earliest date >= baseIso matching any weekday in `rawWeekdays`.
+ * Returns the nearest past (or same-day) date <= baseIso matching any weekday in `rawWeekdays`.
  * Falls back to `baseIso` when no weekdays are configured.
  */
 export function getNearestMarketingDate(baseIso, rawWeekdays) {
@@ -65,7 +65,7 @@ export function getNearestMarketingDate(baseIso, rawWeekdays) {
   const daySet = new Set(days);
   for (let offset = 0; offset < 7; offset += 1) {
     const candidate = new Date(dt.getTime());
-    candidate.setUTCDate(candidate.getUTCDate() + offset);
+    candidate.setUTCDate(candidate.getUTCDate() - offset);
     if (daySet.has(candidate.getUTCDay())) {
       return formatIsoUtc(candidate);
     }

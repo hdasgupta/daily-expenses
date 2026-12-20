@@ -1019,7 +1019,6 @@ export default function SevenDayStockCoverage() {
             const prevDate = getPrevMarketingDate(
               marketingModal.purchaseDate,
               locWeekdays,
-              startDate,
             );
             const nextDate = getNextMarketingDate(marketingModal.purchaseDate, locWeekdays);
             const chosenLoc = locations.find(
