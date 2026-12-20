@@ -59,11 +59,12 @@ export async function exportReportXlsx(req, res) {
     description: String(b.description || ""),
     reportKey: String(b.reportKey || ""),
     selection: b.selection && typeof b.selection === "object" ? b.selection : {},
+    activeFilterSummary: String(b.activeFilterSummary || ""),
     columns: Array.isArray(b.columns) ? b.columns : [],
     rows: Array.isArray(b.rows) ? b.rows : [],
     chartLabels: Array.isArray(b.chartLabels) ? b.chartLabels : [],
     chartSeries: Array.isArray(b.chartSeries) ? b.chartSeries : [],
-    chartImageBase64: typeof b.chartImageBase64 === "string" ? b.chartImageBase64 : "",
+    chartStacked: Boolean(b.chartStacked),
     chartWidth: Number(b.chartWidth) || 920,
     chartHeight: Number(b.chartHeight) || 400,
   });

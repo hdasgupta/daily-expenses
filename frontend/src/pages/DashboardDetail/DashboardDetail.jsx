@@ -727,39 +727,185 @@ export default function DashboardDetail({ navigate, user }) {
   const [exportingExcel, setExportingExcel] = useState(false);
   const chartModel = useMemo(() => buildChartModel(filteredData), [filteredData]);
 
-  async function captureChartPngBase64() {
-    const svgEl = document.querySelector(".dashboard-detail-chart svg.recharts-surface");
-    if (!svgEl) return { base64: "", width: 880, height: 380 };
-    try {
-      const rect = svgEl.getBoundingClientRect();
-      const width = Math.max(320, Math.round(rect.width || 880));
-      const height = Math.max(200, Math.round(rect.height || 380));
-      const clone = svgEl.cloneNode(true);
-      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-      clone.setAttribute("width", String(width));
-      clone.setAttribute("height", String(height));
-      const svgText = new XMLSerializer().serializeToString(clone);
-      const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(svgBlob);
-      const img = await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = url;
-      });
-      const scale = 2;
-      const canvas = document.createElement("canvas");
-      canvas.width = width * scale;
-      canvas.height = height * scale;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      return { base64: canvas.toDataURL("image/png"), width, height };
-    } catch {
-      return { base64: "", width: 880, height: 380 };
+  function renderBarChartPngBase64() {
+    const dataPoints = Array.isArray(chartModel?.data) ? chartModel.data : [];
+    if (!dataPoints.length) return { base64: "", width: 920, height: 420 };
+
+    const PALETTE = [
+      "#2563eb", "#16a34a", "#f59e0b", "#dc2626", "#7c3aed",
+      "#0891b2", "#ea580c", "#db2777", "#65a30d", "#4f46e5",
+    ];
+    const isStacked = Boolean(chartModel?.stackedCategory) && Array.isArray(chartModel?.categories) && chartModel.categories.length > 0;
+    const isMulti = Boolean(chartModel?.multiSeries) && Array.isArray(chartModel?.series) && chartModel.series.length > 0;
+    const seriesList = isStacked
+      ? chartModel.categories.map((c, i) => ({
+          dataKey: c.key,
+          name: String(c.label || c.key),
+          color: c.color || PALETTE[i % PALETTE.length],
+        }))
+      : isMulti
+        ? chartModel.series.map((s, i) => ({
+            dataKey: s.dataKey,
+            name: String(s.name || s.label || s.dataKey),
+            color: s.color || PALETTE[i % PALETTE.length],
+          }))
+        : [
+            {
+              dataKey: "chartValue",
+              name: report?.label || "Total",
+              color: "#2563eb",
+            },
+          ];
+
+    const labels = dataPoints.map((pt) =>
+      String(pt.chartLabel || pt.label || pt.period || pt[chartModel?.periodColumn] || ""),
+    );
+    const barTotals = dataPoints.map((pt) => {
+      if (isStacked) {
+        return seriesList.reduce((acc, s) => acc + Math.max(0, Number(pt[s.dataKey] || 0)), 0);
+      }
+      return Math.max(
+        0,
+        ...seriesList.map((s) => Number(pt[s.dataKey] ?? pt.chartValue ?? pt.total ?? pt.amount ?? 0)),
+      );
+    });
+    const maxVal = Math.max(1, ...barTotals) * 1.16;
+
+    const scale = 2;
+    const minW = Math.max(920, dataPoints.length * (isMulti && !isStacked ? Math.max(58, seriesList.length * 22) : 64) + 140);
+    const width = Math.min(2200, minW);
+    const legendRows = seriesList.length > 1 ? Math.ceil(seriesList.length / 5) : 0;
+    const padTop = 58 + legendRows * 22;
+    const padRight = 32;
+    const padBottom = labels.some((l) => l.length > 10) || dataPoints.length > 8 ? 105 : 64;
+    const padLeft = 86;
+    const height = 400 + legendRows * 22 + (padBottom > 70 ? 35 : 0);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+
+    // Background
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+
+    // Title
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(String(report?.label || "Summary Bar Chart"), 24, 28);
+    if (chartModel?.description) {
+      ctx.fillStyle = "#475569";
+      ctx.font = "11px system-ui, -apple-system, sans-serif";
+      ctx.fillText(String(chartModel.description), 24, 46);
     }
+
+    // Legend
+    if (seriesList.length > 1) {
+      ctx.font = "11px system-ui, -apple-system, sans-serif";
+      let lx = 24;
+      let ly = 66;
+      const colW = Math.max(140, (width - 48) / Math.min(5, seriesList.length));
+      seriesList.forEach((s, idx) => {
+        if (idx > 0 && idx % 5 === 0) {
+          lx = 24;
+          ly += 20;
+        }
+        ctx.fillStyle = s.color;
+        ctx.fillRect(lx, ly - 9, 12, 12);
+        ctx.fillStyle = "#1e293b";
+        ctx.textAlign = "left";
+        const lbl = s.name.length > 22 ? s.name.slice(0, 21) + "…" : s.name;
+        ctx.fillText(lbl, lx + 17, ly + 1);
+        lx += colW;
+      });
+    }
+
+    const plotW = width - padLeft - padRight;
+    const plotH = height - padTop - padBottom;
+
+    // Gridlines + Y ticks
+    const ticks = 5;
+    ctx.font = "11px system-ui, -apple-system, sans-serif";
+    for (let i = 0; i <= ticks; i += 1) {
+      const frac = i / ticks;
+      const y = padTop + plotH - frac * plotH;
+      ctx.strokeStyle = i === 0 ? "#94a3b8" : "#e2e8f0";
+      ctx.lineWidth = i === 0 ? 1.2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(width - padRight, y);
+      ctx.stroke();
+
+      const tickVal = Math.round(maxVal * frac);
+      ctx.fillStyle = "#475569";
+      ctx.textAlign = "right";
+      ctx.fillText(`₹${tickVal.toLocaleString("en-IN")}`, padLeft - 8, y + 4);
+    }
+
+    // Bars
+    const slotW = plotW / dataPoints.length;
+    const groupW = Math.max(14, slotW * 0.72);
+    dataPoints.forEach((pt, idx) => {
+      const slotCenter = padLeft + slotW * idx + slotW / 2;
+      if (isStacked) {
+        let curY = padTop + plotH;
+        const barW = Math.min(54, groupW);
+        seriesList.forEach((s) => {
+          const val = Math.max(0, Number(pt[s.dataKey] || 0));
+          if (val <= 0) return;
+          const bh = (val / maxVal) * plotH;
+          curY -= bh;
+          ctx.fillStyle = s.color;
+          ctx.fillRect(slotCenter - barW / 2, curY, barW, bh);
+        });
+        const total = barTotals[idx];
+        if (total > 0 && dataPoints.length <= 24) {
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "bold 10px system-ui, -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`₹${Math.round(total).toLocaleString("en-IN")}`, slotCenter, Math.max(padTop + 10, curY - 5));
+        }
+      } else {
+        const barW = Math.min(44, Math.max(8, (groupW - (seriesList.length - 1) * 3) / seriesList.length));
+        const totalGroupW = barW * seriesList.length + (seriesList.length - 1) * 3;
+        const startX = slotCenter - totalGroupW / 2;
+        seriesList.forEach((s, sIdx) => {
+          const val = Math.max(0, Number(pt[s.dataKey] ?? pt.chartValue ?? pt.total ?? pt.amount ?? 0));
+          const bh = (val / maxVal) * plotH;
+          const bx = startX + sIdx * (barW + 3);
+          const by = padTop + plotH - bh;
+          ctx.fillStyle = s.color;
+          ctx.fillRect(bx, by, barW, bh);
+          if (val > 0 && dataPoints.length <= 16 && seriesList.length <= 2) {
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 10px system-ui, -apple-system, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`₹${Math.round(val).toLocaleString("en-IN")}`, bx + barW / 2, Math.max(padTop + 10, by - 5));
+          }
+        });
+      }
+
+      // X-axis label
+      const lbl = labels[idx].length > 18 ? labels[idx].slice(0, 17) + "…" : labels[idx];
+      ctx.save();
+      ctx.fillStyle = "#334155";
+      ctx.font = "10.5px system-ui, -apple-system, sans-serif";
+      if (padBottom > 70) {
+        ctx.translate(slotCenter, padTop + plotH + 10);
+        ctx.rotate(-Math.PI / 5);
+        ctx.textAlign = "right";
+        ctx.fillText(lbl, 0, 4);
+      } else {
+        ctx.textAlign = "center";
+        ctx.fillText(lbl, slotCenter, padTop + plotH + 20);
+      }
+      ctx.restore();
+    });
+
+    return { base64: canvas.toDataURL("image/png"), width, height };
   }
 
   async function handleDownloadExcel() {
@@ -772,33 +918,48 @@ export default function DashboardDetail({ navigate, user }) {
     }
     setExportingExcel(true);
     try {
-      const captured = await captureChartPngBase64();
+      const isStacked = Boolean(chartModel?.stackedCategory) && Array.isArray(chartModel?.categories) && chartModel.categories.length > 0;
       const chartLabels = (chartData || []).map((pt) =>
-        String(pt.chartLabel || pt.label || pt.period || ""),
+        String(pt.chartLabel || pt.label || pt.period || pt[chartModel?.periodColumn] || ""),
       );
-      const seriesDefs =
-        Array.isArray(chartModel?.series) && chartModel.series.length
+      const seriesDefs = isStacked
+        ? chartModel.categories.map((c) => ({ dataKey: c.key, name: c.label, color: c.color }))
+        : Array.isArray(chartModel?.series) && chartModel.series.length
           ? chartModel.series
-          : chartModel?.stackedCategory && Array.isArray(chartModel.categories)
-            ? chartModel.categories.map((c) => ({ dataKey: c.key, name: c.label }))
-            : [{ dataKey: "chartValue", name: "Total (₹)" }];
+          : [{ dataKey: "chartValue", name: report?.label || "Total (₹)", color: "#2563eb" }];
       const chartSeries = seriesDefs.map((s) => ({
         name: String(s.name || s.label || s.dataKey || "Value"),
-        values: (chartData || []).map((pt) => Number(pt[s.dataKey] ?? pt.total ?? pt.amount ?? 0)),
+        color: s.color || "",
+        values: (chartData || []).map((pt) => Number(pt[s.dataKey] ?? pt.chartValue ?? pt.total ?? pt.amount ?? 0)),
       }));
 
       const blob = await downloadApiPostBlob("/dashboard/export-xlsx", {
         title: report?.label || "Dashboard Details",
         description: chartModel?.description || report?.help || "",
         reportKey: report?.key || "",
-        selection: {},
+        selection: {
+          categories: categoryFilters.length
+            ? categories.filter((c) => categoryFilters.includes(String(c.id))).map((c) => c.name)
+            : [],
+          survivors: survivorFilters.length
+            ? survivors.filter((s) => survivorFilters.includes(String(s.id))).map((s) => s.name)
+            : [],
+        },
+        activeFilterSummary: [
+          categoryFilters.length
+            ? `Categories: ${categories.filter((c) => categoryFilters.includes(String(c.id))).map((c) => c.name).join(", ")}`
+            : null,
+          survivorFilters.length
+            ? `Survivors: ${survivors.filter((s) => survivorFilters.includes(String(s.id))).map((s) => s.name).join(", ")}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" | "),
         columns,
         rows,
         chartLabels,
         chartSeries,
-        chartImageBase64: captured.base64,
-        chartWidth: captured.width,
-        chartHeight: captured.height,
+        chartStacked: isStacked,
       });
 
       const slug =

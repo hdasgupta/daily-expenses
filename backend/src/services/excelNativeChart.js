@@ -1,0 +1,320 @@
+import JSZip from "jszip";
+
+function xmlEsc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function colIndexToLetter(index1Based) {
+  let n = index1Based;
+  let out = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    out = String.fromCharCode(65 + rem) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+}
+
+const CHART_PALETTE = [
+  "2563EB",
+  "16A34A",
+  "F59E0B",
+  "DC2626",
+  "7C3AED",
+  "0891B2",
+  "EA580C",
+  "DB2777",
+  "65A30D",
+  "4F46E5",
+];
+
+function buildBarChartXml({
+  title = "Summary Bar Chart",
+  sheetName = "Summary & Chart",
+  headerRow = 4,
+  dataStartRow = 5,
+  dataEndRow = 5,
+  seriesList = [],
+  stacked = false,
+}) {
+  const safeSheet = `'${String(sheetName).replace(/'/g, "''")}'`;
+  const catRef = `${safeSheet}!$A$${dataStartRow}:$A$${dataEndRow}`;
+  const grouping = stacked ? "stacked" : "clustered";
+  const overlap = stacked ? '<c:overlap val="100"/>' : '<c:overlap val="-15"/>';
+
+  const seriesXml = seriesList
+    .map((s, idx) => {
+      const colLetter = colIndexToLetter(idx + 2);
+      const txRef = `${safeSheet}!$${colLetter}$${headerRow}`;
+      const valRef = `${safeSheet}!$${colLetter}$${dataStartRow}:$${colLetter}$${dataEndRow}`;
+      const hex = String(s?.color || CHART_PALETTE[idx % CHART_PALETTE.length])
+        .replace("#", "")
+        .toUpperCase();
+      return `<c:ser>
+        <c:idx val="${idx}"/>
+        <c:order val="${idx}"/>
+        <c:tx>
+          <c:strRef>
+            <c:f>${xmlEsc(txRef)}</c:f>
+          </c:strRef>
+        </c:tx>
+        <c:spPr>
+          <a:solidFill>
+            <a:srgbClr val="${xmlEsc(hex)}"/>
+          </a:solidFill>
+          <a:ln>
+            <a:noFill/>
+          </a:ln>
+        </c:spPr>
+        <c:invertIfNegative val="0"/>
+        <c:cat>
+          <c:strRef>
+            <c:f>${xmlEsc(catRef)}</c:f>
+          </c:strRef>
+        </c:cat>
+        <c:val>
+          <c:numRef>
+            <c:f>${xmlEsc(valRef)}</c:f>
+            <c:numCache>
+              <c:formatCode>₹#,##0.00</c:formatCode>
+            </c:numCache>
+          </c:numRef>
+        </c:val>
+      </c:ser>`;
+    })
+    .join("\n");
+
+  const legendXml =
+    seriesList.length > 1
+      ? `<c:legend>
+      <c:legendPos val="b"/>
+      <c:overlay val="0"/>
+    </c:legend>`
+      : "";
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+              xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+              xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:roundedCorners val="0"/>
+  <c:chart>
+    <c:title>
+      <c:tx>
+        <c:rich>
+          <a:bodyPr/>
+          <a:lstStyle/>
+          <a:p>
+            <a:pPr>
+              <a:defRPr sz="1300" b="1">
+                <a:solidFill><a:srgbClr val="0F172A"/></a:solidFill>
+              </a:defRPr>
+            </a:pPr>
+            <a:r>
+              <a:rPr lang="en-IN" sz="1300" b="1"/>
+              <a:t>${xmlEsc(title)}</a:t>
+            </a:r>
+          </a:p>
+        </c:rich>
+      </c:tx>
+      <c:overlay val="0"/>
+    </c:title>
+    <c:autoTitleDeleted val="0"/>
+    <c:plotArea>
+      <c:layout/>
+      <c:barChart>
+        <c:barDir val="col"/>
+        <c:grouping val="${grouping}"/>
+        <c:varyColors val="0"/>
+        ${seriesXml}
+        <c:gapWidth val="80"/>
+        ${overlap}
+        <c:axId val="1001"/>
+        <c:axId val="1002"/>
+      </c:barChart>
+      <c:catAx>
+        <c:axId val="1001"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="b"/>
+        <c:majorTickMark val="out"/>
+        <c:minorTickMark val="none"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="1002"/>
+        <c:crosses val="autoZero"/>
+        <c:auto val="1"/>
+        <c:lblAlgn val="ctr"/>
+        <c:lblOffset val="100"/>
+      </c:catAx>
+      <c:valAx>
+        <c:axId val="1002"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="l"/>
+        <c:majorGridlines>
+          <c:spPr>
+            <a:ln w="6350">
+              <a:solidFill><a:srgbClr val="E2E8F0"/></a:solidFill>
+            </a:ln>
+          </c:spPr>
+        </c:majorGridlines>
+        <c:numFmt formatCode="₹#,##0" sourceLinked="0"/>
+        <c:majorTickMark val="none"/>
+        <c:minorTickMark val="none"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="1001"/>
+        <c:crosses val="autoZero"/>
+        <c:crossBetween val="between"/>
+      </c:valAx>
+    </c:plotArea>
+    ${legendXml}
+    <c:plotVisOnly val="1"/>
+  </c:chart>
+</c:chartSpace>`;
+}
+
+function buildDrawingXml({ fromRow = 3, toRow = 22, fromCol = 0, toCol = 10 }) {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+          xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <xdr:twoCellAnchor>
+    <xdr:from>
+      <xdr:col>${fromCol}</xdr:col>
+      <xdr:colOff>0</xdr:colOff>
+      <xdr:row>${fromRow}</xdr:row>
+      <xdr:rowOff>0</xdr:rowOff>
+    </xdr:from>
+    <xdr:to>
+      <xdr:col>${toCol}</xdr:col>
+      <xdr:colOff>0</xdr:colOff>
+      <xdr:row>${toRow}</xdr:row>
+      <xdr:rowOff>0</xdr:rowOff>
+    </xdr:to>
+    <xdr:graphicFrame macro="">
+      <xdr:nvGraphicFramePr>
+        <xdr:cNvPr id="2" name="Summary Bar Chart"/>
+        <xdr:cNvGraphicFramePr/>
+      </xdr:nvGraphicFramePr>
+      <xdr:xfrm>
+        <a:off x="0" y="0"/>
+        <a:ext cx="0" cy="0"/>
+      </xdr:xfrm>
+      <a:graphic>
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+          <c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+                   xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+                   r:id="rId1"/>
+        </a:graphicData>
+      </a:graphic>
+    </xdr:graphicFrame>
+    <xdr:clientData/>
+  </xdr:twoCellAnchor>
+</xdr:wsDr>`;
+}
+
+/**
+ * Injects a true native interactive OOXML bar chart into an ExcelJS .xlsx buffer
+ * referencing the Summary Table cells on Sheet 1 (`Summary & Chart`).
+ */
+export async function injectNativeBarChart(
+  xlsxBuffer,
+  {
+    title = "Summary Bar Chart",
+    sheetName = "Summary & Chart",
+    headerRow = 24,
+    dataStartRow = 25,
+    dataEndRow = 25,
+    seriesList = [],
+    stacked = false,
+    anchorFromRow = 3,
+    anchorToRow = 22,
+    anchorToCol = 10,
+  },
+) {
+  if (!seriesList.length || dataEndRow < dataStartRow) {
+    return xlsxBuffer;
+  }
+
+  const zip = await JSZip.loadAsync(xlsxBuffer);
+
+  // 1. Add chart XML
+  zip.file(
+    "xl/charts/chart1.xml",
+    buildBarChartXml({
+      title,
+      sheetName,
+      headerRow,
+      dataStartRow,
+      dataEndRow,
+      seriesList,
+      stacked,
+    }),
+  );
+
+  // 2. Add drawing XML + drawing rels
+  zip.file(
+    "xl/drawings/drawing1.xml",
+    buildDrawingXml({
+      fromRow: anchorFromRow,
+      toRow: anchorToRow,
+      fromCol: 0,
+      toCol: Math.max(8, anchorToCol),
+    }),
+  );
+  zip.file(
+    "xl/drawings/_rels/drawing1.xml.rels",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1"
+                Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart"
+                Target="../charts/chart1.xml"/>
+</Relationships>`,
+  );
+
+  // 3. Link sheet1.xml -> drawing1.xml
+  const sheet1Path = "xl/worksheets/sheet1.xml";
+  const sheet1Xml = await zip.file(sheet1Path).async("string");
+  if (!sheet1Xml.includes("rIdChartDrawing1")) {
+    const patchedSheet1 = sheet1Xml.replace(
+      "</worksheet>",
+      '<drawing r:id="rIdChartDrawing1"/></worksheet>',
+    );
+    zip.file(sheet1Path, patchedSheet1);
+  }
+
+  const sheet1RelsPath = "xl/worksheets/_rels/sheet1.xml.rels";
+  const drawingRelTag = `<Relationship Id="rIdChartDrawing1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>`;
+  if (zip.file(sheet1RelsPath)) {
+    const relsXml = await zip.file(sheet1RelsPath).async("string");
+    if (!relsXml.includes("rIdChartDrawing1")) {
+      zip.file(sheet1RelsPath, relsXml.replace("</Relationships>", `${drawingRelTag}</Relationships>`));
+    }
+  } else {
+    zip.file(
+      sheet1RelsPath,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${drawingRelTag}
+</Relationships>`,
+    );
+  }
+
+  // 4. Register Content Types for drawing1.xml and chart1.xml
+  const ctPath = "[Content_Types].xml";
+  let ctXml = await zip.file(ctPath).async("string");
+  const drawingOverride = `<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`;
+  const chartOverride = `<Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`;
+  if (!ctXml.includes("/xl/drawings/drawing1.xml")) {
+    ctXml = ctXml.replace("</Types>", `${drawingOverride}</Types>`);
+  }
+  if (!ctXml.includes("/xl/charts/chart1.xml")) {
+    ctXml = ctXml.replace("</Types>", `${chartOverride}</Types>`);
+  }
+  zip.file(ctPath, ctXml);
+
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}

@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { runDashboardReport } from "./dashboardReportService.js";
 import { isStorageConfigured, signedObjectUrl } from "./storageService.js";
+import { injectNativeBarChart } from "./excelNativeChart.js";
 
 const PROOF_LINK_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
@@ -69,13 +70,12 @@ export async function buildDashboardDetailXlsx({
   description = "",
   reportKey = "",
   selection = {},
+  activeFilterSummary = "",
   columns = [],
   rows = [],
   chartLabels = [],
   chartSeries = [],
-  chartImageBase64 = "",
-  chartWidth = 960,
-  chartHeight = 420,
+  chartStacked = false,
 }) {
   // Fetch true dashboard drilldown raw rows when reportKey is supplied
   let rawColumns = Array.isArray(columns) ? columns : [];
@@ -87,21 +87,41 @@ export async function buildDashboardDetailXlsx({
       const drill = await runDashboardReport(reportKey, "drilldown", selection || {});
       if (Array.isArray(drill?.rows) && drill.rows.length > 0) {
         rawRows = drill.rows;
-        rawColumns = Array.isArray(drill.columns) && drill.columns.length > 0
-          ? drill.columns
-          : Object.keys(drill.rows[0] || {});
+        rawColumns =
+          Array.isArray(drill.columns) && drill.columns.length > 0
+            ? drill.columns
+            : Object.keys(drill.rows[0] || {});
+      }
+      const activeCats = Array.isArray(selection?.categories)
+        ? new Set(selection.categories.map((v) => String(v || "").trim().toLowerCase()).filter(Boolean))
+        : new Set();
+      const activeSurvs = Array.isArray(selection?.survivors)
+        ? new Set(selection.survivors.map((v) => String(v || "").trim().toLowerCase()).filter(Boolean))
+        : new Set();
+      if (activeCats.size > 0) {
+        rawRows = rawRows.filter((r) => {
+          const catVal = String(r?.category || r?.category_name || "").trim().toLowerCase();
+          return !catVal || activeCats.has(catVal);
+        });
+      }
+      if (activeSurvs.size > 0) {
+        rawRows = rawRows.filter((r) => {
+          const sVal = String(r?.survivor || r?.survivor_name || "").trim().toLowerCase();
+          return !sVal || activeSurvs.has(sVal);
+        });
       }
       proofUrlMap = await resolveProofUrlMap(rawRows);
     } catch (err) {
       console.error("Failed to fetch dashboard drilldown rows for Excel export", err);
     }
   }
+
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Daily Expenses Tracker";
   workbook.created = new Date();
 
-  // ---- Sheet 1: Summary & Chart ----
-  const summarySheet = workbook.addWorksheet(sanitizeSheetName("Summary & Chart"));
+  const summarySheetName = sanitizeSheetName("Summary & Chart");
+  const summarySheet = workbook.addWorksheet(summarySheetName);
   summarySheet.views = [{ showGridLines: true }];
 
   const titleCell = summarySheet.getCell("A1");
@@ -113,11 +133,12 @@ export async function buildDashboardDetailXlsx({
     fgColor: { argb: "FF1E3A8A" },
   };
   titleCell.alignment = { vertical: "middle", horizontal: "left" };
-  summarySheet.mergeCells("A1:H1");
+  summarySheet.mergeCells("A1:J1");
   summarySheet.getRow(1).height = 30;
 
   const metaLine = [
     description ? String(description) : null,
+    activeFilterSummary ? `Filters: ${activeFilterSummary}` : null,
     `Exported: ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`,
     `Raw Drilldown Rows: ${rawRows.length}`,
   ]
@@ -126,44 +147,22 @@ export async function buildDashboardDetailXlsx({
   const metaCell = summarySheet.getCell("A2");
   metaCell.value = metaLine;
   metaCell.font = { size: 10, italic: true, color: { argb: "FF334155" } };
-  summarySheet.mergeCells("A2:H2");
+  summarySheet.mergeCells("A2:J2");
   summarySheet.getRow(2).height = 20;
 
-  let nextRow = 4;
-
-  // Embed Bar Chart PNG if provided by frontend
-  const cleanB64 = String(chartImageBase64 || "").replace(/^data:image\/png;base64,/, "").trim();
-  if (cleanB64) {
-    try {
-      const imgBuffer = Buffer.from(cleanB64, "base64");
-      if (imgBuffer.length > 0) {
-        const imageId = workbook.addImage({
-          buffer: imgBuffer,
-          extension: "png",
-        });
-        const targetW = Math.min(920, Math.max(480, Number(chartWidth) || 880));
-        const targetH = Math.min(480, Math.max(240, Number(chartHeight) || 380));
-        summarySheet.addImage(imageId, {
-          tl: { col: 0, row: nextRow - 1 },
-          ext: { width: targetW, height: targetH },
-        });
-        nextRow += Math.ceil(targetH / 20) + 2;
-      }
-    } catch (err) {
-      console.error("Failed to embed dashboard chart PNG in Excel", err);
-    }
-  }
-
-  // Chart summary table
+  // Leave rows 4..22 reserved for the native Excel bar chart
+  const chartHeaderRow = 24;
+  const chartDataStartRow = 25;
   const safeLabels = Array.isArray(chartLabels) ? chartLabels : [];
   const safeSeries = Array.isArray(chartSeries) ? chartSeries : [];
-  if (safeLabels.length > 0 && safeSeries.length > 0) {
-    const headingRow = summarySheet.getRow(nextRow);
-    headingRow.getCell(1).value = "Bar Chart Summary Data";
-    headingRow.getCell(1).font = { size: 12, bold: true, color: { argb: "FF0F172A" } };
-    nextRow += 1;
+  let chartDataEndRow = chartDataStartRow - 1;
 
-    const headerRow = summarySheet.getRow(nextRow);
+  if (safeLabels.length > 0 && safeSeries.length > 0) {
+    const headingRow = summarySheet.getRow(chartHeaderRow - 1);
+    headingRow.getCell(1).value = "Summary Table (Linked to Native Excel Bar Chart)";
+    headingRow.getCell(1).font = { size: 12, bold: true, color: { argb: "FF0F172A" } };
+
+    const headerRow = summarySheet.getRow(chartHeaderRow);
     const chartHeaders = ["Label", ...safeSeries.map((s) => String(s?.name || "Value"))];
     chartHeaders.forEach((h, idx) => {
       const c = headerRow.getCell(idx + 1);
@@ -183,10 +182,9 @@ export async function buildDashboardDetailXlsx({
       };
     });
     headerRow.height = 22;
-    nextRow += 1;
 
     safeLabels.forEach((label, rowIdx) => {
-      const r = summarySheet.getRow(nextRow + rowIdx);
+      const r = summarySheet.getRow(chartDataStartRow + rowIdx);
       const labelCell = r.getCell(1);
       labelCell.value = String(label ?? "");
       labelCell.alignment = { horizontal: "left" };
@@ -206,6 +204,7 @@ export async function buildDashboardDetailXlsx({
       });
     });
 
+    chartDataEndRow = chartDataStartRow + safeLabels.length - 1;
     summarySheet.getColumn(1).width = computeColWidth("Label", safeLabels, (v) => v);
     safeSeries.forEach((series, sIdx) => {
       summarySheet.getColumn(sIdx + 2).width = Math.max(
@@ -296,5 +295,20 @@ export async function buildDashboardDetailXlsx({
     rawSheet.getCell("A1").value = "No drilldown rows available for export.";
   }
 
-  return workbook.xlsx.writeBuffer();
+  const baseBuffer = await workbook.xlsx.writeBuffer();
+  if (safeLabels.length > 0 && safeSeries.length > 0 && chartDataEndRow >= chartDataStartRow) {
+    return injectNativeBarChart(baseBuffer, {
+      title: String(title || "Summary Bar Chart"),
+      sheetName: summarySheetName,
+      headerRow: chartHeaderRow,
+      dataStartRow: chartDataStartRow,
+      dataEndRow: chartDataEndRow,
+      seriesList: safeSeries,
+      stacked: Boolean(chartStacked),
+      anchorFromRow: 3,
+      anchorToRow: 21,
+      anchorToCol: Math.max(10, safeSeries.length + 4),
+    });
+  }
+  return baseBuffer;
 }
