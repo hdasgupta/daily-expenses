@@ -7,18 +7,8 @@ const HOLIDAYS_EVENT = "daily-expenses:holidays-updated";
 export const HOLIDAY_THEME_CHANGED_EVENT = "daily-expenses:holiday-theme-changed";
 const HOLIDAYS_CACHE_KEY = "daily-expenses:holidays-cache";
 
-// Pages that highlight their own date sections/rows/columns instead of using today's full-page theme
-const DATE_SECTION_OR_TABLE_PATHS = new Set([
-  "/inventory",
-  "/recipe-vs-stock",
-  "/marketing-vs-recipe",
-  "/stock-out-variance",
-  "/recipe-cost/daily",
-  "/recipe-cost/weekly",
-  "/recipe-cost/monthly",
-  "/recipe-cost/yearly",
-  "/weekly-recipe-cost",
-]);
+// On Sundays and holidays, all pages use the reddish full-page theme
+const DATE_SECTION_OR_TABLE_PATHS = new Set();
 
 let memoryHolidays = null;
 let inflightPromise = null;
@@ -30,16 +20,16 @@ let nextOverrideId = 1;
 
 function applyResolvedHolidayTheme() {
   if (typeof document === "undefined") return;
-  let active = false;
+  let pageOverrideActive = false;
   if (pageDateOverrides.size > 0) {
-    // Latest active date-filter page override wins
+    // Latest active date-filter page override
     for (const val of pageDateOverrides.values()) {
-      active = val;
+      pageOverrideActive = val;
     }
-  } else {
-    active = defaultHolidayAllowedOnPath && defaultHolidayActive;
   }
-  const nextActive = Boolean(active);
+  const nextActive = Boolean(
+    (defaultHolidayAllowedOnPath && defaultHolidayActive) || pageOverrideActive,
+  );
   document.documentElement.classList.toggle("holiday-theme", nextActive);
   if (typeof window !== "undefined") {
     window.dispatchEvent(
