@@ -32,7 +32,7 @@ function computeColWidth(header, rows, getter) {
     const len = String(getter(row) ?? "").length;
     if (len > maxLen) maxLen = len;
   }
-  return Math.min(48, Math.max(12, maxLen + 3));
+  return Math.min(44, Math.max(12, maxLen + 3));
 }
 
 async function resolveProofUrlMap(rows) {
@@ -65,6 +65,13 @@ async function resolveProofUrlMap(rows) {
   return urlCache;
 }
 
+const THIN_BORDER = {
+  top: { style: "thin", color: { argb: "FFCBD5E1" } },
+  bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
+  left: { style: "thin", color: { argb: "FFCBD5E1" } },
+  right: { style: "thin", color: { argb: "FFCBD5E1" } },
+};
+
 export async function buildDashboardDetailXlsx({
   title = "Dashboard Details",
   description = "",
@@ -73,11 +80,15 @@ export async function buildDashboardDetailXlsx({
   activeFilterSummary = "",
   columns = [],
   rows = [],
+  summaryGroupKeys = [],
+  summaryHeaders = [],
+  summaryRows = [],
   chartLabels = [],
+  chartMultiLevelLabels = [],
   chartSeries = [],
   chartStacked = false,
 }) {
-  // Fetch true dashboard drilldown raw rows when reportKey is supplied
+  // Fetch true dashboard drilldown raw rows
   let rawColumns = Array.isArray(columns) ? columns : [];
   let rawRows = Array.isArray(rows) ? rows : [];
   let proofUrlMap = new Map();
@@ -120,101 +131,177 @@ export async function buildDashboardDetailXlsx({
   workbook.creator = "Daily Expenses Tracker";
   workbook.created = new Date();
 
+  // ---- Sheet 1: Summary & Chart (with vertically merged cells matching Dashboard Details page) ----
   const summarySheetName = sanitizeSheetName("Summary & Chart");
   const summarySheet = workbook.addWorksheet(summarySheetName);
   summarySheet.views = [{ showGridLines: true }];
 
   const titleCell = summarySheet.getCell("A1");
   titleCell.value = String(title || "Dashboard Details");
-  titleCell.font = { size: 16, bold: true, color: { argb: "FFFFFFFF" } };
-  titleCell.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FF1E3A8A" },
-  };
+  titleCell.font = { size: 15, bold: true, color: { argb: "FFFFFFFF" } };
+  titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
   titleCell.alignment = { vertical: "middle", horizontal: "left" };
-  summarySheet.mergeCells("A1:J1");
-  summarySheet.getRow(1).height = 30;
+  summarySheet.mergeCells("A1:I1");
+  summarySheet.getRow(1).height = 28;
 
   const metaLine = [
     description ? String(description) : null,
     activeFilterSummary ? `Filters: ${activeFilterSummary}` : null,
     `Exported: ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`,
-    `Raw Drilldown Rows: ${rawRows.length}`,
+    `Raw Rows: ${rawRows.length}`,
   ]
     .filter(Boolean)
     .join("  |  ");
   const metaCell = summarySheet.getCell("A2");
   metaCell.value = metaLine;
-  metaCell.font = { size: 10, italic: true, color: { argb: "FF334155" } };
-  summarySheet.mergeCells("A2:J2");
-  summarySheet.getRow(2).height = 20;
+  metaCell.font = { size: 9.5, italic: true, color: { argb: "FF334155" } };
+  summarySheet.mergeCells("A2:I2");
+  summarySheet.getRow(2).height = 18;
 
-  // Leave rows 4..22 reserved for the native Excel bar chart
-  const chartHeaderRow = 24;
-  const chartDataStartRow = 25;
-  const safeLabels = Array.isArray(chartLabels) ? chartLabels : [];
-  const safeSeries = Array.isArray(chartSeries) ? chartSeries : [];
-  let chartDataEndRow = chartDataStartRow - 1;
+  // Main Summary Table starts below the native chart (row 24)
+  const sumStartRow = 24;
+  const groupKeys = Array.isArray(summaryGroupKeys) ? summaryGroupKeys : [];
+  const sHeaders = Array.isArray(summaryHeaders) && summaryHeaders.length
+    ? summaryHeaders
+    : [...groupKeys.map((k) => String(k).replace(/_/g, " ")), "Total (₹)"];
+  const sRows = Array.isArray(summaryRows) ? summaryRows : [];
 
-  if (safeLabels.length > 0 && safeSeries.length > 0) {
-    const headingRow = summarySheet.getRow(chartHeaderRow - 1);
-    headingRow.getCell(1).value = "Summary Table (Linked to Native Excel Bar Chart)";
-    headingRow.getCell(1).font = { size: 12, bold: true, color: { argb: "FF0F172A" } };
+  if (sRows.length > 0 && sHeaders.length > 0) {
+    const labelRow = summarySheet.getRow(sumStartRow - 1);
+    labelRow.getCell(1).value = "Main Summary Table";
+    labelRow.getCell(1).font = { size: 12, bold: true, color: { argb: "FF0F172A" } };
 
-    const headerRow = summarySheet.getRow(chartHeaderRow);
-    const chartHeaders = ["Label", ...safeSeries.map((s) => String(s?.name || "Value"))];
-    chartHeaders.forEach((h, idx) => {
-      const c = headerRow.getCell(idx + 1);
-      c.value = h;
+    const hdrRow = summarySheet.getRow(sumStartRow);
+    sHeaders.forEach((h, idx) => {
+      const c = hdrRow.getCell(idx + 1);
+      c.value = String(h);
       c.font = { bold: true, color: { argb: "FFFFFFFF" } };
-      c.fill = {
-        type: "pattern",
-        pattern: "solid",
-        fgColor: { argb: "FF2563EB" },
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
+      c.alignment = {
+        vertical: "middle",
+        horizontal: idx === sHeaders.length - 1 ? "right" : "left",
       };
-      c.alignment = { vertical: "middle", horizontal: idx === 0 ? "left" : "right" };
-      c.border = {
-        top: { style: "thin", color: { argb: "FFCBD5E1" } },
-        bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
-        left: { style: "thin", color: { argb: "FFCBD5E1" } },
-        right: { style: "thin", color: { argb: "FFCBD5E1" } },
-      };
+      c.border = THIN_BORDER;
     });
-    headerRow.height = 22;
+    hdrRow.height = 22;
 
-    safeLabels.forEach((label, rowIdx) => {
-      const r = summarySheet.getRow(chartDataStartRow + rowIdx);
-      const labelCell = r.getCell(1);
-      labelCell.value = String(label ?? "");
-      labelCell.alignment = { horizontal: "left" };
-      if (rowIdx % 2 === 1) {
-        labelCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
-      }
-      safeSeries.forEach((series, sIdx) => {
-        const rawVal = Array.isArray(series?.values) ? series.values[rowIdx] : 0;
-        const num = Number(rawVal ?? 0);
-        const c = r.getCell(sIdx + 2);
-        c.value = Number.isFinite(num) ? Number(num.toFixed(2)) : 0;
-        c.numFmt = "₹#,##0.00";
-        c.alignment = { horizontal: "right" };
-        if (rowIdx % 2 === 1) {
-          c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+    sRows.forEach((rObj, rIdx) => {
+      const xlRow = summarySheet.getRow(sumStartRow + 1 + rIdx);
+      const cells = Array.isArray(rObj) ? rObj : [];
+      cells.forEach((val, cIdx) => {
+        const c = xlRow.getCell(cIdx + 1);
+        const isAmountCol = cIdx === cells.length - 1;
+        if (isAmountCol) {
+          const num = Number(val ?? 0);
+          c.value = Number.isFinite(num) ? Number(num.toFixed(2)) : 0;
+          c.numFmt = "₹#,##0.00";
+          c.alignment = { vertical: "middle", horizontal: "right" };
+        } else {
+          c.value = String(val ?? "—");
+          c.alignment = { vertical: "middle", horizontal: "left" };
         }
+        c.border = THIN_BORDER;
       });
     });
 
-    chartDataEndRow = chartDataStartRow + safeLabels.length - 1;
-    summarySheet.getColumn(1).width = computeColWidth("Label", safeLabels, (v) => v);
-    safeSeries.forEach((series, sIdx) => {
-      summarySheet.getColumn(sIdx + 2).width = Math.max(
-        16,
-        String(series?.name || "Value").length + 4,
+    // Vertically merge consecutive matching prefix cells for every group-by column (exact Dashboard Details rowSpan logic!)
+    const mergeColsCount = Math.max(0, Math.min(groupKeys.length, sHeaders.length - 1));
+    for (let colIdx = 0; colIdx < mergeColsCount; colIdx += 1) {
+      let rowIdx = 0;
+      while (rowIdx < sRows.length) {
+        let span = 1;
+        while (rowIdx + span < sRows.length) {
+          let samePrefix = true;
+          for (let p = 0; p <= colIdx; p += 1) {
+            if (String(sRows[rowIdx + span]?.[p] ?? "") !== String(sRows[rowIdx]?.[p] ?? "")) {
+              samePrefix = false;
+              break;
+            }
+          }
+          if (!samePrefix) break;
+          span += 1;
+        }
+        if (span > 1) {
+          const startExcelRow = sumStartRow + 1 + rowIdx;
+          const endExcelRow = startExcelRow + span - 1;
+          summarySheet.mergeCells(startExcelRow, colIdx + 1, endExcelRow, colIdx + 1);
+          const topCell = summarySheet.getCell(startExcelRow, colIdx + 1);
+          topCell.alignment = { vertical: "middle", horizontal: "left" };
+          topCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+        }
+        rowIdx += span;
+      }
+    }
+
+    sHeaders.forEach((h, cIdx) => {
+      summarySheet.getColumn(cIdx + 1).width = computeColWidth(
+        h,
+        sRows,
+        (r) => (Array.isArray(r) ? r[cIdx] : ""),
       );
     });
   }
 
-  // ---- Sheet 2: Raw Data (Dashboard Drilldown with clickable Proof Links) ----
+  // ---- Sheet 2: Chart Data (clean unmerged table backing the native multi-level bar chart) ----
+  const dataSheetName = sanitizeSheetName("Chart Data");
+  const dataSheet = workbook.addWorksheet(dataSheetName);
+  const safeLabels = Array.isArray(chartLabels) ? chartLabels : [];
+  const safeMulti = Array.isArray(chartMultiLevelLabels) ? chartMultiLevelLabels : [];
+  const safeSeries = Array.isArray(chartSeries) ? chartSeries : [];
+  const useMultiLevel =
+    safeMulti.length === safeLabels.length &&
+    safeMulti.length > 0 &&
+    Array.isArray(safeMulti[0]) &&
+    safeMulti[0].length > 1;
+  const catColsCount = useMultiLevel ? safeMulti[0].length : 1;
+
+  if (safeLabels.length > 0 && safeSeries.length > 0) {
+    const hdrRow = dataSheet.getRow(1);
+    if (useMultiLevel) {
+      for (let i = 0; i < catColsCount; i += 1) {
+        hdrRow.getCell(i + 1).value = i === 0 ? "Level 1" : `Level ${i + 1}`;
+        hdrRow.getCell(i + 1).font = { bold: true };
+      }
+    } else {
+      hdrRow.getCell(1).value = "Label";
+      hdrRow.getCell(1).font = { bold: true };
+    }
+    safeSeries.forEach((s, sIdx) => {
+      const c = hdrRow.getCell(catColsCount + sIdx + 1);
+      c.value = String(s?.name || `Series ${sIdx + 1}`);
+      c.font = { bold: true };
+    });
+
+    safeLabels.forEach((lbl, rIdx) => {
+      const r = dataSheet.getRow(2 + rIdx);
+      if (useMultiLevel) {
+        safeMulti[rIdx].forEach((part, i) => {
+          r.getCell(i + 1).value = String(part ?? "");
+        });
+      } else {
+        r.getCell(1).value = String(lbl ?? "");
+      }
+      safeSeries.forEach((s, sIdx) => {
+        const val = Number(Array.isArray(s?.values) ? s.values[rIdx] : 0);
+        const c = r.getCell(catColsCount + sIdx + 1);
+        c.value = Number.isFinite(val) ? Number(val.toFixed(2)) : 0;
+        c.numFmt = "₹#,##0.00";
+      });
+    });
+
+    dataSheet.getColumn(1).width = 18;
+    if (useMultiLevel) {
+      for (let i = 2; i <= catColsCount; i += 1) dataSheet.getColumn(i).width = 18;
+    }
+    safeSeries.forEach((s, sIdx) => {
+      dataSheet.getColumn(catColsCount + sIdx + 1).width = Math.max(
+        14,
+        String(s?.name || "").length + 4,
+      );
+    });
+  }
+
+  // ---- Sheet 3: Raw Data (Dashboard Drilldown with clickable Proof Links) ----
   const rawSheet = workbook.addWorksheet(sanitizeSheetName("Raw Data"));
   rawSheet.views = [{ state: "frozen", ySplit: 1 }];
 
@@ -240,11 +327,7 @@ export async function buildDashboardDetailXlsx({
       const c = headerRow.getCell(idx + 1);
       c.value = col.label;
       c.font = { bold: true, color: { argb: "FFFFFFFF" } };
-      c.fill = {
-        type: "pattern",
-        pattern: "solid",
-        fgColor: { argb: "FF0F172A" },
-      };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
       c.alignment = { vertical: "middle", horizontal: "left" };
     });
     headerRow.height = 24;
@@ -296,18 +379,19 @@ export async function buildDashboardDetailXlsx({
   }
 
   const baseBuffer = await workbook.xlsx.writeBuffer();
-  if (safeLabels.length > 0 && safeSeries.length > 0 && chartDataEndRow >= chartDataStartRow) {
+  if (safeLabels.length > 0 && safeSeries.length > 0) {
     return injectNativeBarChart(baseBuffer, {
       title: String(title || "Summary Bar Chart"),
-      sheetName: summarySheetName,
-      headerRow: chartHeaderRow,
-      dataStartRow: chartDataStartRow,
-      dataEndRow: chartDataEndRow,
+      dataSheetName,
+      catColsCount,
+      headerRow: 1,
+      dataStartRow: 2,
+      dataEndRow: 1 + safeLabels.length,
       seriesList: safeSeries,
       stacked: Boolean(chartStacked),
       anchorFromRow: 3,
       anchorToRow: 21,
-      anchorToCol: Math.min(20, Math.max(10, Math.ceil(safeLabels.length * 0.85) + 4, safeSeries.length + 4)),
+      anchorToCol: 9,
     });
   }
   return baseBuffer;

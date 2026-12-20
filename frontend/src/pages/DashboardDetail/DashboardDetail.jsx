@@ -974,7 +974,30 @@ export default function DashboardDetail({ navigate, user }) {
           .join(" | "),
         columns,
         rows,
+        summaryGroupKeys: Array.isArray(filteredData?.groupBy) ? filteredData.groupBy : [],
+        summaryHeaders: [
+          ...(Array.isArray(filteredData?.groupBy) ? filteredData.groupBy : []).map((col) =>
+            String(col || "").replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase()),
+          ),
+          "Total (₹)",
+        ],
+        summaryRows: (Array.isArray(filteredData?.rows) ? filteredData.rows : []).map((r) => [
+          ...(Array.isArray(filteredData?.groupBy) ? filteredData.groupBy : []).map((col) =>
+            prettyValue(r?.[col], col),
+          ),
+          Number(r?.total || 0),
+        ]),
         chartLabels,
+        chartMultiLevelLabels: (chartData || []).map((pt) => {
+          const periodVal = chartModel?.periodColumn ? pt?.[chartModel.periodColumn] : null;
+          if (chartModel?.stackedCategory && periodVal != null && pt?.survivor != null) {
+            return [String(periodVal), String(pt.survivor)];
+          }
+          if (Array.isArray(filteredData?.groupBy) && filteredData.groupBy.length > 1) {
+            return filteredData.groupBy.map((col) => prettyValue(pt?.[col], col));
+          }
+          return [String(pt.chartLabel || pt.label || pt.period || "—")];
+        }),
         chartSeries,
         chartStacked: isStacked,
       });

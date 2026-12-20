@@ -35,21 +35,27 @@ const CHART_PALETTE = [
 
 function buildBarChartXml({
   title = "Summary Bar Chart",
-  sheetName = "Summary & Chart",
-  headerRow = 4,
-  dataStartRow = 5,
-  dataEndRow = 5,
+  dataSheetName = "Chart Data",
+  catColsCount = 1,
+  headerRow = 1,
+  dataStartRow = 2,
+  dataEndRow = 2,
   seriesList = [],
   stacked = false,
 }) {
-  const safeSheet = `'${String(sheetName).replace(/'/g, "''")}'`;
-  const catRef = `${safeSheet}!$A$${dataStartRow}:$A$${dataEndRow}`;
+  const safeSheet = `'${String(dataSheetName).replace(/'/g, "''")}'`;
+  const lastCatLetter = colIndexToLetter(Math.max(1, catColsCount));
+  const catRef =
+    catColsCount > 1
+      ? `${safeSheet}!$A$${dataStartRow}:$${lastCatLetter}$${dataEndRow}`
+      : `${safeSheet}!$A$${dataStartRow}:$A$${dataEndRow}`;
+  const catTag = catColsCount > 1 ? "multiLvlStrRef" : "strRef";
   const grouping = stacked ? "stacked" : "clustered";
-  const overlap = stacked ? '<c:overlap val="100"/>' : '<c:overlap val="-20"/>';
+  const overlap = stacked ? '<c:overlap val="100"/>' : '<c:overlap val="-15"/>';
 
   const seriesXml = seriesList
     .map((s, idx) => {
-      const colLetter = colIndexToLetter(idx + 2);
+      const colLetter = colIndexToLetter(catColsCount + idx + 1);
       const txRef = `${safeSheet}!$${colLetter}$${headerRow}`;
       const valRef = `${safeSheet}!$${colLetter}$${dataStartRow}:$${colLetter}$${dataEndRow}`;
       const rawHex = String(s?.color || "").replace("#", "").trim().toUpperCase();
@@ -74,9 +80,9 @@ function buildBarChartXml({
         </c:spPr>
         <c:invertIfNegative val="0"/>
         <c:cat>
-          <c:strRef>
+          <c:${catTag}>
             <c:f>${xmlEsc(catRef)}</c:f>
-          </c:strRef>
+          </c:${catTag}>
         </c:cat>
         <c:val>
           <c:numRef>
@@ -111,12 +117,12 @@ function buildBarChartXml({
           <a:lstStyle/>
           <a:p>
             <a:pPr>
-              <a:defRPr sz="1300" b="1">
+              <a:defRPr sz="1200" b="1">
                 <a:solidFill><a:srgbClr val="0F172A"/></a:solidFill>
               </a:defRPr>
             </a:pPr>
             <a:r>
-              <a:rPr lang="en-IN" sz="1300" b="1"/>
+              <a:rPr lang="en-IN" sz="1200" b="1"/>
               <a:t>${xmlEsc(title)}</a:t>
             </a:r>
           </a:p>
@@ -132,7 +138,7 @@ function buildBarChartXml({
         <c:grouping val="${grouping}"/>
         <c:varyColors val="0"/>
         ${seriesXml}
-        <c:gapWidth val="220"/>
+        <c:gapWidth val="180"/>
         ${overlap}
         <c:axId val="1001"/>
         <c:axId val="1002"/>
@@ -150,6 +156,7 @@ function buildBarChartXml({
         <c:auto val="1"/>
         <c:lblAlgn val="ctr"/>
         <c:lblOffset val="100"/>
+        ${catColsCount > 1 ? '<c:noMultiLvlLbl val="0"/>' : ""}
       </c:catAx>
       <c:valAx>
         <c:axId val="1002"/>
@@ -178,7 +185,7 @@ function buildBarChartXml({
 </c:chartSpace>`;
 }
 
-function buildDrawingXml({ fromRow = 3, toRow = 22, fromCol = 0, toCol = 10 }) {
+function buildDrawingXml({ fromRow = 3, toRow = 21, fromCol = 0, toCol = 9 }) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
           xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
@@ -217,23 +224,20 @@ function buildDrawingXml({ fromRow = 3, toRow = 22, fromCol = 0, toCol = 10 }) {
 </xdr:wsDr>`;
 }
 
-/**
- * Injects a true native interactive OOXML bar chart into an ExcelJS .xlsx buffer
- * referencing the Summary Table cells on Sheet 1 (`Summary & Chart`).
- */
 export async function injectNativeBarChart(
   xlsxBuffer,
   {
     title = "Summary Bar Chart",
-    sheetName = "Summary & Chart",
-    headerRow = 24,
-    dataStartRow = 25,
-    dataEndRow = 25,
+    dataSheetName = "Chart Data",
+    catColsCount = 1,
+    headerRow = 1,
+    dataStartRow = 2,
+    dataEndRow = 2,
     seriesList = [],
     stacked = false,
     anchorFromRow = 3,
-    anchorToRow = 22,
-    anchorToCol = 10,
+    anchorToRow = 21,
+    anchorToCol = 9,
   },
 ) {
   if (!seriesList.length || dataEndRow < dataStartRow) {
@@ -242,12 +246,12 @@ export async function injectNativeBarChart(
 
   const zip = await JSZip.loadAsync(xlsxBuffer);
 
-  // 1. Add chart XML
   zip.file(
     "xl/charts/chart1.xml",
     buildBarChartXml({
       title,
-      sheetName,
+      dataSheetName,
+      catColsCount,
       headerRow,
       dataStartRow,
       dataEndRow,
@@ -256,14 +260,13 @@ export async function injectNativeBarChart(
     }),
   );
 
-  // 2. Add drawing XML + drawing rels
   zip.file(
     "xl/drawings/drawing1.xml",
     buildDrawingXml({
       fromRow: anchorFromRow,
       toRow: anchorToRow,
       fromCol: 0,
-      toCol: Math.max(8, anchorToCol),
+      toCol: anchorToCol,
     }),
   );
   zip.file(
@@ -276,15 +279,13 @@ export async function injectNativeBarChart(
 </Relationships>`,
   );
 
-  // 3. Link sheet1.xml -> drawing1.xml
   const sheet1Path = "xl/worksheets/sheet1.xml";
   const sheet1Xml = await zip.file(sheet1Path).async("string");
   if (!sheet1Xml.includes("rIdChartDrawing1")) {
-    const patchedSheet1 = sheet1Xml.replace(
-      "</worksheet>",
-      '<drawing r:id="rIdChartDrawing1"/></worksheet>',
+    zip.file(
+      sheet1Path,
+      sheet1Xml.replace("</worksheet>", '<drawing r:id="rIdChartDrawing1"/></worksheet>'),
     );
-    zip.file(sheet1Path, patchedSheet1);
   }
 
   const sheet1RelsPath = "xl/worksheets/_rels/sheet1.xml.rels";
@@ -304,7 +305,6 @@ export async function injectNativeBarChart(
     );
   }
 
-  // 4. Register Content Types for drawing1.xml and chart1.xml
   const ctPath = "[Content_Types].xml";
   let ctXml = await zip.file(ctPath).async("string");
   const drawingOverride = `<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`;
