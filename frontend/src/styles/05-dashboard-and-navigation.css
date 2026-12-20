@@ -521,3 +521,42 @@
   flex-shrink: 0;
   opacity: 0.82;
 }
+
+/* Smooth Expand / Collapse Animation for Every Collapsible Group & Subgroup */
+.drawer-chevron {
+  flex-shrink: 0;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotate(0deg);
+}
+
+.drawer-chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.drawer-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.drawer-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.drawer-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-chevron,
+  .drawer-collapse {
+    transition: none;
+  }
+}
