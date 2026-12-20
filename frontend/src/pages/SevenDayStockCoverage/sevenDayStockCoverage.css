@@ -318,23 +318,38 @@ html.dark .cov-add-mkt-btn:not(.is-shortfall) {
   gap: 10px;
 }
 
+.cov-mkt-readonly-wrap {
+  display: grid;
+  gap: 6px;
+}
+
 .cov-mkt-readonly-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+  align-items: start;
 }
 
 .cov-mkt-readonly-box {
-  min-height: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
-  padding: 6px 10px;
+  padding: 0 10px;
   border-radius: 8px;
   border: 1px solid var(--diet-border, var(--line, rgba(148, 163, 184, 0.35)));
   background: rgba(148, 163, 184, 0.12);
   color: var(--diet-text, var(--text, inherit));
   font-size: 0.85rem;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cov-mkt-days-hint {
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--diet-muted, var(--muted, inherit));
 }
 
 .cov-mkt-actions {

@@ -1201,26 +1201,28 @@ export default function SevenDayStockCoverage() {
                   </header>
 
                   <form onSubmit={handleSubmitMarketingModal} className="cov-mkt-form">
-                    <div className="cov-mkt-readonly-grid">
-                      <div className="cov-mkt-field">
-                        <span>Location</span>
-                        <div className="cov-mkt-readonly-box">
-                          {chosenLoc?.name || selectedLocationName || "—"}
+                    <div className="cov-mkt-readonly-wrap">
+                      <div className="cov-mkt-readonly-grid">
+                        <div className="cov-mkt-field">
+                          <span>Location</span>
+                          <div className="cov-mkt-readonly-box">
+                            {chosenLoc?.name || selectedLocationName || "—"}
+                          </div>
                         </div>
-                        <small className="diet-muted">
-                          Marketing days:{" "}
-                          {locWeekdays.length
-                            ? formatMarketingWeekdays(locWeekdays)
-                            : "Not set (stepping daily)"}
-                        </small>
-                      </div>
-                      <div className="cov-mkt-field">
-                        <span>Category</span>
-                        <div className="cov-mkt-readonly-box">
-                          {marketingModal.categoryName ||
-                            (marketingModal.categoryLoading ? "Loading…" : "—")}
+                        <div className="cov-mkt-field">
+                          <span>Category</span>
+                          <div className="cov-mkt-readonly-box">
+                            {marketingModal.categoryName ||
+                              (marketingModal.categoryLoading ? "Loading…" : "—")}
+                          </div>
                         </div>
                       </div>
+                      <small className="diet-muted cov-mkt-days-hint">
+                        Marketing days:{" "}
+                        {locWeekdays.length
+                          ? formatMarketingWeekdays(locWeekdays)
+                          : "Not set (stepping daily)"}
+                      </small>
                     </div>
 
                     <div className="cov-mkt-field">
