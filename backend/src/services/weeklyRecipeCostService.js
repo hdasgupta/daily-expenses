@@ -384,12 +384,13 @@ export async function getWeeklyRecipeCost({
 
   const approxRecipePriceByKey = new Map();
   const recipeMatchedCount = new Map();
-  const recipesWithLatestStockOut = new Set();
+  const recipePriceSource = new Map();
+
+  // 1) Actual stock-out data first (latest stock-out batch per recipe)
   for (const row of stockOutBatchItemsRes?.rows || []) {
     const rKey = String(row.recipe_key || "")
       .trim()
       .toLowerCase();
-    if (rKey) recipesWithLatestStockOut.add(rKey);
     const pInfo = approxPriceByItemId.get(String(row.item_id || ""));
     if (!rKey || !pInfo) continue;
     const converted = convertRecipeUnitQty(row.qty, row.unit_name, pInfo.unitName);
@@ -397,12 +398,19 @@ export async function getWeeklyRecipeCost({
     const prev = approxRecipePriceByKey.get(rKey) || 0;
     approxRecipePriceByKey.set(rKey, prev + converted * pInfo.unitPrice);
     recipeMatchedCount.set(rKey, (recipeMatchedCount.get(rKey) || 0) + 1);
+    recipePriceSource.set(rKey, "actual");
+  }
+
+  // 2) Fallback to planned stock-out data when a recipe has no usable actual stock-out cost
+  const recipesWithUsableActual = new Set();
+  for (const [rKey, count] of recipeMatchedCount.entries()) {
+    if (count > 0) recipesWithUsableActual.add(rKey);
   }
   for (const row of plannedStockOutItemsRes?.rows || []) {
     const rKey = String(row.recipe_key || "")
       .trim()
       .toLowerCase();
-    if (!rKey || recipesWithLatestStockOut.has(rKey)) continue;
+    if (!rKey || recipesWithUsableActual.has(rKey)) continue;
     const pInfo = approxPriceByItemId.get(String(row.item_id || ""));
     if (!pInfo) continue;
     const converted = convertRecipeUnitQty(row.qty, row.unit_name, pInfo.unitName);
@@ -410,6 +418,7 @@ export async function getWeeklyRecipeCost({
     const prev = approxRecipePriceByKey.get(rKey) || 0;
     approxRecipePriceByKey.set(rKey, prev + converted * pInfo.unitPrice);
     recipeMatchedCount.set(rKey, (recipeMatchedCount.get(rKey) || 0) + 1);
+    recipePriceSource.set(rKey, "planned");
   }
 
   const normalizeMealLabel = (rawMeal) => {
