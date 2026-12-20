@@ -121,6 +121,7 @@ const navItems = [
   },
   {
     group: "Manipulation",
+    subGroup: "Monthly & Audit",
     path: "/survivor-monthly-report",
     label: "Survivor Monthly",
     icon: Users,
@@ -128,6 +129,7 @@ const navItems = [
   },
   {
     group: "Manipulation",
+    subGroup: "Monthly & Audit",
     path: "/audit-pack",
     label: "Audit Pack",
     icon: FileArchive,
