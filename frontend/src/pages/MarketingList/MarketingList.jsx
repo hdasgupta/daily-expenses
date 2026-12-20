@@ -539,6 +539,8 @@ export default function MarketingList({ user, navigate }) {
   const [units, setUnits] = useState([]);
   const [locations, setLocations] = useState([]);
   const [savingWeekdays, setSavingWeekdays] = useState(false);
+  const [weekdaysModalOpen, setWeekdaysModalOpen] = useState(false);
+  const [draftWeekdays, setDraftWeekdays] = useState([]);
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(empty);
   const holidayInfo = useHolidayTheme(form.purchaseDate);
@@ -850,12 +852,24 @@ export default function MarketingList({ user, navigate }) {
     [activeLocationObj],
   );
 
-  async function handleToggleMarketingWeekday(dayValue) {
+  function openWeekdaysModal() {
+    if (!activeLocationObj?.id) return;
+    setDraftWeekdays(normalizeMarketingWeekdays(activeLocationObj.marketing_weekdays));
+    setWeekdaysModalOpen(true);
+  }
+
+  function toggleDraftWeekday(dayValue) {
+    setDraftWeekdays((curr) =>
+      curr.includes(dayValue)
+        ? curr.filter((d) => d !== dayValue)
+        : [...curr, dayValue].sort((a, b) => a - b),
+    );
+  }
+
+  async function handleSaveMarketingWeekdays() {
     if (!activeLocationObj?.id || savingWeekdays) return;
     const prevDays = normalizeMarketingWeekdays(activeLocationObj.marketing_weekdays);
-    const nextDays = prevDays.includes(dayValue)
-      ? prevDays.filter((d) => d !== dayValue)
-      : [...prevDays, dayValue].sort((a, b) => a - b);
+    const nextDays = normalizeMarketingWeekdays(draftWeekdays);
 
     setSavingWeekdays(true);
     setLocations((curr) =>
@@ -878,6 +892,7 @@ export default function MarketingList({ user, navigate }) {
             : loc,
         ),
       );
+      setWeekdaysModalOpen(false);
       showToast(
         confirmed.length
           ? `${activeLocationObj.name}: ${formatMarketingWeekdays(confirmed)}`
@@ -2568,36 +2583,23 @@ export default function MarketingList({ user, navigate }) {
               </select>
               {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
               {activeLocationObj ? (
-                <div className="marketing-weekdays-panel" role="group" aria-label="Marketing weekdays">
-                  <div className="marketing-weekdays-header">
-                    <span className="marketing-weekdays-title">Marketing weekdays</span>
-                    <span className="marketing-weekdays-summary">
+                <div className="marketing-weekdays-trigger-row">
+                  <button
+                    type="button"
+                    className="marketing-weekdays-trigger-btn"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      openWeekdaysModal();
+                    }}
+                  >
+                    <Calendar size={13} />
+                    <span>
+                      Marketing days:{" "}
                       {activeLocationWeekdays.length
                         ? formatMarketingWeekdays(activeLocationWeekdays)
-                        : "Tap days to set"}
+                        : "Set weekdays"}
                     </span>
-                  </div>
-                  <div className="marketing-weekdays-chips">
-                    {WEEKDAY_OPTIONS.map((opt) => {
-                      const active = activeLocationWeekdays.includes(opt.value);
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          disabled={savingWeekdays}
-                          aria-pressed={active}
-                          className={`marketing-weekday-chip${active ? " is-active" : ""}`}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            void handleToggleMarketingWeekday(opt.value);
-                          }}
-                          title={`${active ? "Remove" : "Add"} ${opt.label} for ${activeLocationObj.name}`}
-                        >
-                          {opt.short}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  </button>
                 </div>
               ) : null}
             </label>
@@ -3943,6 +3945,71 @@ export default function MarketingList({ user, navigate }) {
           setProofViewerUrl("");
         }}
       />
+
+      {weekdaysModalOpen && activeLocationObj ? (
+        <Modal
+          open={Boolean(weekdaysModalOpen && activeLocationObj)}
+          title="Marketing Weekdays"
+          onClose={() => !savingWeekdays && setWeekdaysModalOpen(false)}
+        >
+          <div className="marketing-weekdays-modal-body">
+            <div className="marketing-weekdays-modal-loc">
+              <strong>{activeLocationObj.name}</strong>
+              <span className="marketing-weekdays-summary">
+                {draftWeekdays.length
+                  ? formatMarketingWeekdays(draftWeekdays)
+                  : "No weekdays selected"}
+              </span>
+            </div>
+            <div className="marketing-weekdays-modal-grid" role="group" aria-label="Select marketing weekdays">
+              {WEEKDAY_OPTIONS.map((opt) => {
+                const active = draftWeekdays.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={savingWeekdays}
+                    aria-pressed={active}
+                    className={`marketing-weekday-modal-option${active ? " is-active" : ""}`}
+                    onClick={() => toggleDraftWeekday(opt.value)}
+                  >
+                    <span>{opt.label}</span>
+                    {active ? <Check size={14} /> : null}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="marketing-weekdays-modal-actions">
+              <button
+                type="button"
+                className="ghost-button"
+                disabled={savingWeekdays || !draftWeekdays.length}
+                onClick={() => setDraftWeekdays([])}
+              >
+                Clear
+              </button>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  disabled={savingWeekdays}
+                  onClick={() => setWeekdaysModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={savingWeekdays}
+                  onClick={() => void handleSaveMarketingWeekdays()}
+                >
+                  {savingWeekdays ? "Saving…" : "Save Weekdays"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }
