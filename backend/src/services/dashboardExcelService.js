@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { runDashboardReport } from "./dashboardReportService.js";
 import { isStorageConfigured, signedObjectUrl } from "./storageService.js";
 import { injectNativeBarCharts } from "./excelNativeChart.js";
+import { injectPivotChartAndSlicer } from "./excelPivotChartSlicer.js";
 
 const PROOF_LINK_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
@@ -290,12 +291,20 @@ export async function buildDashboardDetailXlsx({
     }
   }
 
-  // Single merged native chart matching Dashboard Details page
-  const useMultiSurvivorCharts = false;
+  // Use true Excel PivotChart + Survivor Slicer when 3 dimensions (Period + Category + Survivor) are present
+  const periodGroupCol = groupKeys.find((col) => isDateGroup(col)) || groupKeys[0];
+  const usePivotChartSlicer =
+    groupKeys.includes("survivor") &&
+    groupKeys.includes("category") &&
+    Boolean(periodGroupCol) &&
+    periodGroupCol !== "survivor" &&
+    periodGroupCol !== "category" &&
+    Array.isArray(rows) &&
+    rows.length > 0;
   const chartBlockEndRow = 21;
 
     const mergeColsCount = Math.max(0, Math.min(rowColCount, sHeaders.length - 1));
-  const bannerEndCol = Math.max(10, sHeaders.length);
+  const bannerEndCol = Math.max(usePivotChartSlicer ? 13 : 10, sHeaders.length);
   const bannerEndLetter = colIndexToLetter(bannerEndCol);
 
   const workbook = new ExcelJS.Workbook();
@@ -458,142 +467,128 @@ export async function buildDashboardDetailXlsx({
     });
   }
 
-  // ---- Sheet 2: Chart Data (clean unmerged table backing the single merged native bar chart) ----
-  const dataSheetName = sanitizeSheetName("Chart Data");
+  // ---- Sheet 2: Pivot Source (when 3-param PivotChart + Slicer) OR Chart Data ----
+  const dataSheetName = sanitizeSheetName(usePivotChartSlicer ? "Pivot Source" : "Chart Data");
+  const pivotSheetName = sanitizeSheetName("Pivot Table");
   const dataSheet = workbook.addWorksheet(dataSheetName);
   let safeLabels = Array.isArray(chartLabels) ? chartLabels : [];
   let safeMulti = Array.isArray(chartMultiLevelLabels) ? chartMultiLevelLabels : [];
   let safeSeries = Array.isArray(chartSeries) ? chartSeries : [];
   let safeLevelHeaders = Array.isArray(chartLevelHeaders) ? chartLevelHeaders : [];
   let safeStacked = Boolean(chartStacked);
-
-  // Backend fallback: if Survivor vs Category rows are provided without multi-level payload, build it here
-  const hasSurvAndCat =
-    groupKeys.includes("survivor") &&
-    groupKeys.includes("category") &&
-    Array.isArray(rows) &&
-    rows.length > 0;
-  const needsFallbackMultiLevel =
-    hasSurvAndCat &&
-    !(safeMulti.length === safeLabels.length && safeMulti.length > 0 && Array.isArray(safeMulti[0]) && safeMulti[0].length > 1);
-
-  if (needsFallbackMultiLevel) {
-    const periodCol = groupKeys.find((col) => isDateGroup(col)) || groupKeys[0];
-    if (periodCol && periodCol !== "survivor" && periodCol !== "category") {
-      const palette = [
-        "2563EB", "16A34A", "F59E0B", "DC2626", "7C3AED",
-        "0891B2", "EA580C", "DB2777", "65A30D", "4F46E5",
-      ];
-      const pers = Array.from(new Map(rows.map((r) => [stableValueKey(r[periodCol]), r[periodCol]])).entries())
-        .map(([key, value]) => ({ key, value, label: prettyGroupValue(value, periodCol) }))
-        .sort((a, b) => compareGroupValues({ [periodCol]: a.value }, { [periodCol]: b.value }, periodCol));
-      const cats = Array.from(new Map(rows.map((r) => [stableValueKey(r.category), r.category])).entries())
-        .map(([key, value]) => ({ key, value, label: prettyGroupValue(value, "category") }))
-        .sort((a, b) => compareGroupValues({ category: a.value }, { category: b.value }, "category"));
-      const survs = Array.from(new Map(rows.map((r) => [stableValueKey(r.survivor), r.survivor])).entries())
-        .map(([key, value]) => ({ key, value, label: prettyGroupValue(value, "survivor") }))
-        .sort((a, b) => compareGroupValues({ survivor: a.value }, { survivor: b.value }, "survivor"));
-
-      const totals = new Map();
-      rows.forEach((r) => {
-        const k = `${stableValueKey(r[periodCol])}\u001f${stableValueKey(r.category)}\u001f${stableValueKey(r.survivor)}`;
-        totals.set(k, (totals.get(k) || 0) + Number(r.total || 0));
-      });
-      const combos = [];
-      pers.forEach((per) => {
-        cats.forEach((cat) => {
-          if (survs.some((surv) => (totals.get(`${per.key}\u001f${cat.key}\u001f${surv.key}`) || 0) > 0)) {
-            combos.push({ per, cat });
-          }
-        });
-      });
-      if (combos.length > 0 && survs.length > 0) {
-        safeLevelHeaders = [periodCol, "category"];
-        safeLabels = combos.map(({ per, cat }) => `${per.label} - ${cat.label}`);
-        safeMulti = combos.map(({ per, cat }) => [per.label, cat.label]);
-        safeSeries = survs.map((surv, sIdx) => ({
-          name: surv.label,
-          color: palette[sIdx % palette.length],
-          values: combos.map(({ per, cat }) =>
-            Number((totals.get(`${per.key}\u001f${cat.key}\u001f${surv.key}`) || 0).toFixed(2)),
-          ),
-        }));
-        safeStacked = true;
-      }
-    }
-  }
-
-  const useMultiLevel =
-    safeMulti.length === safeLabels.length &&
-    safeMulti.length > 0 &&
-    Array.isArray(safeMulti[0]) &&
-    safeMulti[0].length > 1;
-  const catColsCount = useMultiLevel ? safeMulti[0].length : 1;
   const chartSpecsToInject = [];
+  const pivotRecords = [];
 
-  if (safeLabels.length > 0 && safeSeries.length > 0) {
+  if (usePivotChartSlicer) {
     const hdrRow = dataSheet.getRow(1);
-    if (useMultiLevel) {
-      for (let i = 0; i < catColsCount; i += 1) {
-        hdrRow.getCell(i + 1).value = String(safeLevelHeaders[i] || `Level ${i + 1}`);
-        hdrRow.getCell(i + 1).font = { bold: true };
-      }
-    } else {
-      hdrRow.getCell(1).value = String(safeLevelHeaders[0] || "Label");
-      hdrRow.getCell(1).font = { bold: true };
-    }
-    safeSeries.forEach((s, sIdx) => {
-      const c = hdrRow.getCell(catColsCount + sIdx + 1);
-      c.value = String(s?.name || `Series ${sIdx + 1}`);
-      c.font = { bold: true };
+    const fieldHeaders = ["Period", "Category", "Survivor", "Amount"];
+    fieldHeaders.forEach((h, i) => {
+      const c = hdrRow.getCell(i + 1);
+      c.value = h;
+      c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
+      c.alignment = { vertical: "middle", horizontal: i === 3 ? "right" : "left" };
+    });
+    hdrRow.height = 22;
+
+    rows.forEach((r, idx) => {
+      const periodVal = prettyGroupValue(r?.[periodGroupCol], periodGroupCol);
+      const catVal = prettyGroupValue(r?.category, "category");
+      const survVal = prettyGroupValue(r?.survivor, "survivor");
+      const amtVal = Number.isFinite(Number(r?.total)) ? Number(Number(r.total).toFixed(2)) : 0;
+      pivotRecords.push([periodVal, catVal, survVal, amtVal]);
+
+      const xlRow = dataSheet.getRow(2 + idx);
+      xlRow.getCell(1).value = periodVal;
+      xlRow.getCell(2).value = catVal;
+      xlRow.getCell(3).value = survVal;
+      const amtCell = xlRow.getCell(4);
+      amtCell.value = amtVal;
+      amtCell.numFmt = "₹#,##0.00";
     });
 
-    safeLabels.forEach((lbl, rIdx) => {
-      const r = dataSheet.getRow(2 + rIdx);
+    dataSheet.getColumn(1).width = 20;
+    dataSheet.getColumn(2).width = 20;
+    dataSheet.getColumn(3).width = 20;
+    dataSheet.getColumn(4).width = 16;
+
+    // Dedicated Pivot Table sheet (keeps PivotTable1 separate from Sheet 1's merged Summary Table)
+    const ptSheet = workbook.addWorksheet(pivotSheetName);
+    ptSheet.getCell("A1").value = "Interactive PivotTable (filtered by Survivor Slicer on Summary & Chart)";
+    ptSheet.getCell("A1").font = { bold: true, size: 11, color: { argb: "FF1E3A8A" } };
+    ptSheet.getColumn(1).width = 20;
+  } else {
+    const useMultiLevel =
+      safeMulti.length === safeLabels.length &&
+      safeMulti.length > 0 &&
+      Array.isArray(safeMulti[0]) &&
+      safeMulti[0].length > 1;
+    const catColsCount = useMultiLevel ? safeMulti[0].length : 1;
+
+    if (safeLabels.length > 0 && safeSeries.length > 0) {
+      const hdrRow = dataSheet.getRow(1);
       if (useMultiLevel) {
-        safeMulti[rIdx].forEach((part, i) => {
-          r.getCell(i + 1).value = String(part ?? "");
-        });
+        for (let i = 0; i < catColsCount; i += 1) {
+          hdrRow.getCell(i + 1).value = String(safeLevelHeaders[i] || `Level ${i + 1}`);
+          hdrRow.getCell(i + 1).font = { bold: true };
+        }
       } else {
-        r.getCell(1).value = String(lbl ?? "");
+        hdrRow.getCell(1).value = String(safeLevelHeaders[0] || "Label");
+        hdrRow.getCell(1).font = { bold: true };
       }
       safeSeries.forEach((s, sIdx) => {
-        const val = Number(Array.isArray(s?.values) ? s.values[rIdx] : 0);
-        const c = r.getCell(catColsCount + sIdx + 1);
-        c.value = Number.isFinite(val) ? Number(val.toFixed(2)) : 0;
-        c.numFmt = "₹#,##0.00";
+        const c = hdrRow.getCell(catColsCount + sIdx + 1);
+        c.value = String(s?.name || `Series ${sIdx + 1}`);
+        c.font = { bold: true };
       });
-    });
 
-    dataSheet.getColumn(1).width = 18;
-    if (useMultiLevel) {
-      for (let i = 2; i <= catColsCount; i += 1) dataSheet.getColumn(i).width = 18;
-    }
-    safeSeries.forEach((s, sIdx) => {
-      dataSheet.getColumn(catColsCount + sIdx + 1).width = Math.max(
-        14,
-        String(s?.name || "").length + 4,
+      safeLabels.forEach((lbl, rIdx) => {
+        const r = dataSheet.getRow(2 + rIdx);
+        if (useMultiLevel) {
+          safeMulti[rIdx].forEach((part, i) => {
+            r.getCell(i + 1).value = String(part ?? "");
+          });
+        } else {
+          r.getCell(1).value = String(lbl ?? "");
+        }
+        safeSeries.forEach((s, sIdx) => {
+          const val = Number(Array.isArray(s?.values) ? s.values[rIdx] : 0);
+          const c = r.getCell(catColsCount + sIdx + 1);
+          c.value = Number.isFinite(val) ? Number(val.toFixed(2)) : 0;
+          c.numFmt = "₹#,##0.00";
+        });
+      });
+
+      dataSheet.getColumn(1).width = 18;
+      if (useMultiLevel) {
+        for (let i = 2; i <= catColsCount; i += 1) dataSheet.getColumn(i).width = 18;
+      }
+      safeSeries.forEach((s, sIdx) => {
+        dataSheet.getColumn(catColsCount + sIdx + 1).width = Math.max(
+          14,
+          String(s?.name || "").length + 4,
+        );
+      });
+
+      const chartAnchorToCol = Math.min(
+        Math.max(10, sHeaders.length),
+        Math.max(10, Math.min(16, Math.ceil(safeLabels.length * 0.7) + 4)),
       );
-    });
-
-    const chartAnchorToCol = Math.min(
-      Math.max(10, sHeaders.length),
-      Math.max(10, Math.min(16, Math.ceil(safeLabels.length * 0.7) + 4)),
-    );
-    chartSpecsToInject.push({
-      title: String(title || "Summary Bar Chart"),
-      dataSheetName,
-      catColsCount,
-      headerRow: 1,
-      dataStartRow: 2,
-      dataEndRow: 1 + safeLabels.length,
-      seriesList: safeSeries,
-      stacked: safeStacked,
-      anchorFromCol: 0,
-      anchorToCol: chartAnchorToCol,
-      anchorFromRow: 3,
-      anchorToRow: 21,
-    });
+      chartSpecsToInject.push({
+        title: String(title || "Summary Bar Chart"),
+        dataSheetName,
+        catColsCount,
+        headerRow: 1,
+        dataStartRow: 2,
+        dataEndRow: 1 + safeLabels.length,
+        seriesList: safeSeries,
+        stacked: safeStacked,
+        anchorFromCol: 0,
+        anchorToCol: chartAnchorToCol,
+        anchorFromRow: 3,
+        anchorToRow: 21,
+      });
+    }
   }
 
   // ---- Sheet 3: Raw Data (Dashboard Drilldown with clickable Proof Links) ----
@@ -677,6 +672,21 @@ export async function buildDashboardDetailXlsx({
   }
 
   const baseBuffer = await workbook.xlsx.writeBuffer();
+  if (usePivotChartSlicer && pivotRecords.length > 0) {
+    return injectPivotChartAndSlicer(baseBuffer, {
+      chartTitle: String(title || "Summary PivotChart"),
+      summarySheetName,
+      pivotSheetName,
+      sourceSheetName: dataSheetName,
+      slicerFieldName: "Survivor",
+      records: pivotRecords,
+      fieldNames: ["Period", "Category", "Survivor", "Amount"],
+      chartToCol: 10,
+      slicerToCol: 13,
+      fromRow: 3,
+      toRow: 21,
+    });
+  }
   if (chartSpecsToInject.length > 0) {
     return injectNativeBarCharts(baseBuffer, chartSpecsToInject);
   }
