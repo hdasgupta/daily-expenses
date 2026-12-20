@@ -75,7 +75,6 @@ import RecipeMaster from "../pages/RecipeMaster/RecipeMaster";
 import StockOutVariance from "../pages/StockOutVariance/StockOutVariance";
 import AuditPack from "../pages/AuditPack/AuditPack";
 import Holidays from "../pages/Holidays/Holidays";
-import ReorderForecast from "../pages/ReorderForecast/ReorderForecast";
 
 export const routes = {
   "/add-expense": {
@@ -209,7 +208,6 @@ export const routes = {
   "/seven-day-stock-coverage": { component: SevenDayStockCoverage, permission: "add-expense", managerOrAdminOnly: true },
   "/audit-pack": { component: AuditPack, permission: "report" },
   "/holidays": { component: Holidays, permission: "add-item", adminOnly: true },
-  "/reorder-forecast": { component: ReorderForecast, permission: "add-expense", managerOrAdminOnly: true },
 };
 
 export function routeForPath(path) {
