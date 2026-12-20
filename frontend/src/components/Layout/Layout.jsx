@@ -85,6 +85,7 @@ const navItems = [
   },
   {
     group: "Diet Chart",
+    subGroup: "Stock Analysis",
     path: "/recipe-vs-stock",
     label: "Diet & Stock",
     icon: Scale,
@@ -93,6 +94,7 @@ const navItems = [
   },
   {
     group: "Diet Chart",
+    subGroup: "Stock Analysis",
     path: "/stock-out-variance",
     label: "Planned vs Actual",
     icon: GitCompareArrows,
@@ -101,6 +103,7 @@ const navItems = [
   },
   {
     group: "Diet Chart",
+    subGroup: "Stock Analysis",
     path: "/seven-day-stock-coverage",
     label: "7-Day Stock Coverage",
     icon: BarChart3,
@@ -136,21 +139,24 @@ const navItems = [
     permission: "dashboard",
   },
   {
-    group: "Analytics",
+    group: "Manipulation",
+    subGroup: "Analytics",
     path: "/price-trend",
     label: "Price Trend",
     icon: TrendingUp,
     permission: "dashboard",
   },
   {
-    group: "Analytics",
+    group: "Manipulation",
+    subGroup: "Analytics",
     path: "/order-frequency",
     label: "Order Usage",
     icon: BarChart3,
     permission: "dashboard",
   },
   {
-    group: "Analytics",
+    group: "Manipulation",
+    subGroup: "Analytics",
     path: "/ingredient-frequency",
     label: "Ingredient Usage",
     icon: Utensils,
