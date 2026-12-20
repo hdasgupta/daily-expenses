@@ -33,8 +33,34 @@ pool.on("error", (error) => {
   );
 });
 
-export function q(text, params = []) {
-  return pool.query(text, params);
+const RETRYABLE_DB_CODES = new Set(["40P01", "40001"]);
+
+function isRetryableDbError(error) {
+  if (!error) return false;
+  if (RETRYABLE_DB_CODES.has(error.code)) return true;
+  return /deadlock detected/i.test(String(error.message || ""));
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function q(text, params = []) {
+  const maxAttempts = 4;
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await pool.query(text, params);
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableDbError(error) || attempt === maxAttempts) {
+        throw error;
+      }
+      const delayMs = 60 * 2 ** (attempt - 1) + Math.floor(Math.random() * 50);
+      await sleep(delayMs);
+    }
+  }
+  throw lastError;
 }
 
 export async function checkDbConnection() {
@@ -62,18 +88,28 @@ export async function checkDbConnection() {
 }
 
 export async function withTransaction(work) {
-  const client = await pool.connect();
-  try {
-    await client.query(transactionSql.begin);
-    const result = await work(client);
-    await client.query(transactionSql.commit);
-    return result;
-  } catch (error) {
-    await client.query(transactionSql.rollback);
-    throw error;
-  } finally {
-    client.release();
+  const maxAttempts = 3;
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const client = await pool.connect();
+    try {
+      await client.query(transactionSql.begin);
+      const result = await work(client);
+      await client.query(transactionSql.commit);
+      return result;
+    } catch (error) {
+      await client.query(transactionSql.rollback).catch(() => {});
+      lastError = error;
+      if (!isRetryableDbError(error) || attempt === maxAttempts) {
+        throw error;
+      }
+      const delayMs = 75 * 2 ** (attempt - 1) + Math.floor(Math.random() * 60);
+      await sleep(delayMs);
+    } finally {
+      client.release();
+    }
   }
+  throw lastError;
 }
 
 export async function initDb() {
