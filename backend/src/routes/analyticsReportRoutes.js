@@ -196,6 +196,18 @@ export function createAnalyticsReportRouter() {
   );
 
   router.get("/job-status", auth, permit("job-status"), jobStatusController.status);
+  router.get(
+    "/job-status/scheduler",
+    auth,
+    permit("job-status"),
+    jobStatusController.getSchedulerState,
+  );
+  router.put(
+    "/job-status/scheduler",
+    auth,
+    permit("job-status"),
+    jobStatusController.updateSchedulerState,
+  );
   router.get("/scheduled-reports", auth, permit("job-status"), scheduledReportController.list);
   router.get(
     "/scheduled-reports/recipients",

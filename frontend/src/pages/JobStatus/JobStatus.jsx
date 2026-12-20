@@ -10,7 +10,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { api } from "../../lib/api";
+import { api, showToast } from "../../lib/api";
 import Pagination from "../../components/Pagination/Pagination";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import Modal from "../../components/Modal/Modal";
@@ -477,6 +477,8 @@ export default function JobStatus({ user, navigate }) {
   const [page, setPage] = useState(1);
   const [selectedJobName, setSelectedJobName] = useState("");
   const [schedules, setSchedules] = useState([]);
+  const [schedulerActive, setSchedulerActive] = useState(true);
+  const [savingSchedulerState, setSavingSchedulerState] = useState(false);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [scheduledJobs, setScheduledJobs] = useState([]);
@@ -538,6 +540,9 @@ export default function JobStatus({ user, navigate }) {
         }),
       ]);
 
+      if (typeof statusData?.schedulerActive === "boolean") {
+        setSchedulerActive(statusData.schedulerActive);
+      }
       setSchedules(
         [...(statusData.schedules || [])]
           .map((item) => ({
@@ -785,12 +790,66 @@ export default function JobStatus({ user, navigate }) {
           <p>View configured scheduler jobs and manage user-scheduled dashboard report emails.</p>
         </div>
 
-        <button className="secondary" type="button" onClick={refresh} disabled={refreshing}>
-          <RefreshCw size={17} className={refreshing ? "job-status-spin" : ""} />
+        <div className="job-status-header-actions">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={schedulerActive}
+            disabled={savingSchedulerState}
+            className={`job-status-scheduler-switch${schedulerActive ? " is-active" : " is-inactive"}`}
+            onClick={async () => {
+              if (savingSchedulerState) return;
+              const prev = schedulerActive;
+              const next = !prev;
+              setSavingSchedulerState(true);
+              setSchedulerActive(next);
+              try {
+                const res = await api("/job-status/scheduler", {
+                  method: "PUT",
+                  body: JSON.stringify({ active: next }),
+                });
+                const confirmed = typeof res?.active === "boolean" ? res.active : next;
+                setSchedulerActive(confirmed);
+                showToast(
+                  confirmed
+                    ? "Scheduler activated — emails resumed"
+                    : "Scheduler deactivated — emails paused for all users",
+                  confirmed ? "success" : "info",
+                );
+              } catch (err) {
+                setSchedulerActive(prev);
+                showToast(err?.message || "Could not update scheduler status", "error");
+              } finally {
+                setSavingSchedulerState(false);
+              }
+            }}
+            title={
+              schedulerActive
+                ? "Click to deactivate scheduler and stop sending emails to all users"
+                : "Click to activate scheduler and resume sending emails"
+            }
+          >
+            <span className="job-status-switch-track" aria-hidden="true">
+              <span className="job-status-switch-thumb" />
+            </span>
+            <span className="job-status-switch-label">
+              {schedulerActive ? "Active" : "Inactive"}
+            </span>
+          </button>
 
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </button>
+          <button className="secondary" type="button" onClick={refresh} disabled={refreshing}>
+            <RefreshCw size={17} className={refreshing ? "job-status-spin" : ""} />
+
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
+        </div>
       </div>
+
+      {!schedulerActive ? (
+        <div className="job-status-paused-banner" role="status">
+          Scheduler is currently <strong>inactive</strong>. All outgoing emails to users are paused until you switch it back to Active.
+        </div>
+      ) : null}
 
       <div
         className="card"

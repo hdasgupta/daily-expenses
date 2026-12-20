@@ -1,6 +1,7 @@
 import cron from "node-cron";
 import { q } from "../db/index.js";
 import { env } from "../config/env.js";
+import { isSchedulerActive } from "./schedulerControlService.js";
 import {
   reconcileStaleScheduledReportRuns,
   processDueScheduledReportJobs,
@@ -84,6 +85,15 @@ function computeNextLastDayOfMonthRun(minute, hour, timezone = "Asia/Kolkata") {
 }
 
 export async function runSchedulerTick({ maxJobs = 1, budgetMs = 7000 } = {}) {
+  const schedulerActive = await isSchedulerActive();
+  if (!schedulerActive) {
+    return {
+      executedCount: 0,
+      hasMoreDueJobs: false,
+      paused: true,
+      schedulerActive: false,
+    };
+  }
   await Promise.all([
     reconcileStaleScheduledReportRuns(),
     reconcileStaleEmailExecutions(),
@@ -331,5 +341,6 @@ export async function getJobStatus({
     pageSize: safePageSize,
     search: safeSearch,
     hasMoreDueJobs,
+    schedulerActive: await isSchedulerActive(),
   };
 }

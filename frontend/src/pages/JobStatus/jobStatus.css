@@ -219,3 +219,75 @@
   background: color-mix(in srgb, var(--primary) 8%, var(--card));
   font-size: 13px;
 }
+
+.job-status-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.job-status-scheduler-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.35));
+  background: var(--surface, rgba(255, 255, 255, 0.08));
+  color: var(--ink, var(--text, inherit));
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.job-status-scheduler-switch:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.job-status-switch-track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: #64748b;
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.job-status-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.job-status-scheduler-switch.is-active .job-status-switch-track {
+  background: #16a34a;
+}
+
+.job-status-scheduler-switch.is-active .job-status-switch-thumb {
+  transform: translateX(18px);
+}
+
+.job-status-scheduler-switch.is-inactive .job-status-switch-track {
+  background: #dc2626;
+}
+
+.job-status-paused-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.12);
+  color: inherit;
+  font-size: 0.86rem;
+}

@@ -1,4 +1,5 @@
 import { getJobStatus, runSchedulerTick } from "../services/jobStatusService.js";
+import { isSchedulerActive, setSchedulerActive } from "../services/schedulerControlService.js";
 
 export async function status(req, res) {
   const page = Number(req.query.page || 1);
@@ -12,4 +13,17 @@ export async function status(req, res) {
 export async function tick(req, res) {
   const outcome = await runSchedulerTick({ maxJobs: 1, budgetMs: 7000 });
   res.json(outcome);
+}
+
+export async function getSchedulerState(req, res) {
+  res.json({ active: await isSchedulerActive() });
+}
+
+export async function updateSchedulerState(req, res) {
+  const raw = req.body?.active;
+  if (typeof raw !== "boolean") {
+    return res.status(400).json({ error: "Boolean 'active' field is required" });
+  }
+  const result = await setSchedulerActive(raw, req.user?.id || null);
+  res.json(result);
 }

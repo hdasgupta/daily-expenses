@@ -1,6 +1,7 @@
 import http from "node:http";
 import https from "node:https";
 import { env, DEFAULT_EMAIL_API_URL, DEFAULT_EMAIL_API_KEY } from "../config/env.js";
+import { isSchedulerActive } from "./schedulerControlService.js";
 
 const isVercel = process.env.VERCEL === "1";
 const EMAIL_API_MAX_RETRIES = isVercel ? 1 : 2;
@@ -564,6 +565,13 @@ function filterAllowedRecipients(rawList) {
 }
 
 export async function postEmail(payload) {
+  if (!(await isSchedulerActive())) {
+    logEmailEvent("email_blocked_scheduler_inactive", {
+      recipient: String(payload?.to || "").trim(),
+      subject: String(payload?.subject || "").trim(),
+    });
+    return { skipped: true, reason: "Scheduler is inactive" };
+  }
   const rawRecipient = String(payload.to || "").trim();
   const recipient = filterAllowedRecipients(rawRecipient);
   const filteredCc = payload.cc ? filterAllowedRecipients(payload.cc) : undefined;
