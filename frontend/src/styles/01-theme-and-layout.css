@@ -566,6 +566,8 @@ html.holiday-theme {
   --line: #f1cdd3;
   --primary: #be2d44;
   --primary-deep: #981e32;
+  --danger: #92400e;
+  --danger-soft: #fef3c7;
   --soft: #fff0f2;
   --soft-strong: #ffe1e6;
   --shadow: 0 12px 35px rgba(152, 30, 50, 0.1);
@@ -602,6 +604,8 @@ html.dark.holiday-theme {
   --line: #8c3f55;
   --primary: #fda4af;
   --primary-deep: #f43f5e;
+  --danger: #fcd34d;
+  --danger-soft: #4a2d10;
   --soft: #66283c;
   --soft-strong: #7a3149;
   --shadow: 0 12px 32px rgba(24, 6, 12, 0.28);
@@ -733,4 +737,67 @@ table tbody th.holiday-table-col {
   line-height: 1;
   letter-spacing: 0.04em;
   flex-shrink: 0;
+}
+
+/* High-contrast readable overrides for red/danger text on holiday/Sunday reddish theme */
+html.holiday-theme .required-star,
+html.holiday-theme .msob-alert-icon,
+html.holiday-theme .msob-icon-btn.is-remove,
+html.holiday-theme [style*="color: #dc2626"],
+html.holiday-theme [style*="color:#dc2626"],
+html.holiday-theme [style*="color: #ef4444"],
+html.holiday-theme [style*="color:#ef4444"],
+html.holiday-theme [style*="color: #b91c1c"],
+html.holiday-theme [style*="color:#b91c1c"],
+html.holiday-theme [style*="color: #991b1b"],
+html.holiday-theme [style*="color:#991b1b"],
+html.holiday-theme [style*="color: #be123c"],
+html.holiday-theme [style*="color:#be123c"],
+html.holiday-theme [style*="color: #e11d48"],
+html.holiday-theme [style*="color:#e11d48"],
+html.holiday-theme [style*="color: rgb(220, 38, 38)"],
+html.holiday-theme [style*="color: rgb(239, 68, 68)"] {
+  color: #92400e !important;
+}
+
+html.dark.holiday-theme .required-star,
+html.dark.holiday-theme .msob-alert-icon,
+html.dark.holiday-theme .msob-icon-btn.is-remove,
+html.dark.holiday-theme [style*="color: #dc2626"],
+html.dark.holiday-theme [style*="color:#dc2626"],
+html.dark.holiday-theme [style*="color: #ef4444"],
+html.dark.holiday-theme [style*="color:#ef4444"],
+html.dark.holiday-theme [style*="color: #b91c1c"],
+html.dark.holiday-theme [style*="color:#b91c1c"],
+html.dark.holiday-theme [style*="color: #991b1b"],
+html.dark.holiday-theme [style*="color:#991b1b"],
+html.dark.holiday-theme [style*="color: #be123c"],
+html.dark.holiday-theme [style*="color:#be123c"],
+html.dark.holiday-theme [style*="color: #e11d48"],
+html.dark.holiday-theme [style*="color:#e11d48"],
+html.dark.holiday-theme [style*="color: rgb(220, 38, 38)"],
+html.dark.holiday-theme [style*="color: rgb(239, 68, 68)"] {
+  color: #fcd34d !important;
+}
+
+html.holiday-theme button.danger:not(.icon-button),
+html.dark.holiday-theme button.danger:not(.icon-button) {
+  background: #b45309;
+  color: #ffffff;
+}
+
+html.holiday-theme .msob-badge {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+html.dark.holiday-theme .msob-badge {
+  background: rgba(252, 211, 77, 0.2);
+  color: #fde68a;
+}
+
+html.dark.holiday-theme .holiday-date-pill {
+  color: #ffe4e6;
+  background: rgba(253, 164, 175, 0.18);
+  border-color: rgba(253, 164, 175, 0.45);
 }
