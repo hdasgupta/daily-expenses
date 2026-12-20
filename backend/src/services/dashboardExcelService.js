@@ -124,17 +124,20 @@ export async function buildDashboardDetailXlsx({
   const summarySheet = workbook.addWorksheet(summarySheetName);
   summarySheet.views = [{ showGridLines: true }];
 
-  const titleCell = summarySheet.getCell("A1");
-  titleCell.value = String(title || "Dashboard Details");
-  titleCell.font = { size: 16, bold: true, color: { argb: "FFFFFFFF" } };
-  titleCell.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FF1E3A8A" },
-  };
-  titleCell.alignment = { vertical: "middle", horizontal: "left" };
-  summarySheet.mergeCells("A1:J1");
-  summarySheet.getRow(1).height = 30;
+  // Style title & metadata rows WITHOUT merged cells so Excel table structure stays clean
+  const titleRow = summarySheet.getRow(1);
+  titleRow.height = 30;
+  for (let col = 1; col <= 10; col += 1) {
+    const c = titleRow.getCell(col);
+    c.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF1E3A8A" },
+    };
+    c.font = { size: 16, bold: true, color: { argb: "FFFFFFFF" } };
+    c.alignment = { vertical: "middle", horizontal: "left" };
+  }
+  titleRow.getCell(1).value = String(title || "Dashboard Details");
 
   const metaLine = [
     description ? String(description) : null,
@@ -144,11 +147,10 @@ export async function buildDashboardDetailXlsx({
   ]
     .filter(Boolean)
     .join("  |  ");
-  const metaCell = summarySheet.getCell("A2");
-  metaCell.value = metaLine;
-  metaCell.font = { size: 10, italic: true, color: { argb: "FF334155" } };
-  summarySheet.mergeCells("A2:J2");
-  summarySheet.getRow(2).height = 20;
+  const metaRow = summarySheet.getRow(2);
+  metaRow.height = 20;
+  metaRow.getCell(1).value = metaLine;
+  metaRow.getCell(1).font = { size: 10, italic: true, color: { argb: "FF334155" } };
 
   // Leave rows 4..22 reserved for the native Excel bar chart
   const chartHeaderRow = 24;
@@ -307,7 +309,7 @@ export async function buildDashboardDetailXlsx({
       stacked: Boolean(chartStacked),
       anchorFromRow: 3,
       anchorToRow: 21,
-      anchorToCol: Math.max(10, safeSeries.length + 4),
+      anchorToCol: Math.min(20, Math.max(10, Math.ceil(safeLabels.length * 0.85) + 4, safeSeries.length + 4)),
     });
   }
   return baseBuffer;

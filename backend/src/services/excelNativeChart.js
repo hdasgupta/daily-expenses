@@ -45,7 +45,7 @@ function buildBarChartXml({
   const safeSheet = `'${String(sheetName).replace(/'/g, "''")}'`;
   const catRef = `${safeSheet}!$A$${dataStartRow}:$A$${dataEndRow}`;
   const grouping = stacked ? "stacked" : "clustered";
-  const overlap = stacked ? '<c:overlap val="100"/>' : '<c:overlap val="-15"/>';
+  const overlap = stacked ? '<c:overlap val="100"/>' : '<c:overlap val="-20"/>';
 
   const seriesXml = seriesList
     .map((s, idx) => {
@@ -132,7 +132,7 @@ function buildBarChartXml({
         <c:grouping val="${grouping}"/>
         <c:varyColors val="0"/>
         ${seriesXml}
-        <c:gapWidth val="80"/>
+        <c:gapWidth val="220"/>
         ${overlap}
         <c:axId val="1001"/>
         <c:axId val="1002"/>
