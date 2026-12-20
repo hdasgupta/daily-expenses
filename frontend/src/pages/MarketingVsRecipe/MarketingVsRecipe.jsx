@@ -40,11 +40,9 @@ const MEALS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
 function getSundayToSaturdayBounds(isoDate) {
   const clean = String(isoDate || "").slice(0, 10);
   const match = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const base = match
+  const weekStartDate = match
     ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
     : new Date();
-  const dayOfWeek = base.getUTCDay(); // 0 = Sun ... 6 = Sat
-  const weekStartDate = new Date(base.getTime() - dayOfWeek * 86400000);
   const weekEndDate = new Date(weekStartDate.getTime() + 6 * 86400000);
   const weekStart = weekStartDate.toISOString().slice(0, 10);
   const weekEnd = weekEndDate.toISOString().slice(0, 10);
@@ -761,11 +759,7 @@ export default function MarketingVsRecipe() {
       return;
     }
 
-    if (dx > 0) {
-      triggerWeekSwipe("prev", () => setAnchorDate((prev) => shiftIsoDate(prev, -7)));
-    } else {
-      triggerWeekSwipe("next", () => setAnchorDate((prev) => shiftIsoDate(prev, 7)));
-    }
+    // Fixed to next 7 days including today
   };
 
   const pagedMarketingItems = useMemo(() => {
@@ -826,10 +820,7 @@ export default function MarketingVsRecipe() {
       }
     }
 
-    // Left-to-right swipe (dx > 0) -> previous week; right-to-left (dx < 0) -> next week
-    triggerWeekSwipe(dx > 0 ? "prev" : "next", () =>
-      setAnchorDate((prev) => shiftIsoDate(prev, dx > 0 ? -7 : 7)),
-    );
+    // Fixed to next 7 days including today
   };
 
   const isInteractiveTapTarget = (target) =>
@@ -903,7 +894,7 @@ export default function MarketingVsRecipe() {
         <div className="report-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Filter size={15} />
           <span>
-            Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
+            Next 7 Days: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
             <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
           </span>
         </div>
@@ -915,7 +906,7 @@ export default function MarketingVsRecipe() {
               Diet & Stock
             </h1>
             <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
-              Read-only weekly comparison of planned Diet Chart recipes and Marketing List items
+              Read-only next 7 days (including today) comparison of planned Diet Chart recipes and Marketing List items
             </p>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -944,7 +935,7 @@ export default function MarketingVsRecipe() {
 
         {filtersCollapsed ? (
           <div className="mvr-hint muted">
-            Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
+            Next 7 Days: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
             <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
           </div>
         ) : (
@@ -981,55 +972,21 @@ export default function MarketingVsRecipe() {
             </div>
 
             <div className="mvr-control-group">
-              <label htmlFor="mvr-week-date">
-                <Calendar size={14} /> Week Range (Sunday – Saturday)
+              <label>
+                <Calendar size={14} /> Date Range (Next 7 Days)
               </label>
-              <div className="mvr-week-nav">
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() =>
-                    triggerWeekSwipe("prev", () => setAnchorDate((prev) => shiftIsoDate(prev, -7)))
-                  }
-                  title="Previous week"
-                >
-                  <ChevronLeft size={16} />
-                  <span>Prev</span>
-                </button>
-                <input
-                  id="mvr-week-date"
-                  type="date"
-                  value={anchorDate}
-                  onChange={(e) => {
-                    if (e.target.value) setAnchorDate(e.target.value);
-                  }}
-                  aria-label="Select date in week"
-                />
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={jumpToThisWeek}
-                  disabled={isCurrentWeek}
-                  title={isCurrentWeek ? "Already viewing current week" : "Jump to current week"}
-                >
-                  This Week
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() =>
-                    triggerWeekSwipe("next", () => setAnchorDate((prev) => shiftIsoDate(prev, 7)))
-                  }
-                  title="Next week"
-                >
-                  <span>Next</span>
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-              <span className="mvr-hint muted">
-                Week: <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
+              <div
+                className="mvr-hint"
+                style={{
+                  padding: "0.55rem 0.75rem",
+                  borderRadius: "10px",
+                  border: "1px solid var(--line)",
+                  background: "var(--soft)",
+                }}
+              >
+                <strong>{formatDateKolkata(weekStart)}</strong> to{" "}
                 <strong>{formatDateKolkata(weekEnd)}</strong> · {selectedLocationName}
-              </span>
+              </div>
             </div>
           </div>
         )}
@@ -1046,7 +1003,7 @@ export default function MarketingVsRecipe() {
           <div className="mvr-panel-header">
             <div className="mvr-panel-title">
               <Utensils size={18} />
-              <h2>Selected Week&apos;s Diet Chart</h2>
+              <h2>Next 7 Days&apos; Diet Chart</h2>
               <span className="mvr-readonly-badge">Read Only</span>
             </div>
             <span className="mvr-count-pill">
