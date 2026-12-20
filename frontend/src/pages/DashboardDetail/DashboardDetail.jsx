@@ -979,16 +979,39 @@ export default function DashboardDetail({ navigate, user }) {
             Number(Number(r?.total || 0).toFixed(2)),
           ]);
 
-      // Build per-survivor charts when multiple survivors are present
+      // Build ONE single merged chart matching Dashboard Details page:
+      // For Survivor vs Category: X-axis has 2 levels (Period -> Category), series = Survivors (stacked inside each Category bar).
       const hasSurvivorGroup = groupByCols.includes("survivor");
       const hasCategoryGroup = groupByCols.includes("category");
       const periodCol = groupByCols.find((col) => isDateGroup(col)) || groupByCols[0];
-      const survivorChartPalette = [
+      const chartPalette = [
         "2563EB", "16A34A", "F59E0B", "DC2626", "7C3AED",
         "0891B2", "EA580C", "DB2777", "65A30D", "4F46E5",
       ];
-      let survivorCharts = [];
-      if (hasSurvivorGroup && rows.length > 0 && periodCol && periodCol !== "survivor") {
+
+      let finalChartLabels = chartLabels;
+      let finalChartMultiLevelLabels = (chartData || []).map((pt) => [
+        String(pt.chartLabel || pt.label || pt.period || "—"),
+      ]);
+      let finalChartSeries = chartSeries;
+      let finalChartStacked = isStacked;
+      let finalChartLevelHeaders = ["Label"];
+
+      if (hasSurvivorGroup && hasCategoryGroup && rows.length > 0 && periodCol && periodCol !== "survivor" && periodCol !== "category") {
+        const distinctPeriods = Array.from(
+          new Map(rows.map((r) => [stableValueKey(r[periodCol]), r[periodCol]])).entries(),
+        )
+          .map(([key, value]) => ({ key, value, label: prettyValue(value, periodCol) }))
+          .sort((a, b) =>
+            compareGroupValues({ [periodCol]: a.value }, { [periodCol]: b.value }, periodCol),
+          );
+        const distinctCategories = Array.from(
+          new Map(rows.map((r) => [stableValueKey(r.category), r.category])).entries(),
+        )
+          .map(([key, value]) => ({ key, value, label: prettyValue(value, "category") }))
+          .sort((a, b) =>
+            compareGroupValues({ category: a.value }, { category: b.value }, "category"),
+          );
         const distinctSurvivors = Array.from(
           new Map(rows.map((r) => [stableValueKey(r.survivor), r.survivor])).entries(),
         )
@@ -997,76 +1020,36 @@ export default function DashboardDetail({ navigate, user }) {
             compareGroupValues({ survivor: a.value }, { survivor: b.value }, "survivor"),
           );
 
-        if (distinctSurvivors.length > 1) {
-          const distinctPeriods = Array.from(
-            new Map(rows.map((r) => [stableValueKey(r[periodCol]), r[periodCol]])).entries(),
-          )
-            .map(([key, value]) => ({ key, value, label: prettyValue(value, periodCol) }))
-            .sort((a, b) =>
-              compareGroupValues({ [periodCol]: a.value }, { [periodCol]: b.value }, periodCol),
+        const cellTotals = new Map();
+        rows.forEach((r) => {
+          const k = `${stableValueKey(r[periodCol])}\u001f${stableValueKey(r.category)}\u001f${stableValueKey(r.survivor)}`;
+          cellTotals.set(k, (cellTotals.get(k) || 0) + Number(r.total || 0));
+        });
+
+        const combos = [];
+        distinctPeriods.forEach((per) => {
+          distinctCategories.forEach((cat) => {
+            const hasAny = distinctSurvivors.some(
+              (surv) => (cellTotals.get(`${per.key}\u001f${cat.key}\u001f${surv.key}`) || 0) > 0,
             );
-
-          const distinctCategories = hasCategoryGroup
-            ? Array.from(
-                new Map(rows.map((r) => [stableValueKey(r.category), r.category])).entries(),
-              )
-                .map(([key, value]) => ({ key, value, label: prettyValue(value, "category") }))
-                .sort((a, b) =>
-                  compareGroupValues({ category: a.value }, { category: b.value }, "category"),
-                )
-            : [];
-
-          survivorCharts = distinctSurvivors.map((surv, sIdx) => {
-            const survRows = rows.filter((r) => stableValueKey(r.survivor) === surv.key);
-            if (hasCategoryGroup && distinctCategories.length > 0) {
-              const catTotals = new Map();
-              survRows.forEach((r) => {
-                const k = `${stableValueKey(r[periodCol])}\u001f${stableValueKey(r.category)}`;
-                catTotals.set(k, (catTotals.get(k) || 0) + Number(r.total || 0));
-              });
-              const activeCats = distinctCategories.filter((cat) =>
-                distinctPeriods.some(
-                  (per) => (catTotals.get(`${per.key}\u001f${cat.key}`) || 0) > 0,
-                ),
-              );
-              const catsToPlot = activeCats.length > 0 ? activeCats : distinctCategories;
-              return {
-                title: surv.label,
-                labels: distinctPeriods.map((p) => p.label),
-                stacked: true,
-                series: catsToPlot.map((cat) => {
-                  const globalCatIdx = distinctCategories.findIndex((c) => c.key === cat.key);
-                  return {
-                    name: cat.label,
-                    color: survivorChartPalette[Math.max(0, globalCatIdx) % survivorChartPalette.length],
-                    values: distinctPeriods.map((per) =>
-                      Number((catTotals.get(`${per.key}\u001f${cat.key}`) || 0).toFixed(2)),
-                    ),
-                  };
-                }),
-              };
+            if (hasAny) {
+              combos.push({ per, cat });
             }
-
-            const periodTotals = new Map();
-            survRows.forEach((r) => {
-              const k = stableValueKey(r[periodCol]);
-              periodTotals.set(k, (periodTotals.get(k) || 0) + Number(r.total || 0));
-            });
-            return {
-              title: surv.label,
-              labels: distinctPeriods.map((p) => p.label),
-              stacked: false,
-              series: [
-                {
-                  name: "Sum of expenses",
-                  color: survivorChartPalette[sIdx % survivorChartPalette.length],
-                  values: distinctPeriods.map((per) =>
-                    Number((periodTotals.get(per.key) || 0).toFixed(2)),
-                  ),
-                },
-              ],
-            };
           });
+        });
+
+        if (combos.length > 0 && distinctSurvivors.length > 0) {
+          finalChartLevelHeaders = [periodCol, "category"];
+          finalChartLabels = combos.map(({ per, cat }) => `${per.label} - ${cat.label}`);
+          finalChartMultiLevelLabels = combos.map(({ per, cat }) => [per.label, cat.label]);
+          finalChartSeries = distinctSurvivors.map((surv, sIdx) => ({
+            name: surv.label,
+            color: chartPalette[sIdx % chartPalette.length],
+            values: combos.map(({ per, cat }) =>
+              Number((cellTotals.get(`${per.key}\u001f${cat.key}\u001f${surv.key}`) || 0).toFixed(2)),
+            ),
+          }));
+          finalChartStacked = true;
         }
       }
 
@@ -1099,13 +1082,12 @@ export default function DashboardDetail({ navigate, user }) {
         summaryRowColumnCount: summaryRowColumns.length,
         summaryHeaders,
         summaryRows,
-        chartLabels,
-        chartMultiLevelLabels: (chartData || []).map((pt) => [
-          String(pt.chartLabel || pt.label || pt.period || "—"),
-        ]),
-        chartSeries,
-        chartStacked: isStacked,
-        survivorCharts,
+        chartLabels: finalChartLabels,
+        chartMultiLevelLabels: finalChartMultiLevelLabels,
+        chartLevelHeaders: finalChartLevelHeaders,
+        chartSeries: finalChartSeries,
+        chartStacked: finalChartStacked,
+        survivorCharts: [],
       });
 
       const slug =

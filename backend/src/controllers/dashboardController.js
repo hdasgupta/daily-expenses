@@ -71,6 +71,7 @@ export async function exportReportXlsx(req, res) {
     summaryRows: Array.isArray(b.summaryRows) ? b.summaryRows : [],
     chartLabels: Array.isArray(b.chartLabels) ? b.chartLabels : [],
     chartMultiLevelLabels: Array.isArray(b.chartMultiLevelLabels) ? b.chartMultiLevelLabels : [],
+    chartLevelHeaders: Array.isArray(b.chartLevelHeaders) ? b.chartLevelHeaders : [],
     chartSeries: Array.isArray(b.chartSeries) ? b.chartSeries : [],
     chartStacked: Boolean(b.chartStacked),
     survivorCharts: Array.isArray(b.survivorCharts) ? b.survivorCharts : [],
