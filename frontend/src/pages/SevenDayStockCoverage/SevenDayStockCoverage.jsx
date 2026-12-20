@@ -102,12 +102,20 @@ export default function SevenDayStockCoverage() {
     if (gpsDetecting) return;
     setGpsDetecting(true);
     try {
-      const coords = await getCurrentGpsPosition({
+      let coords = await getCurrentGpsPosition({
         enableHighAccuracy: true,
+        timeout: 10000,
         allowCacheFallback: false,
-      });
+      }).catch(() => null);
       if (!isValidCoordinates(coords)) {
-        showToast("error", "Unable to read live GPS coordinates");
+        coords = await getCurrentGpsPosition({
+          enableHighAccuracy: false,
+          timeout: 8000,
+          allowCacheFallback: true,
+        }).catch(() => null);
+      }
+      if (!isValidCoordinates(coords)) {
+        showToast("error", "Unable to read GPS coordinates. Please check location permission.");
         return;
       }
       const bundle = await fetchLocationsWithGps({ coords, silent: true });
@@ -279,6 +287,25 @@ export default function SevenDayStockCoverage() {
         </div>
       ) : null}
       <section ref={filterCardRef} className="card" style={{ padding: "14px 16px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: "12px",
+            flexWrap: "wrap",
+            marginBottom: "10px",
+          }}
+        >
+          <div>
+            <h1 style={{ margin: 0, fontSize: "1.2rem" }}>
+              7-Day Stock + To Purchase vs. Planned Stock-Out
+            </h1>
+            <p className="diet-muted" style={{ margin: "4px 0 0", fontSize: "0.84rem" }}>
+              Cumulative day-by-day balance · Opening + To Purchase − Planned = Closing · Allows down to −2% of last bought
+            </p>
+          </div>
+        </div>
         <button
           type="button"
           className="sec-section-toggle"
@@ -307,14 +334,6 @@ export default function SevenDayStockCoverage() {
             flexWrap: "wrap",
           }}
         >
-          <div>
-            <h1 style={{ margin: 0, fontSize: "1.2rem" }}>
-              7-Day Stock + To Purchase vs. Planned Stock-Out
-            </h1>
-            <p className="diet-muted" style={{ margin: "4px 0 0", fontSize: "0.84rem" }}>
-              Cumulative day-by-day balance · Opening + To Purchase − Planned = Closing · Allows down to −2% of last bought
-            </p>
-          </div>
           {data?.summary ? (
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", fontSize: "0.78rem" }}>
               <span
