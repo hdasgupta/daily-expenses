@@ -117,12 +117,12 @@ function buildBarChartXml({
           <a:lstStyle/>
           <a:p>
             <a:pPr>
-              <a:defRPr sz="1200" b="1">
+              <a:defRPr sz="1100" b="1">
                 <a:solidFill><a:srgbClr val="0F172A"/></a:solidFill>
               </a:defRPr>
             </a:pPr>
             <a:r>
-              <a:rPr lang="en-IN" sz="1200" b="1"/>
+              <a:rPr lang="en-IN" sz="1100" b="1"/>
               <a:t>${xmlEsc(title)}</a:t>
             </a:r>
           </a:p>
@@ -185,26 +185,28 @@ function buildBarChartXml({
 </c:chartSpace>`;
 }
 
-function buildDrawingXml({ fromRow = 3, toRow = 21, fromCol = 0, toCol = 9 }) {
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
-          xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-  <xdr:twoCellAnchor>
+function buildDrawingXml(anchors) {
+  const anchorXml = anchors
+    .map((a, idx) => {
+      const rId = `rId${idx + 1}`;
+      const shapeId = idx + 2;
+      const safeName = xmlEsc(a.name || `Chart ${idx + 1}`);
+      return `  <xdr:twoCellAnchor>
     <xdr:from>
-      <xdr:col>${fromCol}</xdr:col>
+      <xdr:col>${a.fromCol}</xdr:col>
       <xdr:colOff>0</xdr:colOff>
-      <xdr:row>${fromRow}</xdr:row>
+      <xdr:row>${a.fromRow}</xdr:row>
       <xdr:rowOff>0</xdr:rowOff>
     </xdr:from>
     <xdr:to>
-      <xdr:col>${toCol}</xdr:col>
+      <xdr:col>${a.toCol}</xdr:col>
       <xdr:colOff>0</xdr:colOff>
-      <xdr:row>${toRow}</xdr:row>
+      <xdr:row>${a.toRow}</xdr:row>
       <xdr:rowOff>0</xdr:rowOff>
     </xdr:to>
     <xdr:graphicFrame macro="">
       <xdr:nvGraphicFramePr>
-        <xdr:cNvPr id="2" name="Summary Bar Chart"/>
+        <xdr:cNvPr id="${shapeId}" name="${safeName}"/>
         <xdr:cNvGraphicFramePr/>
       </xdr:nvGraphicFramePr>
       <xdr:xfrm>
@@ -215,67 +217,73 @@ function buildDrawingXml({ fromRow = 3, toRow = 21, fromCol = 0, toCol = 9 }) {
         <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
           <c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
                    xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-                   r:id="rId1"/>
+                   r:id="${rId}"/>
         </a:graphicData>
       </a:graphic>
     </xdr:graphicFrame>
     <xdr:clientData/>
-  </xdr:twoCellAnchor>
+  </xdr:twoCellAnchor>`;
+    })
+    .join("\n");
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+          xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+${anchorXml}
 </xdr:wsDr>`;
 }
 
-export async function injectNativeBarChart(
-  xlsxBuffer,
-  {
-    title = "Summary Bar Chart",
-    dataSheetName = "Chart Data",
-    catColsCount = 1,
-    headerRow = 1,
-    dataStartRow = 2,
-    dataEndRow = 2,
-    seriesList = [],
-    stacked = false,
-    anchorFromRow = 3,
-    anchorToRow = 21,
-    anchorToCol = 9,
-  },
-) {
-  if (!seriesList.length || dataEndRow < dataStartRow) {
+export async function injectNativeBarCharts(xlsxBuffer, chartSpecs = []) {
+  const validCharts = (Array.isArray(chartSpecs) ? chartSpecs : []).filter(
+    (c) => Array.isArray(c?.seriesList) && c.seriesList.length > 0 && c.dataEndRow >= c.dataStartRow,
+  );
+  if (!validCharts.length) {
     return xlsxBuffer;
   }
 
   const zip = await JSZip.loadAsync(xlsxBuffer);
+  const relEntries = [];
+  const ctOverrides = [];
+  const anchors = [];
 
-  zip.file(
-    "xl/charts/chart1.xml",
-    buildBarChartXml({
-      title,
-      dataSheetName,
-      catColsCount,
-      headerRow,
-      dataStartRow,
-      dataEndRow,
-      seriesList,
-      stacked,
-    }),
-  );
+  validCharts.forEach((spec, idx) => {
+    const chartNum = idx + 1;
+    const chartPath = `xl/charts/chart${chartNum}.xml`;
+    zip.file(
+      chartPath,
+      buildBarChartXml({
+        title: spec.title || `Chart ${chartNum}`,
+        dataSheetName: spec.dataSheetName || "Chart Data",
+        catColsCount: spec.catColsCount || 1,
+        headerRow: spec.headerRow || 1,
+        dataStartRow: spec.dataStartRow || 2,
+        dataEndRow: spec.dataEndRow || 2,
+        seriesList: spec.seriesList || [],
+        stacked: Boolean(spec.stacked),
+      }),
+    );
 
-  zip.file(
-    "xl/drawings/drawing1.xml",
-    buildDrawingXml({
-      fromRow: anchorFromRow,
-      toRow: anchorToRow,
-      fromCol: 0,
-      toCol: anchorToCol,
-    }),
-  );
+    relEntries.push(
+      `  <Relationship Id="rId${chartNum}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${chartNum}.xml"/>`,
+    );
+    ctOverrides.push(
+      `<Override PartName="/${chartPath}" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`,
+    );
+    anchors.push({
+      name: spec.title || `Chart ${chartNum}`,
+      fromCol: spec.anchorFromCol ?? 0,
+      toCol: spec.anchorToCol ?? 9,
+      fromRow: spec.anchorFromRow ?? 3,
+      toRow: spec.anchorToRow ?? 21,
+    });
+  });
+
+  zip.file("xl/drawings/drawing1.xml", buildDrawingXml(anchors));
   zip.file(
     "xl/drawings/_rels/drawing1.xml.rels",
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1"
-                Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart"
-                Target="../charts/chart1.xml"/>
+${relEntries.join("\n")}
 </Relationships>`,
   );
 
@@ -308,14 +316,20 @@ export async function injectNativeBarChart(
   const ctPath = "[Content_Types].xml";
   let ctXml = await zip.file(ctPath).async("string");
   const drawingOverride = `<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`;
-  const chartOverride = `<Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`;
   if (!ctXml.includes("/xl/drawings/drawing1.xml")) {
     ctXml = ctXml.replace("</Types>", `${drawingOverride}</Types>`);
   }
-  if (!ctXml.includes("/xl/charts/chart1.xml")) {
-    ctXml = ctXml.replace("</Types>", `${chartOverride}</Types>`);
-  }
+  ctOverrides.forEach((ov, idx) => {
+    const partName = `/xl/charts/chart${idx + 1}.xml`;
+    if (!ctXml.includes(partName)) {
+      ctXml = ctXml.replace("</Types>", `${ov}</Types>`);
+    }
+  });
   zip.file(ctPath, ctXml);
 
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+export async function injectNativeBarChart(xlsxBuffer, options = {}) {
+  return injectNativeBarCharts(xlsxBuffer, [options]);
 }

@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { runDashboardReport } from "./dashboardReportService.js";
 import { isStorageConfigured, signedObjectUrl } from "./storageService.js";
-import { injectNativeBarChart } from "./excelNativeChart.js";
+import { injectNativeBarCharts } from "./excelNativeChart.js";
 
 const PROOF_LINK_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
@@ -205,6 +205,7 @@ export async function buildDashboardDetailXlsx({
   chartMultiLevelLabels = [],
   chartSeries = [],
   chartStacked = false,
+  survivorCharts = [],
 }) {
   // Fetch true dashboard drilldown raw rows
   let rawColumns = Array.isArray(columns) ? columns : [];
@@ -288,8 +289,89 @@ export async function buildDashboardDetailXlsx({
     }
   }
 
+  // Resolve per-survivor charts (use frontend payload when provided, else build fallback from rows)
+  let multiSurvivorCharts = (Array.isArray(survivorCharts) ? survivorCharts : []).filter(
+    (c) => Array.isArray(c?.labels) && c.labels.length > 0 && Array.isArray(c?.series) && c.series.length > 0,
+  );
+  if (multiSurvivorCharts.length <= 1 && groupKeys.includes("survivor") && Array.isArray(rows) && rows.length > 0) {
+    const periodCol = groupKeys.find((col) => isDateGroup(col)) || groupKeys[0];
+    const hasCat = groupKeys.includes("category");
+    if (periodCol && periodCol !== "survivor") {
+      const palette = [
+        "2563EB", "16A34A", "F59E0B", "DC2626", "7C3AED",
+        "0891B2", "EA580C", "DB2777", "65A30D", "4F46E5",
+      ];
+      const survs = Array.from(new Map(rows.map((r) => [stableValueKey(r.survivor), r.survivor])).entries())
+        .map(([key, value]) => ({ key, value, label: prettyGroupValue(value, "survivor") }))
+        .sort((a, b) => compareGroupValues({ survivor: a.value }, { survivor: b.value }, "survivor"));
+      if (survs.length > 1) {
+        const pers = Array.from(new Map(rows.map((r) => [stableValueKey(r[periodCol]), r[periodCol]])).entries())
+          .map(([key, value]) => ({ key, value, label: prettyGroupValue(value, periodCol) }))
+          .sort((a, b) => compareGroupValues({ [periodCol]: a.value }, { [periodCol]: b.value }, periodCol));
+        const cats = hasCat
+          ? Array.from(new Map(rows.map((r) => [stableValueKey(r.category), r.category])).entries())
+              .map(([key, value]) => ({ key, value, label: prettyGroupValue(value, "category") }))
+              .sort((a, b) => compareGroupValues({ category: a.value }, { category: b.value }, "category"))
+          : [];
+        multiSurvivorCharts = survs.map((s, sIdx) => {
+          const sRowsSubset = rows.filter((r) => stableValueKey(r.survivor) === s.key);
+          if (hasCat && cats.length > 0) {
+            const totals = new Map();
+            sRowsSubset.forEach((r) => {
+              const k = `${stableValueKey(r[periodCol])}\u001f${stableValueKey(r.category)}`;
+              totals.set(k, (totals.get(k) || 0) + Number(r.total || 0));
+            });
+            const activeCats = cats.filter((c) => pers.some((per) => (totals.get(`${per.key}\u001f${c.key}`) || 0) > 0));
+            const useCats = activeCats.length > 0 ? activeCats : cats;
+            return {
+              title: s.label,
+              labels: pers.map((per) => per.label),
+              stacked: true,
+              series: useCats.map((c) => {
+                const gIdx = cats.findIndex((x) => x.key === c.key);
+                return {
+                  name: c.label,
+                  color: palette[Math.max(0, gIdx) % palette.length],
+                  values: pers.map((per) => Number((totals.get(`${per.key}\u001f${c.key}`) || 0).toFixed(2))),
+                };
+              }),
+            };
+          }
+          const totals = new Map();
+          sRowsSubset.forEach((r) => {
+            const k = stableValueKey(r[periodCol]);
+            totals.set(k, (totals.get(k) || 0) + Number(r.total || 0));
+          });
+          return {
+            title: s.label,
+            labels: pers.map((per) => per.label),
+            stacked: false,
+            series: [
+              {
+                name: "Sum of expenses",
+                color: palette[sIdx % palette.length],
+                values: pers.map((per) => Number((totals.get(per.key) || 0).toFixed(2))),
+              },
+            ],
+          };
+        });
+      }
+    }
+  }
+  const useMultiSurvivorCharts = multiSurvivorCharts.length > 1;
+  const chartColsPerChart = 5;
+  const chartGridCols = 2;
+  const chartRowHeight = 16;
+  const chartRowGap = 1;
+  const totalChartGridRows = useMultiSurvivorCharts
+    ? Math.ceil(multiSurvivorCharts.length / chartGridCols)
+    : 1;
+  const chartBlockEndRow = useMultiSurvivorCharts
+    ? 3 + totalChartGridRows * chartRowHeight + (totalChartGridRows - 1) * chartRowGap
+    : 21;
+
   const mergeColsCount = Math.max(0, Math.min(rowColCount, sHeaders.length - 1));
-  const bannerEndCol = Math.max(9, sHeaders.length);
+  const bannerEndCol = Math.max(useMultiSurvivorCharts ? chartColsPerChart * chartGridCols : 9, sHeaders.length);
   const bannerEndLetter = colIndexToLetter(bannerEndCol);
 
   const workbook = new ExcelJS.Workbook();
@@ -324,8 +406,8 @@ export async function buildDashboardDetailXlsx({
   summarySheet.mergeCells(`A2:${bannerEndLetter}2`);
   summarySheet.getRow(2).height = 18;
 
-  // Main Summary Table starts below the native chart (row 24)
-  const sumStartRow = 24;
+  // Main Summary Table starts cleanly below all native charts
+  const sumStartRow = chartBlockEndRow + 3;
 
   if (sRows.length > 0 && sHeaders.length > 0) {
     const labelRow = summarySheet.getRow(sumStartRow - 1);
@@ -452,20 +534,89 @@ export async function buildDashboardDetailXlsx({
     });
   }
 
-  // ---- Sheet 2: Chart Data (clean unmerged table backing the native bar chart) ----
+  // ---- Sheet 2: Chart Data (clean unmerged numeric tables backing the native bar chart(s)) ----
   const dataSheetName = sanitizeSheetName("Chart Data");
   const dataSheet = workbook.addWorksheet(dataSheetName);
   const safeLabels = Array.isArray(chartLabels) ? chartLabels : [];
   const safeMulti = Array.isArray(chartMultiLevelLabels) ? chartMultiLevelLabels : [];
   const safeSeries = Array.isArray(chartSeries) ? chartSeries : [];
   const useMultiLevel =
+    !useMultiSurvivorCharts &&
     safeMulti.length === safeLabels.length &&
     safeMulti.length > 0 &&
     Array.isArray(safeMulti[0]) &&
     safeMulti[0].length > 1;
   const catColsCount = useMultiLevel ? safeMulti[0].length : 1;
+  const chartSpecsToInject = [];
 
-  if (safeLabels.length > 0 && safeSeries.length > 0) {
+  if (useMultiSurvivorCharts) {
+    let cursorRow = 1;
+    let maxSeriesCount = 0;
+    multiSurvivorCharts.forEach((sc, idx) => {
+      const sTitle = String(sc.title || `Survivor ${idx + 1}`);
+      const sLabels = Array.isArray(sc.labels) ? sc.labels : [];
+      const sSeries = Array.isArray(sc.series) ? sc.series : [];
+      if (sSeries.length > maxSeriesCount) maxSeriesCount = sSeries.length;
+
+      const titleRow = dataSheet.getRow(cursorRow);
+      titleRow.getCell(1).value = sTitle;
+      titleRow.getCell(1).font = { bold: true, size: 11, color: { argb: "FF1E3A8A" } };
+      cursorRow += 1;
+
+      const headerRowNum = cursorRow;
+      const hdrRow = dataSheet.getRow(headerRowNum);
+      hdrRow.getCell(1).value = "Period";
+      hdrRow.getCell(1).font = { bold: true };
+      sSeries.forEach((s, sIdx) => {
+        const c = hdrRow.getCell(2 + sIdx);
+        c.value = String(s?.name || `Series ${sIdx + 1}`);
+        c.font = { bold: true };
+      });
+      cursorRow += 1;
+
+      const dataStartRowNum = cursorRow;
+      sLabels.forEach((lbl, rIdx) => {
+        const r = dataSheet.getRow(cursorRow);
+        r.getCell(1).value = String(lbl ?? "");
+        sSeries.forEach((s, sIdx) => {
+          const val = Number(Array.isArray(s?.values) ? s.values[rIdx] : 0);
+          const c = r.getCell(2 + sIdx);
+          c.value = Number.isFinite(val) ? Number(val.toFixed(2)) : 0;
+          c.numFmt = "₹#,##0.00";
+        });
+        cursorRow += 1;
+      });
+      const dataEndRowNum = cursorRow - 1;
+      cursorRow += 1; // blank separator row
+
+      const gridRow = Math.floor(idx / chartGridCols);
+      const gridCol = idx % chartGridCols;
+      const anchorFromRow = 3 + gridRow * (chartRowHeight + chartRowGap);
+      const anchorToRow = anchorFromRow + chartRowHeight;
+      const anchorFromCol = gridCol * chartColsPerChart;
+      const anchorToCol = anchorFromCol + chartColsPerChart;
+
+      chartSpecsToInject.push({
+        title: sTitle,
+        dataSheetName,
+        catColsCount: 1,
+        headerRow: headerRowNum,
+        dataStartRow: dataStartRowNum,
+        dataEndRow: dataEndRowNum,
+        seriesList: sSeries,
+        stacked: Boolean(sc.stacked),
+        anchorFromCol,
+        anchorToCol,
+        anchorFromRow,
+        anchorToRow,
+      });
+    });
+
+    dataSheet.getColumn(1).width = 20;
+    for (let i = 0; i < maxSeriesCount; i += 1) {
+      dataSheet.getColumn(2 + i).width = 16;
+    }
+  } else if (safeLabels.length > 0 && safeSeries.length > 0) {
     const hdrRow = dataSheet.getRow(1);
     if (useMultiLevel) {
       for (let i = 0; i < catColsCount; i += 1) {
@@ -508,6 +659,21 @@ export async function buildDashboardDetailXlsx({
         14,
         String(s?.name || "").length + 4,
       );
+    });
+
+    chartSpecsToInject.push({
+      title: String(title || "Summary Bar Chart"),
+      dataSheetName,
+      catColsCount,
+      headerRow: 1,
+      dataStartRow: 2,
+      dataEndRow: 1 + safeLabels.length,
+      seriesList: safeSeries,
+      stacked: Boolean(chartStacked),
+      anchorFromCol: 0,
+      anchorToCol: Math.min(Math.max(8, sHeaders.length), 12),
+      anchorFromRow: 3,
+      anchorToRow: 21,
     });
   }
 
@@ -591,22 +757,9 @@ export async function buildDashboardDetailXlsx({
     rawSheet.getCell("A1").value = "No drilldown rows available for export.";
   }
 
-  const chartAnchorToCol = Math.min(Math.max(8, sHeaders.length), 12);
   const baseBuffer = await workbook.xlsx.writeBuffer();
-  if (safeLabels.length > 0 && safeSeries.length > 0) {
-    return injectNativeBarChart(baseBuffer, {
-      title: String(title || "Summary Bar Chart"),
-      dataSheetName,
-      catColsCount,
-      headerRow: 1,
-      dataStartRow: 2,
-      dataEndRow: 1 + safeLabels.length,
-      seriesList: safeSeries,
-      stacked: Boolean(chartStacked),
-      anchorFromRow: 3,
-      anchorToRow: 21,
-      anchorToCol: chartAnchorToCol,
-    });
+  if (chartSpecsToInject.length > 0) {
+    return injectNativeBarCharts(baseBuffer, chartSpecsToInject);
   }
   return baseBuffer;
 }
