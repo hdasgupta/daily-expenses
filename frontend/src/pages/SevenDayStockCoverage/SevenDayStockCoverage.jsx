@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Filter, LocateFixed, ChevronRight, RefreshCw, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Filter, LocateFixed, RefreshCw, ShoppingCart, X } from "lucide-react";
 import { api, showToast } from "../../lib/api";
 import {
   describeAutoMatchReason,
@@ -14,6 +14,13 @@ import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import { usePagination } from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination/Pagination";
 import { todayKolkata } from "../../utils/dates.js";
+import {
+  formatMarketingWeekdays,
+  getNearestMarketingDate,
+  getNextMarketingDate,
+  getPrevMarketingDate,
+  normalizeMarketingWeekdays,
+} from "../../utils/marketingDates";
 import "../DietChart/dietChart.css";
 import "./sevenDayStockCoverage.css";
 
@@ -64,6 +71,12 @@ export default function SevenDayStockCoverage() {
   const [page, setPage] = useState(1);
   const pagination = usePagination("seven_day_stock_coverage", "status", "asc");
   const [cellModal, setCellModal] = useState(null);
+  const [marketingModal, setMarketingModal] = useState(null);
+  const [metaCategories, setMetaCategories] = useState([]);
+  const [metaUnits, setMetaUnits] = useState([]);
+  const [metaLoaded, setMetaLoaded] = useState(false);
+  const [itemCategoryMap, setItemCategoryMap] = useState({});
+  const [marketingSaving, setMarketingSaving] = useState(false);
   const filterCardRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
     activeTab,
@@ -136,6 +149,157 @@ export default function SevenDayStockCoverage() {
       setGpsDetecting(false);
     }
   };
+
+
+  const ensureMarketingMeta = useCallback(async () => {
+    if (metaLoaded) return { categories: metaCategories, units: metaUnits };
+    try {
+      const [catsRes, unitsRes] = await Promise.all([api("/meta/categories"), api("/meta/units")]);
+      const cats = Array.isArray(catsRes) ? catsRes : Array.isArray(catsRes?.rows) ? catsRes.rows : [];
+      const uns = Array.isArray(unitsRes) ? unitsRes : Array.isArray(unitsRes?.rows) ? unitsRes.rows : [];
+      setMetaCategories(cats);
+      setMetaUnits(uns);
+      setMetaLoaded(true);
+      return { categories: cats, units: uns };
+    } catch {
+      return { categories: metaCategories, units: metaUnits };
+    }
+  }, [metaLoaded, metaCategories, metaUnits]);
+
+  const matchUnitId = useCallback((unitLabel, unitsList) => {
+    const clean = String(unitLabel || "").trim().toLowerCase();
+    if (!clean || !Array.isArray(unitsList)) return "";
+    const exact = unitsList.find(
+      (u) =>
+        String(u.symbol || "").trim().toLowerCase() === clean ||
+        String(u.name || "").trim().toLowerCase() === clean,
+    );
+    return exact ? String(exact.id) : "";
+  }, []);
+
+  const getWeekdaysForLocation = useCallback(
+    (locId) => {
+      const loc = locations.find((l) => String(l.id) === String(locId || ""));
+      return normalizeMarketingWeekdays(loc?.marketing_weekdays);
+    },
+    [locations],
+  );
+
+  const openAddToMarketingModal = useCallback(
+    async (it) => {
+      const targetLocId = String(locationId || locations[0]?.id || "");
+      const weekdays = getWeekdaysForLocation(targetLocId);
+      const baseIso =
+        it?.firstShortfallDate && it.firstShortfallDate >= startDate
+          ? it.firstShortfallDate
+          : startDate;
+      const initialDate = getNearestMarketingDate(baseIso, weekdays);
+      const shortfallAbs =
+        it?.overallStatus === "shortfall" && Number(it?.finalBalance?.value) < 0
+          ? String(Math.abs(Number(Number(it.finalBalance.value).toFixed(2))))
+          : "1";
+      const preferredUnitLabel = String(it?.finalBalance?.unit || it?.baseLabel || "");
+      const cachedCatId = it?.itemId ? itemCategoryMap[String(it.itemId)] || "" : "";
+
+      setMarketingModal({
+        item: it,
+        locationId: targetLocId,
+        baseIso,
+        purchaseDate: initialDate,
+        categoryId: cachedCatId,
+        quantity: shortfallAbs,
+        unitId: matchUnitId(preferredUnitLabel, metaUnits),
+        unitLabel: preferredUnitLabel,
+      });
+
+      const { categories, units } = await ensureMarketingMeta();
+      const matchedUnit = matchUnitId(preferredUnitLabel, units);
+      if (matchedUnit) {
+        setMarketingModal((prev) =>
+          prev && !prev.unitId && prev.item?.key === it.key ? { ...prev, unitId: matchedUnit } : prev,
+        );
+      }
+      if (!cachedCatId && it?.itemId && categories.length) {
+        for (const cat of categories) {
+          try {
+            const catItems = await api(`/meta/items/${cat.id}`);
+            const list = Array.isArray(catItems)
+              ? catItems
+              : Array.isArray(catItems?.rows)
+                ? catItems.rows
+                : [];
+            const hit = list.find(
+              (row) =>
+                String(row.id) === String(it.itemId) ||
+                String(row.name || "").trim().toLowerCase() ===
+                  String(it.itemName || "").trim().toLowerCase(),
+            );
+            if (hit) {
+              const foundCatId = String(cat.id);
+              setItemCategoryMap((prev) => ({ ...prev, [String(it.itemId)]: foundCatId }));
+              setMarketingModal((prev) =>
+                prev && !prev.categoryId && prev.item?.key === it.key
+                  ? { ...prev, categoryId: foundCatId }
+                  : prev,
+              );
+              break;
+            }
+          } catch {
+            // continue searching remaining categories
+          }
+        }
+      }
+    },
+    [
+      locationId,
+      locations,
+      getWeekdaysForLocation,
+      startDate,
+      itemCategoryMap,
+      matchUnitId,
+      metaUnits,
+      ensureMarketingMeta,
+    ],
+  );
+
+  const handleSubmitMarketingModal = async (event) => {
+    event.preventDefault();
+    if (!marketingModal || marketingSaving) return;
+    if (!String(marketingModal.categoryId || "").trim()) {
+      showToast("Please select a category", "error");
+      return;
+    }
+    if (!String(marketingModal.purchaseDate || "").trim()) {
+      showToast("Please choose a marketing date", "error");
+      return;
+    }
+    setMarketingSaving(true);
+    try {
+      await api("/marketing-list", {
+        method: "POST",
+        body: JSON.stringify({
+          categoryId: marketingModal.categoryId,
+          itemId: marketingModal.item?.itemId || "",
+          itemName: marketingModal.item?.itemName || "",
+          quantity: marketingModal.quantity || "",
+          unitId: marketingModal.unitId || "",
+          purchaseDate: marketingModal.purchaseDate,
+          locationId: marketingModal.locationId || "",
+        }),
+      });
+      showToast(
+        `Added ${marketingModal.item?.itemName} to Marketing List (${fmtShortDate(marketingModal.purchaseDate)})`,
+        "success",
+      );
+      setMarketingModal(null);
+      void loadCoverage(startDate, locationId);
+    } catch (err) {
+      showToast(err?.message || "Failed to add item to Marketing List", "error");
+    } finally {
+      setMarketingSaving(false);
+    }
+  };
+
 
   const selectedLocationName = useMemo(() => {
     if (!locationId) return "All Locations";
@@ -541,6 +705,20 @@ export default function SevenDayStockCoverage() {
                                 Short from {fmtShortDate(it.firstShortfallDate)}
                               </div>
                             ) : null}
+                            {!it.hasMismatch ? (
+                              <button
+                                type="button"
+                                className={`cov-add-mkt-btn${it.overallStatus === "shortfall" ? " is-shortfall" : ""}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void openAddToMarketingModal(it);
+                                }}
+                                title="Add item to Marketing List on nearest marketing date"
+                              >
+                                <ShoppingCart size={12} />
+                                <span>{it.overallStatus === "shortfall" ? "Add Shortfall" : "Add to List"}</span>
+                              </button>
+                            ) : null}
                           </td>
                           <td style={{ whiteSpace: "nowrap" }}>
                             <div>{fmtQty(it.initialStock)}</div>
@@ -829,6 +1007,210 @@ export default function SevenDayStockCoverage() {
                       </div>
                     )}
                   </div>
+                </div>
+              </div>
+            );
+          })()
+        : null}
+
+      {marketingModal
+        ? (() => {
+            const locWeekdays = getWeekdaysForLocation(marketingModal.locationId);
+            const prevDate = getPrevMarketingDate(
+              marketingModal.purchaseDate,
+              locWeekdays,
+              startDate,
+            );
+            const nextDate = getNextMarketingDate(marketingModal.purchaseDate, locWeekdays);
+            const chosenLoc = locations.find(
+              (l) => String(l.id) === String(marketingModal.locationId),
+            );
+            return (
+              <div
+                className="diet-modal-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Add ${marketingModal.item?.itemName || "item"} to Marketing List`}
+                onClick={() => !marketingSaving && setMarketingModal(null)}
+              >
+                <div
+                  className="diet-modal"
+                  style={{ maxWidth: "460px", width: "94vw" }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <header>
+                    <div>
+                      <h3 style={{ margin: 0 }}>Add to Marketing List</h3>
+                      <div className="diet-muted" style={{ fontSize: "0.82rem", marginTop: "2px" }}>
+                        {marketingModal.item?.itemName}
+                        {marketingModal.item?.overallStatus === "shortfall"
+                          ? ` · Final bal ${fmtQty(marketingModal.item?.finalBalance)}`
+                          : ""}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Close"
+                      disabled={marketingSaving}
+                      onClick={() => setMarketingModal(null)}
+                    >
+                      <X size={18} />
+                    </button>
+                  </header>
+
+                  <form onSubmit={handleSubmitMarketingModal} className="cov-mkt-form">
+                    <label className="cov-mkt-field">
+                      <span>Location</span>
+                      <select
+                        value={marketingModal.locationId}
+                        onChange={(e) => {
+                          const newLocId = e.target.value;
+                          const newWeekdays = getWeekdaysForLocation(newLocId);
+                          const nearest = getNearestMarketingDate(
+                            marketingModal.baseIso || startDate,
+                            newWeekdays,
+                          );
+                          setMarketingModal((prev) =>
+                            prev ? { ...prev, locationId: newLocId, purchaseDate: nearest } : prev,
+                          );
+                        }}
+                      >
+                        <option value="">Choose location</option>
+                        {locations.map((loc) => (
+                          <option key={loc.id} value={String(loc.id)}>
+                            {loc.name}
+                          </option>
+                        ))}
+                      </select>
+                      <small className="diet-muted">
+                        Marketing days:{" "}
+                        {locWeekdays.length
+                          ? formatMarketingWeekdays(locWeekdays)
+                          : `Not set for ${chosenLoc?.name || "this location"} (stepping daily)`}
+                      </small>
+                    </label>
+
+                    <div className="cov-mkt-field">
+                      <span>Marketing Date</span>
+                      <div className="cov-mkt-date-stepper">
+                        <button
+                          type="button"
+                          className="cov-mkt-shift-btn"
+                          disabled={!prevDate || marketingSaving}
+                          onClick={() =>
+                            prevDate &&
+                            setMarketingModal((prev) =>
+                              prev ? { ...prev, purchaseDate: prevDate } : prev,
+                            )
+                          }
+                          title={
+                            prevDate
+                              ? `Shift to previous marketing date (${fmtLongDate(prevDate)})`
+                              : "Already at the earliest allowed marketing date"
+                          }
+                        >
+                          <ChevronLeft size={16} />
+                          <span>Prev</span>
+                        </button>
+                        <div className="cov-mkt-date-display">
+                          <strong>{fmtLongDate(marketingModal.purchaseDate)}</strong>
+                          <span>{marketingModal.purchaseDate}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="cov-mkt-shift-btn"
+                          disabled={marketingSaving}
+                          onClick={() =>
+                            setMarketingModal((prev) =>
+                              prev ? { ...prev, purchaseDate: nextDate } : prev,
+                            )
+                          }
+                          title={`Shift to next marketing date (${fmtLongDate(nextDate)})`}
+                        >
+                          <span>Next</span>
+                          <ChevronRight size={16} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <label className="cov-mkt-field">
+                      <span>Category *</span>
+                      <select
+                        required
+                        value={marketingModal.categoryId}
+                        onChange={(e) =>
+                          setMarketingModal((prev) =>
+                            prev ? { ...prev, categoryId: e.target.value } : prev,
+                          )
+                        }
+                      >
+                        <option value="">Choose category</option>
+                        {metaCategories.map((cat) => (
+                          <option key={cat.id} value={String(cat.id)}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <div className="cov-mkt-qty-row">
+                      <label className="cov-mkt-field">
+                        <span>Quantity</span>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={marketingModal.quantity}
+                          onChange={(e) =>
+                            setMarketingModal((prev) =>
+                              prev ? { ...prev, quantity: e.target.value } : prev,
+                            )
+                          }
+                        />
+                      </label>
+                      <label className="cov-mkt-field">
+                        <span>Unit</span>
+                        <select
+                          value={marketingModal.unitId}
+                          onChange={(e) =>
+                            setMarketingModal((prev) =>
+                              prev ? { ...prev, unitId: e.target.value } : prev,
+                            )
+                          }
+                        >
+                          <option value="">
+                            {marketingModal.unitLabel ? `Default (${marketingModal.unitLabel})` : "Unit"}
+                          </option>
+                          {metaUnits.map((u) => (
+                            <option key={u.id} value={String(u.id)}>
+                              {u.name}
+                              {u.symbol ? ` (${u.symbol})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+
+                    <div className="cov-mkt-actions">
+                      <button
+                        type="button"
+                        className="cov-refresh-btn"
+                        disabled={marketingSaving}
+                        onClick={() => setMarketingModal(null)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="cov-mkt-submit-btn"
+                        disabled={marketingSaving || !marketingModal.categoryId}
+                      >
+                        <ShoppingCart size={15} />
+                        <span>{marketingSaving ? "Adding…" : "Add to Marketing List"}</span>
+                      </button>
+                    </div>
+                  </form>
                 </div>
               </div>
             );

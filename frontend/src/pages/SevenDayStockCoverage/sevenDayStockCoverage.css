@@ -185,3 +185,171 @@ html.dark .cov-tab.cov-tab-in-stock.is-active {
   padding: 3px 9px;
   font-size: 0.75rem;
 }
+
+.cov-add-mkt-btn {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #334155);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.cov-add-mkt-btn:hover {
+  border-color: var(--accent, #2563eb);
+  color: var(--accent, #2563eb);
+}
+
+.cov-add-mkt-btn.is-shortfall {
+  background: var(--danger, #dc2626);
+  border-color: var(--danger, #dc2626);
+  color: #ffffff;
+}
+
+.cov-add-mkt-btn.is-shortfall:hover {
+  opacity: 0.9;
+  color: #ffffff;
+}
+
+.dark .cov-add-mkt-btn:not(.is-shortfall),
+html.dark .cov-add-mkt-btn:not(.is-shortfall) {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+}
+
+.cov-mkt-form {
+  display: grid;
+  gap: 12px;
+}
+
+.cov-mkt-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
+.cov-mkt-field > span {
+  font-weight: 600;
+  color: var(--ink, #0f172a);
+}
+
+.cov-mkt-field input,
+.cov-mkt-field select {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #0f172a);
+  font-size: 0.85rem;
+}
+
+.dark .cov-mkt-field input,
+.dark .cov-mkt-field select,
+html.dark .cov-mkt-field input,
+html.dark .cov-mkt-field select {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #f1f5f9;
+}
+
+.cov-mkt-date-stepper {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.cov-mkt-shift-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #0f172a);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cov-mkt-shift-btn:hover:not(:disabled) {
+  border-color: var(--accent, #2563eb);
+  color: var(--accent, #2563eb);
+}
+
+.cov-mkt-shift-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cov-mkt-date-display {
+  display: grid;
+  text-align: center;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--accent, #2563eb);
+  background: rgba(37, 99, 235, 0.08);
+  font-size: 0.82rem;
+}
+
+.cov-mkt-date-display span {
+  font-size: 0.72rem;
+  color: var(--muted, #64748b);
+}
+
+.cov-mkt-qty-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cov-mkt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cov-mkt-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent, #2563eb);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cov-mkt-submit-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dark .cov-mkt-shift-btn,
+html.dark .cov-mkt-shift-btn {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #f1f5f9;
+}
+
+.dark .cov-mkt-date-display,
+html.dark .cov-mkt-date-display {
+  background: rgba(59, 130, 246, 0.16);
+}

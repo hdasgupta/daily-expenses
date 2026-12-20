@@ -42,6 +42,11 @@ import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useSwipePagination } from "../../hooks/useSwipePagination";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
 import {
+  WEEKDAY_OPTIONS,
+  formatMarketingWeekdays,
+  normalizeMarketingWeekdays,
+} from "../../utils/marketingDates";
+import {
   formatLongDateWithWeekday,
   isOneWeekOldOrOlder,
   shiftIsoDate,
@@ -533,6 +538,7 @@ export default function MarketingList({ user, navigate }) {
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
   const [locations, setLocations] = useState([]);
+  const [savingWeekdays, setSavingWeekdays] = useState(false);
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(empty);
   const holidayInfo = useHolidayTheme(form.purchaseDate);
@@ -834,6 +840,63 @@ export default function MarketingList({ user, navigate }) {
       .then((result) => setItems(Array.isArray(result) ? result : []))
       .catch(() => setItems([]));
   }, [form.categoryId]);
+
+  const activeLocationObj = useMemo(
+    () => locations.find((l) => String(l.id) === String(form.locationId)) || null,
+    [locations, form.locationId],
+  );
+  const activeLocationWeekdays = useMemo(
+    () => normalizeMarketingWeekdays(activeLocationObj?.marketing_weekdays),
+    [activeLocationObj],
+  );
+
+  async function handleToggleMarketingWeekday(dayValue) {
+    if (!activeLocationObj?.id || savingWeekdays) return;
+    const prevDays = normalizeMarketingWeekdays(activeLocationObj.marketing_weekdays);
+    const nextDays = prevDays.includes(dayValue)
+      ? prevDays.filter((d) => d !== dayValue)
+      : [...prevDays, dayValue].sort((a, b) => a - b);
+
+    setSavingWeekdays(true);
+    setLocations((curr) =>
+      curr.map((loc) =>
+        String(loc.id) === String(activeLocationObj.id)
+          ? { ...loc, marketing_weekdays: nextDays }
+          : loc,
+      ),
+    );
+    try {
+      const updated = await api(`/marketing-locations/${activeLocationObj.id}/marketing-weekdays`, {
+        method: "PUT",
+        body: JSON.stringify({ marketingWeekdays: nextDays }),
+      });
+      const confirmed = normalizeMarketingWeekdays(updated?.marketing_weekdays ?? nextDays);
+      setLocations((curr) =>
+        curr.map((loc) =>
+          String(loc.id) === String(activeLocationObj.id)
+            ? { ...loc, marketing_weekdays: confirmed }
+            : loc,
+        ),
+      );
+      showToast(
+        confirmed.length
+          ? `${activeLocationObj.name}: ${formatMarketingWeekdays(confirmed)}`
+          : `${activeLocationObj.name}: marketing weekdays cleared`,
+        "success",
+      );
+    } catch (err) {
+      setLocations((curr) =>
+        curr.map((loc) =>
+          String(loc.id) === String(activeLocationObj.id)
+            ? { ...loc, marketing_weekdays: prevDays }
+            : loc,
+        ),
+      );
+      showToast(err?.message || "Could not update marketing weekdays", "error");
+    } finally {
+      setSavingWeekdays(false);
+    }
+  }
 
   const handleAutoDetectNearestLocation = async () => {
     setDetectingGps(true);
@@ -2504,6 +2567,39 @@ export default function MarketingList({ user, navigate }) {
                 ))}
               </select>
               {autoLocationHint && <small className="location-auto-hint">{autoLocationHint}</small>}
+              {activeLocationObj ? (
+                <div className="marketing-weekdays-panel" role="group" aria-label="Marketing weekdays">
+                  <div className="marketing-weekdays-header">
+                    <span className="marketing-weekdays-title">Marketing weekdays</span>
+                    <span className="marketing-weekdays-summary">
+                      {activeLocationWeekdays.length
+                        ? formatMarketingWeekdays(activeLocationWeekdays)
+                        : "Tap days to set"}
+                    </span>
+                  </div>
+                  <div className="marketing-weekdays-chips">
+                    {WEEKDAY_OPTIONS.map((opt) => {
+                      const active = activeLocationWeekdays.includes(opt.value);
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          disabled={savingWeekdays}
+                          aria-pressed={active}
+                          className={`marketing-weekday-chip${active ? " is-active" : ""}`}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            void handleToggleMarketingWeekday(opt.value);
+                          }}
+                          title={`${active ? "Remove" : "Add"} ${opt.label} for ${activeLocationObj.name}`}
+                        >
+                          {opt.short}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
             </label>
             <div className="marketing-category-field" style={{ display: "grid", gap: "6px" }}>
               <label htmlFor="marketing-category-select">

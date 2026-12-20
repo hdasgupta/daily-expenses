@@ -183,6 +183,11 @@ export function createMarketingInventoryRouter() {
     marketingController.trackLocationSelection,
   );
   router.put("/marketing-locations/:id", auth, marketingController.updateLocation);
+  router.put(
+    "/marketing-locations/:id/marketing-weekdays",
+    auth,
+    marketingController.updateLocationMarketingWeekdays,
+  );
   router.delete("/marketing-locations/:id", auth, marketingController.deleteLocation);
   router.post("/marketing-list/send-email", marketingController.sendScheduledEmail);
 

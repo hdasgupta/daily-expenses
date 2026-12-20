@@ -217,7 +217,8 @@ async function ensureLocationGpsSchema() {
     await q(`
       ALTER TABLE public.marketing_locations
         ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION,
-        ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION
+        ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION,
+        ADD COLUMN IF NOT EXISTS marketing_weekdays INTEGER[] NOT NULL DEFAULT '{}'::integer[]
     `);
     await q(`
       CREATE TABLE IF NOT EXISTS public.marketing_location_gps_logs (
@@ -238,6 +239,23 @@ async function ensureLocationGpsSchema() {
   } catch (error) {
     console.error("Failed to ensure location GPS schema", error);
   }
+}
+
+
+export function normalizeMarketingWeekdays(raw) {
+  if (raw === null || raw === undefined || raw === "") return [];
+  const list = Array.isArray(raw)
+    ? raw
+    : String(raw)
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean);
+  const valid = new Set();
+  for (const item of list) {
+    const n = Number(item);
+    if (Number.isInteger(n) && n >= 0 && n <= 6) valid.add(n);
+  }
+  return [...valid].sort((a, b) => a - b);
 }
 
 export function parseValidCoordinates(rawLat, rawLng) {
@@ -800,6 +818,7 @@ export async function listLocations(req, res) {
             cr.name AS created_by_role,
             COALESCE(l.latitude, gps_stats.avg_lat) AS latitude,
             COALESCE(l.longitude, gps_stats.avg_lng) AS longitude,
+            COALESCE(l.marketing_weekdays, '{}'::integer[]) AS marketing_weekdays,
             (
               COALESCE(item_stats.total_items, 0) +
               COALESCE(chart_stats.total_charts, 0) +
@@ -885,6 +904,7 @@ export async function listLocations(req, res) {
       ...row,
       latitude: locCoords ? Number(locCoords.lat.toFixed(6)) : null,
       longitude: locCoords ? Number(locCoords.lng.toFixed(6)) : null,
+      marketing_weekdays: normalizeMarketingWeekdays(row.marketing_weekdays),
       usage_count: Number(row.usage_count || 0),
       user_usage_count: Number(row.user_usage_count || 0),
       nearby_usage_count: nearbyUsageCount,
@@ -1005,13 +1025,17 @@ export async function createLocation(req, res) {
     req.body?.latitude ?? req.body?.lat,
     req.body?.longitude ?? req.body?.lng,
   );
+  const marketingWeekdays = normalizeMarketingWeekdays(
+    req.body?.marketingWeekdays ?? req.body?.marketing_weekdays,
+  );
   const r = await q(
-    "INSERT INTO public.marketing_locations(name,address,latitude,longitude,created_by) VALUES($1,$2,$3,$4,$5) RETURNING *",
+    "INSERT INTO public.marketing_locations(name,address,latitude,longitude,marketing_weekdays,created_by) VALUES($1,$2,$3,$4,$5::integer[],$6) RETURNING *",
     [
       name,
       String(req.body?.address || "").trim() || null,
       coords ? coords.lat : null,
       coords ? coords.lng : null,
+      marketingWeekdays,
       req.user.id,
     ],
   );
@@ -1046,6 +1070,12 @@ export async function updateLocation(req, res) {
     req.body?.longitude ?? req.body?.lng,
   );
   const clearCoordinates = req.body?.clearCoordinates === true;
+  const hasWeekdaysField =
+    Object.prototype.hasOwnProperty.call(req.body || {}, "marketingWeekdays") ||
+    Object.prototype.hasOwnProperty.call(req.body || {}, "marketing_weekdays");
+  const marketingWeekdays = hasWeekdaysField
+    ? normalizeMarketingWeekdays(req.body?.marketingWeekdays ?? req.body?.marketing_weekdays)
+    : null;
 
   const r = await q(
     `UPDATE public.marketing_locations
@@ -1053,6 +1083,7 @@ export async function updateLocation(req, res) {
             address = $3,
             latitude = CASE WHEN $6::boolean THEN NULL ELSE COALESCE($4::double precision, latitude) END,
             longitude = CASE WHEN $6::boolean THEN NULL ELSE COALESCE($5::double precision, longitude) END,
+            marketing_weekdays = CASE WHEN $7::boolean THEN $8::integer[] ELSE marketing_weekdays END,
             updated_at = now()
       WHERE id = $1
       RETURNING *`,
@@ -1063,6 +1094,8 @@ export async function updateLocation(req, res) {
       coords ? coords.lat : null,
       coords ? coords.lng : null,
       clearCoordinates,
+      hasWeekdaysField,
+      marketingWeekdays || [],
     ],
   );
   if (!r.rowCount) return res.status(404).json({ error: "Location not found" });
@@ -1096,6 +1129,27 @@ export async function trackLocationSelection(req, res) {
     pinLocationCoordinates: Boolean(b.pinLocationCoordinates),
   });
   res.json({ ok: true, locationId });
+}
+
+export async function updateLocationMarketingWeekdays(req, res) {
+  await ensureLocationGpsSchema();
+  const weekdays = normalizeMarketingWeekdays(
+    req.body?.marketingWeekdays ?? req.body?.marketing_weekdays ?? req.body?.weekdays,
+  );
+  const r = await q(
+    `UPDATE public.marketing_locations
+        SET marketing_weekdays = $2::integer[],
+            updated_at = now()
+      WHERE id = $1
+      RETURNING id, name, COALESCE(marketing_weekdays, '{}'::integer[]) AS marketing_weekdays`,
+    [req.params.id, weekdays],
+  );
+  if (!r.rowCount) return res.status(404).json({ error: "Location not found" });
+  return res.json({
+    id: r.rows[0].id,
+    name: r.rows[0].name,
+    marketing_weekdays: normalizeMarketingWeekdays(r.rows[0].marketing_weekdays),
+  });
 }
 
 export async function deleteLocation(req, res) {
