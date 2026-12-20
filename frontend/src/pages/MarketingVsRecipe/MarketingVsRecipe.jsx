@@ -153,6 +153,9 @@ export default function MarketingVsRecipe() {
   );
   const [loading, setLoading] = useState(false);
   const [stockPlanShortfallOnly, setStockPlanShortfallOnly] = useState(false);
+  const [dietPanelCollapsed, setDietPanelCollapsed] = useState(false);
+  const [mktPanelCollapsed, setMktPanelCollapsed] = useState(false);
+  const [comparePanelCollapsed, setComparePanelCollapsed] = useState(false);
 
   const { weekStart, weekEnd, days } = useMemo(
     () => getSundayToSaturdayBounds(anchorDate),
@@ -1000,8 +1003,22 @@ export default function MarketingVsRecipe() {
           onTouchStart={handleDietTouchStart}
           onTouchEnd={handleDietTouchEnd}
         >
-          <div className="mvr-panel-header">
+          <div
+            className="mvr-panel-header"
+            role="button"
+            tabIndex={0}
+            aria-expanded={!dietPanelCollapsed}
+            style={{ cursor: "pointer" }}
+            onClick={() => setDietPanelCollapsed((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setDietPanelCollapsed((prev) => !prev);
+              }
+            }}
+          >
             <div className="mvr-panel-title">
+              <ChevronRight size={16} className={`sec-chevron${!dietPanelCollapsed ? " is-open" : ""}`} />
               <Utensils size={18} />
               <h2>Next 7 Days&apos; Diet Chart</h2>
               <span className="mvr-readonly-badge">Read Only</span>
@@ -1010,6 +1027,8 @@ export default function MarketingVsRecipe() {
               {dietEntries.length} {dietEntries.length === 1 ? "recipe" : "recipes"}
             </span>
           </div>
+          <div className={`sec-collapse${!dietPanelCollapsed ? " is-open" : ""}`} aria-hidden={dietPanelCollapsed}>
+            <div className="sec-collapse-inner">
           <div className="mvr-stock-legend">
             <span className="mvr-legend-item is-stock-green">All items in stock</span>
             <span className="mvr-legend-item is-stock-amber">Some items low/short</span>
@@ -1176,6 +1195,8 @@ export default function MarketingVsRecipe() {
               </table>
             </div>
           )}
+            </div>
+          </div>
         </section>
 
         {/* 2. Selected Week's Marketing List (Read-Only) */}
@@ -1186,8 +1207,22 @@ export default function MarketingVsRecipe() {
           onTouchStart={handleMktTouchStart}
           onTouchEnd={handleMktTouchEnd}
         >
-          <div className="mvr-panel-header">
+          <div
+            className="mvr-panel-header"
+            role="button"
+            tabIndex={0}
+            aria-expanded={!mktPanelCollapsed}
+            style={{ cursor: "pointer" }}
+            onClick={() => setMktPanelCollapsed((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setMktPanelCollapsed((prev) => !prev);
+              }
+            }}
+          >
             <div className="mvr-panel-title">
+              <ChevronRight size={16} className={`sec-chevron${!mktPanelCollapsed ? " is-open" : ""}`} />
               <ClipboardList size={18} />
               <h2>Selected Week&apos;s Marketing List</h2>
               <span className="mvr-readonly-badge">Read Only</span>
@@ -1197,6 +1232,8 @@ export default function MarketingVsRecipe() {
               {purchasedMarketingItems.length === 1 ? "item" : "items"}
             </span>
           </div>
+          <div className={`sec-collapse${!mktPanelCollapsed ? " is-open" : ""}`} aria-hidden={mktPanelCollapsed}>
+            <div className="sec-collapse-inner">
 
           {recipeCategoryNames.length > 0 ? (
             <div className="mvr-hint muted">
@@ -1302,6 +1339,8 @@ export default function MarketingVsRecipe() {
               />
             </>
           )}
+            </div>
+          </div>
         </section>
 
         {/* 3. Stock + To Purchase vs. Recipe Planned Stock-Out */}
@@ -1309,12 +1348,29 @@ export default function MarketingVsRecipe() {
           className="card mvr-panel"
           aria-label="Stock plus to purchase versus recipe planned stock-out"
         >
-          <div className="mvr-panel-header">
+          <div
+            className="mvr-panel-header"
+            role="button"
+            tabIndex={0}
+            aria-expanded={!comparePanelCollapsed}
+            style={{ cursor: "pointer" }}
+            onClick={() => setComparePanelCollapsed((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setComparePanelCollapsed((prev) => !prev);
+              }
+            }}
+          >
             <div className="mvr-panel-title">
+              <ChevronRight size={16} className={`sec-chevron${!comparePanelCollapsed ? " is-open" : ""}`} />
               <Utensils size={18} />
               <h2>Stock + To Purchase vs. Planned Stock-Out</h2>
             </div>
-            <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", alignItems: "center" }}>
+            <div
+              style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", alignItems: "center" }}
+              onClick={(e) => e.stopPropagation()}
+            >
               <span className="mvr-count-pill">
                 {stockVsPlannedComparison.summary.total} items
               </span>
@@ -1328,6 +1384,8 @@ export default function MarketingVsRecipe() {
               </button>
             </div>
           </div>
+          <div className={`sec-collapse${!comparePanelCollapsed ? " is-open" : ""}`} aria-hidden={comparePanelCollapsed}>
+            <div className="sec-collapse-inner">
 
           <div
             style={{
@@ -1462,6 +1520,8 @@ export default function MarketingVsRecipe() {
               </table>
             </div>
           )}
+            </div>
+          </div>
         </section>
       </div>
 

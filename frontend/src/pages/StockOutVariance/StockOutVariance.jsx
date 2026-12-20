@@ -118,6 +118,9 @@ export default function StockOutVariance() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [expandedKeys, setExpandedKeys] = useState(() => new Set());
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [kpisCollapsed, setKpisCollapsed] = useState(false);
+  const [breakdownCollapsed, setBreakdownCollapsed] = useState(false);
 
   const handlePeriodChange = (nextPeriod) => {
     const nextRange = getDateRangeForPeriod(nextPeriod);
@@ -400,7 +403,27 @@ export default function StockOutVariance() {
       </div>
 
       <section ref={filterCardRef} className="card" style={{ marginBottom: 16 }}>
-        <div className="sov-period-tabs" role="tablist" aria-label="Report period">
+        <button
+          type="button"
+          className="sov-section-toggle"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((prev) => !prev)}
+        >
+          <span className="sov-section-toggle-title">
+            <ChevronRight
+              size={16}
+              className={`sov-chevron${!filtersCollapsed ? " is-open" : ""}`}
+            />
+            <Filter size={15} />
+            <span>Filters</span>
+          </span>
+          {filtersCollapsed ? (
+            <span className="muted sov-section-summary">{stickySummary}</span>
+          ) : null}
+        </button>
+        <div className={`sov-collapse${!filtersCollapsed ? " is-open" : ""}`} aria-hidden={filtersCollapsed}>
+          <div className="sov-collapse-inner">
+        <div className="sov-period-tabs" role="tablist" aria-label="Report period" style={{ marginTop: 10 }}>
           {PERIOD_OPTIONS.map((opt) => (
             <button
               key={opt.key}
@@ -511,9 +534,33 @@ export default function StockOutVariance() {
             </div>
           </label>
         </div>
+          </div>
+        </div>
       </section>
 
-      <div className="sov-kpi-grid">
+      <section className="card" style={{ marginBottom: 16 }}>
+        <button
+          type="button"
+          className="sov-section-toggle"
+          aria-expanded={!kpisCollapsed}
+          onClick={() => setKpisCollapsed((prev) => !prev)}
+        >
+          <span className="sov-section-toggle-title">
+            <ChevronRight
+              size={16}
+              className={`sov-chevron${!kpisCollapsed ? " is-open" : ""}`}
+            />
+            <span>Summary KPIs</span>
+          </span>
+          {kpisCollapsed ? (
+            <span className="muted sov-section-summary">
+              {summary.comparedRecipes || 0} compared · {summary.flaggedRecipes || 0} flagged
+            </span>
+          ) : null}
+        </button>
+        <div className={`sov-collapse${!kpisCollapsed ? " is-open" : ""}`} aria-hidden={kpisCollapsed}>
+          <div className="sov-collapse-inner">
+      <div className="sov-kpi-grid" style={{ marginTop: 10, marginBottom: 0 }}>
         <div className="card sov-kpi-card">
           <span className="sov-kpi-label">Recipes Compared</span>
           <span className="sov-kpi-value">{summary.comparedRecipes || 0}</span>
@@ -560,6 +607,9 @@ export default function StockOutVariance() {
           <span className="sov-kpi-sub">Potential over-budgeted amount</span>
         </div>
       </div>
+          </div>
+        </div>
+      </section>
 
       <section className="card">
         <div
@@ -568,14 +618,25 @@ export default function StockOutVariance() {
             alignItems: "center",
             justifyContent: "space-between",
             gap: 8,
-            marginBottom: 12,
             flexWrap: "wrap",
           }}
         >
-          <h2 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <GitCompareArrows size={18} />
-            Recipe Variance Breakdown ({filteredRecipes.length})
-          </h2>
+          <button
+            type="button"
+            className="sov-section-toggle"
+            style={{ width: "auto", flex: 1 }}
+            aria-expanded={!breakdownCollapsed}
+            onClick={() => setBreakdownCollapsed((prev) => !prev)}
+          >
+            <span className="sov-section-toggle-title">
+              <ChevronRight
+                size={16}
+                className={`sov-chevron${!breakdownCollapsed ? " is-open" : ""}`}
+              />
+              <GitCompareArrows size={18} />
+              <span>Recipe Variance Breakdown ({filteredRecipes.length})</span>
+            </span>
+          </button>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             {filteredRecipes.length > 0 ? (
               <button
@@ -603,6 +664,8 @@ export default function StockOutVariance() {
           </div>
         </div>
 
+        <div className={`sov-collapse${!breakdownCollapsed ? " is-open" : ""}`} aria-hidden={breakdownCollapsed}>
+          <div className="sov-collapse-inner" style={{ paddingTop: breakdownCollapsed ? 0 : 12 }}>
         {error ? <div className="error-banner">{error}</div> : null}
 
         {loading && !data ? (
@@ -628,7 +691,10 @@ export default function StockOutVariance() {
                     onClick={() => toggleExpanded(rec.recipeKey)}
                   >
                     <div className="sov-recipe-title-group">
-                      {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                      <ChevronRight
+                        size={16}
+                        className={`sov-chevron${isOpen ? " is-open" : ""}`}
+                      />
                       <div>
                         <div className="sov-recipe-name">{rec.recipeName}</div>
                         <div className="sov-recipe-meta">
@@ -688,7 +754,8 @@ export default function StockOutVariance() {
                     </div>
                   </button>
 
-                  {isOpen ? (
+                  <div className={`sov-collapse${isOpen ? " is-open" : ""}`} aria-hidden={!isOpen}>
+                    <div className="sov-collapse-inner">
                     <div className="sov-recipe-body">
                       <div className="table-scroll" style={{ marginTop: 10 }}>
                         <table className="data-table">
@@ -763,12 +830,15 @@ export default function StockOutVariance() {
                         </table>
                       </div>
                     </div>
-                  ) : null}
+                    </div>
+                  </div>
                 </div>
               );
             })}
           </div>
         )}
+          </div>
+        </div>
       </section>
     </main>
   );

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Filter, LocateFixed, RefreshCw, X } from "lucide-react";
+import { Filter, LocateFixed, ChevronRight, RefreshCw, X } from "lucide-react";
 import { api, showToast } from "../../lib/api";
 import {
   describeAutoMatchReason,
@@ -50,6 +50,8 @@ function fmtLongDate(iso) {
 
 export default function SevenDayStockCoverage() {
   const startDate = todayKolkata();
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [tableCollapsed, setTableCollapsed] = useState(false);
   const [locations, setLocations] = useState([]);
   const [locationId, setLocationId] = useState("");
   const [gpsDetecting, setGpsDetecting] = useState(false);
@@ -277,6 +279,25 @@ export default function SevenDayStockCoverage() {
         </div>
       ) : null}
       <section ref={filterCardRef} className="card" style={{ padding: "14px 16px" }}>
+        <button
+          type="button"
+          className="sec-section-toggle"
+          aria-expanded={!filtersCollapsed}
+          onClick={() => setFiltersCollapsed((prev) => !prev)}
+          style={{ marginBottom: filtersCollapsed ? 0 : "10px" }}
+        >
+          <span className="sec-section-toggle-title">
+            <ChevronRight size={16} className={`sec-chevron${!filtersCollapsed ? " is-open" : ""}`} />
+            <span>Filters &amp; Status Tabs</span>
+          </span>
+          {filtersCollapsed ? (
+            <span className="diet-muted sec-section-summary">
+              {selectedLocationName} · {rows.length} items
+            </span>
+          ) : null}
+        </button>
+        <div className={`sec-collapse${!filtersCollapsed ? " is-open" : ""}`} aria-hidden={filtersCollapsed}>
+          <div className="sec-collapse-inner">
         <div
           style={{
             display: "flex",
@@ -396,9 +417,25 @@ export default function SevenDayStockCoverage() {
             );
           })}
         </div>
+          </div>
+        </div>
       </section>
 
       <section className="card" style={{ marginTop: "12px", padding: "12px" }}>
+        <button
+          type="button"
+          className="sec-section-toggle"
+          aria-expanded={!tableCollapsed}
+          onClick={() => setTableCollapsed((prev) => !prev)}
+          style={{ marginBottom: tableCollapsed ? 0 : "10px" }}
+        >
+          <span className="sec-section-toggle-title">
+            <ChevronRight size={16} className={`sec-chevron${!tableCollapsed ? " is-open" : ""}`} />
+            <span>7-Day Coverage Table ({rows.length})</span>
+          </span>
+        </button>
+        <div className={`sec-collapse${!tableCollapsed ? " is-open" : ""}`} aria-hidden={tableCollapsed}>
+          <div className="sec-collapse-inner">
         {error ? <div className="diet-error" style={{ marginBottom: "10px" }}>{error}</div> : null}
 
         {loading ? (
@@ -591,6 +628,8 @@ export default function SevenDayStockCoverage() {
             />
           </div>
         ) : null}
+          </div>
+        </div>
       </section>
 
       {cellModal ? (() => {
