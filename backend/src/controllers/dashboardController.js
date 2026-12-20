@@ -62,7 +62,11 @@ export async function exportReportXlsx(req, res) {
     activeFilterSummary: String(b.activeFilterSummary || ""),
     columns: Array.isArray(b.columns) ? b.columns : [],
     rows: Array.isArray(b.rows) ? b.rows : [],
+    summaryMode: b.summaryMode === "pivot" || b.summaryMode === "flat" ? b.summaryMode : "",
     summaryGroupKeys: Array.isArray(b.summaryGroupKeys) ? b.summaryGroupKeys : [],
+    summaryRowColumnCount: Number.isFinite(Number(b.summaryRowColumnCount))
+      ? Number(b.summaryRowColumnCount)
+      : null,
     summaryHeaders: Array.isArray(b.summaryHeaders) ? b.summaryHeaders : [],
     summaryRows: Array.isArray(b.summaryRows) ? b.summaryRows : [],
     chartLabels: Array.isArray(b.chartLabels) ? b.chartLabels : [],

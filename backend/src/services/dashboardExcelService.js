@@ -25,14 +25,130 @@ function toSafeCellValue(val) {
   return String(val);
 }
 
-function computeColWidth(header, rows, getter) {
-  let maxLen = String(header || "").length;
-  const sample = rows.slice(0, 200);
-  for (const row of sample) {
-    const len = String(getter(row) ?? "").length;
-    if (len > maxLen) maxLen = len;
+function formatInrDisplaySample(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return String(val ?? "");
+  try {
+    return `₹${new Intl.NumberFormat("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(num)}`;
+  } catch {
+    return `₹${num.toFixed(2)}`;
   }
-  return Math.min(44, Math.max(12, maxLen + 3));
+}
+
+function computeColWidth(header, rows, getter, { isCurrency = false, minWidth = 12, maxWidth = 40 } = {}) {
+  let maxLen = String(header || "").length;
+  const sample = rows.slice(0, 300);
+  for (const row of sample) {
+    const raw = getter(row);
+    const text =
+      isCurrency && raw !== null && raw !== undefined && raw !== "" && raw !== "—" && Number.isFinite(Number(raw))
+        ? formatInrDisplaySample(raw)
+        : String(raw ?? "");
+    if (text.length > maxLen) maxLen = text.length;
+  }
+  return Math.min(maxWidth, Math.max(minWidth, maxLen + 3));
+}
+
+function stableValueKey(value) {
+  return value == null || value === "" ? "__null__" : String(value);
+}
+
+function compareGroupValues(a, b, column) {
+  const left = a?.[column];
+  const right = b?.[column];
+  if (left == null && right == null) return 0;
+  if (left == null) return 1;
+  if (right == null) return -1;
+  return String(left).localeCompare(String(right), undefined, { numeric: true });
+}
+
+function isDateGroup(column) {
+  return ["date", "week", "month", "year"].includes(column);
+}
+
+function prettyGroupValue(value, column) {
+  if (value == null || value === "") return "—";
+  if (column === "year") return String(value);
+  if (["date", "week", "month"].includes(column)) {
+    const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat("en-IN", {
+      ...(column === "date" ? { weekday: "short" } : {}),
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(date);
+  }
+  return String(value);
+}
+
+function buildPivotSummaryFallback(rows, groupBy) {
+  const groups = Array.isArray(groupBy) ? groupBy : [];
+  if (groups.length <= 1) return null;
+
+  const rowColumns = groups.slice(0, -1);
+  const columnColumn = groups[groups.length - 1];
+  const columnValues = [];
+  const columnKeys = new Map();
+  const rowMap = new Map();
+
+  (rows || []).forEach((row) => {
+    const columnValue = row?.[columnColumn];
+    const columnKey = stableValueKey(columnValue);
+    if (!columnKeys.has(columnKey)) {
+      columnKeys.set(columnKey, columnValues.length);
+      columnValues.push({ key: columnKey, value: columnValue });
+    }
+    const rowKey = rowColumns.map((column) => stableValueKey(row?.[column])).join("\u001f");
+    if (!rowMap.has(rowKey)) {
+      rowMap.set(rowKey, {
+        values: rowColumns.reduce((acc, col) => ({ ...acc, [col]: row?.[col] }), {}),
+        cells: {},
+        total: 0,
+      });
+    }
+    const target = rowMap.get(rowKey);
+    const amount = Number(row?.total || 0);
+    const existing = target.cells[columnKey];
+    target.cells[columnKey] = existing
+      ? { total: existing.total + amount }
+      : { total: amount };
+    target.total += amount;
+  });
+
+  const pivotRows = Array.from(rowMap.values()).sort((a, b) => {
+    for (let i = 0; i < rowColumns.length; i += 1) {
+      const col = rowColumns[i];
+      const result = compareGroupValues(a.values, b.values, col);
+      if (result) return isDateGroup(col) ? -result : result;
+    }
+    return 0;
+  });
+
+  columnValues.sort((a, b) =>
+    compareGroupValues({ [columnColumn]: a.value }, { [columnColumn]: b.value }, columnColumn),
+  );
+
+  return {
+    rowColumns,
+    columnColumn,
+    columnValues,
+    rows: pivotRows,
+  };
+}
+
+function colIndexToLetter(index1Based) {
+  let n = index1Based;
+  let out = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    out = String.fromCharCode(65 + rem) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
 }
 
 async function resolveProofUrlMap(rows) {
@@ -80,7 +196,9 @@ export async function buildDashboardDetailXlsx({
   activeFilterSummary = "",
   columns = [],
   rows = [],
+  summaryMode = "",
   summaryGroupKeys = [],
+  summaryRowColumnCount = null,
   summaryHeaders = [],
   summaryRows = [],
   chartLabels = [],
@@ -127,11 +245,58 @@ export async function buildDashboardDetailXlsx({
     }
   }
 
+  // Resolve summary table structure: mirror DashboardDetail.jsx exactly
+  // When groupBy.length > 1, use PivotSummaryTable (rowColumns merged vertically, last group as horizontal columns)
+  const groupKeys = Array.isArray(summaryGroupKeys) ? summaryGroupKeys : [];
+  let isPivot = summaryMode === "pivot";
+  let sHeaders = Array.isArray(summaryHeaders) ? summaryHeaders : [];
+  let sRows = Array.isArray(summaryRows) ? summaryRows : [];
+  let rowColCount =
+    Number.isFinite(summaryRowColumnCount) && summaryRowColumnCount >= 0
+      ? Number(summaryRowColumnCount)
+      : 0;
+
+  if (!summaryMode && groupKeys.length > 1 && Array.isArray(rows) && rows.length > 0) {
+    const pivot = buildPivotSummaryFallback(rows, groupKeys);
+    if (pivot) {
+      isPivot = true;
+      rowColCount = pivot.rowColumns.length;
+      sHeaders = [
+        ...pivot.rowColumns,
+        ...pivot.columnValues.map(({ value }) => prettyGroupValue(value, pivot.columnColumn)),
+        "Total",
+      ];
+      sRows = pivot.rows.map((pivotRow) => [
+        ...pivot.rowColumns.map((col) => prettyGroupValue(pivotRow.values[col], col)),
+        ...pivot.columnValues.map(({ key }) => {
+          const entry = pivotRow.cells[key];
+          if (!entry) return null;
+          const num = Number(entry.total || 0);
+          return Number.isFinite(num) ? Number(num.toFixed(2)) : 0;
+        }),
+        Number(Number(pivotRow.total || 0).toFixed(2)),
+      ]);
+    }
+  } else {
+    if (!sHeaders.length) {
+      sHeaders = [...groupKeys, isPivot ? "Total" : "Sum of expenses"];
+    }
+    if (!Number.isFinite(summaryRowColumnCount) || summaryRowColumnCount < 0) {
+      rowColCount = isPivot
+        ? Math.max(0, Math.min(Math.max(1, groupKeys.length - 1), sHeaders.length - 2))
+        : Math.max(0, Math.min(groupKeys.length, sHeaders.length - 1));
+    }
+  }
+
+  const mergeColsCount = Math.max(0, Math.min(rowColCount, sHeaders.length - 1));
+  const bannerEndCol = Math.max(9, sHeaders.length);
+  const bannerEndLetter = colIndexToLetter(bannerEndCol);
+
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Daily Expenses Tracker";
   workbook.created = new Date();
 
-  // ---- Sheet 1: Summary & Chart (with vertically merged cells matching Dashboard Details page) ----
+  // ---- Sheet 1: Summary & Chart (exact Dashboard Details summary/pivot table + merged cells) ----
   const summarySheetName = sanitizeSheetName("Summary & Chart");
   const summarySheet = workbook.addWorksheet(summarySheetName);
   summarySheet.views = [{ showGridLines: true }];
@@ -140,8 +305,8 @@ export async function buildDashboardDetailXlsx({
   titleCell.value = String(title || "Dashboard Details");
   titleCell.font = { size: 15, bold: true, color: { argb: "FFFFFFFF" } };
   titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
-  titleCell.alignment = { vertical: "middle", horizontal: "left" };
-  summarySheet.mergeCells("A1:I1");
+  titleCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+  summarySheet.mergeCells(`A1:${bannerEndLetter}1`);
   summarySheet.getRow(1).height = 28;
 
   const metaLine = [
@@ -155,57 +320,90 @@ export async function buildDashboardDetailXlsx({
   const metaCell = summarySheet.getCell("A2");
   metaCell.value = metaLine;
   metaCell.font = { size: 9.5, italic: true, color: { argb: "FF334155" } };
-  summarySheet.mergeCells("A2:I2");
+  metaCell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+  summarySheet.mergeCells(`A2:${bannerEndLetter}2`);
   summarySheet.getRow(2).height = 18;
 
   // Main Summary Table starts below the native chart (row 24)
   const sumStartRow = 24;
-  const groupKeys = Array.isArray(summaryGroupKeys) ? summaryGroupKeys : [];
-  const sHeaders = Array.isArray(summaryHeaders) && summaryHeaders.length
-    ? summaryHeaders
-    : [...groupKeys.map((k) => String(k).replace(/_/g, " ")), "Total (₹)"];
-  const sRows = Array.isArray(summaryRows) ? summaryRows : [];
 
   if (sRows.length > 0 && sHeaders.length > 0) {
     const labelRow = summarySheet.getRow(sumStartRow - 1);
-    labelRow.getCell(1).value = "Main Summary Table";
+    labelRow.getCell(1).value = "Summarise report";
     labelRow.getCell(1).font = { size: 12, bold: true, color: { argb: "FF0F172A" } };
+    if (groupKeys.length > 0) {
+      const subCell = labelRow.getCell(Math.min(2, sHeaders.length));
+      subCell.value = `Grouped by ${groupKeys.join(", ")} · sum of expenses`;
+      subCell.font = { size: 9.5, italic: true, color: { argb: "FF64748B" } };
+    }
 
     const hdrRow = summarySheet.getRow(sumStartRow);
+    let hasLongHeader = false;
     sHeaders.forEach((h, idx) => {
+      const text = String(h ?? "");
+      if (text.length > 16) hasLongHeader = true;
       const c = hdrRow.getCell(idx + 1);
-      c.value = String(h);
+      c.value = text;
       c.font = { bold: true, color: { argb: "FFFFFFFF" } };
       c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
-      c.alignment = {
-        vertical: "middle",
-        horizontal: idx === sHeaders.length - 1 ? "right" : "left",
-      };
+      const isRowCol = idx < mergeColsCount;
+      const horizontal = isRowCol ? "left" : isPivot ? "center" : "right";
+      c.alignment = { vertical: "middle", horizontal, wrapText: true };
       c.border = THIN_BORDER;
     });
-    hdrRow.height = 22;
+    hdrRow.height = hasLongHeader ? 30 : 24;
 
     sRows.forEach((rObj, rIdx) => {
       const xlRow = summarySheet.getRow(sumStartRow + 1 + rIdx);
       const cells = Array.isArray(rObj) ? rObj : [];
-      cells.forEach((val, cIdx) => {
+      for (let cIdx = 0; cIdx < sHeaders.length; cIdx += 1) {
+        const val = cells[cIdx];
         const c = xlRow.getCell(cIdx + 1);
-        const isAmountCol = cIdx === cells.length - 1;
-        if (isAmountCol) {
+        const isRowCol = cIdx < mergeColsCount;
+        const isTotalCol = cIdx === sHeaders.length - 1;
+
+        if (isRowCol) {
+          const textVal = val === null || val === undefined || val === "" ? "—" : String(val);
+          c.value = textVal;
+          c.font = { color: { argb: "FF0F172A" } };
+          c.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+        } else if (isTotalCol) {
           const num = Number(val ?? 0);
           c.value = Number.isFinite(num) ? Number(num.toFixed(2)) : 0;
           c.numFmt = "₹#,##0.00";
+          c.font = isPivot
+            ? { bold: true, color: { argb: "FF0F172A" } }
+            : { color: { argb: "FF1D4ED8" } };
+          if (isPivot) {
+            c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+          }
           c.alignment = { vertical: "middle", horizontal: "right" };
         } else {
-          c.value = String(val ?? "—");
-          c.alignment = { vertical: "middle", horizontal: "left" };
+          // Pivot value column cell: render "—" when missing (matching PivotSummaryTable)
+          if (val === null || val === undefined || val === "" || val === "—") {
+            c.value = "—";
+            c.font = { color: { argb: "FF64748B" } };
+            c.alignment = { vertical: "middle", horizontal: "right" };
+          } else {
+            const num = Number(val);
+            if (Number.isFinite(num)) {
+              c.value = Number(num.toFixed(2));
+              c.numFmt = "₹#,##0.00";
+              c.font = { color: { argb: "FF1D4ED8" } };
+            } else {
+              c.value = String(val);
+              c.font = { color: { argb: "FF0F172A" } };
+            }
+            c.alignment = { vertical: "middle", horizontal: "right" };
+          }
         }
         c.border = THIN_BORDER;
-      });
+      }
+      xlRow.height = 20;
     });
 
-    // Vertically merge consecutive matching prefix cells for every group-by column (exact Dashboard Details rowSpan logic!)
-    const mergeColsCount = Math.max(0, Math.min(groupKeys.length, sHeaders.length - 1));
+    // Vertically merge consecutive matching prefix cells for rowColumns ONLY
+    // Mirrors DashboardDetail.jsx buildMergedCells() + .dashboard-summary-merged-cell styling
     for (let colIdx = 0; colIdx < mergeColsCount; colIdx += 1) {
       let rowIdx = 0;
       while (rowIdx < sRows.length) {
@@ -213,7 +411,9 @@ export async function buildDashboardDetailXlsx({
         while (rowIdx + span < sRows.length) {
           let samePrefix = true;
           for (let p = 0; p <= colIdx; p += 1) {
-            if (String(sRows[rowIdx + span]?.[p] ?? "") !== String(sRows[rowIdx]?.[p] ?? "")) {
+            const a = String(sRows[rowIdx + span]?.[p] ?? "—");
+            const b = String(sRows[rowIdx]?.[p] ?? "—");
+            if (a !== b) {
               samePrefix = false;
               break;
             }
@@ -226,23 +426,33 @@ export async function buildDashboardDetailXlsx({
           const endExcelRow = startExcelRow + span - 1;
           summarySheet.mergeCells(startExcelRow, colIdx + 1, endExcelRow, colIdx + 1);
           const topCell = summarySheet.getCell(startExcelRow, colIdx + 1);
-          topCell.alignment = { vertical: "middle", horizontal: "left" };
-          topCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+          topCell.font = { bold: true, color: { argb: "FF0F172A" } };
+          topCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+          topCell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+          for (let r = startExcelRow; r <= endExcelRow; r += 1) {
+            summarySheet.getCell(r, colIdx + 1).border = THIN_BORDER;
+          }
         }
         rowIdx += span;
       }
     }
 
     sHeaders.forEach((h, cIdx) => {
+      const isRowCol = cIdx < mergeColsCount;
       summarySheet.getColumn(cIdx + 1).width = computeColWidth(
         h,
         sRows,
         (r) => (Array.isArray(r) ? r[cIdx] : ""),
+        {
+          isCurrency: !isRowCol,
+          minWidth: isRowCol ? 16 : 13,
+          maxWidth: isRowCol ? 32 : 24,
+        },
       );
     });
   }
 
-  // ---- Sheet 2: Chart Data (clean unmerged table backing the native multi-level bar chart) ----
+  // ---- Sheet 2: Chart Data (clean unmerged table backing the native bar chart) ----
   const dataSheetName = sanitizeSheetName("Chart Data");
   const dataSheet = workbook.addWorksheet(dataSheetName);
   const safeLabels = Array.isArray(chartLabels) ? chartLabels : [];
@@ -365,8 +575,11 @@ export async function buildDashboardDetailXlsx({
       rawSheet.getColumn(cIdx + 1).width =
         col.key === "__proof_link__"
           ? 16
-          : computeColWidth(col.label, rawRows, (row) =>
-              Array.isArray(row) ? row[cIdx] : row?.[col.key],
+          : computeColWidth(
+              col.label,
+              rawRows,
+              (row) => (Array.isArray(row) ? row[cIdx] : row?.[col.key]),
+              { isCurrency: isCurrencyColumn(col.label), minWidth: 12, maxWidth: 44 },
             );
     });
 
@@ -378,6 +591,7 @@ export async function buildDashboardDetailXlsx({
     rawSheet.getCell("A1").value = "No drilldown rows available for export.";
   }
 
+  const chartAnchorToCol = Math.min(Math.max(8, sHeaders.length), 12);
   const baseBuffer = await workbook.xlsx.writeBuffer();
   if (safeLabels.length > 0 && safeSeries.length > 0) {
     return injectNativeBarChart(baseBuffer, {
@@ -391,7 +605,7 @@ export async function buildDashboardDetailXlsx({
       stacked: Boolean(chartStacked),
       anchorFromRow: 3,
       anchorToRow: 21,
-      anchorToCol: 9,
+      anchorToCol: chartAnchorToCol,
     });
   }
   return baseBuffer;

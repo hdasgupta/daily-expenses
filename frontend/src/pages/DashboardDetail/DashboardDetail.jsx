@@ -950,6 +950,35 @@ export default function DashboardDetail({ navigate, user }) {
         };
       });
 
+      const groupByCols = Array.isArray(filteredData?.groupBy) ? filteredData.groupBy : [];
+      const pivotSummary = groupByCols.length > 1 ? buildPivotSummary(rows, groupByCols) : null;
+      const summaryMode = pivotSummary ? "pivot" : "flat";
+      const summaryRowColumns = pivotSummary ? pivotSummary.rowColumns : groupByCols;
+      const summaryHeaders = pivotSummary
+        ? [
+            ...pivotSummary.rowColumns,
+            ...pivotSummary.columnValues.map(({ value }) =>
+              prettyValue(value, pivotSummary.columnColumn),
+            ),
+            "Total",
+          ]
+        : [...groupByCols, "Sum of expenses"];
+      const summaryRows = pivotSummary
+        ? pivotSummary.rows.map((pivotRow) => [
+            ...pivotSummary.rowColumns.map((col) => prettyValue(pivotRow.values[col], col)),
+            ...pivotSummary.columnValues.map(({ key }) => {
+              const entry = pivotRow.cells[key];
+              if (!entry) return null;
+              const num = Number(entry.total || 0);
+              return Number.isFinite(num) ? Number(num.toFixed(2)) : 0;
+            }),
+            Number(Number(pivotRow.total || 0).toFixed(2)),
+          ])
+        : rows.map((r) => [
+            ...groupByCols.map((col) => prettyValue(r?.[col], col)),
+            Number(Number(r?.total || 0).toFixed(2)),
+          ]);
+
       const blob = await downloadApiPostBlob("/dashboard/export-xlsx", {
         title: report?.label || "Dashboard Details",
         description: chartModel?.description || report?.help || "",
@@ -974,30 +1003,15 @@ export default function DashboardDetail({ navigate, user }) {
           .join(" | "),
         columns,
         rows,
-        summaryGroupKeys: Array.isArray(filteredData?.groupBy) ? filteredData.groupBy : [],
-        summaryHeaders: [
-          ...(Array.isArray(filteredData?.groupBy) ? filteredData.groupBy : []).map((col) =>
-            String(col || "").replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase()),
-          ),
-          "Total (₹)",
-        ],
-        summaryRows: (Array.isArray(filteredData?.rows) ? filteredData.rows : []).map((r) => [
-          ...(Array.isArray(filteredData?.groupBy) ? filteredData.groupBy : []).map((col) =>
-            prettyValue(r?.[col], col),
-          ),
-          Number(r?.total || 0),
-        ]),
+        summaryMode,
+        summaryGroupKeys: groupByCols,
+        summaryRowColumnCount: summaryRowColumns.length,
+        summaryHeaders,
+        summaryRows,
         chartLabels,
-        chartMultiLevelLabels: (chartData || []).map((pt) => {
-          const periodVal = chartModel?.periodColumn ? pt?.[chartModel.periodColumn] : null;
-          if (chartModel?.stackedCategory && periodVal != null && pt?.survivor != null) {
-            return [String(periodVal), String(pt.survivor)];
-          }
-          if (Array.isArray(filteredData?.groupBy) && filteredData.groupBy.length > 1) {
-            return filteredData.groupBy.map((col) => prettyValue(pt?.[col], col));
-          }
-          return [String(pt.chartLabel || pt.label || pt.period || "—")];
-        }),
+        chartMultiLevelLabels: (chartData || []).map((pt) => [
+          String(pt.chartLabel || pt.label || pt.period || "—"),
+        ]),
         chartSeries,
         chartStacked: isStacked,
       });
