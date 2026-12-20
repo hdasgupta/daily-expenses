@@ -261,7 +261,7 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
         <div className="login-logo">
           <img src="/logo.png" width="64" height="64" />
         </div>
-        <h1>West Bengal Forun for Mental Health</h1>
+        <h1>West Bengal Forum for Mental Health</h1>
         <p className="muted">Daily Expenses</p>
 
         {isAddingAccount ? (

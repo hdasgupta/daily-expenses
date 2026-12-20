@@ -1,4 +1,3 @@
-import { getReorderForecast } from "../services/reorderForecastService.js";
 import { dateMinusDays, todayIso } from "../utils/dates.js";
 import {
   deductDietChartDayFromInventory,
@@ -380,10 +379,4 @@ export async function handleInventoryAction(req, res) {
     return addTransaction(req, res);
   }
   return res.status(400).json({ error: "Unsupported inventory action." });
-}
-
-export async function reorderForecast(req, res) {
-  const locationId = String(req.query.locationId || "").trim();
-  const lookbackDays = Number(req.query.lookbackDays || 30);
-  res.json(await getReorderForecast({ locationId, lookbackDays }));
 }
