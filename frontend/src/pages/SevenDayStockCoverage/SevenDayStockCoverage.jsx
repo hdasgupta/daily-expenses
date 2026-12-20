@@ -178,6 +178,67 @@ export default function SevenDayStockCoverage() {
     }
   }, [metaLoaded, metaCategories, metaUnits, marketingHistoryLoaded, marketingHistoryRows]);
 
+
+  const findLastPurchasedEntry = useCallback((itemId, itemName, historyRows) => {
+    const cleanItemId = String(itemId || "").trim();
+    const cleanName = String(itemName || "").trim().toLowerCase();
+    const matches = (historyRows || []).filter((row) => {
+      const sameId = cleanItemId && String(row.item_id || "").trim() === cleanItemId;
+      const sameName = cleanName && String(row.item_name || "").trim().toLowerCase() === cleanName;
+      if (!sameId && !sameName) return false;
+      const qty = Number(row.purchased_quantity || row.quantity || 0);
+      return qty > 0;
+    });
+    matches.sort((a, b) => {
+      const da = String(a.purchase_date || "");
+      const db = String(b.purchase_date || "");
+      if (da !== db) return db.localeCompare(da);
+      return Number(b.id || 0) - Number(a.id || 0);
+    });
+    // Prefer actually purchased entries first, then any history entry with cost/qty
+    const purchased = matches.find(
+      (r) =>
+        r.is_purchased === true ||
+        r.purchased_at ||
+        Number(r.purchased_quantity || 0) > 0 ||
+        Number(r.expense_price || 0) > 0 ||
+        r.expense_id,
+    );
+    const chosen = purchased || matches[0] || null;
+    if (!chosen) return null;
+
+    const qtyNum =
+      Number(chosen.purchased_quantity) > 0
+        ? Number(chosen.purchased_quantity)
+        : Number(chosen.quantity);
+    const unitId = String(
+      (Number(chosen.purchased_quantity) > 0 && chosen.purchased_unit_id
+        ? chosen.purchased_unit_id
+        : chosen.unit_id) || "",
+    );
+    const linkedCount = Number(chosen.expense_linked_item_count || 1);
+    const priceCandidates = [
+      linkedCount === 1 ? chosen.expense_price : null,
+      linkedCount === 1 ? chosen.expense_total_cost : null,
+      chosen.approximate_cost,
+    ];
+    let priceVal = "";
+    for (const raw of priceCandidates) {
+      const n = Number(String(raw ?? "").replace(/[^0-9.-]/g, ""));
+      if (Number.isFinite(n) && n > 0) {
+        priceVal = String(Number(n.toFixed(2)));
+        break;
+      }
+    }
+    return {
+      quantity: Number.isFinite(qtyNum) && qtyNum > 0 ? String(Number(qtyNum.toFixed(3))) : "",
+      unitId,
+      price: priceVal,
+      purchaseDate: String(chosen.purchase_date || "").slice(0, 10),
+      isPurchased: Boolean(purchased),
+    };
+  }, []);
+
   const matchUnitId = useCallback((unitLabel, unitsList) => {
     const clean = String(unitLabel || "").trim().toLowerCase();
     if (!clean || !Array.isArray(unitsList)) return "";
@@ -220,16 +281,13 @@ export default function SevenDayStockCoverage() {
         ? metaCategories.find((c) => String(c.id) === String(cachedCatId))?.name || ""
         : "";
       const initialUnitId = matchUnitId(preferredUnitLabel, metaUnits);
-      const initialEst = calculateApproximateCostFromHistory(
-        {
-          itemId: it?.itemId || "",
-          itemName: it?.itemName || "",
-          quantity: shortfallAbs,
-          unitId: initialUnitId,
-        },
-        marketingHistoryRows,
-        metaUnits,
-      );
+      const initialLast = findLastPurchasedEntry(it?.itemId, it?.itemName, marketingHistoryRows);
+      const initQty = initialLast?.quantity || shortfallAbs;
+      const initUnit = initialLast?.unitId || initialUnitId;
+      const initPrice = initialLast?.price || "";
+      const initHint = initialLast
+        ? `Last ${initialLast.isPurchased ? "purchased" : "entry"}: ${initialLast.quantity || "—"}${initialLast.price ? ` · ₹${initialLast.price}` : ""}${initialLast.purchaseDate ? ` (${fmtShortDate(initialLast.purchaseDate)})` : ""}`
+        : "";
 
       setMarketingModal({
         item: it,
@@ -239,25 +297,36 @@ export default function SevenDayStockCoverage() {
         categoryId: cachedCatId,
         categoryName: cachedCatName,
         categoryLoading: !cachedCatId,
-        quantity: shortfallAbs,
-        unitId: initialUnitId,
+        quantity: initQty,
+        unitId: initUnit,
         unitLabel: preferredUnitLabel,
-        price: initialEst.value || "",
-        priceHint: initialEst.hint || "",
+        price: initPrice,
+        priceHint: initHint,
       });
 
       const { categories, units, history } = await ensureMarketingMeta();
       const matchedUnit = matchUnitId(preferredUnitLabel, units);
-      const est = calculateApproximateCostFromHistory(
-        {
-          itemId: it?.itemId || "",
-          itemName: it?.itemName || "",
-          quantity: shortfallAbs,
-          unitId: matchedUnit || initialUnitId,
-        },
-        history,
-        units,
-      );
+      const lastEntry = findLastPurchasedEntry(it?.itemId, it?.itemName, history);
+      const finalUnitId = lastEntry?.unitId || matchedUnit || initialUnitId || "";
+      const finalQty = lastEntry?.quantity || shortfallAbs;
+      let finalPrice = lastEntry?.price || "";
+      let finalHint = lastEntry
+        ? `Last ${lastEntry.isPurchased ? "purchased" : "entry"}: ${lastEntry.quantity || "—"}${lastEntry.price ? ` · ₹${lastEntry.price}` : ""}${lastEntry.purchaseDate ? ` (${fmtShortDate(lastEntry.purchaseDate)})` : ""}`
+        : "";
+      if (!finalPrice) {
+        const est = calculateApproximateCostFromHistory(
+          {
+            itemId: it?.itemId || "",
+            itemName: it?.itemName || "",
+            quantity: finalQty,
+            unitId: finalUnitId,
+          },
+          history,
+          units,
+        );
+        finalPrice = est.value || "";
+        finalHint = est.hint || finalHint;
+      }
       setMarketingModal((prev) => {
         if (!prev || prev.item?.key !== it.key) return prev;
         const resolvedCatName =
@@ -267,10 +336,11 @@ export default function SevenDayStockCoverage() {
             : "");
         return {
           ...prev,
-          unitId: prev.unitId || matchedUnit || "",
+          quantity: lastEntry?.quantity || prev.quantity,
+          unitId: lastEntry?.unitId || prev.unitId || matchedUnit || "",
           categoryName: resolvedCatName,
-          price: est.value || prev.price || "",
-          priceHint: est.hint || prev.priceHint || "",
+          price: finalPrice || prev.price || "",
+          priceHint: finalHint || prev.priceHint || "",
         };
       });
       if (!cachedCatId && it?.itemId && categories.length) {
@@ -328,6 +398,7 @@ export default function SevenDayStockCoverage() {
       metaCategories,
       marketingHistoryRows,
       ensureMarketingMeta,
+      findLastPurchasedEntry,
     ],
   );
 

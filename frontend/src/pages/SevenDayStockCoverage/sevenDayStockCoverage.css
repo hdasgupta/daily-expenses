@@ -239,7 +239,13 @@ html.dark .cov-add-mkt-btn:not(.is-shortfall) {
 
 .cov-mkt-field > span {
   font-weight: 600;
-  color: var(--ink, #0f172a);
+  color: var(--diet-text, var(--text, inherit));
+}
+
+.cov-mkt-field .diet-muted,
+.diet-modal .cov-mkt-field .diet-muted {
+  color: var(--diet-muted, var(--muted, inherit));
+  opacity: 0.9;
 }
 
 .cov-mkt-field input,
@@ -247,19 +253,10 @@ html.dark .cov-add-mkt-btn:not(.is-shortfall) {
   height: 38px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid var(--line, #cbd5e1);
-  background: var(--surface, #ffffff);
-  color: var(--ink, #0f172a);
+  border: 1px solid var(--diet-border, var(--line, rgba(148, 163, 184, 0.4)));
+  background: var(--diet-surface, var(--surface, rgba(255, 255, 255, 0.08)));
+  color: var(--diet-text, var(--text, inherit));
   font-size: 0.85rem;
-}
-
-.dark .cov-mkt-field input,
-.dark .cov-mkt-field select,
-html.dark .cov-mkt-field input,
-html.dark .cov-mkt-field select {
-  background: rgba(30, 41, 59, 0.9);
-  border-color: rgba(148, 163, 184, 0.35);
-  color: #f1f5f9;
 }
 
 .cov-mkt-date-stepper {
@@ -276,17 +273,17 @@ html.dark .cov-mkt-field select {
   height: 40px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid var(--line, #cbd5e1);
-  background: var(--surface, #ffffff);
-  color: var(--ink, #0f172a);
+  border: 1px solid var(--diet-border, var(--line, rgba(148, 163, 184, 0.4)));
+  background: var(--diet-surface, var(--surface, rgba(255, 255, 255, 0.08)));
+  color: var(--diet-text, var(--text, inherit));
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .cov-mkt-shift-btn:hover:not(:disabled) {
-  border-color: var(--accent, #2563eb);
-  color: var(--accent, #2563eb);
+  border-color: var(--accent, #60a5fa);
+  color: var(--accent, #60a5fa);
 }
 
 .cov-mkt-shift-btn:disabled {
@@ -299,20 +296,45 @@ html.dark .cov-mkt-field select {
   text-align: center;
   padding: 5px 8px;
   border-radius: 8px;
-  border: 1px solid var(--accent, #2563eb);
-  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid var(--accent, #3b82f6);
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--diet-text, var(--text, inherit));
   font-size: 0.82rem;
+}
+
+.cov-mkt-date-display strong {
+  color: inherit;
 }
 
 .cov-mkt-date-display span {
   font-size: 0.72rem;
-  color: var(--muted, #64748b);
+  color: var(--diet-muted, var(--muted, inherit));
+  opacity: 0.85;
 }
 
 .cov-mkt-qty-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.cov-mkt-readonly-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cov-mkt-readonly-box {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--diet-border, var(--line, rgba(148, 163, 184, 0.35)));
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--diet-text, var(--text, inherit));
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .cov-mkt-actions {
@@ -340,42 +362,4 @@ html.dark .cov-mkt-field select {
 .cov-mkt-submit-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-.dark .cov-mkt-shift-btn,
-html.dark .cov-mkt-shift-btn {
-  background: rgba(30, 41, 59, 0.9);
-  border-color: rgba(148, 163, 184, 0.35);
-  color: #f1f5f9;
-}
-
-.dark .cov-mkt-date-display,
-html.dark .cov-mkt-date-display {
-  background: rgba(59, 130, 246, 0.16);
-}
-
-.cov-mkt-readonly-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.cov-mkt-readonly-box {
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line, #cbd5e1);
-  background: var(--surface-alt, rgba(148, 163, 184, 0.12));
-  color: var(--ink, #0f172a);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.dark .cov-mkt-readonly-box,
-html.dark .cov-mkt-readonly-box {
-  border-color: rgba(148, 163, 184, 0.28);
-  background: rgba(15, 23, 42, 0.55);
-  color: #e2e8f0;
 }
