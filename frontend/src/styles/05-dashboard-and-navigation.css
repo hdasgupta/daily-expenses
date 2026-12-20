@@ -431,19 +431,93 @@
   min-width: 0;
 }
 
+/* File / Folder Tree Hierarchy for Sidebar Navigation */
+.navigation-drawer button.drawer-folder-row {
+  justify-content: flex-start;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 7px 8px;
+}
+
+.drawer-folder-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.drawer-folder-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.drawer-tree-children {
+  position: relative;
+  margin-left: 14px;
+  padding-left: 12px;
+  border-left: 1px solid color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
+  display: grid;
+  gap: 1px;
+}
+
+.drawer-tree-children.is-sub {
+  margin-left: 13px;
+  padding-left: 11px;
+}
+
 .drawer-subgroup {
-  margin: 4px 0 4px 10px;
-  padding-left: 8px;
-  border-left: 1px solid var(--line);
+  position: relative;
+  margin: 2px 0;
+}
+
+.drawer-subgroup::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 15px;
+  width: 10px;
+  height: 1px;
+  background: color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
 }
 
 .navigation-drawer button.drawer-section-toggle.drawer-subsection-toggle {
-  font-size: 0.72rem;
-  opacity: 0.85;
-  padding: 6px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0.92;
+  padding: 5px 8px;
 }
 
-.navigation-drawer button.drawer-subitem {
-  font-size: 0.88rem;
-  padding-left: 10px;
+.navigation-drawer button.drawer-tree-leaf {
+  position: relative;
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  gap: 8px;
+}
+
+.navigation-drawer button.drawer-tree-leaf::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 10px;
+  height: 1px;
+  background: color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
+}
+
+.navigation-drawer button.drawer-tree-leaf.drawer-subitem {
+  font-size: 0.83rem;
+  padding: 5px 10px;
+}
+
+.navigation-drawer button.drawer-tree-leaf.drawer-subitem::before {
+  left: -11px;
+  width: 9px;
+}
+
+.drawer-leaf-icon {
+  flex-shrink: 0;
+  opacity: 0.82;
 }

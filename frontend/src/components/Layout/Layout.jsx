@@ -23,6 +23,8 @@ import {
   FileArchive,
   FileBarChart,
   FileSpreadsheet,
+  Folder,
+  FolderOpen,
   FolderUp,
   Gauge,
   GitCompareArrows,
@@ -799,12 +801,19 @@ export default function Layout({
             >
               <button
                 type="button"
-                className="drawer-section-toggle"
+                className="drawer-section-toggle drawer-folder-row"
                 aria-expanded={!isCollapsed}
                 onClick={() => toggleGroup(groupEntry.group)}
               >
-                <span>{groupEntry.group}</span>
-                {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                <span className="drawer-folder-label">
+                  {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                  {isCollapsed ? (
+                    <Folder size={15} className="drawer-folder-icon" />
+                  ) : (
+                    <FolderOpen size={15} className="drawer-folder-icon" />
+                  )}
+                  <span>{groupEntry.group}</span>
+                </span>
               </button>
               {!isCollapsed
                 ? (() => {
@@ -816,18 +825,18 @@ export default function Layout({
                       subGroupMap.get(it.subGroup).push(it);
                     }
                     return (
-                      <>
+                      <div className="drawer-tree-children">
                         {directItems.map((item) => {
                           const Icon = item.icon;
                           return (
                             <button
                               key={item.path}
                               type="button"
-                              className={isNavItemActive(item) ? "active" : ""}
+                              className={`drawer-tree-leaf${isNavItemActive(item) ? " active" : ""}`}
                               onClick={() => navigate(item.path)}
                             >
-                              <Icon size={18} />
-                              {item.label}
+                              <Icon size={16} className="drawer-leaf-icon" />
+                              <span>{item.label}</span>
                             </button>
                           );
                         })}
@@ -838,37 +847,46 @@ export default function Layout({
                             <div key={subKey} className="drawer-subgroup">
                               <button
                                 type="button"
-                                className="drawer-section-toggle drawer-subsection-toggle"
+                                className="drawer-section-toggle drawer-subsection-toggle drawer-folder-row"
                                 aria-expanded={!isSubCollapsed}
                                 onClick={() => toggleGroup(subKey)}
                               >
-                                <span>{subName}</span>
-                                {isSubCollapsed ? (
-                                  <ChevronRight size={13} />
-                                ) : (
-                                  <ChevronDown size={13} />
-                                )}
+                                <span className="drawer-folder-label">
+                                  {isSubCollapsed ? (
+                                    <ChevronRight size={13} />
+                                  ) : (
+                                    <ChevronDown size={13} />
+                                  )}
+                                  {isSubCollapsed ? (
+                                    <Folder size={14} className="drawer-folder-icon" />
+                                  ) : (
+                                    <FolderOpen size={14} className="drawer-folder-icon" />
+                                  )}
+                                  <span>{subName}</span>
+                                </span>
                               </button>
-                              {!isSubCollapsed
-                                ? subItems.map((item) => {
+                              {!isSubCollapsed ? (
+                                <div className="drawer-tree-children is-sub">
+                                  {subItems.map((item) => {
                                     const Icon = item.icon;
                                     return (
                                       <button
                                         key={item.path}
                                         type="button"
-                                        className={`drawer-subitem${isNavItemActive(item) ? " active" : ""}`}
+                                        className={`drawer-tree-leaf drawer-subitem${isNavItemActive(item) ? " active" : ""}`}
                                         onClick={() => navigate(item.path)}
                                       >
-                                        <Icon size={17} />
-                                        {item.label}
+                                        <Icon size={15} className="drawer-leaf-icon" />
+                                        <span>{item.label}</span>
                                       </button>
                                     );
-                                  })
-                                : null}
+                                  })}
+                                </div>
+                              ) : null}
                             </div>
                           );
                         })}
-                      </>
+                      </div>
                     );
                   })()
                 : null}
