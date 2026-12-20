@@ -14,6 +14,7 @@ import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import { usePagination } from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination/Pagination";
 import { todayKolkata } from "../../utils/dates.js";
+import { calculateApproximateCostFromHistory } from "../../lib/marketingHistory";
 import {
   formatMarketingWeekdays,
   getNearestMarketingDate,
@@ -77,6 +78,8 @@ export default function SevenDayStockCoverage() {
   const [metaLoaded, setMetaLoaded] = useState(false);
   const [itemCategoryMap, setItemCategoryMap] = useState({});
   const [marketingSaving, setMarketingSaving] = useState(false);
+  const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);
+  const [marketingHistoryLoaded, setMarketingHistoryLoaded] = useState(false);
   const filterCardRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
     activeTab,
@@ -152,19 +155,28 @@ export default function SevenDayStockCoverage() {
 
 
   const ensureMarketingMeta = useCallback(async () => {
-    if (metaLoaded) return { categories: metaCategories, units: metaUnits };
+    if (metaLoaded && marketingHistoryLoaded) {
+      return { categories: metaCategories, units: metaUnits, history: marketingHistoryRows };
+    }
     try {
-      const [catsRes, unitsRes] = await Promise.all([api("/meta/categories"), api("/meta/units")]);
+      const [catsRes, unitsRes, histRes] = await Promise.all([
+        metaLoaded ? Promise.resolve(metaCategories) : api("/meta/categories"),
+        metaLoaded ? Promise.resolve(metaUnits) : api("/meta/units"),
+        marketingHistoryLoaded ? Promise.resolve(marketingHistoryRows) : api("/marketing-list"),
+      ]);
       const cats = Array.isArray(catsRes) ? catsRes : Array.isArray(catsRes?.rows) ? catsRes.rows : [];
       const uns = Array.isArray(unitsRes) ? unitsRes : Array.isArray(unitsRes?.rows) ? unitsRes.rows : [];
+      const hist = Array.isArray(histRes) ? histRes : Array.isArray(histRes?.rows) ? histRes.rows : [];
       setMetaCategories(cats);
       setMetaUnits(uns);
       setMetaLoaded(true);
-      return { categories: cats, units: uns };
+      setMarketingHistoryRows(hist);
+      setMarketingHistoryLoaded(true);
+      return { categories: cats, units: uns, history: hist };
     } catch {
-      return { categories: metaCategories, units: metaUnits };
+      return { categories: metaCategories, units: metaUnits, history: marketingHistoryRows };
     }
-  }, [metaLoaded, metaCategories, metaUnits]);
+  }, [metaLoaded, metaCategories, metaUnits, marketingHistoryLoaded, marketingHistoryRows]);
 
   const matchUnitId = useCallback((unitLabel, unitsList) => {
     const clean = String(unitLabel || "").trim().toLowerCase();
@@ -200,6 +212,20 @@ export default function SevenDayStockCoverage() {
           : "1";
       const preferredUnitLabel = String(it?.finalBalance?.unit || it?.baseLabel || "");
       const cachedCatId = it?.itemId ? itemCategoryMap[String(it.itemId)] || "" : "";
+      const cachedCatName = cachedCatId
+        ? metaCategories.find((c) => String(c.id) === String(cachedCatId))?.name || ""
+        : "";
+      const initialUnitId = matchUnitId(preferredUnitLabel, metaUnits);
+      const initialEst = calculateApproximateCostFromHistory(
+        {
+          itemId: it?.itemId || "",
+          itemName: it?.itemName || "",
+          quantity: shortfallAbs,
+          unitId: initialUnitId,
+        },
+        marketingHistoryRows,
+        metaUnits,
+      );
 
       setMarketingModal({
         item: it,
@@ -207,18 +233,42 @@ export default function SevenDayStockCoverage() {
         baseIso,
         purchaseDate: initialDate,
         categoryId: cachedCatId,
+        categoryName: cachedCatName,
+        categoryLoading: !cachedCatId,
         quantity: shortfallAbs,
-        unitId: matchUnitId(preferredUnitLabel, metaUnits),
+        unitId: initialUnitId,
         unitLabel: preferredUnitLabel,
+        price: initialEst.value || "",
+        priceHint: initialEst.hint || "",
       });
 
-      const { categories, units } = await ensureMarketingMeta();
+      const { categories, units, history } = await ensureMarketingMeta();
       const matchedUnit = matchUnitId(preferredUnitLabel, units);
-      if (matchedUnit) {
-        setMarketingModal((prev) =>
-          prev && !prev.unitId && prev.item?.key === it.key ? { ...prev, unitId: matchedUnit } : prev,
-        );
-      }
+      const est = calculateApproximateCostFromHistory(
+        {
+          itemId: it?.itemId || "",
+          itemName: it?.itemName || "",
+          quantity: shortfallAbs,
+          unitId: matchedUnit || initialUnitId,
+        },
+        history,
+        units,
+      );
+      setMarketingModal((prev) => {
+        if (!prev || prev.item?.key !== it.key) return prev;
+        const resolvedCatName =
+          prev.categoryName ||
+          (prev.categoryId
+            ? categories.find((c) => String(c.id) === String(prev.categoryId))?.name || ""
+            : "");
+        return {
+          ...prev,
+          unitId: prev.unitId || matchedUnit || "",
+          categoryName: resolvedCatName,
+          price: est.value || prev.price || "",
+          priceHint: est.hint || prev.priceHint || "",
+        };
+      });
       if (!cachedCatId && it?.itemId && categories.length) {
         for (const cat of categories) {
           try {
@@ -236,10 +286,16 @@ export default function SevenDayStockCoverage() {
             );
             if (hit) {
               const foundCatId = String(cat.id);
+              const foundCatName = String(cat.name || "");
               setItemCategoryMap((prev) => ({ ...prev, [String(it.itemId)]: foundCatId }));
               setMarketingModal((prev) =>
-                prev && !prev.categoryId && prev.item?.key === it.key
-                  ? { ...prev, categoryId: foundCatId }
+                prev && prev.item?.key === it.key
+                  ? {
+                      ...prev,
+                      categoryId: prev.categoryId || foundCatId,
+                      categoryName: prev.categoryName || foundCatName,
+                      categoryLoading: false,
+                    }
                   : prev,
               );
               break;
@@ -248,6 +304,13 @@ export default function SevenDayStockCoverage() {
             // continue searching remaining categories
           }
         }
+        setMarketingModal((prev) =>
+          prev && prev.item?.key === it.key ? { ...prev, categoryLoading: false } : prev,
+        );
+      } else {
+        setMarketingModal((prev) =>
+          prev && prev.item?.key === it.key ? { ...prev, categoryLoading: false } : prev,
+        );
       }
     },
     [
@@ -258,6 +321,8 @@ export default function SevenDayStockCoverage() {
       itemCategoryMap,
       matchUnitId,
       metaUnits,
+      metaCategories,
+      marketingHistoryRows,
       ensureMarketingMeta,
     ],
   );
@@ -283,6 +348,8 @@ export default function SevenDayStockCoverage() {
           itemName: marketingModal.item?.itemName || "",
           quantity: marketingModal.quantity || "",
           unitId: marketingModal.unitId || "",
+          approximateCost: marketingModal.price || "",
+          autoCalculateCost: !String(marketingModal.price || "").trim(),
           purchaseDate: marketingModal.purchaseDate,
           locationId: marketingModal.locationId || "",
         }),
@@ -1059,36 +1126,27 @@ export default function SevenDayStockCoverage() {
                   </header>
 
                   <form onSubmit={handleSubmitMarketingModal} className="cov-mkt-form">
-                    <label className="cov-mkt-field">
-                      <span>Location</span>
-                      <select
-                        value={marketingModal.locationId}
-                        onChange={(e) => {
-                          const newLocId = e.target.value;
-                          const newWeekdays = getWeekdaysForLocation(newLocId);
-                          const nearest = getNearestMarketingDate(
-                            marketingModal.baseIso || startDate,
-                            newWeekdays,
-                          );
-                          setMarketingModal((prev) =>
-                            prev ? { ...prev, locationId: newLocId, purchaseDate: nearest } : prev,
-                          );
-                        }}
-                      >
-                        <option value="">Choose location</option>
-                        {locations.map((loc) => (
-                          <option key={loc.id} value={String(loc.id)}>
-                            {loc.name}
-                          </option>
-                        ))}
-                      </select>
-                      <small className="diet-muted">
-                        Marketing days:{" "}
-                        {locWeekdays.length
-                          ? formatMarketingWeekdays(locWeekdays)
-                          : `Not set for ${chosenLoc?.name || "this location"} (stepping daily)`}
-                      </small>
-                    </label>
+                    <div className="cov-mkt-readonly-grid">
+                      <div className="cov-mkt-field">
+                        <span>Location</span>
+                        <div className="cov-mkt-readonly-box">
+                          {chosenLoc?.name || "—"}
+                        </div>
+                        <small className="diet-muted">
+                          Marketing days:{" "}
+                          {locWeekdays.length
+                            ? formatMarketingWeekdays(locWeekdays)
+                            : "Not set (stepping daily)"}
+                        </small>
+                      </div>
+                      <div className="cov-mkt-field">
+                        <span>Category</span>
+                        <div className="cov-mkt-readonly-box">
+                          {marketingModal.categoryName ||
+                            (marketingModal.categoryLoading ? "Loading…" : "—")}
+                        </div>
+                      </div>
+                    </div>
 
                     <div className="cov-mkt-field">
                       <span>Marketing Date</span>
@@ -1133,26 +1191,6 @@ export default function SevenDayStockCoverage() {
                       </div>
                     </div>
 
-                    <label className="cov-mkt-field">
-                      <span>Category *</span>
-                      <select
-                        required
-                        value={marketingModal.categoryId}
-                        onChange={(e) =>
-                          setMarketingModal((prev) =>
-                            prev ? { ...prev, categoryId: e.target.value } : prev,
-                          )
-                        }
-                      >
-                        <option value="">Choose category</option>
-                        {metaCategories.map((cat) => (
-                          <option key={cat.id} value={String(cat.id)}>
-                            {cat.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
                     <div className="cov-mkt-qty-row">
                       <label className="cov-mkt-field">
                         <span>Quantity</span>
@@ -1161,22 +1199,56 @@ export default function SevenDayStockCoverage() {
                           step="any"
                           min="0"
                           value={marketingModal.quantity}
-                          onChange={(e) =>
-                            setMarketingModal((prev) =>
-                              prev ? { ...prev, quantity: e.target.value } : prev,
-                            )
-                          }
+                          onChange={(e) => {
+                            const nextQty = e.target.value;
+                            setMarketingModal((prev) => {
+                              if (!prev) return prev;
+                              const est = calculateApproximateCostFromHistory(
+                                {
+                                  itemId: prev.item?.itemId || "",
+                                  itemName: prev.item?.itemName || "",
+                                  quantity: nextQty,
+                                  unitId: prev.unitId,
+                                },
+                                marketingHistoryRows,
+                                metaUnits,
+                              );
+                              return {
+                                ...prev,
+                                quantity: nextQty,
+                                price: est.value || prev.price,
+                                priceHint: est.hint || prev.priceHint,
+                              };
+                            });
+                          }}
                         />
                       </label>
                       <label className="cov-mkt-field">
                         <span>Unit</span>
                         <select
                           value={marketingModal.unitId}
-                          onChange={(e) =>
-                            setMarketingModal((prev) =>
-                              prev ? { ...prev, unitId: e.target.value } : prev,
-                            )
-                          }
+                          onChange={(e) => {
+                            const nextUnitId = e.target.value;
+                            setMarketingModal((prev) => {
+                              if (!prev) return prev;
+                              const est = calculateApproximateCostFromHistory(
+                                {
+                                  itemId: prev.item?.itemId || "",
+                                  itemName: prev.item?.itemName || "",
+                                  quantity: prev.quantity,
+                                  unitId: nextUnitId,
+                                },
+                                marketingHistoryRows,
+                                metaUnits,
+                              );
+                              return {
+                                ...prev,
+                                unitId: nextUnitId,
+                                price: est.value || prev.price,
+                                priceHint: est.hint || prev.priceHint,
+                              };
+                            });
+                          }}
                         >
                           <option value="">
                             {marketingModal.unitLabel ? `Default (${marketingModal.unitLabel})` : "Unit"}
@@ -1190,6 +1262,25 @@ export default function SevenDayStockCoverage() {
                         </select>
                       </label>
                     </div>
+
+                    <label className="cov-mkt-field">
+                      <span>Price (₹)</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        value={marketingModal.price}
+                        onChange={(e) =>
+                          setMarketingModal((prev) =>
+                            prev ? { ...prev, price: e.target.value, priceHint: "Edited manually" } : prev,
+                          )
+                        }
+                      />
+                      {marketingModal.priceHint ? (
+                        <small className="diet-muted">{marketingModal.priceHint}</small>
+                      ) : null}
+                    </label>
 
                     <div className="cov-mkt-actions">
                       <button
