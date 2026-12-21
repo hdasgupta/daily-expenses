@@ -1261,7 +1261,7 @@ export default function SevenDayStockCoverage() {
                 role="dialog"
                 aria-modal="true"
                 aria-label={`${title} details`}
-                style={{ zIndex: 1100 }}
+                style={{ zIndex: 1300 }}
                 onClick={() => setRecipeDetailModal(null)}
               >
                 <div
