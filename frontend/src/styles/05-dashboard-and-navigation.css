@@ -458,7 +458,6 @@
   position: relative;
   margin-left: 14px;
   padding-left: 12px;
-  border-left: 1px solid color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
   display: grid;
   gap: 1px;
 }
@@ -466,7 +465,6 @@
 .drawer-tree-children.is-sub {
   margin-left: 13px;
   padding-left: 11px;
-  border-left: none;
 }
 
 .drawer-subgroup {
@@ -482,6 +480,21 @@
   width: 10px;
   height: 1px;
   background: color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
+}
+
+.drawer-subgroup::after {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: -2px;
+  bottom: -3px;
+  width: 1px;
+  background: color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
+}
+
+.drawer-subgroup:last-child::after {
+  bottom: auto;
+  height: 17px;
 }
 
 .navigation-drawer button.drawer-section-toggle.drawer-subsection-toggle {
@@ -508,13 +521,33 @@
   background: color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
 }
 
+.navigation-drawer button.drawer-tree-leaf::after {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: -1px;
+  bottom: -2px;
+  width: 1px;
+  background: color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
+}
+
+.navigation-drawer button.drawer-tree-leaf:last-child::after {
+  bottom: auto;
+  height: calc(50% + 1px);
+}
+
 .navigation-drawer button.drawer-tree-leaf.drawer-subitem {
   font-size: 0.83rem;
   padding: 5px 10px;
 }
 
 .navigation-drawer button.drawer-tree-leaf.drawer-subitem::before {
-  display: none;
+  left: -11px;
+  width: 9px;
+}
+
+.navigation-drawer button.drawer-tree-leaf.drawer-subitem::after {
+  left: -11px;
 }
 
 .drawer-leaf-icon {
