@@ -99,6 +99,7 @@ export default function DietChartExcel() {
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
+  const [holidays, setHolidays] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -122,6 +123,14 @@ export default function DietChartExcel() {
       })
       .catch(() => {
         // Non-fatal: user can retry or still load entries
+      });
+    api("/meta/holidays")
+      .then((rows) => {
+        if (!active) return;
+        setHolidays(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => {
+        // Non-fatal: Sundays are still highlighted
       });
     return () => {
       active = false;
@@ -211,24 +220,15 @@ export default function DietChartExcel() {
     }
   };
 
-  const { dateBlocks, totalRecipes, mealTotals } = useMemo(() => {
-    const dates = enumerateDates(startDate, endDate);
+  const { dateBlocks, activeTimings, totalRecipes, mealTotals } = useMemo(() => {
     const grouped = new Map();
-    for (const iso of dates) {
-      grouped.set(iso, {
-        Breakfast: [],
-        Lunch: [],
-        "Evening Snacks": [],
-        Dinner: [],
-      });
-    }
-
     let count = 0;
     const totals = { Breakfast: 0, Lunch: 0, "Evening Snacks": 0, Dinner: 0 };
+
     for (const entry of entries) {
       const iso = String(entry?.date || "").slice(0, 10);
       const meal = String(entry?.meal || "").trim();
-      if (!MEAL_TIMINGS.includes(meal)) continue;
+      if (!iso || !MEAL_TIMINGS.includes(meal)) continue;
       if (!grouped.has(iso)) {
         grouped.set(iso, {
           Breakfast: [],
@@ -243,18 +243,38 @@ export default function DietChartExcel() {
       count += 1;
     }
 
+    const timings = MEAL_TIMINGS.filter((m) => totals[m] > 0);
+    const columns = timings.length ? timings : MEAL_TIMINGS;
+
+    const holidayMap = new Map();
+    for (const h of holidays || []) {
+      const hDate = String(h?.holidayDate || h?.holiday_date || h?.date || "").slice(0, 10);
+      if (hDate) holidayMap.set(hDate, String(h?.name || "Holiday").trim() || "Holiday");
+    }
+
     const blocks = [...grouped.keys()].sort().map((iso) => {
       const meals = grouped.get(iso);
-      const rowSpan = Math.max(1, ...MEAL_TIMINGS.map((m) => meals[m].length));
+      const rowSpan = Math.max(1, ...columns.map((m) => meals[m].length));
       const rows = Array.from({ length: rowSpan }, (_, idx) => ({
         idx,
-        values: MEAL_TIMINGS.map((m) => meals[m][idx] || ""),
+        values: columns.map((m) => meals[m][idx] || ""),
       }));
-      return { iso, rowSpan, rows, ...formatDateLabel(iso) };
+      const [y, m, d] = iso.split("-").map(Number);
+      const isSunday = new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0;
+      const holidayName = holidayMap.get(iso) || "";
+      return {
+        iso,
+        rowSpan,
+        rows,
+        isSunday,
+        holidayName,
+        isSpecialRed: isSunday || Boolean(holidayName),
+        ...formatDateLabel(iso),
+      };
     });
 
-    return { dateBlocks: blocks, totalRecipes: count, mealTotals: totals };
-  }, [entries, startDate, endDate]);
+    return { dateBlocks: blocks, activeTimings: columns, totalRecipes: count, mealTotals: totals };
+  }, [entries, holidays]);
 
   const selectedLocationName =
     locations.find((loc) => String(loc.id) === String(locationId))?.name || "";
@@ -436,7 +456,7 @@ export default function DietChartExcel() {
           </p>
         ) : dateBlocks.length === 0 ? (
           <p className="muted" style={{ margin: "12px 0" }}>
-            Select a valid date range to preview scheduled recipes.
+            No recipes scheduled for the selected period and location.
           </p>
         ) : (
           <div style={{ overflowX: "auto" }}>
@@ -460,7 +480,7 @@ export default function DietChartExcel() {
                   >
                     Date
                   </th>
-                  {MEAL_TIMINGS.map((meal) => (
+                  {activeTimings.map((meal) => (
                     <th
                       key={meal}
                       style={{
@@ -478,7 +498,17 @@ export default function DietChartExcel() {
               <tbody>
                 {dateBlocks.map((block, blockIdx) => {
                   const isAlt = blockIdx % 2 === 1;
-                  const rowBg = isAlt ? "var(--soft)" : "transparent";
+                  const rowBg = block.isSpecialRed
+                    ? "rgba(220, 38, 38, 0.08)"
+                    : isAlt
+                      ? "var(--soft)"
+                      : "transparent";
+                  const dateBg = block.isSpecialRed
+                    ? "rgba(220, 38, 38, 0.16)"
+                    : isAlt
+                      ? "var(--soft-strong)"
+                      : "var(--soft)";
+                  const dateColor = block.isSpecialRed ? "var(--danger)" : "var(--text)";
                   return block.rows.map((row) => (
                     <tr key={`${block.iso}-${row.idx}`} style={{ background: rowBg }}>
                       {row.idx === 0 && (
@@ -490,21 +520,39 @@ export default function DietChartExcel() {
                             fontWeight: 600,
                             padding: "8px",
                             border: "1px solid var(--line)",
-                            background: "var(--soft-strong)",
+                            background: dateBg,
+                            color: dateColor,
                             whiteSpace: "nowrap",
                           }}
                         >
                           <div>{block.dateText}</div>
                           {block.dayText && (
-                            <div className="muted" style={{ fontWeight: 500 }}>
+                            <div
+                              style={{
+                                fontWeight: 500,
+                                color: block.isSpecialRed ? "var(--danger)" : "var(--muted)",
+                              }}
+                            >
                               ({block.dayText})
+                            </div>
+                          )}
+                          {block.holidayName && (
+                            <div
+                              style={{
+                                fontWeight: 600,
+                                marginTop: "2px",
+                                whiteSpace: "normal",
+                                color: "var(--danger)",
+                              }}
+                            >
+                              {block.holidayName}
                             </div>
                           )}
                         </td>
                       )}
                       {row.values.map((recipeName, mealIdx) => (
                         <td
-                          key={MEAL_TIMINGS[mealIdx]}
+                          key={activeTimings[mealIdx]}
                           style={{
                             padding: "8px 12px",
                             border: "1px solid var(--line)",
@@ -529,7 +577,7 @@ export default function DietChartExcel() {
                   >
                     Total ({totalRecipes})
                   </td>
-                  {MEAL_TIMINGS.map((meal) => (
+                  {activeTimings.map((meal) => (
                     <td
                       key={meal}
                       style={{

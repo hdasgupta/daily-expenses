@@ -11,6 +11,7 @@ import {
   buildDietChartRecipeExcel,
   enumerateDateRange,
 } from "../services/dietChartRecipeExcelService.js";
+import { listHolidays } from "../models/holidayModel.js";
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
 import { recordLocationGpsSelection } from "./marketingController.js";
@@ -1214,7 +1215,7 @@ export async function exportWeeklyDietChartPdf(req, res) {
 
   const { weekStart, weekEnd, weekDates } = getSundayToSaturdayBounds(date);
 
-  const [entriesRes, locRes] = await Promise.all([
+  const [entriesRes, locRes, holidays] = await Promise.all([
     locationId
       ? q(
           `SELECT id,
@@ -1248,6 +1249,7 @@ export async function exportWeeklyDietChartPdf(req, res) {
     locationId
       ? q(`SELECT name FROM public.marketing_locations WHERE id = $1`, [locationId])
       : Promise.resolve({ rows: [] }),
+    listHolidays().catch(() => []),
   ]);
 
   const locationName = locRes.rows[0]?.name || "All locations";
@@ -1355,6 +1357,7 @@ export async function exportDietChartRecipeExcel(req, res) {
     locationName,
     dates,
     entries: normalizedEntries,
+    holidays,
   });
 
   res.setHeader(
