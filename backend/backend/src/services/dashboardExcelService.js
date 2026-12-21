@@ -1,7 +1,5 @@
-import ExcelJS from "exceljs";
 import { runDashboardReport } from "./dashboardReportService.js";
 import { isStorageConfigured, signedObjectUrl } from "./storageService.js";
-import { injectNativeBarCharts } from "./excelNativeChart.js";
 
 const PROOF_LINK_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
@@ -297,6 +295,7 @@ export async function buildDashboardDetailXlsx({
   const bannerEndCol = Math.max(10, sHeaders.length);
   const bannerEndLetter = colIndexToLetter(bannerEndCol);
 
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Daily Expenses Tracker";
   workbook.created = new Date();
@@ -677,6 +676,7 @@ export async function buildDashboardDetailXlsx({
 
   const baseBuffer = await workbook.xlsx.writeBuffer();
   if (chartSpecsToInject.length > 0) {
+    const { injectNativeBarCharts } = await import("./excelNativeChart.js");
     return injectNativeBarCharts(baseBuffer, chartSpecsToInject);
   }
   return baseBuffer;
