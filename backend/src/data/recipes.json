@@ -141477,5 +141477,84 @@
       }
     ],
     "notes": "Adding milk powder gives this quick eggless cornflour pudding a deeper, rabdi-like richness without long milk reduction."
+  },
+  {
+    "id": "static-2122",
+    "name": "Instant Milk Powder & Cornflour Pudding (No Liquid Milk)",
+    "category": "Sweets",
+    "region": "Indian",
+    "prepMinutes": 8,
+    "cookMinutes": 10,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Milk Powder",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Water",
+        "quantity": "2.5",
+        "unit": "cups"
+      },
+      {
+        "name": "Cornflour (Cornstarch)",
+        "quantity": "3.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "0.33",
+        "unit": "cup"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cardamom Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Pure Vanilla Extract",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fine Sea Salt",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Crushed Pistachios",
+        "quantity": "2",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Dissolve milk powder and cornflour",
+        "text": "In a heavy-bottomed saucepan off the heat, whisk milk powder, cornflour, sugar, and a pinch of salt with half a cup of lukewarm water until completely smooth and lump-free.",
+        "minutes": 4
+      },
+      {
+        "section": "Blend in remaining water",
+        "text": "Gradually whisk in the remaining 2 cups of water so the mixture is evenly combined.",
+        "minutes": 2
+      },
+      {
+        "section": "Cook until glossy and thick",
+        "text": "Place over medium-low heat and stir continuously, scraping the bottom and sides, for 5 to 7 minutes until the pudding turns smooth, thick, and glossy enough to coat the back of a spoon.",
+        "minutes": 7
+      },
+      {
+        "section": "Finish and chill",
+        "text": "Remove from heat and stir in butter, cardamom powder, and vanilla extract. Pour into ramekins or a serving bowl, cool, cover the surface directly with cling wrap to prevent skin formation, and chill for at least 3 hours. Garnish with crushed pistachios before serving.",
+        "minutes": 5
+      }
+    ],
+    "notes": "Pantry-friendly eggless milk pudding made entirely with milk powder, water, and cornflour—no fresh or whole liquid milk needed."
   }
 ]
