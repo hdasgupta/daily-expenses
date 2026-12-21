@@ -1696,16 +1696,14 @@ export default function Inventory({ user }) {
                       <tr key={txn.id}>
                         <td>{formatDateKolkata(txn.txn_date)}</td>
                         <td className="inventory-col-item">
-                          <strong>{txn.item_name}</strong>
-                          <span
-                            style={{
-                              marginLeft: "6px",
-                              fontSize: "0.78rem",
-                              color: "var(--muted)",
-                            }}
-                          >
-                            ({txn.category_name})
-                          </span>
+                          <div className="inventory-item-cell">
+                            <strong>{txn.item_name}</strong>
+                            {txn.category_name ? (
+                              <div>
+                                <span className="inventory-cat-badge">{txn.category_name}</span>
+                              </div>
+                            ) : null}
+                          </div>
                         </td>
                         {!/^\d+$/.test(String(txnLocationScope || "")) &&
                         !(txnLocationScope === "selected" && locationId) ? (
