@@ -63,8 +63,8 @@ const REQUEST_BODY_OVERRIDES = {
           type: "object",
           required: ["email", "password"],
           properties: {
-            email: { type: "string", format: "email" },
-            password: { type: "string" },
+            email: { type: "string", format: "email", example: "admin@example.com" },
+            password: { type: "string", format: "password", example: "your-password" },
           },
         },
       },
@@ -155,7 +155,7 @@ function collectRoutesFromStack(stack, prefix = "", out = []) {
           out.push({ method: method.toLowerCase(), path: full });
         }
       }
-    } else if (layer?.name === "router" && layer?.handle?.stack) {
+    } else if (Array.isArray(layer?.handle?.stack)) {
       collectRoutesFromStack(layer.handle.stack, prefix, out);
     }
   }
@@ -212,6 +212,45 @@ export function buildOpenApiSpec(router, { serverUrl = "/api" } = {}) {
     paths[openApiPath][route.method] = op;
   }
 
+  const guaranteedRoutes = [
+    { method: "post", path: "/auth/login" },
+    { method: "post", path: "/auth/request-reset" },
+    { method: "post", path: "/auth/reset-password" },
+    { method: "get", path: "/me" },
+    { method: "get", path: "/health" },
+    { method: "get", path: "/health/ready" },
+  ];
+  for (const route of guaranteedRoutes) {
+    const key = `${route.method.toUpperCase()} ${route.path}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (!paths[route.path]) paths[route.path] = {};
+    const op = {
+      tags: [resolveTag(route.path)],
+      summary: `${route.method.toUpperCase()} ${route.path}`,
+      responses: {
+        200: { description: "Successful response" },
+        400: { description: "Bad request / validation error" },
+        401: { description: "Invalid credentials or token" },
+      },
+    };
+    if (!PUBLIC_PATHS.has(route.path)) {
+      op.security = [{ bearerAuth: [] }];
+    }
+    if (REQUEST_BODY_OVERRIDES[key]) {
+      op.requestBody = REQUEST_BODY_OVERRIDES[key];
+    } else if (["post", "put", "patch"].includes(route.method)) {
+      op.requestBody = {
+        content: {
+          "application/json": {
+            schema: { type: "object", additionalProperties: true },
+          },
+        },
+      };
+    }
+    paths[route.path][route.method] = op;
+  }
+
   return {
     openapi: "3.0.3",
     info: {
@@ -221,6 +260,10 @@ export function buildOpenApiSpec(router, { serverUrl = "/api" } = {}) {
         "Interactive OpenAPI specification dynamically generated from all registered Express routes. Use Authorize to attach a JWT Bearer token from POST /auth/login.",
     },
     servers: [{ url: serverUrl, description: "API Base Path" }],
+    tags: [
+      { name: "Auth & Account", description: "Login, password reset, and current user session" },
+      { name: "Health & Scheduler", description: "Server readiness and scheduler tick endpoints" },
+    ],
     components: {
       securitySchemes: {
         bearerAuth: {
