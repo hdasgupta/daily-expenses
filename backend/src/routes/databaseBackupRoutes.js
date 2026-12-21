@@ -14,6 +14,7 @@ export function createDatabaseBackupRouter() {
 
   router.get("/admin/database/status", auth, requireAdmin, databaseBackupController.getStatus);
   router.post("/admin/database/backup", auth, requireAdmin, databaseBackupController.downloadBackup);
+  router.put("/admin/database/reset-pin", auth, requireAdmin, databaseBackupController.setResetPin);
   router.post("/admin/database/clean", auth, requireAdmin, databaseBackupController.cleanDatabase);
   router.post(
     "/admin/database/restore",

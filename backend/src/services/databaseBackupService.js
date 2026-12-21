@@ -1,6 +1,32 @@
+import bcrypt from "bcryptjs";
 import { q, withTransaction } from "../db/index.js";
 
-const PRESERVED_RBAC_TABLES = new Set(["roles", "permissions", "role_permissions"]);
+const PRESERVED_RBAC_TABLES = new Set(["roles", "permissions", "role_permissions", "app_settings"]);
+const RESET_PIN_SETTING_KEY = "database_reset_pin_hash";
+const FOUR_DIGIT_PIN_RE = /^\d{4}$/;
+
+async function ensureAppSettingsTable(client = { query: q }) {
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS public.app_settings (
+      setting_key TEXT PRIMARY KEY,
+      setting_value TEXT NOT NULL,
+      updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+}
+
+async function readResetPinRow(client = { query: q }) {
+  await ensureAppSettingsTable(client);
+  const res = await client.query(
+    `SELECT setting_value, updated_at
+       FROM public.app_settings
+      WHERE setting_key = $1
+      LIMIT 1`,
+    [RESET_PIN_SETTING_KEY],
+  );
+  return res.rows[0] || null;
+}
 const BACKUP_FORMAT = "daily-expenses-db-backup";
 const BACKUP_VERSION = 1;
 const INSERT_BATCH_SIZE = 200;
@@ -199,7 +225,52 @@ async function getTableRowCounts(client) {
 }
 
 export async function getDatabaseBackupStatus() {
-  return getTableRowCounts({ query: q });
+  const [counts, pinRow] = await Promise.all([
+    getTableRowCounts({ query: q }),
+    readResetPinRow({ query: q }),
+  ]);
+  return {
+    ...counts,
+    hasResetPin: Boolean(pinRow?.setting_value),
+    resetPinUpdatedAt: pinRow?.updated_at || null,
+  };
+}
+
+export async function setDatabaseResetPin({ currentPin, newPin, updatedBy = null }) {
+  const cleanNewPin = String(newPin || "").trim();
+  if (!FOUR_DIGIT_PIN_RE.test(cleanNewPin)) {
+    throw createHttpError(400, "Reset PIN must be exactly 4 digits.");
+  }
+
+  const existing = await readResetPinRow({ query: q });
+  if (existing?.setting_value) {
+    const cleanCurrent = String(currentPin || "").trim();
+    if (!FOUR_DIGIT_PIN_RE.test(cleanCurrent)) {
+      throw createHttpError(400, "Enter your current 4-digit reset PIN.");
+    }
+    const matches = await bcrypt.compare(cleanCurrent, existing.setting_value);
+    if (!matches) {
+      throw createHttpError(403, "Current reset PIN is incorrect.");
+    }
+  }
+
+  const pinHash = await bcrypt.hash(cleanNewPin, 12);
+  const res = await q(
+    `INSERT INTO public.app_settings (setting_key, setting_value, updated_by, updated_at)
+     VALUES ($1, $2, $3, now())
+     ON CONFLICT (setting_key)
+     DO UPDATE SET
+       setting_value = EXCLUDED.setting_value,
+       updated_by = EXCLUDED.updated_by,
+       updated_at = now()
+     RETURNING updated_at`,
+    [RESET_PIN_SETTING_KEY, pinHash, updatedBy || null],
+  );
+
+  return {
+    hasResetPin: true,
+    resetPinUpdatedAt: res.rows[0]?.updated_at || new Date().toISOString(),
+  };
 }
 
 export async function buildDatabaseBackupZip({ createdBy } = {}) {
@@ -270,7 +341,20 @@ export async function buildDatabaseBackupZip({ createdBy } = {}) {
   };
 }
 
-export async function cleanDatabaseKeepingAdmin({ adminUserId }) {
+export async function cleanDatabaseKeepingAdmin({ adminUserId, resetPin }) {
+  const pinRow = await readResetPinRow({ query: q });
+  if (!pinRow?.setting_value) {
+    throw createHttpError(400, "Set a 4-digit reset PIN first before cleaning the database.");
+  }
+  const cleanPin = String(resetPin || "").trim();
+  if (!FOUR_DIGIT_PIN_RE.test(cleanPin)) {
+    throw createHttpError(400, "Enter a valid 4-digit reset PIN.");
+  }
+  const pinMatches = await bcrypt.compare(cleanPin, pinRow.setting_value);
+  if (!pinMatches) {
+    throw createHttpError(403, "Invalid 4-digit reset PIN.");
+  }
+
   return withTransaction(async (client) => {
     const tableNames = await listPublicTables(client);
     const tablesToTruncate = tableNames.filter(

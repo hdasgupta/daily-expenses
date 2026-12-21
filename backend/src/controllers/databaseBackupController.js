@@ -3,6 +3,7 @@ import {
   cleanDatabaseKeepingAdmin,
   getDatabaseBackupStatus,
   restoreDatabaseFromBackupZip,
+  setDatabaseResetPin,
 } from "../services/databaseBackupService.js";
 
 export async function getStatus(req, res, next) {
@@ -28,20 +29,39 @@ export async function downloadBackup(req, res, next) {
   }
 }
 
-export async function cleanDatabase(req, res, next) {
+export async function setResetPin(req, res, next) {
   try {
-    const confirmText = String(req.body?.confirmText || "").trim();
-    if (confirmText !== "CLEAN") {
-      return res.status(400).json({
-        error: 'Type "CLEAN" to confirm wiping all database data.',
-      });
-    }
-    const result = await cleanDatabaseKeepingAdmin({ adminUserId: req.user?.id });
+    const result = await setDatabaseResetPin({
+      currentPin: req.body?.currentPin,
+      newPin: req.body?.newPin,
+      updatedBy: req.user?.id || null,
+    });
     return res.json({
       ok: true,
       ...result,
     });
   } catch (error) {
+    if (error?.status) {
+      return res.status(error.status).json({ error: error.message });
+    }
+    return next(error);
+  }
+}
+
+export async function cleanDatabase(req, res, next) {
+  try {
+    const result = await cleanDatabaseKeepingAdmin({
+      adminUserId: req.user?.id,
+      resetPin: req.body?.resetPin,
+    });
+    return res.json({
+      ok: true,
+      ...result,
+    });
+  } catch (error) {
+    if (error?.status) {
+      return res.status(error.status).json({ error: error.message });
+    }
     return next(error);
   }
 }

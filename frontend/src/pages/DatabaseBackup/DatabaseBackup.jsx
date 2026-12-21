@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Database,
   Download,
+  KeyRound,
   RefreshCw,
   ShieldCheck,
   Trash2,
@@ -29,7 +30,11 @@ export default function DatabaseBackup({ user }) {
   const [cleaning, setCleaning] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [cleanModalOpen, setCleanModalOpen] = useState(false);
-  const [confirmText, setConfirmText] = useState("");
+  const [resetPinInput, setResetPinInput] = useState("");
+  const [savingPin, setSavingPin] = useState(false);
+  const [currentPin, setCurrentPin] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [confirmNewPin, setConfirmNewPin] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
   const [lastResult, setLastResult] = useState(null);
   const fileInputRef = useRef(null);
@@ -77,21 +82,70 @@ export default function DatabaseBackup({ user }) {
     }
   };
 
+  const handleSaveResetPin = async (e) => {
+    e.preventDefault();
+    const hasPin = Boolean(status?.hasResetPin);
+    const cleanCurrent = currentPin.trim();
+    const cleanNew = newPin.trim();
+    const cleanConfirm = confirmNewPin.trim();
+
+    if (hasPin && !/^\d{4}$/.test(cleanCurrent)) {
+      showToast("error", "Enter your current 4-digit reset PIN.");
+      return;
+    }
+    if (!/^\d{4}$/.test(cleanNew)) {
+      showToast("error", "New reset PIN must be exactly 4 digits.");
+      return;
+    }
+    if (cleanNew !== cleanConfirm) {
+      showToast("error", "New PIN and confirmation PIN do not match.");
+      return;
+    }
+
+    setSavingPin(true);
+    try {
+      await api("/admin/database/reset-pin", {
+        method: "PUT",
+        body: JSON.stringify({
+          currentPin: hasPin ? cleanCurrent : undefined,
+          newPin: cleanNew,
+        }),
+        loadingMessage: hasPin ? "Updating reset PIN…" : "Saving reset PIN…",
+      });
+      setCurrentPin("");
+      setNewPin("");
+      setConfirmNewPin("");
+      showToast("success", hasPin ? "Reset PIN updated." : "4-digit reset PIN set.");
+      setLastResult({
+        type: "success",
+        message: hasPin
+          ? "4-digit reset PIN updated and stored encrypted in database."
+          : "4-digit reset PIN created and stored encrypted in database.",
+      });
+      await loadStatus();
+    } catch (err) {
+      showToast("error", err?.message || "Failed to save reset PIN.");
+    } finally {
+      setSavingPin(false);
+    }
+  };
+
   const handleCleanDatabase = async (e) => {
     e.preventDefault();
-    if (confirmText.trim() !== "CLEAN") {
-      showToast("error", 'Type "CLEAN" to confirm wiping the database.');
+    const cleanPin = resetPinInput.trim();
+    if (!/^\d{4}$/.test(cleanPin)) {
+      showToast("error", "Enter a valid 4-digit reset PIN.");
       return;
     }
     setCleaning(true);
     try {
       const res = await api("/admin/database/clean", {
         method: "POST",
-        body: JSON.stringify({ confirmText: confirmText.trim() }),
+        body: JSON.stringify({ resetPin: cleanPin }),
         loadingMessage: "Cleaning database…",
       });
       setCleanModalOpen(false);
-      setConfirmText("");
+      setResetPinInput("");
       setLastResult({
         type: "success",
         message: `Database cleaned: ${res.truncatedTables} table(s) emptied, ${res.deletedUsers} non-admin user(s) removed, ${res.remainingAdminUsers} admin user(s) kept.`,
@@ -142,6 +196,7 @@ export default function DatabaseBackup({ user }) {
   };
 
   const isClean = Boolean(status?.isCleanForRestore);
+  const hasResetPin = Boolean(status?.hasResetPin);
   const nonEmptyTables = status?.nonEmptyTables || [];
 
   if (!isAdmin) {
@@ -315,19 +370,30 @@ export default function DatabaseBackup({ user }) {
           </h2>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>
             Permanently deletes all data from all database tables and removes all non-admin users,
-            keeping only admin user(s) in the <code>users</code> table (and system role seeds).
+            keeping only admin user(s) in the <code>users</code> table (and system settings/roles).
           </p>
+          {!hasResetPin && status ? (
+            <div style={{ fontSize: 12, color: "#d97706" }}>
+              Set a 4-digit reset PIN below before cleaning data.
+            </div>
+          ) : null}
           <div style={{ marginTop: "auto", paddingTop: 6 }}>
             <button
               type="button"
               className="secondary"
               style={{ borderColor: "#dc2626", color: "#dc2626" }}
               onClick={() => {
-                setConfirmText("");
+                setResetPinInput("");
                 setCleanModalOpen(true);
               }}
-              disabled={cleaning || isClean}
-              title={isClean ? "Database is already clean" : "Clean all data except admin user"}
+              disabled={cleaning || isClean || !hasResetPin}
+              title={
+                isClean
+                  ? "Database is already clean"
+                  : !hasResetPin
+                    ? "Set a 4-digit reset PIN first"
+                    : "Clean all data except admin user"
+              }
             >
               <Trash2 size={16} />
               {isClean ? "Already Clean" : "Clean All Data"}
@@ -370,6 +436,98 @@ export default function DatabaseBackup({ user }) {
           </div>
         </section>
       </div>
+
+      <section className="card" style={{ marginBottom: 14 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 10,
+            flexWrap: "wrap",
+            marginBottom: 10,
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: 17, display: "flex", alignItems: "center", gap: 8 }}>
+            <KeyRound size={18} />
+            {hasResetPin ? "Change 4-Digit Reset PIN" : "Set 4-Digit Reset PIN"}
+          </h2>
+          <span
+            style={{
+              fontSize: 12,
+              color: hasResetPin ? "#16a34a" : "#d97706",
+              fontWeight: 600,
+            }}
+          >
+            {status ? (hasResetPin ? "PIN Configured (Encrypted)" : "Not Set") : "Loading…"}
+          </span>
+        </div>
+        <p className="muted" style={{ margin: "0 0 12px", fontSize: 13 }}>
+          Required before cleaning database data. Stored encrypted (bcrypt hash) in the database
+          and preserved across clean operations.
+        </p>
+        <form onSubmit={handleSaveResetPin} className="form-grid">
+          {hasResetPin ? (
+            <label>
+              Current PIN
+              <input
+                type="password"
+                inputMode="numeric"
+                pattern="\d{4}"
+                maxLength={4}
+                required
+                autoComplete="off"
+                placeholder="••••"
+                value={currentPin}
+                onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              />
+            </label>
+          ) : null}
+          <label>
+            {hasResetPin ? "New 4-Digit PIN" : "4-Digit PIN"}
+            <input
+              type="password"
+              inputMode="numeric"
+              pattern="\d{4}"
+              maxLength={4}
+              required
+              autoComplete="new-password"
+              placeholder="••••"
+              value={newPin}
+              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            />
+          </label>
+          <label>
+            Confirm PIN
+            <input
+              type="password"
+              inputMode="numeric"
+              pattern="\d{4}"
+              maxLength={4}
+              required
+              autoComplete="new-password"
+              placeholder="••••"
+              value={confirmNewPin}
+              onChange={(e) => setConfirmNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            />
+          </label>
+          <div style={{ display: "flex", alignItems: "flex-end" }}>
+            <button
+              type="submit"
+              className="primary"
+              disabled={
+                savingPin ||
+                !/^\d{4}$/.test(newPin) ||
+                newPin !== confirmNewPin ||
+                (hasResetPin && !/^\d{4}$/.test(currentPin))
+              }
+            >
+              <KeyRound size={15} />
+              {savingPin ? "Saving…" : hasResetPin ? "Change PIN" : "Set PIN"}
+            </button>
+          </div>
+        </form>
+      </section>
 
       {status?.tables?.length ? (
         <section className="card">
@@ -430,7 +588,7 @@ export default function DatabaseBackup({ user }) {
               form="clean-db-form"
               className="primary"
               style={{ background: "#dc2626", borderColor: "#dc2626" }}
-              disabled={cleaning || confirmText.trim() !== "CLEAN"}
+              disabled={cleaning || !/^\d{4}$/.test(resetPinInput.trim())}
             >
               {cleaning ? "Cleaning…" : "Confirm Clean"}
             </button>
@@ -440,17 +598,21 @@ export default function DatabaseBackup({ user }) {
         <form id="clean-db-form" onSubmit={handleCleanDatabase} className="form-grid">
           <p style={{ margin: 0, gridColumn: "1 / -1" }}>
             This will permanently delete <strong>all data across all tables</strong> and remove all
-            non-admin users. Only admin user(s) in the <code>users</code> table and system RBAC
-            roles/permissions will remain. Make sure you have downloaded a backup ZIP first.
+            non-admin users. Only admin user(s) in the <code>users</code> table and system
+            settings/roles will remain. Make sure you have downloaded a backup ZIP first.
           </p>
           <label style={{ gridColumn: "1 / -1" }}>
-            Type <strong>CLEAN</strong> to confirm
+            Enter 4-digit Reset PIN
             <input
-              type="text"
+              type="password"
+              inputMode="numeric"
+              pattern="\d{4}"
+              maxLength={4}
               autoFocus
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              placeholder="CLEAN"
+              autoComplete="off"
+              value={resetPinInput}
+              onChange={(e) => setResetPinInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              placeholder="••••"
             />
           </label>
         </form>
