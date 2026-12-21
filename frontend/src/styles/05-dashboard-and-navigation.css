@@ -466,6 +466,7 @@
 .drawer-tree-children.is-sub {
   margin-left: 13px;
   padding-left: 11px;
+  border-left: none;
 }
 
 .drawer-subgroup {
@@ -513,8 +514,7 @@
 }
 
 .navigation-drawer button.drawer-tree-leaf.drawer-subitem::before {
-  left: -11px;
-  width: 9px;
+  display: none;
 }
 
 .drawer-leaf-icon {
