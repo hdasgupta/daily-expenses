@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/models/reportModel.js
+ * @description Database data-access model for Report Model.
+ * @exports listSelections, saveSelection, deleteSelection, getShareableUsers, shareSelection, unshareSelection
+ */
+
 import { q, withTransaction } from "../db/index.js";
 import { reportModelSql } from "../../scripts/sql/reportModelSql.js";
 

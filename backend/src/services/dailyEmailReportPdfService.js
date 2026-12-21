@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/dailyEmailReportPdfService.js
+ * @description Backend business-logic service for Daily Email Report Pdf Service.
+ * @exports buildDailyEmailReportPdfInProcess, buildDailyEmailReportPdf
+ */
+
 import PDFDocument from "pdfkit";
 import { runPdfInWorker } from "./pdfWorkerPool.js";
 

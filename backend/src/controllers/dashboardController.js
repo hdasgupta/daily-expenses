@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/dashboardController.js
+ * @description Express request controller for Dashboard Controller.
+ * @exports overview, queryReport, getFilters, saveFilters, getAllFilters, saveAllFilters, +4 more
+ */
+
 import { buildDashboardDetailXlsx } from "../services/dashboardExcelService.js";
 import { buildDashboard } from "../services/dashboardService.js";
 import { runDashboardReport } from "../services/dashboardReportService.js";

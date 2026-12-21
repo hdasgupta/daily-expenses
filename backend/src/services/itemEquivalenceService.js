@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/itemEquivalenceService.js
+ * @description Backend business-logic service for Item Equivalence Service.
+ * @exports ensureItemEquivalenceSchema, getEquivalenceMaps, resolveCanonicalItemId, getEquivalentItemIds, listItemEquivalenceData, saveItemEquivalenceGroup, +1 more
+ */
+
 import { q } from "../db/index.js";
 
 let eqSchemaPromise = null;

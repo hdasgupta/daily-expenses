@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/inventoryService.js
+ * @description Backend business-logic service for Inventory Service.
+ * @exports ensureInventorySchema, listInventoryBalances, listInventoryTransactions, recordInventoryTransaction, updateReorderLevel, autoRecordPurchaseStockIn, +23 more
+ */
+
 import { pool, q } from "../db/index.js";
 import { dateMinusDays, todayIso } from "../utils/dates.js";
 import { getIngredientMappingLookup } from "./ingredientMappingService.js";

@@ -1,3 +1,8 @@
+/**
+ * @file backend/src/services/pdfWorker.js
+ * @description Backend business-logic service for Pdf Worker.
+ */
+
 import { parentPort, workerData } from "node:worker_threads";
 import { buildReportPdfInProcess } from "./reportPdfService.js";
 import { buildScheduledReportPdfInProcess } from "./scheduledReportPdfService.js";

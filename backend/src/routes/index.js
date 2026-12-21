@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/routes/index.js
+ * @description Express route definitions for Index.
+ * @exports createRouter
+ */
+
 import { Router } from "express";
 import multer from "multer";
 import { indiaTimezoneOnly } from "../middleware/auth.js";
@@ -8,6 +14,7 @@ import { createMasterDataRouter } from "./masterDataRoutes.js";
 import { createExpenseRouter } from "./expenseRoutes.js";
 import { createAnalyticsReportRouter } from "./analyticsReportRoutes.js";
 import { createDatabaseBackupRouter } from "./databaseBackupRoutes.js";
+import { createSwaggerRouter } from "./swaggerRoutes.js";
 
 export function createRouter(maxUploadBytes) {
   const router = Router();
@@ -26,6 +33,7 @@ export function createRouter(maxUploadBytes) {
   router.use(createExpenseRouter(upload));
   router.use(createAnalyticsReportRouter());
   router.use(createDatabaseBackupRouter());
+  router.use(createSwaggerRouter(router));
 
   return router;
 }

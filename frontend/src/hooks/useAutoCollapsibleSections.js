@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useAutoCollapsibleSections.js
+ * @description Custom React hook for Use Auto Collapsible Sections.
+ * @exports useAutoCollapsibleSections
+ */
+
 import { useEffect } from "react";
 import autoAnimate from "@formkit/auto-animate";
 import { getCollapsiblePref, setCollapsiblePref } from "./useCollapsiblePreference";

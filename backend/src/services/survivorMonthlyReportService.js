@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/survivorMonthlyReportService.js
+ * @description Backend business-logic service for Survivor Monthly Report Service.
+ * @exports getSurvivorMonthlyReport
+ */
+
 import { q } from "../db/index.js";
 import { todayIso } from "../utils/dates.js";
 

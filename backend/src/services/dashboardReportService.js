@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/dashboardReportService.js
+ * @description Generates dashboard report definitions dynamically across PERIOD_SPECS and DIMENSION_SPECS.
+ * @exports getDashboardReportKeys, getDashboardDefinition, runDashboardReport
+ */
+
 import { runReport } from "./reportService.js";
 import { todayIso } from "../utils/dates.js";
 

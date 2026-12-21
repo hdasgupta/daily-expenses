@@ -1,3 +1,8 @@
+/**
+ * @file backend/scripts/send-dashboard.js
+ * @description Backend automation/CLI script for Send dashboard.
+ */
+
 import { initDb, pool } from "../src/db/index.js";
 import { seedApplication } from "../src/services/bootstrapService.js";
 import { sendDashboardToManagers } from "../src/services/dashboardService.js";

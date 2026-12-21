@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/routes/authRoutes.js
+ * @description Express route definitions for Auth Routes.
+ * @exports createPublicHealthAndSchedulerRouter, createAuthAndAccountRouter
+ */
+
 import { Router } from "express";
 import * as authController from "../controllers/authController.js";
 import * as paginationController from "../controllers/paginationController.js";

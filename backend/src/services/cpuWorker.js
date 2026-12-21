@@ -1,3 +1,8 @@
+/**
+ * @file backend/src/services/cpuWorker.js
+ * @description Backend business-logic service for Cpu Worker.
+ */
+
 import { parentPort, workerData } from "node:worker_threads";
 import { parseCsv } from "../utils/csv.js";
 import { computePdfContentSignature } from "./proofDedupeService.js";

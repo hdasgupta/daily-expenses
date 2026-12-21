@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/dashboardPdfService.js
+ * @description Backend business-logic service for Dashboard Pdf Service.
+ * @exports buildDashboardPdfInProcess, buildDashboardPdf
+ */
+
 import PDFDocument from "pdfkit";
 import { runPdfInWorker } from "./pdfWorkerPool.js";
 

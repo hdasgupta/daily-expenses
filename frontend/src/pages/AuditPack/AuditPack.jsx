@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/AuditPack/AuditPack.jsx
+ * @description React page component for Audit Pack.
+ * @exports AuditPack
+ */
+
 import { moneyInr as money } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, Filter, LocateFixed, RefreshCw } from "lucide-react";
@@ -12,7 +18,6 @@ import {
   recordLocationSelection,
 } from "../../lib/locationTracker";
 import { formatDateKolkata, todayKolkata } from "../../utils/dates.js";
-
 
 
 function formatMonthLabel(ym) {

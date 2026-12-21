@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/pincodeService.js
+ * @description Backend business-logic service for Pincode Service.
+ * @exports lookupPincode
+ */
+
 export async function lookupPincode(pincode) {
   const pin = String(pincode || "").replace(/\D/g, "");
   if (!/^\d{6}$/.test(pin)) throw new Error("Invalid Indian pincode");

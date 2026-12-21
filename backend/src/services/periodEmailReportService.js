@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/periodEmailReportService.js
+ * @description Unified parameterized email report service for daily, weekly, monthly, and yearly expense reports in Asia/Kolkata timezone.
+ * @exports buildPeriodEmailReport, sendPeriodEmailReportToManagers, buildDailyEmailReport, sendDailyEmailReportToManagers, buildWeeklyEmailReport, sendWeeklyEmailReportToManagers, +4 more
+ */
+
 import { q } from "../db/index.js";
 import { userSql } from "../../scripts/sql/userSql.js";
 import {

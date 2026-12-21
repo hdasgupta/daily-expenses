@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/routes/marketingInventoryRoutes.js
+ * @description Express route definitions for Marketing Inventory Routes.
+ * @exports createMarketingInventoryRouter
+ */
+
 import { Router } from "express";
 import * as inventoryController from "../controllers/inventoryController.js";
 import * as marketingController from "../controllers/marketingController.js";

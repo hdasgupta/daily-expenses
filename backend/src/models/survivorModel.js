@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/models/survivorModel.js
+ * @description Database data-access model for Survivor Model.
+ * @exports listSurvivors, createSurvivor, updateSurvivor, deleteSurvivor, listSurvivorsForMeta
+ */
+
 import { q } from "../db/index.js";
 import { survivorSql } from "../../scripts/sql/survivorSql.js";
 

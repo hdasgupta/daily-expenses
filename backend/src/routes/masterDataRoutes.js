@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/routes/masterDataRoutes.js
+ * @description Express route definitions for Master Data Routes.
+ * @exports createMasterDataRouter
+ */
+
 import { Router } from "express";
 import * as survivorController from "../controllers/survivorController.js";
 import * as masterDataController from "../controllers/masterDataController.js";

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/whatsappShare.js
+ * @description Frontend helper library for Whatsapp Share.
+ * @exports shareOnWhatsApp
+ */
+
 import { showToast } from "./api";
 
 export async function shareOnWhatsApp(text, emptyMessage = "Nothing to share yet.") {

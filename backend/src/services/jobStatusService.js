@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/jobStatusService.js
+ * @description Backend business-logic service for Job Status Service.
+ * @exports runSchedulerTick, getJobStatus
+ */
+
 import cron from "node-cron";
 import { q } from "../db/index.js";
 import { env } from "../config/env.js";

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/CategoriesItems/CategoriesItems.jsx
+ * @description React page component for Categories Items.
+ * @exports CategoriesItems
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";

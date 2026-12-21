@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/marketingHistory.js
+ * @description Frontend helper library for Marketing History.
+ * @exports normalizeUnitFamily, computeUnitConversionRatio, getRowSavedApproximateCost, calculateApproximateCostFromHistory, inferHistoryDefaultsForItem
+ */
+
 export function normalizeUnitFamily(unitName) {
   const raw = String(unitName || "")
     .trim()

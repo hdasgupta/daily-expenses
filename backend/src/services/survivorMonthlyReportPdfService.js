@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/survivorMonthlyReportPdfService.js
+ * @description Backend business-logic service for Survivor Monthly Report Pdf Service.
+ * @exports buildSurvivorMonthlyReportPdfInProcess, buildSurvivorMonthlyReportPdf
+ */
+
 import PDFDocument from "pdfkit";
 import { runPdfInWorker } from "./pdfWorkerPool.js";
 

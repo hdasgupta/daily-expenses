@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/middleware/compression.js
+ * @description Express middleware for Compression.
+ * @exports compressionMiddleware
+ */
+
 import zlib from "node:zlib";
 
 const COMPRESSIBLE_CONTENT_TYPE_RE =

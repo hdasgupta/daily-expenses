@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/ingredientMappingController.js
+ * @description Express request controller for Ingredient Mapping Controller.
+ * @exports getIngredientMappings, saveIngredientMapping, autoMapIngredients, updateCategoryVisibility, listSkippedIngredients
+ */
+
 import {
   getRecipeSearchIngredientMeta,
   listIngredientMappings,

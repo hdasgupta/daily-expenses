@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/jobStatusController.js
+ * @description Express request controller for Job Status Controller.
+ * @exports status, tick, getSchedulerState, updateSchedulerState, updateJobState
+ */
+
 import { getJobStatus, runSchedulerTick } from "../services/jobStatusService.js";
 import { isSchedulerActive, setSchedulerActive, setJobActive } from "../services/schedulerControlService.js";
 

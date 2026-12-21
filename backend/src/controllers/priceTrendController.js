@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/priceTrendController.js
+ * @description Express request controller for Price Trend Controller.
+ * @exports getPriceTrend, getSmartUnit, getPreferences, savePreferences, getItemsWithData
+ */
+
 import {
   getItemPriceTrend,
   getItemsWithPriceTrendData,

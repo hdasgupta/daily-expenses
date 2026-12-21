@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/paginationSql.js
+ * @description Parameterized SQL query definitions for Pagination Sql.
+ * @exports paginationSql
+ */
+
 export const paginationSql = {
   get: "SELECT page_size,search_text,sort_column,sort_direction FROM public.pagination_settings WHERE user_id=$1 AND module=$2",
   save: `INSERT INTO public.pagination_settings(user_id,module,page_size,search_text,sort_column,sort_direction)

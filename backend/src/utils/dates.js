@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/utils/dates.js
+ * @description Backend utility helpers for Dates.
+ * @exports toIsoDateString, todayIso, nowIso, dateMinusDays, formatDateTimeIndia, monthStart, +2 more
+ */
+
 const DEFAULT_TIME_ZONE = "Asia/Kolkata";
 
 export function toIsoDateString(value, timeZone = DEFAULT_TIME_ZONE) {

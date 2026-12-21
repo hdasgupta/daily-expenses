@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/PriceTrend/PriceTrend.jsx
+ * @description React page component for Price Trend.
+ * @exports PriceTrend
+ */
+
 import { money } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";

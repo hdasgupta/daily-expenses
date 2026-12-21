@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/proofService.js
+ * @description Backend business-logic service for Proof Service.
+ * @exports uploadExpenseProof, uploadRemoteProof
+ */
+
 import crypto from "crypto";
 import { q } from "../db/index.js";
 import { runPdfInWorker } from "./pdfWorkerPool.js";

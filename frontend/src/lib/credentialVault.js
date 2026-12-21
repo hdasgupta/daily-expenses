@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/credentialVault.js
+ * @description Frontend helper library for Credential Vault.
+ * @exports isCredentialVaultAvailable, saveCredential, getSavedCredential
+ */
+
 const NATIVE_VAULT_NAME = "DailyExpensesCredentialVault";
 
 function getNativeVault() {

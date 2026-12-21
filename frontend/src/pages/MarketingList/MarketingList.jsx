@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/MarketingList/MarketingList.jsx
+ * @description React page component for Marketing List.
+ * @exports MarketingList
+ */
+
 import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 import "./marketing.css";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";

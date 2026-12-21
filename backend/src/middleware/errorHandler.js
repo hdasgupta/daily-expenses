@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/middleware/errorHandler.js
+ * @description Express middleware for Error Handler.
+ * @exports notFound, errorHandler
+ */
+
 import { notifyAdminFailure } from "../services/adminAlertService.js";
 
 function getRequestUser(req) {

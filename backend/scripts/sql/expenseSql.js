@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/expenseSql.js
+ * @description Parameterized SQL query definitions for Expense Sql.
+ * @exports expenseSql
+ */
+
 export const expenseSql = {
   countByDate: `SELECT COUNT(*),
       COALESCE(SUM(e.total_cost), 0) AS total_amount,

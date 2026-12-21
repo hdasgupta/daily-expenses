@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/reportModelSql.js
+ * @description Parameterized SQL query definitions for Report Model Sql.
+ * @exports reportModelSql
+ */
+
 export const reportModelSql = {
   list: `
     SELECT

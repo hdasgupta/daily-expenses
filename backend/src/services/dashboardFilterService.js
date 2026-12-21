@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/dashboardFilterService.js
+ * @description Backend business-logic service for Dashboard Filter Service.
+ * @exports getUserDashboardFilters, saveUserDashboardFilters, getAllUserDashboardFilters, saveAllUserDashboardFilters, listUserDashboardFilterPresets, saveUserDashboardFilterPreset, +1 more
+ */
+
 import { q } from "../db/index.js";
 import { getDashboardDefinition, getDashboardReportKeys } from "./dashboardReportService.js";
 

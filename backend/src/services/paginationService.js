@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/paginationService.js
+ * @description Backend business-logic service for Pagination Service.
+ * @exports getSetting, saveSetting
+ */
+
 import { getPaginationSetting, savePaginationSetting } from "../models/paginationModel.js";
 
 const sizes = new Set([5, 10, 20, 50]);

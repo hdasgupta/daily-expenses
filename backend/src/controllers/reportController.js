@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/reportController.js
+ * @description Express request controller for Report Controller.
+ * @exports query, drilldown, selections, save, remove, shareableUsers, +8 more
+ */
+
 import {
   buildReportPdfData,
   deleteSelection,

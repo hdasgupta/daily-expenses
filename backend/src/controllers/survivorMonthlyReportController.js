@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/survivorMonthlyReportController.js
+ * @description Express request controller for Survivor Monthly Report Controller.
+ * @exports getMonthlyReport, exportMonthlyReportPdf
+ */
+
 import { getSurvivorMonthlyReport } from "../services/survivorMonthlyReportService.js";
 import { buildSurvivorMonthlyReportPdf } from "../services/survivorMonthlyReportPdfService.js";
 

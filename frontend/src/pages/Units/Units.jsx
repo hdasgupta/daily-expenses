@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/Units/Units.jsx
+ * @description React page component for Units.
+ * @exports Units
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";

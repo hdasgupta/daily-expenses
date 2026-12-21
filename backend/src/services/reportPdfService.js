@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/reportPdfService.js
+ * @description Backend business-logic service for Report Pdf Service.
+ * @exports buildReportPdfInProcess, buildReportPdf
+ */
+
 import PDFDocument from "pdfkit";
 import { env } from "../config/env.js";
 import { runPdfInWorker } from "./pdfWorkerPool.js";

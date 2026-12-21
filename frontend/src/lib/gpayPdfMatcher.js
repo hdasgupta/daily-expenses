@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/gpayPdfMatcher.js
+ * @description Frontend helper library for Gpay Pdf Matcher.
+ * @exports extractPaymentDateFromText, scanUnlinkedGpayPdfs
+ */
+
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { fetchApiArrayBuffer } from "./api";

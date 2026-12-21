@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/routes/analyticsReportRoutes.js
+ * @description Express route definitions for Analytics Report Routes.
+ * @exports createAnalyticsReportRouter
+ */
+
 import { Router } from "express";
 import * as userController from "../controllers/userController.js";
 import * as reportController from "../controllers/reportController.js";

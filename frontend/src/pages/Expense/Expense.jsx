@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/Expense/Expense.jsx
+ * @description React page component for Expense.
+ * @exports Expense
+ */
+
 import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/bulkUploadController.js
+ * @description Express request controller for Bulk Upload Controller.
+ * @exports expenses, categoriesItems
+ */
+
 import { importCategoriesItems, importExpenses } from "../services/bulkUploadService.js";
 
 export async function expenses(req, res) {

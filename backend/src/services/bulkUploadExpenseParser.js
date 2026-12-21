@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/bulkUploadExpenseParser.js
+ * @description Backend business-logic service for Bulk Upload Expense Parser.
+ * @exports normalizeForBulkExpense
+ */
+
 import { bulkUploadSql } from "../../scripts/sql/bulkUploadSql.js";
 
 function number(value, name) {

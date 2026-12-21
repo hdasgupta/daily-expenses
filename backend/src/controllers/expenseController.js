@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/expenseController.js
+ * @description Express request controller for Expense Controller.
+ * @exports list, create, update, remove, uploadProof, proofUrl, +14 more
+ */
+
 import { q } from "../db/index.js";
 import { assertEditorCanModifyRecord } from "../middleware/auth.js";
 import {

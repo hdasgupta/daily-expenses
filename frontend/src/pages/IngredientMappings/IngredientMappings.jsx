@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/IngredientMappings/IngredientMappings.jsx
+ * @description React page component for Ingredient Mappings.
+ * @exports IngredientMappings
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import {

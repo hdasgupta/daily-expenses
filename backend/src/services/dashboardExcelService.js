@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/dashboardExcelService.js
+ * @description Backend business-logic service for Dashboard Excel Service.
+ * @exports buildDashboardDetailXlsx
+ */
+
 import { runDashboardReport } from "./dashboardReportService.js";
 import { isStorageConfigured, signedObjectUrl } from "./storageService.js";
 

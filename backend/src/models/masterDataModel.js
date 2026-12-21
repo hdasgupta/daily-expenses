@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/models/masterDataModel.js
+ * @description Database data-access model for Master Data Model.
+ * @exports listCategories, createCategory, updateCategory, deleteCategory, listItems, createItem, +9 more
+ */
+
 import { q } from "../db/index.js";
 import { masterDataSql } from "../../scripts/sql/masterDataSql.js";
 

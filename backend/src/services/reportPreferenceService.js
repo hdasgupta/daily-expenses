@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/reportPreferenceService.js
+ * @description Backend business-logic service for Report Preference Service.
+ * @exports getUserReportPreference, saveUserReportPreference
+ */
+
 import { q } from "../db/index.js";
 import { cleanConfig } from "./reportService.js";
 

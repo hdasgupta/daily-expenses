@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/databaseBackupService.js
+ * @description Dynamic PostgreSQL backup, clean (preserving admin users and system tables), encrypted 4-digit reset PIN management (bcrypt in app_settings), and foreign-key-ordered ZIP restore service.
+ * @exports getDatabaseBackupStatus, setDatabaseResetPin, buildDatabaseBackupZip, cleanDatabaseKeepingAdmin, restoreDatabaseFromBackupZip
+ */
+
 import bcrypt from "bcryptjs";
 import { q, withTransaction } from "../db/index.js";
 

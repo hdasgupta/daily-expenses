@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/middleware/requestLogger.js
+ * @description Express middleware for Request Logger.
+ * @exports requestLogger
+ */
+
 function requestId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }

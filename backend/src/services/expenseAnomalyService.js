@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/expenseAnomalyService.js
+ * @description Backend business-logic service for Expense Anomaly Service.
+ * @exports ensureExpenseAnomalySchema, buildDuplicateKey, getActiveHeadcount, acceptExpenseAnomaly, acceptAllExpenseAnomalies, checkExpenseAnomalies, +1 more
+ */
+
 import { q } from "../db/index.js";
 import { ensureExpenseLocationSchema } from "../models/expenseModel.js";
 

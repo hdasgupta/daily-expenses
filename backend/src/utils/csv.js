@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/utils/csv.js
+ * @description Backend utility helpers for Csv.
+ * @exports parseCsv
+ */
+
 import { Readable } from "node:stream";
 import { parse } from "csv-parse";
 

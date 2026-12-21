@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/ReportDrilldown/ReportDrilldown.jsx
+ * @description React page component for Report Drilldown.
+ * @exports ReportDrilldown
+ */
+
 import { money, formatExpenseType } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Filter } from "lucide-react";
@@ -8,7 +14,6 @@ import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { formatDateKolkata } from "../../utils/dates";
 
 const REPORT_DRILLDOWN_PAYLOAD_KEY = "reports_drilldown_payload_v1";
-
 
 
 function proofFileName(row) {

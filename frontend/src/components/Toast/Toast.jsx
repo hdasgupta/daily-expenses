@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/Toast/Toast.jsx
+ * @description Shared React UI component for Toast.
+ * @exports Toast
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/dietChartController.js
+ * @description Express request controller for Diet Chart Controller.
+ * @exports listRecipes, createRecipe, updateRecipe, deleteRecipe, listDietChart, addDietChartEntry, +12 more
+ */
+
 import { assertEditorCanModifyRecord } from "../middleware/auth.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 import { buildWeeklyDietChartPdf } from "../services/weeklyDietChartPdfService.js";

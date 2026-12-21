@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/scheduledReportService.js
+ * @description Backend business-logic service for Scheduled Report Service.
+ * @exports normalizeScheduledFilters, formatScheduledFilterSummary, reportFrequency, listScheduledReportRecipients, listScheduledReportJobs, createScheduledReportJob, +5 more
+ */
+
 import cron from "node-cron";
 import { q } from "../db/index.js";
 import { getDashboardDefinition, runDashboardReport } from "./dashboardReportService.js";

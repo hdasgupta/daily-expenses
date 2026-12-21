@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useStickyFilterBanner.js
+ * @description Custom React hook for Use Sticky Filter Banner.
+ * @exports useStickyFilterBanner
+ */
+
 import { useEffect, useState } from "react";
 
 export function useStickyFilterBanner(anchorRef, deps = []) {

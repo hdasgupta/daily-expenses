@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/RequirementsModal/RequirementsModal.jsx
+ * @description Shared React UI component for Requirements Modal.
+ * @exports RequirementsModal
+ */
+
 import React, { useEffect, useMemo, useState } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import {

@@ -1,3 +1,8 @@
+/**
+ * @file backend/src/server.js
+ * @description Source module for Server.
+ */
+
 import express from "express";
 import cors from "cors";
 import { env, loadEnv } from "./config/env.js";

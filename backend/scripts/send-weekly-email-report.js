@@ -1,3 +1,8 @@
+/**
+ * @file backend/scripts/send-weekly-email-report.js
+ * @description Backend automation/CLI script for Send weekly email report.
+ */
+
 import { loadEnv } from "../src/config/env.js";
 import { sendWeeklyEmailReportToManagers } from "../src/services/periodEmailReportService.js";
 

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/permissions.js
+ * @description Frontend helper library for Permissions.
+ * @exports PERMISSIONS_BY_ROLE, normalizePermissions, normalizeUser
+ */
+
 export const PERMISSIONS_BY_ROLE = {
   admin: [
     "add-expense",

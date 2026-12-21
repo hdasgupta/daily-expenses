@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/utils/zipBuilder.js
+ * @description Backend utility helpers for Zip Builder.
+ * @exports buildZipBuffer
+ */
+
 import zlib from "node:zlib";
 
 const CRC32_TABLE = (() => {

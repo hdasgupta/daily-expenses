@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/masterDataService.js
+ * @description Backend business-logic service for Master Data Service.
+ * @exports addCategory, editCategory, addItem, editItem, addUnit, editUnit
+ */
+
 import {
   createCategory,
   createItem,

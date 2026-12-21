@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/ReminderTimes/ReminderTimes.jsx
+ * @description React page component for Reminder Times.
+ * @exports ReminderTimes
+ */
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";

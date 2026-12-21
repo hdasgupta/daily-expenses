@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/utils/password.js
+ * @description Backend utility helpers for Password.
+ * @exports passwordRules, validatePassword
+ */
+
 export const passwordRules = [
   { code: "length", label: "At least 8 characters", test: (value) => value.length >= 8 },
   { code: "uppercase", label: "At least one capital letter", test: (value) => /[A-Z]/.test(value) },

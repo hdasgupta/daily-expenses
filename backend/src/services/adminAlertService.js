@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/adminAlertService.js
+ * @description Backend business-logic service for Admin Alert Service.
+ * @exports sendAdminFailureAlert, notifyAdminFailure
+ */
+
 import { env } from "../config/env.js";
 import { postEmail } from "./mailService.js";
 

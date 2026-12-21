@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/models/holidayModel.js
+ * @description Database data-access model for Holiday Model.
+ * @exports ensureHolidaySchema, listHolidays, createHoliday, updateHoliday, deleteHoliday
+ */
+
 import { q } from "../db/index.js";
 
 let holidaySchemaReady = false;

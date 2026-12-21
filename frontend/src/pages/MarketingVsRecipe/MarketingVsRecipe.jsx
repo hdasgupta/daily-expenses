@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/MarketingVsRecipe/MarketingVsRecipe.jsx
+ * @description React page component for Marketing Vs Recipe.
+ * @exports MarketingVsRecipe
+ */
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import {

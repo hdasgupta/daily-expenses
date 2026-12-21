@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/scheduledReportController.js
+ * @description Express request controller for Scheduled Report Controller.
+ * @exports list, recipients, create, update, remove
+ */
+
 import {
   createScheduledReportJob,
   deleteScheduledReportJob,

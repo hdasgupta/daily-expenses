@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/models/userModel.js
+ * @description Database data-access model for User Model.
+ * @exports findUserWithPermissions, findByEmail, listUsers
+ */
+
 import { q } from "../db/index.js";
 import { userSql } from "../../scripts/sql/userSql.js";
 export async function findUserWithPermissions(id) {

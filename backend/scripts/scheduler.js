@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/scheduler.js
+ * @description Backend automation/CLI script for Scheduler.
+ * @exports normalizeCronExpression, reconcileStaleEmailExecutions, catchUpMissedEmailReports, startEmailSchedulers
+ */
+
 import cron from "node-cron";
 import { env } from "../src/config/env.js";
 import { isSchedulerActive, isJobActive } from "../src/services/schedulerControlService.js";

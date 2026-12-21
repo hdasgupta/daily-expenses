@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/dashboardService.js
+ * @description Backend business-logic service for Dashboard Service.
+ * @exports buildDashboard, sendDashboardToManagers
+ */
+
 import { q } from "../db/index.js";
 import { userSql } from "../../scripts/sql/userSql.js";
 import { dashboardSql } from "../../scripts/sql/dashboardSql.js";

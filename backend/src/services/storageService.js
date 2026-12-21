@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/storageService.js
+ * @description Backend business-logic service for Storage Service.
+ * @exports isStorageConfigured, uploadObject, signedObjectUrl, headObjectMeta, getObjectBuffer, deleteObject, +1 more
+ */
+
 import {
   DeleteObjectCommand,
   GetObjectCommand,

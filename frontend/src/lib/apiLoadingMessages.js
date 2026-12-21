@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/apiLoadingMessages.js
+ * @description Frontend helper library for Api Loading Messages.
+ * @exports inferLoadingMessage
+ */
+
 export function inferLoadingMessage(path, method = "GET") {
   const raw = String(path || "");
   const [pathPart, queryPart = ""] = raw.split("?");

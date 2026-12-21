@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/stockOutVarianceService.js
+ * @description Backend business-logic service for Stock Out Variance Service.
+ * @exports getStockOutVariance
+ */
+
 import { q } from "../db/index.js";
 import { dateMinusDays, todayIso } from "../utils/dates.js";
 

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/db/index.js
+ * @description PostgreSQL database helper for Index.
+ * @exports pool, q, checkDbConnection, withTransaction, initDb
+ */
+
 import pg from "pg";
 import { env } from "../config/env.js";
 import { schemaSql, transactionSql } from "../../scripts/sql/schemaSql.js";

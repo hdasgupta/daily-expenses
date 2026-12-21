@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/monthlyEmailReportPdfService.js
+ * @description Backend business-logic service for Monthly Email Report Pdf Service.
+ * @exports buildMonthlyEmailReportPdfInProcess, buildMonthlyEmailReportPdf
+ */
+
 import PDFDocument from "pdfkit";
 import { runPdfInWorker } from "./pdfWorkerPool.js";
 

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/navigationHistory.js
+ * @description Frontend helper library for Navigation History.
+ * @exports readNavHistory, writeNavHistory, pushNavHistoryEntry, normalizePath, currentLocation, isCapacitorNative, +5 more
+ */
+
 import { api } from "./api";
 
 export function readNavHistory() {

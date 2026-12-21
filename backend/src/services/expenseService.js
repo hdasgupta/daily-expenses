@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/expenseService.js
+ * @description Backend business-logic service for Expense Service.
+ * @exports saveExpense
+ */
+
 import { q, withTransaction } from "../db/index.js";
 import {
   createExpense,

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/MandatoryFieldFeedback/MandatoryFieldFeedback.jsx
+ * @description Shared React UI component for Mandatory Field Feedback.
+ * @exports MandatoryFieldFeedback
+ */
+
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertCircle } from "lucide-react";

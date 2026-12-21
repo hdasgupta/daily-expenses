@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useHolidayHighlights.js
+ * @description Custom React hook for Use Holiday Highlights.
+ * @exports useHolidayHighlights
+ */
+
 import { useEffect } from "react";
 import { HOLIDAY_THEME_CHANGED_EVENT, isSundayDate, useHolidaysList } from "./useHolidayTheme";
 

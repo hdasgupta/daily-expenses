@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/ScheduleRecipients/ScheduleRecipients.jsx
+ * @description Shared React UI component for Schedule Recipients.
+ * @exports ScheduleRecipients
+ */
+
 import React, { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 

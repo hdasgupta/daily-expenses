@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/userSql.js
+ * @description Parameterized SQL query definitions for User Sql.
+ * @exports userSql
+ */
+
 export const userSql = {
   findById: `
     SELECT

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/masterDataController.js
+ * @description Express request controller for Master Data Controller.
+ * @exports categories, addCategory, updateCategory, removeCategory, items, addItem, +9 more
+ */
+
 import * as service from "../services/masterDataService.js";
 
 function paging(req, defaultSort = "name") {

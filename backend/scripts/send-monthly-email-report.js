@@ -1,3 +1,8 @@
+/**
+ * @file backend/scripts/send-monthly-email-report.js
+ * @description Backend automation/CLI script for Send monthly email report.
+ */
+
 import { loadEnv } from "../src/config/env.js";
 import { sendMonthlyEmailReportToManagers } from "../src/services/periodEmailReportService.js";
 

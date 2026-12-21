@@ -1,3 +1,8 @@
+/**
+ * @file frontend/vite.config.js
+ * @description Source module for Vite.config.
+ */
+
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/routes/databaseBackupRoutes.js
+ * @description Registers admin-only /admin/database/* endpoints protected by auth and requireAdmin.
+ * @exports createDatabaseBackupRouter
+ */
+
 import { Router } from "express";
 import multer from "multer";
 import { auth, requireAdmin } from "../middleware/auth.js";

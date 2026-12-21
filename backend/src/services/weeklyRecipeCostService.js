@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/weeklyRecipeCostService.js
+ * @description Backend business-logic service for Weekly Recipe Cost Service.
+ * @exports getSpecialMealMapping, saveSpecialMealMapping, getWeeklyRecipeCost
+ */
+
 import { q } from "../db/index.js";
 import { todayIso } from "../utils/dates.js";
 

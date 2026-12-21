@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/Pagination/Pagination.jsx
+ * @description Shared React UI component for Pagination.
+ * @exports Pagination
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 

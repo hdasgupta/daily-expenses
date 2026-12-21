@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/config/env.js
+ * @description Backend configuration for Env.
+ * @exports DEFAULT_EMAIL_API_URL, DEFAULT_EMAIL_API_KEY, loadEnv, env
+ */
+
 import dotenv from "dotenv";
 
 const nodeEnv = process.env.NODE_ENV || "local";

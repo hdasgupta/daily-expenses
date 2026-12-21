@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/dailyPlannedRecipeEmailService.js
+ * @description Backend business-logic service for Daily Planned Recipe Email Service.
+ * @exports sendDailyPlannedRecipeEmailToAdmins
+ */
+
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
 import { sendDailyPlannedRecipeEmail } from "./mailService.js";

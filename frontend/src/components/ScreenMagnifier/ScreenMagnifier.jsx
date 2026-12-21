@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/ScreenMagnifier/ScreenMagnifier.jsx
+ * @description Shared React UI component for Screen Magnifier.
+ * @exports ScreenMagnifier
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 
 const LENS_SIZE = 176;

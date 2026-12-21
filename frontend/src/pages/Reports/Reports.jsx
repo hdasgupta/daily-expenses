@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/Reports/Reports.jsx
+ * @description React page component for Reports.
+ * @exports Reports
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";

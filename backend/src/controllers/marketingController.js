@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/marketingController.js
+ * @description Express request controller for Marketing Controller.
+ * @exports normalizeMarketingWeekdays, parseValidCoordinates, haversineDistanceKm, recordLocationGpsSelection, nextDayIST, listItems, +17 more
+ */
+
 import { assertEditorCanModifyRecord, assertEditorCanModifyRecords } from "../middleware/auth.js";
 import { autoRecordPurchaseStockIn } from "../services/inventoryService.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";

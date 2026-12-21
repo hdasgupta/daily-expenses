@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/orderFrequencyService.js
+ * @description Backend business-logic service for Order Frequency Service.
+ * @exports getItemOrderFrequency, getUserOrderFrequencyPreferences, saveUserOrderFrequencyPreferences, getItemsWithOrderFrequencyData
+ */
+
 import { q } from "../db/index.js";
 import { getEquivalentItemIds } from "./itemEquivalenceService.js";
 

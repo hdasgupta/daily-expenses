@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/models/paginationModel.js
+ * @description Database data-access model for Pagination Model.
+ * @exports getPaginationSetting, savePaginationSetting
+ */
+
 import { q } from "../db/index.js";
 import { paginationSql } from "../../scripts/sql/paginationSql.js";
 

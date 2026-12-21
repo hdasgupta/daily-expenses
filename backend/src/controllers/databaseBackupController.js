@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/databaseBackupController.js
+ * @description Admin-only HTTP handlers for database status checks, ZIP backup downloads, reset PIN configuration, database cleaning, and ZIP restore uploads.
+ * @exports getStatus, downloadBackup, setResetPin, cleanDatabase, restoreBackup
+ */
+
 import {
   buildDatabaseBackupZip,
   cleanDatabaseKeepingAdmin,

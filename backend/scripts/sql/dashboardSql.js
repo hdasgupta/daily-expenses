@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/dashboardSql.js
+ * @description Parameterized SQL query definitions for Dashboard Sql.
+ * @exports dashboardSql
+ */
+
 export const dashboardSql = {
   trend: {
     day: { expression: "e.expense_date", start: "CURRENT_DATE - ($1::int - 1)" },

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/Users/Users.jsx
+ * @description React page component for Users.
+ * @exports Users
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";

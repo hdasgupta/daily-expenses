@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useHolidayTheme.js
+ * @description Custom React hook for Use Holiday Theme.
+ * @exports HOLIDAY_THEME_CHANGED_EVENT, setHolidaysCache, invalidateHolidaysCache, fetchHolidays, isSundayDate, useHolidaysList, +2 more
+ */
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { todayKolkata } from "../utils/dates.js";

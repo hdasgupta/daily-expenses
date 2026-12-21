@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/oneTimeReportEmailService.js
+ * @description Backend business-logic service for One Time Report Email Service.
+ * @exports ensureOneTimeReportEmailSchedulerSchema, reconcileStaleOneTimeReportEmailJobs, scheduleOneTimeReportEmail, listOneTimeReportEmailJobs, removeOneTimeReportEmailJob, startOneTimeReportEmailScheduler, +1 more
+ */
+
 import { q } from "../db/index.js";
 import { cleanConfig, buildReportPdfData } from "./reportService.js";
 import { buildReportPdf } from "./reportPdfService.js";

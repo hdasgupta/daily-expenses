@@ -1,3 +1,8 @@
+/**
+ * @file backend/scripts/send-yearly-email-report.js
+ * @description Backend automation/CLI script for Send yearly email report.
+ */
+
 import { loadEnv } from "../src/config/env.js";
 import { sendYearlyEmailReportToManagers } from "../src/services/periodEmailReportService.js";
 

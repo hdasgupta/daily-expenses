@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/SimilarItems/SimilarItems.jsx
+ * @description React page component for Similar Items.
+ * @exports SimilarItems
+ */
+
 import React, { useEffect, useMemo, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";

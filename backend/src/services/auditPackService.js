@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/auditPackService.js
+ * @description Backend business-logic service for Audit Pack Service.
+ * @exports getAuditPackPreview, generateAuditPackPdf
+ */
+
 import PDFDocument from "pdfkit";
 import { q } from "../db/index.js";
 import { ensureExpenseLocationSchema } from "../models/expenseModel.js";

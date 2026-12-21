@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/formatters.js
+ * @description Shared currency (INR) and expense-type formatting helpers reused across frontend pages.
+ * @exports money, moneyInr, formatExpenseType
+ */
+
 export function money(value) {
   return `₹${Number(value || 0).toFixed(2)}`;
 }

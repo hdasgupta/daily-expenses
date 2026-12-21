@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/routes/dietChartRoutes.js
+ * @description Express route definitions for Diet Chart Routes.
+ * @exports createDietChartRouter
+ */
+
 import { Router } from "express";
 import * as masterDataController from "../controllers/masterDataController.js";
 import * as dietChartController from "../controllers/dietChartController.js";

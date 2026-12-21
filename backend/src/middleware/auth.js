@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/middleware/auth.js
+ * @description Express middleware for Auth.
+ * @exports indiaTimezoneOnly, signUser, auth, permit, permitAny, requireAdmin, +4 more
+ */
+
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { findUserWithPermissions } from "../models/userModel.js";

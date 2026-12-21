@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/models/expenseModel.js
+ * @description Database data-access model for Expense Model.
+ * @exports ensureExpenseLocationSchema, listExpenses, findExpense, createExpense, updateExpense, replaceExpenseShares, +4 more
+ */
+
 import { q } from "../db/index.js";
 import { expenseSql } from "../../scripts/sql/expenseSql.js";
 

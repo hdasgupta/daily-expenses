@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/Holidays/Holidays.jsx
+ * @description React page component for Holidays.
+ * @exports Holidays
+ */
+
 import React, { useEffect, useMemo, useState } from "react";
 import { CalendarHeart, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, showToast } from "../../lib/api";

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/mailService.js
+ * @description Backend business-logic service for Mail Service.
+ * @exports postEmail, sendPasswordOtp, sendDashboardEmail, sendDailyEmailReport, sendWeeklyEmailReport, sendYearlyEmailReport, +4 more
+ */
+
 import http from "node:http";
 import https from "node:https";
 import { env, DEFAULT_EMAIL_API_URL, DEFAULT_EMAIL_API_KEY } from "../config/env.js";

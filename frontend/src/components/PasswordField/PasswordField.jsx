@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/PasswordField/PasswordField.jsx
+ * @description Shared React UI component for Password Field.
+ * @exports PasswordField
+ */
+
 import React, { useState } from "react";
 import RequiredStar from "../RequiredStar/RequiredStar";
 import { Check, Eye, EyeOff, X } from "lucide-react";

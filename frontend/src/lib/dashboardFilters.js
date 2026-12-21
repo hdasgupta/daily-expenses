@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/dashboardFilters.js
+ * @description Frontend helper library for Dashboard Filters.
+ * @exports readCachedDashboardFilters, writeCachedDashboardFilters, readCachedDashboardPresets, writeCachedDashboardPresets, findMatchingPresetId
+ */
+
 function dashboardFilterCacheKey(userId, reportKey) {
   return `dashboard_filters:${userId || "anon"}:${reportKey || ""}`;
 }

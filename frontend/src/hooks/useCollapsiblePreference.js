@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useCollapsiblePreference.js
+ * @description Custom React hook for Use Collapsible Preference.
+ * @exports useCollapsibleState, useCollapsibleMap, getCollapsiblePref, setCollapsiblePref
+ */
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { getActiveAccountId } from "../lib/accountStore";

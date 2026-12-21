@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useAuthBootstrap.js
+ * @description Custom React hook for Use Auth Bootstrap.
+ * @exports useAuthBootstrap
+ */
+
 import { useEffect } from "react";
 import { api } from "../lib/api";
 import { isAuthenticatedRoute, routeForPath } from "../config/routes";

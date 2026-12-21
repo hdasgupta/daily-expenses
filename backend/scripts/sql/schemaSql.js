@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/schemaSql.js
+ * @description Parameterized SQL query definitions for Schema Sql.
+ * @exports transactionSql, schemaSql
+ */
+
 export const transactionSql = {
   begin: "BEGIN",
   commit: "COMMIT",

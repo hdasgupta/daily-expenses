@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/proofPdfRender.js
+ * @description Backend business-logic service for Proof Pdf Render.
+ * @exports imageToPdfInProcess
+ */
+
 import PDFDocument from "pdfkit";
 
 /** CPU-intensive image decoding and PDF rendering, intended for a worker thread. */

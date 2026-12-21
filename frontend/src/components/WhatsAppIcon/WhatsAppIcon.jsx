@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/WhatsAppIcon/WhatsAppIcon.jsx
+ * @description Shared React UI component for Whats App Icon.
+ * @exports WhatsAppIcon
+ */
+
 export default function WhatsAppIcon({ size = 16, className = "" }) {
   return (
     <svg

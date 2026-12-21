@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/RecipeFrequency/RecipeFrequency.jsx
+ * @description React page component for Recipe Frequency.
+ * @exports RecipeFrequency
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";

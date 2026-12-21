@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/RecipeLastStockOutModal/RecipeLastStockOutModal.jsx
+ * @description Shared React UI component for Recipe Last Stock Out Modal.
+ * @exports RecipeLastStockOutModal
+ */
+
 import React from "react";
 import Modal from "../Modal/Modal";
 import { formatDateKolkata } from "../../utils/dates";

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/Inventory/Inventory.jsx
+ * @description React page component for Inventory.
+ * @exports Inventory
+ */
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";

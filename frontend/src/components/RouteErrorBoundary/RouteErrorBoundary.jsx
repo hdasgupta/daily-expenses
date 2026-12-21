@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/RouteErrorBoundary/RouteErrorBoundary.jsx
+ * @description Shared React UI component for Route Error Boundary.
+ * @exports RouteErrorBoundary
+ */
+
 import React from "react";
 import { reportClientError } from "../../lib/clientErrorReporter";
 

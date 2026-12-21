@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/survivorController.js
+ * @description Express request controller for Survivor Controller.
+ * @exports list, create, update, remove, meta, pincode
+ */
+
 import { lookupPincode } from "../services/pincodeService.js";
 import {
   deleteSurvivor,

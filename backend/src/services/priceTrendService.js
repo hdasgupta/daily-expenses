@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/priceTrendService.js
+ * @description Backend business-logic service for Price Trend Service.
+ * @exports getItemPriceTrend, getSmartUnitForItem, getUserPriceTrendPreferences, saveUserPriceTrendPreferences, getItemsWithPriceTrendData
+ */
+
 import { q } from "../db/index.js";
 import { getEquivalentItemIds } from "./itemEquivalenceService.js";
 

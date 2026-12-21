@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useSwipeTransition.js
+ * @description Custom React hook for Use Swipe Transition.
+ * @exports useSwipeTransition
+ */
+
 import { useCallback, useEffect, useRef } from "react";
 
 function isReducedMotionPreferred() {

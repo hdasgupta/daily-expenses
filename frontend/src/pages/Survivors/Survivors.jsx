@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/Survivors/Survivors.jsx
+ * @description React page component for Survivors.
+ * @exports Survivors
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";

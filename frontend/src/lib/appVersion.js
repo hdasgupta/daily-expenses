@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/appVersion.js
+ * @description Frontend helper library for App Version.
+ * @exports APP_VERSION, REQUIREMENTS_MARKDOWN
+ */
+
 import pkg from "../../package.json";
 
 const buildVersion = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "";

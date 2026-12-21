@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useSwipePagination.js
+ * @description Custom React hook for Use Swipe Pagination.
+ * @exports SWIPE_HOLD_MS, startLongPressSwipe, useSwipePagination
+ */
+
 import { useEffect, useRef } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 

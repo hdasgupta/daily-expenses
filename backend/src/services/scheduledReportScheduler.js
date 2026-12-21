@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/scheduledReportScheduler.js
+ * @description Backend business-logic service for Scheduled Report Scheduler.
+ * @exports reconcileStaleScheduledReportRuns, processDueScheduledReportJobs, startScheduledReportScheduler
+ */
+
 import cron from "node-cron";
 import { q } from "../db/index.js";
 import {

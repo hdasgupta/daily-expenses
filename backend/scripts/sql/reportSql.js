@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/reportSql.js
+ * @description Parameterized SQL query definitions for Report Sql.
+ * @exports reportSql
+ */
+
 export const reportSql = {
   /*
    * Per-survivor source used when Group By is applied so survivor-level

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/weeklyRecipeCostController.js
+ * @description Express request controller for Weekly Recipe Cost Controller.
+ * @exports getWeeklyRecipeCostReport, getSpecialMapping, saveSpecialMapping
+ */
+
 import {
   getSpecialMealMapping,
   getWeeklyRecipeCost,

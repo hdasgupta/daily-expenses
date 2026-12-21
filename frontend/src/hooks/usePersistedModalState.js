@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/usePersistedModalState.js
+ * @description Custom React hook for Use Persisted Modal State.
+ * @exports usePersistedModalState
+ */
+
 import { useEffect, useState } from "react";
 
 function getStorageKey(key) {

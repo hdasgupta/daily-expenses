@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/bootstrapService.js
+ * @description Backend business-logic service for Bootstrap Service.
+ * @exports seedApplication
+ */
+
 import bcrypt from "bcryptjs";
 import { q } from "../db/index.js";
 import { env } from "../config/env.js";

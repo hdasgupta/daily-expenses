@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/MissingStockOutBlocker/MissingStockOutBlocker.jsx
+ * @description Shared React UI component for Missing Stock Out Blocker.
+ * @exports MissingStockOutBlocker
+ */
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, PackageMinus, Plus, Trash2, ArrowLeft, RefreshCw } from "lucide-react";
 import { api, showToast } from "../../lib/api";

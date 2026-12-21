@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/youtubeRecipeSearchService.js
+ * @description Backend business-logic service for Youtube Recipe Search Service.
+ * @exports searchRecipeOnYouTube, markRecipeYouTubeVideoUnmatching
+ */
+
 import { q } from "../db/index.js";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;

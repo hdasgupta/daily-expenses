@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/utils/xlsxBuilder.js
+ * @description Backend utility helpers for Xlsx Builder.
+ * @exports buildXlsxBuffer
+ */
+
 import { buildZipBuffer } from "./zipBuilder.js";
 
 function xmlEscape(val) {

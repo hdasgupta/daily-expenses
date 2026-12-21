@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/utils/validation.js
+ * @description Backend utility helpers for Validation.
+ * @exports requiredText, optionalText, positiveOrZero
+ */
+
 export function requiredText(value, fieldName) {
   const result = String(value ?? "").trim();
   if (!result) throw new Error(`${fieldName} is required`);

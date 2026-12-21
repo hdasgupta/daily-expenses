@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/ProofViewer/ProofViewer.jsx
+ * @description Shared React UI component for Proof Viewer.
+ * @exports ProofViewer
+ */
+
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";

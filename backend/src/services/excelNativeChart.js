@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/excelNativeChart.js
+ * @description Injects native OOXML multi-level stacked bar charts into ExcelJS workbooks using lazy JSZip.
+ * @exports injectNativeBarCharts, injectNativeBarChart
+ */
+
 function xmlEsc(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")

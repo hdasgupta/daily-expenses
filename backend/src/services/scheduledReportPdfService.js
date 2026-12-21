@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/scheduledReportPdfService.js
+ * @description Backend business-logic service for Scheduled Report Pdf Service.
+ * @exports buildScheduledReportPdfInProcess, buildScheduledReportPdf
+ */
+
 import PDFDocument from "pdfkit";
 import { runPdfInWorker } from "./pdfWorkerPool.js";
 

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/userController.js
+ * @description Express request controller for User Controller.
+ * @exports list, create, update, remove, roles
+ */
+
 import {
   createUser,
   deleteUser,

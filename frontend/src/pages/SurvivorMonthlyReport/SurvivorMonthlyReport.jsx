@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/SurvivorMonthlyReport/SurvivorMonthlyReport.jsx
+ * @description React page component for Survivor Monthly Report.
+ * @exports SurvivorMonthlyReport
+ */
+
 import { money } from "../../lib/formatters.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";

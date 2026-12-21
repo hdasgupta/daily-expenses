@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/authSql.js
+ * @description Parameterized SQL query definitions for Auth Sql.
+ * @exports authSql
+ */
+
 export const authSql = {
   invalidateOtps:
     "UPDATE public.password_otps SET used=true WHERE lower(email)=lower($1) AND used=false",

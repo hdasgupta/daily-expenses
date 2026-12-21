@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/authController.js
+ * @description Express request controller for Auth Controller.
+ * @exports loginController, requestResetController, resetPasswordController, meController, updateLastPageController, getUiPreferencesController, +1 more
+ */
+
 import { q } from "../db/index.js";
 import { login, requestPasswordReset, resetPassword } from "../services/authService.js";
 

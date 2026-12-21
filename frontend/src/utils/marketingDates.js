@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/utils/marketingDates.js
+ * @description Frontend utility helpers for Marketing Dates.
+ * @exports WEEKDAY_OPTIONS, normalizeMarketingWeekdays, formatMarketingWeekdays, addDaysIso, getNearestMarketingDate, getNextMarketingDate, +1 more
+ */
+
 export const WEEKDAY_OPTIONS = [
   { value: 0, short: "Sun", label: "Sunday" },
   { value: 1, short: "Mon", label: "Monday" },

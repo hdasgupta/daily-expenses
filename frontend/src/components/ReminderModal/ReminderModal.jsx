@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/ReminderModal/ReminderModal.jsx
+ * @description Shared React UI component for Reminder Modal.
+ * @exports ReminderModal
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,

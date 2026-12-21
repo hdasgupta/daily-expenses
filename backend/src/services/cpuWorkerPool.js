@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/cpuWorkerPool.js
+ * @description Backend business-logic service for Cpu Worker Pool.
+ * @exports runCpuInWorker
+ */
+
 import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { parseCsv } from "../utils/csv.js";

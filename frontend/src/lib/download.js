@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/download.js
+ * @description Frontend helper library for Download.
+ * @exports saveOrOpenBlob, openRemoteFile, downloadPdf
+ */
+
 import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";

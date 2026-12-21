@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/utils/bulkCsv.js
+ * @description Backend utility helpers for Bulk Csv.
+ * @exports normalizeBulkExpenseRow
+ */
+
 export function normalizeBulkExpenseRow(row, header) {
   const values = row.slice();
   if (

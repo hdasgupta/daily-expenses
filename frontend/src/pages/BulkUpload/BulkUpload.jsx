@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/BulkUpload/BulkUpload.jsx
+ * @description React page component for Bulk Upload.
+ * @exports BulkUpload
+ */
+
 import React, { useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { CheckCircle2, Download, FileSpreadsheet, RotateCcw, UploadCloud } from "lucide-react";

@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/survivorSql.js
+ * @description Parameterized SQL query definitions for Survivor Sql.
+ * @exports survivorSql
+ */
+
 export const survivorSql = {
   count: `SELECT COUNT(*) FROM public.survivors
     WHERE full_name ILIKE $1 OR COALESCE(nickname,'') ILIKE $1 OR COALESCE(pincode,'') ILIKE $1

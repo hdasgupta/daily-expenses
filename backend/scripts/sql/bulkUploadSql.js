@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/bulkUploadSql.js
+ * @description Parameterized SQL query definitions for Bulk Upload Sql.
+ * @exports bulkUploadSql
+ */
+
 export const bulkUploadSql = {
   categoryByName: "SELECT id FROM public.categories WHERE lower(name)=lower($1)",
   itemByName: "SELECT id FROM public.items WHERE category_id=$1 AND lower(name)=lower($2)",

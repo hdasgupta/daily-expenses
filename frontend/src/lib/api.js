@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/api.js
+ * @description Frontend helper library for Api.
+ * @exports showToast, api, assetUrl, downloadApiPostBlob, fetchApiArrayBuffer
+ */
+
 import { reportClientError } from "./clientErrorReporter";
 import {
   MAX_RESPONSE_CACHE_ENTRIES,

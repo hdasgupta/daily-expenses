@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/bootstrapSql.js
+ * @description Parameterized SQL query definitions for Bootstrap Sql.
+ * @exports bootstrapSql
+ */
+
 export const bootstrapSql = {
   insertPermission: "INSERT INTO public.permissions(code) VALUES($1) ON CONFLICT(code) DO NOTHING",
   insertRole: "INSERT INTO public.roles(name) VALUES($1) ON CONFLICT(name) DO NOTHING",

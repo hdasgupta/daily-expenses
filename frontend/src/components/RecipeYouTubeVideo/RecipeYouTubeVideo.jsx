@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/RecipeYouTubeVideo/RecipeYouTubeVideo.jsx
+ * @description Shared React UI component for Recipe You Tube Video.
+ * @exports RecipeYouTubeVideo
+ */
+
 import React, { useEffect, useState } from "react";
 import { ExternalLink, Play, RefreshCw, X } from "lucide-react";
 import { api, showToast } from "../../lib/api";

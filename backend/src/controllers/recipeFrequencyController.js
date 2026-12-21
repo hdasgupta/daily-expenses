@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/recipeFrequencyController.js
+ * @description Express request controller for Recipe Frequency Controller.
+ * @exports getItemsWithData, getRecipeFrequency, getPreferences, savePreferences
+ */
+
 import {
   getRecipeIngredientFrequency,
   getUserRecipeFrequencyPreferences,

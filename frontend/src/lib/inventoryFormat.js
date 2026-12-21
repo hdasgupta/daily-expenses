@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/inventoryFormat.js
+ * @description Frontend helper library for Inventory Format.
+ * @exports isKgUnit, isLitreUnit, formatInventoryAmount
+ */
+
 const KG_UNIT_NAMES = new Set([
   "kg",
   "kgs",

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/itemEquivalenceController.js
+ * @description Express request controller for Item Equivalence Controller.
+ * @exports getSimilarItems, createSimilarItemGroup, updateSimilarItemGroup, removeSimilarItemGroup
+ */
+
 import {
   deleteItemEquivalenceGroup,
   listItemEquivalenceData,

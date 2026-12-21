@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/Dashboard/Dashboard.jsx
+ * @description React page component for Dashboard.
+ * @exports getDashboardReports, Dashboard
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,

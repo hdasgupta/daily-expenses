@@ -1,3 +1,8 @@
+/**
+ * @file frontend/src/main.jsx
+ * @description Source module for Main.
+ */
+
 if (typeof window !== "undefined" && window.__deBoot) window.__deBoot("main.jsx evaluated");
 import React from "react";
 import { createRoot } from "react-dom/client";

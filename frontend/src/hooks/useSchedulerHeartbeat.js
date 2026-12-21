@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useSchedulerHeartbeat.js
+ * @description Custom React hook for Use Scheduler Heartbeat.
+ * @exports useSchedulerHeartbeat
+ */
+
 import { useEffect } from "react";
 import { api } from "../lib/api";
 import { normalizePath } from "../lib/navigationHistory";

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/pdfWorkerPool.js
+ * @description Backend business-logic service for Pdf Worker Pool.
+ * @exports runPdfInWorker
+ */
+
 import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { buildReportPdfInProcess } from "./reportPdfService.js";

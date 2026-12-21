@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/paginationController.js
+ * @description Express request controller for Pagination Controller.
+ * @exports get, save
+ */
+
 import { getSetting, saveSetting } from "../services/paginationService.js";
 
 export async function get(req, res) {

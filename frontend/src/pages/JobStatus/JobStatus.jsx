@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/JobStatus/JobStatus.jsx
+ * @description React page component for Job Status.
+ * @exports JobStatus
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import {

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/WeeklyRecipeCostDrilldown/WeeklyRecipeCostDrilldown.jsx
+ * @description React page component for Weekly Recipe Cost Drilldown.
+ * @exports WeeklyRecipeCostDrilldown
+ */
+
 import React, { useMemo, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, Filter } from "lucide-react";
 import Pagination from "../../components/Pagination/Pagination";

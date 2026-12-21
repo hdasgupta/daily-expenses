@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/MarketingLocations/MarketingLocations.jsx
+ * @description React page component for Marketing Locations.
+ * @exports MarketingLocations
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import {

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/recipeStockStatus.js
+ * @description Frontend helper library for Recipe Stock Status.
+ * @exports resolveIngredientStockStatus
+ */
+
 export function resolveIngredientStockStatus({
   mapped,
   ingKey,

@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/auditPackController.js
+ * @description Express request controller for Audit Pack Controller.
+ * @exports preview, download
+ */
+
 import { generateAuditPackPdf, getAuditPackPreview } from "../services/auditPackService.js";
 
 export async function preview(req, res) {

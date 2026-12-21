@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/AddIngredientToMarketingModal/AddIngredientToMarketingModal.jsx
+ * @description Shared React UI component for Add Ingredient To Marketing Modal.
+ * @exports AddIngredientToMarketingModal
+ */
+
 import React, { useEffect, useState } from "react";
 import RequiredStar from "../RequiredStar/RequiredStar";
 import { CalendarDays, MapPin, ShoppingBasket, X } from "lucide-react";

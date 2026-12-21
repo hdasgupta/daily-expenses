@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/DietChart/DietChart.jsx
+ * @description React page component for Diet Chart.
+ * @exports DietChart
+ */
+
 import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/Loader/Loader.jsx
+ * @description Shared React UI component for Loader.
+ * @exports Loader
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import { Hourglass } from "lucide-react";
 

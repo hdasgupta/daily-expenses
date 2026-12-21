@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/accountStore.js
+ * @description Frontend helper library for Account Store.
+ * @exports getAccounts, getActiveAccountId, setActiveAccountId, upsertAccount, updateAccount, removeAccount, +2 more
+ */
+
 const ACCOUNTS_KEY = "daily-expenses:accounts";
 const ACTIVE_ACCOUNT_KEY = "daily-expenses:active-account";
 

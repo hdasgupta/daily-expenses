@@ -1,3 +1,9 @@
+/**
+ * @file backend/api/index.js
+ * @description Source module for Index.
+ * @exports handler
+ */
+
 import app from "../src/server.js";
 
 export default function handler(req, res) {

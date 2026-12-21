@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/bulkUploadService.js
+ * @description Backend business-logic service for Bulk Upload Service.
+ * @exports importExpenses, importCategoriesItems
+ */
+
 import { withTransaction } from "../db/index.js";
 import { parseCsv } from "../utils/csv.js";
 import { runCpuInWorker } from "./cpuWorkerPool.js";

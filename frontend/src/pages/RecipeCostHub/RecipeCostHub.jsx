@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/RecipeCostHub/RecipeCostHub.jsx
+ * @description React page component for Recipe Cost Hub.
+ * @exports RecipeCostHub
+ */
+
 import React, { useCallback, useEffect, useState } from "react";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import {

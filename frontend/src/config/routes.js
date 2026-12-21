@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/config/routes.js
+ * @description Frontend application configuration for Routes.
+ * @exports routes, routeForPath, isAuthenticatedRoute
+ */
+
 import { lazy } from "react";
 import { normalizePath } from "../lib/navigationHistory";
 

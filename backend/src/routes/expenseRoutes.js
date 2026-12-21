@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/routes/expenseRoutes.js
+ * @description Express route definitions for Expense Routes.
+ * @exports createExpenseRouter
+ */
+
 import { Router } from "express";
 import * as expenseController from "../controllers/expenseController.js";
 import * as bulkUploadController from "../controllers/bulkUploadController.js";

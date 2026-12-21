@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/locationTracker.js
+ * @description Frontend helper library for Location Tracker.
+ * @exports isValidCoordinates, haversineDistanceKm, getCachedGpsPosition, getCurrentGpsPosition, updateLocalLocationStats, enrichLocationsWithClientStats, +6 more
+ */
+
 import { api } from "./api.js";
 
 const LOCAL_GPS_CACHE_KEY = "de_last_gps_coords_v1";

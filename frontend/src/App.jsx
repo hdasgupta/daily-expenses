@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/App.jsx
+ * @description Source module for App.
+ * @exports App
+ */
+
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Layout, { getNavigationItems } from "./components/Layout/Layout";
 import Loader from "./components/Loader/Loader";

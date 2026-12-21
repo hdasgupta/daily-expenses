@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/proofDedupeService.js
+ * @description Backend business-logic service for Proof Dedupe Service.
+ * @exports computePdfContentSignature, findDuplicatePdfProofs, deduplicatePdfProofs, findUnlinkedS3Pdfs, listExpensesByDateForProofMapping, listMissingProofExpenses, +2 more
+ */
+
 import crypto from "node:crypto";
 import { q } from "../db/index.js";
 import { runCpuInWorker } from "./cpuWorkerPool.js";

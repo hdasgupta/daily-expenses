@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/recipeFrequencyService.js
+ * @description Backend business-logic service for Recipe Frequency Service.
+ * @exports listItemsWithRecipeUsage, getRecipeIngredientFrequency, getUserRecipeFrequencyPreferences, saveUserRecipeFrequencyPreferences
+ */
+
 import { q } from "../db/index.js";
 import { getEquivalentItemIds } from "./itemEquivalenceService.js";
 

@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/StockOutVariance/StockOutVariance.jsx
+ * @description React page component for Stock Out Variance.
+ * @exports StockOutVariance
+ */
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,

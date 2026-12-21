@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/userService.js
+ * @description Backend business-logic service for User Service.
+ * @exports createUser, updateUser, deleteUser, getRoles
+ */
+
 import bcrypt from "bcryptjs";
 import { q, withTransaction } from "../db/index.js";
 import { userSql } from "../../scripts/sql/userSql.js";

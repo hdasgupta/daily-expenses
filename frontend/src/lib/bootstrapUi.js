@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/lib/bootstrapUi.js
+ * @description Frontend helper library for Bootstrap Ui.
+ * @exports initBootstrapReactBridge
+ */
+
 function syncBootstrapTheme() {
   try {
     const root = document.documentElement;

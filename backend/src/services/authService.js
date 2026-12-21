@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/authService.js
+ * @description Backend business-logic service for Auth Service.
+ * @exports login, requestPasswordReset, resetPassword
+ */
+
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { q } from "../db/index.js";

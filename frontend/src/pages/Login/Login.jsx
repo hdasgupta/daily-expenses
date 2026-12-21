@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/Login/Login.jsx
+ * @description React page component for Login.
+ * @exports Login
+ */
+
 import React, { useEffect, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import {

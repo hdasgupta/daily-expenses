@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/DashboardDrilldown/DashboardDrilldown.jsx
+ * @description React page component for Dashboard Drilldown.
+ * @exports DashboardDrilldown
+ */
+
 import { money, formatExpenseType } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Filter } from "lucide-react";
@@ -8,7 +14,6 @@ import ProofViewer from "../../components/ProofViewer/ProofViewer";
 import { usePagination } from "../../hooks/usePagination";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useSwipePagination } from "../../hooks/useSwipePagination";
-
 
 
 function dateValue(value) {

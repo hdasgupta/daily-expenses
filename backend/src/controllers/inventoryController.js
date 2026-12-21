@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/inventoryController.js
+ * @description Express request controller for Inventory Controller.
+ * @exports listBalances, listTransactions, addTransaction, saveReorderLevel, syncPurchases, deductDietChart, +14 more
+ */
+
 import { dateMinusDays, todayIso } from "../utils/dates.js";
 import {
   deductDietChartDayFromInventory,

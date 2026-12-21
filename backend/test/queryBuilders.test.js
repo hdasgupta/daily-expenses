@@ -1,3 +1,8 @@
+/**
+ * @file backend/test/queryBuilders.test.js
+ * @description Backend automated test suite for Query Builders.test.
+ */
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { expenseSql } from "../scripts/sql/expenseSql.js";

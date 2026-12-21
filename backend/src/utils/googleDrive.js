@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/utils/googleDrive.js
+ * @description Backend utility helpers for Google Drive.
+ * @exports buildGoogleDriveDownloadUrls, buildBulkProofUrls
+ */
+
 export function buildGoogleDriveDownloadUrls(documentId) {
   const id = encodeURIComponent(String(documentId).trim());
   return [

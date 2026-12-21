@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/reportService.js
+ * @description Backend business-logic service for Report Service.
+ * @exports runReport, runReportDrilldown, buildReportPdfData
+ */
+
 import { q } from "../db/index.js";
 import {
   deleteSelection,

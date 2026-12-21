@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/orderFrequencyController.js
+ * @description Express request controller for Order Frequency Controller.
+ * @exports getOrderFrequency, getPreferences, savePreferences, getItemsWithData
+ */
+
 import {
   getItemOrderFrequency,
   getItemsWithOrderFrequencyData,

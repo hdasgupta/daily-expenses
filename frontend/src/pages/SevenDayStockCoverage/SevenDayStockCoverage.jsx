@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/SevenDayStockCoverage/SevenDayStockCoverage.jsx
+ * @description React page component for Seven Day Stock Coverage.
+ * @exports SevenDayStockCoverage
+ */
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Filter, LocateFixed, RefreshCw, ShoppingCart, X } from "lucide-react";
 import { api, showToast } from "../../lib/api";

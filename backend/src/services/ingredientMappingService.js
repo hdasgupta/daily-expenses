@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/ingredientMappingService.js
+ * @description Backend business-logic service for Ingredient Mapping Service.
+ * @exports ensureIngredientMappingSchema, listIngredientMappings, setIngredientMappingCategoryAccepted, updateIngredientMapping, runAutoMapIngredients, getIngredientMappingLookup, +2 more
+ */
+
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
 import { getEquivalenceMaps } from "./itemEquivalenceService.js";

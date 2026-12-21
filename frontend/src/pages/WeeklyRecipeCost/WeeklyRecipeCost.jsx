@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/WeeklyRecipeCost/WeeklyRecipeCost.jsx
+ * @description React page component for Weekly Recipe Cost.
+ * @exports WeeklyRecipeCost
+ */
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bar,

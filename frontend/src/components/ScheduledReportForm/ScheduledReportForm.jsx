@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/ScheduledReportForm/ScheduledReportForm.jsx
+ * @description Shared React UI component for Scheduled Report Form.
+ * @exports ScheduledReportForm
+ */
+
 import React, { useEffect, useMemo, useState } from "react";
 import RequiredStar from "../RequiredStar/RequiredStar";
 import ScheduleRecipients from "../ScheduleRecipients/ScheduleRecipients";

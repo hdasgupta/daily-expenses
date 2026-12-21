@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/DatabaseBackup/DatabaseBackup.jsx
+ * @description Admin-only Backup & Restore page for exporting database ZIP archives, configuring the encrypted 4-digit reset PIN, cleaning non-admin data, and restoring from ZIP when empty.
+ * @exports DatabaseBackup
+ */
+
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,

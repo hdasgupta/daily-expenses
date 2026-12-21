@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useNavigationSync.js
+ * @description Custom React hook for Use Navigation Sync.
+ * @exports useNavigationSync
+ */
+
 import { useEffect } from "react";
 import { isAuthenticatedRoute, routeForPath } from "../config/routes";
 import { normalizePermissions } from "../lib/permissions";

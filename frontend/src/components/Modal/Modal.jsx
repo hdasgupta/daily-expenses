@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/Modal/Modal.jsx
+ * @description Shared React UI component for Modal.
+ * @exports Modal
+ */
+
 import React from "react";
 import { X } from "lucide-react";
 import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";

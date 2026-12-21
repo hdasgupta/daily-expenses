@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/RecipeMaster/RecipeMaster.jsx
+ * @description React page component for Recipe Master.
+ * @exports RecipeMaster
+ */
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";

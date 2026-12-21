@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/pages/DashboardDetail/DashboardDetail.jsx
+ * @description React page component for Dashboard Detail.
+ * @exports DashboardDetail
+ */
+
 import { money } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";

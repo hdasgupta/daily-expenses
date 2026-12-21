@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/SmartMultiSelect/SmartMultiSelect.jsx
+ * @description Shared React UI component for Smart Multi Select.
+ * @exports SmartMultiSelect
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 

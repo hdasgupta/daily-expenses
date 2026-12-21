@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useSectionReveal.js
+ * @description Custom React hook for Use Section Reveal.
+ * @exports useSectionReveal
+ */
+
 import { useEffect } from "react";
 import autoAnimate from "@formkit/auto-animate";
 import {

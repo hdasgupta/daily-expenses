@@ -1,3 +1,9 @@
+/**
+ * @file backend/scripts/sql/masterDataSql.js
+ * @description Parameterized SQL query definitions for Master Data Sql.
+ * @exports masterDataSql
+ */
+
 export const masterDataSql = {
   categories: `
     SELECT c.id,

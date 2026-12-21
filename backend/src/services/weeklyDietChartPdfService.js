@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/weeklyDietChartPdfService.js
+ * @description Backend business-logic service for Weekly Diet Chart Pdf Service.
+ * @exports buildWeeklyDietChartPdfInProcess, buildWeeklyDietChartPdf
+ */
+
 import PDFDocument from "pdfkit";
 import { runPdfInWorker } from "./pdfWorkerPool.js";
 

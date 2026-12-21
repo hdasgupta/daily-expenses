@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/survivorService.js
+ * @description Backend business-logic service for Survivor Service.
+ * @exports saveSurvivor, editSurvivor
+ */
+
 import {
   createSurvivor,
   deleteSurvivor,

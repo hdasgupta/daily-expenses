@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/components/Layout/Layout.jsx
+ * @description Shared React UI component for Layout.
+ * @exports getNavigationItems, Layout
+ */
+
 import React, { useEffect, useRef, useState } from "react";
 import autoAnimate from "@formkit/auto-animate";
 import { useAutoCollapsibleSections } from "../../hooks/useAutoCollapsibleSections";

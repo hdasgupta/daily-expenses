@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/controllers/holidayController.js
+ * @description Express request controller for Holiday Controller.
+ * @exports metaList, list, create, update, remove
+ */
+
 import {
   createHoliday,
   deleteHoliday,

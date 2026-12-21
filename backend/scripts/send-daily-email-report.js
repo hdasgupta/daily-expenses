@@ -1,3 +1,8 @@
+/**
+ * @file backend/scripts/send-daily-email-report.js
+ * @description Backend automation/CLI script for Send daily email report.
+ */
+
 import { initDb, pool } from "../src/db/index.js";
 import { seedApplication } from "../src/services/bootstrapService.js";
 import { sendDailyEmailReportToManagers } from "../src/services/periodEmailReportService.js";

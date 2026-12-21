@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/usePagination.js
+ * @description Custom React hook for Use Pagination.
+ * @exports usePagination
+ */
+
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
 

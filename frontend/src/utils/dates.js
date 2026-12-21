@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/utils/dates.js
+ * @description Frontend utility helpers for Dates.
+ * @exports APP_TIMEZONE, INDIA_TIMEZONES, getBrowserTimezone, isIndiaTimezone, todayKolkata, formatDateKolkata, +4 more
+ */
+
 export const APP_TIMEZONE = "Asia/Kolkata";
 
 // Some browsers/older Android builds report the historical IANA alias

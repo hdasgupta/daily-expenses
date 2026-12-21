@@ -1,3 +1,9 @@
+/**
+ * @file backend/src/services/schedulerControlService.js
+ * @description Backend business-logic service for Scheduler Control Service.
+ * @exports isSchedulerActive, setSchedulerActive, getJobActiveStates, isJobActive, setJobActive
+ */
+
 import { q } from "../db/index.js";
 
 const SETTING_KEY = "scheduler_active";

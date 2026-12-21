@@ -1,3 +1,9 @@
+/**
+ * @file frontend/src/hooks/useAnimatedPresence.js
+ * @description Custom React hook for Use Animated Presence.
+ * @exports useAnimatedPresence
+ */
+
 import { useEffect, useState } from "react";
 
 export function useAnimatedPresence(value, durationMs = 190) {
