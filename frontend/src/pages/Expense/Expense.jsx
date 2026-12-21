@@ -2975,10 +2975,20 @@ export default function Expense({ user } = {}) {
                   linked = false;
                 }
                 return !linked ? (
-                  <div className="notice" style={{ marginBottom: "8px", fontSize: "0.84rem" }}>
-                    New expenses must be linked to a Marketing List item. Open{" "}
-                    <strong>Marketing List</strong> and use <strong>Purchase</strong> to add an
-                    expense.
+                  <div
+                    className="notice"
+                    style={{
+                      marginBottom: "8px",
+                      fontSize: "0.84rem",
+                      lineHeight: 1.45,
+                      textAlign: "left",
+                    }}
+                  >
+                    <span>
+                      New expenses must be linked to a Marketing List item. Open{" "}
+                      <strong>Marketing List</strong> and use <strong>Purchase</strong> to add an
+                      expense.
+                    </span>
                   </div>
                 ) : null;
               })()}
