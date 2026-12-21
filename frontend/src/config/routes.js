@@ -75,6 +75,7 @@ import MarketingList from "../pages/MarketingList/MarketingList";
 import MarketingLocations from "../pages/MarketingLocations/MarketingLocations";
 import ReminderTimes from "../pages/ReminderTimes/ReminderTimes";
 import DietChart from "../pages/DietChart/DietChart";
+import DietChartExcel from "../pages/DietChartExcel/DietChartExcel";
 import MarketingVsRecipe from "../pages/MarketingVsRecipe/MarketingVsRecipe";
 import SevenDayStockCoverage from "../pages/SevenDayStockCoverage/SevenDayStockCoverage";
 import RecipeMaster from "../pages/RecipeMaster/RecipeMaster";
@@ -212,6 +213,7 @@ export const routes = {
   },
   "/diet-chart": { component: DietChart, permission: "add-expense" },
   "/food-chart": { component: DietChart, permission: "add-expense" },
+  "/diet-chart-excel": { component: DietChartExcel, permission: "add-expense" },
   "/recipe-vs-stock": {
     component: MarketingVsRecipe,
     permission: "add-expense",

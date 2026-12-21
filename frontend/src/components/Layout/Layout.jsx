@@ -93,6 +93,13 @@ const navItems = [
   },
   {
     group: "Diet Chart",
+    path: "/diet-chart-excel",
+    label: "Recipe List Excel",
+    icon: FileSpreadsheet,
+    permission: "add-expense",
+  },
+  {
+    group: "Diet Chart",
     subGroup: "Stock Analysis",
     path: "/recipe-vs-stock",
     label: "Diet & Stock",

@@ -1,0 +1,551 @@
+/**
+ * @file frontend/src/pages/DietChartExcel/DietChartExcel.jsx
+ * @description Page under Diet Chart to preview and download a period's recipe list as an Excel workbook (dates as merged rows, diet timings as columns).
+ * @exports DietChartExcel
+ */
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, Download, FileSpreadsheet, MapPin, RefreshCw } from "lucide-react";
+import { api, downloadApiPostBlob } from "../../lib/api";
+import { saveOrOpenBlob } from "../../lib/download";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  isValidCoordinates,
+  pickClosestLocation,
+} from "../../lib/locationTracker";
+
+const MEAL_TIMINGS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
+
+function todayKolkataIso() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const map = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${map.year}-${map.month}-${map.day}`;
+}
+
+function addDaysIso(iso, deltaDays) {
+  const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+function getWeekBounds(iso) {
+  const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const dow = dt.getUTCDay(); // 0 = Sun
+  const start = addDaysIso(iso, -dow);
+  const end = addDaysIso(start, 6);
+  return { start, end };
+}
+
+function getMonthBounds(iso) {
+  const [y, m] = String(iso).slice(0, 10).split("-").map(Number);
+  const start = `${y}-${String(m).padStart(2, "0")}-01`;
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const end = `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  return { start, end };
+}
+
+function enumerateDates(startDate, endDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return [];
+  if (startDate > endDate) return [];
+  const dates = [];
+  let cursor = startDate;
+  while (cursor <= endDate && dates.length <= 366) {
+    dates.push(cursor);
+    cursor = addDaysIso(cursor, 1);
+  }
+  return dates;
+}
+
+function formatDateLabel(iso) {
+  const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (Number.isNaN(dt.getTime())) return { dateText: iso, dayText: "" };
+  const dateText = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(dt);
+  const dayText = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    weekday: "short",
+  }).format(dt);
+  return { dateText, dayText };
+}
+
+function showToast(type, message) {
+  window.dispatchEvent(new CustomEvent("app:toast", { detail: { type, message } }));
+}
+
+export default function DietChartExcel() {
+  const today = useMemo(() => todayKolkataIso(), []);
+  const initialWeek = useMemo(() => getWeekBounds(today), [today]);
+
+  const [startDate, setStartDate] = useState(initialWeek.start);
+  const [endDate, setEndDate] = useState(initialWeek.end);
+  const [locations, setLocations] = useState([]);
+  const [locationId, setLocationId] = useState("");
+  const [autoLocationHint, setAutoLocationHint] = useState("");
+  const userChoseLocationRef = useRef(false);
+
+  const [entries, setEntries] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetchLocationsWithGps()
+      .then((bundle) => {
+        if (!active) return;
+        const list = Array.isArray(bundle?.locations) ? bundle.locations : [];
+        setLocations(list);
+        if (!userChoseLocationRef.current && list.length) {
+          const picked =
+            bundle?.bestLocation ||
+            (isValidCoordinates(bundle?.coords)
+              ? pickClosestLocation(list, bundle.coords)
+              : null) ||
+            list[0];
+          if (picked?.id != null) {
+            setLocationId(String(picked.id));
+            setAutoLocationHint(describeAutoMatchReason(picked) || "");
+          }
+        }
+      })
+      .catch(() => {
+        // Non-fatal: user can retry or still load entries
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const loadPreview = useCallback(async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+      setError("Please select valid start and end dates.");
+      return;
+    }
+    if (startDate > endDate) {
+      setError("Start date cannot be after end date.");
+      return;
+    }
+    const dayCount = enumerateDates(startDate, endDate).length;
+    if (dayCount > 366) {
+      setError("Please choose a date range of 366 days or less.");
+      return;
+    }
+
+    setError("");
+    setLoading(true);
+    try {
+      const qs = new URLSearchParams({
+        startDate,
+        endDate,
+        ...(locationId ? { locationId, strictLocation: "true" } : {}),
+      });
+      const data = await api(`/diet-chart?${qs.toString()}`);
+      setEntries(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err?.message || "Unable to load diet chart entries.");
+      setEntries([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [startDate, endDate, locationId]);
+
+  useEffect(() => {
+    if (locations.length > 0 && !locationId) return;
+    void loadPreview();
+  }, [loadPreview, locations.length, locationId]);
+
+  const handlePreset = (preset) => {
+    if (preset === "this-week") {
+      const b = getWeekBounds(today);
+      setStartDate(b.start);
+      setEndDate(b.end);
+    } else if (preset === "next-week") {
+      const b = getWeekBounds(addDaysIso(today, 7));
+      setStartDate(b.start);
+      setEndDate(b.end);
+    } else if (preset === "this-month") {
+      const b = getMonthBounds(today);
+      setStartDate(b.start);
+      setEndDate(b.end);
+    } else if (preset === "last-30") {
+      setStartDate(addDaysIso(today, -29));
+      setEndDate(today);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+      showToast("error", "Please select valid start and end dates.");
+      return;
+    }
+    if (startDate > endDate) {
+      showToast("error", "Start date cannot be after end date.");
+      return;
+    }
+    setDownloading(true);
+    try {
+      const blob = await downloadApiPostBlob("/diet-chart/recipes-excel", {
+        startDate,
+        endDate,
+        locationId,
+      });
+      const fileName = `diet-chart-recipes-${startDate}-to-${endDate}.xlsx`;
+      await saveOrOpenBlob(blob, fileName);
+      showToast("success", `Downloaded ${fileName}`);
+    } catch (err) {
+      showToast("error", err?.message || "Failed to download Excel file.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const { dateBlocks, totalRecipes, mealTotals } = useMemo(() => {
+    const dates = enumerateDates(startDate, endDate);
+    const grouped = new Map();
+    for (const iso of dates) {
+      grouped.set(iso, {
+        Breakfast: [],
+        Lunch: [],
+        "Evening Snacks": [],
+        Dinner: [],
+      });
+    }
+
+    let count = 0;
+    const totals = { Breakfast: 0, Lunch: 0, "Evening Snacks": 0, Dinner: 0 };
+    for (const entry of entries) {
+      const iso = String(entry?.date || "").slice(0, 10);
+      const meal = String(entry?.meal || "").trim();
+      if (!MEAL_TIMINGS.includes(meal)) continue;
+      if (!grouped.has(iso)) {
+        grouped.set(iso, {
+          Breakfast: [],
+          Lunch: [],
+          "Evening Snacks": [],
+          Dinner: [],
+        });
+      }
+      const name = String(entry?.recipe?.name || "Recipe").trim() || "Recipe";
+      grouped.get(iso)[meal].push(name);
+      totals[meal] += 1;
+      count += 1;
+    }
+
+    const blocks = [...grouped.keys()].sort().map((iso) => {
+      const meals = grouped.get(iso);
+      const rowSpan = Math.max(1, ...MEAL_TIMINGS.map((m) => meals[m].length));
+      const rows = Array.from({ length: rowSpan }, (_, idx) => ({
+        idx,
+        values: MEAL_TIMINGS.map((m) => meals[m][idx] || ""),
+      }));
+      return { iso, rowSpan, rows, ...formatDateLabel(iso) };
+    });
+
+    return { dateBlocks: blocks, totalRecipes: count, mealTotals: totals };
+  }, [entries, startDate, endDate]);
+
+  const selectedLocationName =
+    locations.find((loc) => String(loc.id) === String(locationId))?.name || "";
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      <div className="card">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            marginBottom: "14px",
+          }}
+        >
+          <div>
+            <h1 style={{ display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
+              <FileSpreadsheet size={20} />
+              Recipe List Excel
+            </h1>
+            <p className="muted" style={{ margin: "4px 0 0" }}>
+              Download scheduled diet chart recipes for any period with dates merged in rows and
+              diet timings in columns.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="primary"
+            disabled={downloading || loading || startDate > endDate}
+            onClick={() => void handleDownload()}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Download size={15} />
+            {downloading ? "Generating Excel…" : "Download Excel"}
+          </button>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+            gap: "12px",
+            alignItems: "end",
+          }}
+        >
+          <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+              <MapPin size={14} />
+              Location
+            </span>
+            <select
+              value={locationId}
+              onChange={(e) => {
+                userChoseLocationRef.current = true;
+                setLocationId(e.target.value);
+                setAutoLocationHint("");
+              }}
+            >
+              {locations.length === 0 ? (
+                <option value="">Loading locations…</option>
+              ) : (
+                locations.map((loc) => (
+                  <option key={loc.id} value={String(loc.id)}>
+                    {loc.name}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+
+          <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+              <CalendarDays size={14} />
+              Start Date
+            </span>
+            <input
+              type="date"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </label>
+
+          <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+              <CalendarDays size={14} />
+              End Date
+            </span>
+            <input
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </label>
+
+          <button
+            type="button"
+            className="secondary"
+            disabled={loading}
+            onClick={() => void loadPreview()}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "6px",
+              height: "40px",
+            }}
+          >
+            <RefreshCw size={15} />
+            {loading ? "Loading…" : "Refresh Preview"}
+          </button>
+        </div>
+
+        {autoLocationHint && (
+          <p className="muted" style={{ margin: "8px 0 0" }}>
+            {autoLocationHint}
+          </p>
+        )}
+
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "8px",
+            marginTop: "12px",
+          }}
+        >
+          {[
+            ["this-week", "This Week"],
+            ["next-week", "Next Week"],
+            ["this-month", "This Month"],
+            ["last-30", "Last 30 Days"],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className="secondary"
+              onClick={() => handlePreset(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <div className="notice error" style={{ marginTop: "12px" }}>
+            {error}
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "8px",
+            marginBottom: "12px",
+          }}
+        >
+          <h2 style={{ margin: 0 }}>Preview</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            {selectedLocationName && (
+              <span className="badge">{selectedLocationName}</span>
+            )}
+            <span className="badge">{dateBlocks.length} days</span>
+            <span className="badge">{totalRecipes} recipes</span>
+          </div>
+        </div>
+
+        {loading ? (
+          <p className="muted" style={{ margin: "12px 0" }}>
+            Loading scheduled recipes…
+          </p>
+        ) : dateBlocks.length === 0 ? (
+          <p className="muted" style={{ margin: "12px 0" }}>
+            Select a valid date range to preview scheduled recipes.
+          </p>
+        ) : (
+          <div style={{ overflowX: "auto" }}>
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                minWidth: "680px",
+              }}
+            >
+              <thead>
+                <tr>
+                  <th
+                    style={{
+                      textAlign: "center",
+                      width: "130px",
+                      padding: "10px 8px",
+                      border: "1px solid var(--line)",
+                      background: "var(--soft-strong)",
+                    }}
+                  >
+                    Date
+                  </th>
+                  {MEAL_TIMINGS.map((meal) => (
+                    <th
+                      key={meal}
+                      style={{
+                        textAlign: "left",
+                        padding: "10px 12px",
+                        border: "1px solid var(--line)",
+                        background: "var(--soft-strong)",
+                      }}
+                    >
+                      {meal}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {dateBlocks.map((block, blockIdx) => {
+                  const isAlt = blockIdx % 2 === 1;
+                  const rowBg = isAlt ? "var(--soft)" : "transparent";
+                  return block.rows.map((row) => (
+                    <tr key={`${block.iso}-${row.idx}`} style={{ background: rowBg }}>
+                      {row.idx === 0 && (
+                        <td
+                          rowSpan={block.rowSpan}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                            fontWeight: 600,
+                            padding: "8px",
+                            border: "1px solid var(--line)",
+                            background: "var(--soft-strong)",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          <div>{block.dateText}</div>
+                          {block.dayText && (
+                            <div className="muted" style={{ fontWeight: 500 }}>
+                              ({block.dayText})
+                            </div>
+                          )}
+                        </td>
+                      )}
+                      {row.values.map((recipeName, mealIdx) => (
+                        <td
+                          key={MEAL_TIMINGS[mealIdx]}
+                          style={{
+                            padding: "8px 12px",
+                            border: "1px solid var(--line)",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          {recipeName || <span className="muted">—</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  ));
+                })}
+              </tbody>
+              <tfoot>
+                <tr style={{ background: "var(--soft-strong)", fontWeight: 600 }}>
+                  <td
+                    style={{
+                      textAlign: "center",
+                      padding: "9px 8px",
+                      border: "1px solid var(--line)",
+                    }}
+                  >
+                    Total ({totalRecipes})
+                  </td>
+                  {MEAL_TIMINGS.map((meal) => (
+                    <td
+                      key={meal}
+                      style={{
+                        padding: "9px 12px",
+                        border: "1px solid var(--line)",
+                      }}
+                    >
+                      {mealTotals[meal]}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

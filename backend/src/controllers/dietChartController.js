@@ -7,6 +7,10 @@
 import { assertEditorCanModifyRecord } from "../middleware/auth.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 import { buildWeeklyDietChartPdf } from "../services/weeklyDietChartPdfService.js";
+import {
+  buildDietChartRecipeExcel,
+  enumerateDateRange,
+} from "../services/dietChartRecipeExcelService.js";
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
 import { recordLocationGpsSelection } from "./marketingController.js";
@@ -1266,6 +1270,102 @@ export async function exportWeeklyDietChartPdf(req, res) {
     `attachment; filename="weekly-diet-chart-${weekStart}-to-${weekEnd}.pdf"`,
   );
   res.send(pdfBuffer);
+}
+
+export async function exportDietChartRecipeExcel(req, res) {
+  const b = req.body || {};
+  const fallbackDate = todayIso();
+  const rawStart = String(b.startDate || req.query?.startDate || fallbackDate).slice(0, 10);
+  const rawEnd = String(b.endDate || req.query?.endDate || rawStart).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rawStart) || !/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)) {
+    return res.status(400).json({ error: "Valid startDate and endDate (YYYY-MM-DD) are required" });
+  }
+  if (rawStart > rawEnd) {
+    return res.status(400).json({ error: "startDate cannot be after endDate" });
+  }
+  const dates = enumerateDateRange(rawStart, rawEnd);
+  if (dates.length > 366) {
+    return res.status(400).json({ error: "Date range cannot exceed 366 days" });
+  }
+
+  const rawLoc = String(b.locationId ?? req.query?.locationId ?? "").trim();
+  const locationId = /^\d+$/.test(rawLoc) ? rawLoc : "";
+
+  const [entriesRes, locRes] = await Promise.all([
+    locationId
+      ? q(
+          `SELECT id,
+                  chart_date::text AS date,
+                  meal,
+                  location_id AS "locationId",
+                  recipe_id AS "recipeId",
+                  recipe_snapshot AS recipe,
+                  servings,
+                  sort_order AS "sortOrder"
+             FROM public.food_chart_entries
+            WHERE chart_date BETWEEN $1::date AND $2::date
+              AND (location_id = $3::bigint OR location_id IS NULL)
+            ORDER BY chart_date ASC,
+                     CASE meal
+                       WHEN 'Breakfast' THEN 1
+                       WHEN 'Lunch' THEN 2
+                       WHEN 'Evening Snacks' THEN 3
+                       ELSE 4
+                     END,
+                     sort_order ASC,
+                     id ASC`,
+          [rawStart, rawEnd, locationId],
+        )
+      : q(
+          `SELECT id,
+                  chart_date::text AS date,
+                  meal,
+                  location_id AS "locationId",
+                  recipe_id AS "recipeId",
+                  recipe_snapshot AS recipe,
+                  servings,
+                  sort_order AS "sortOrder"
+             FROM public.food_chart_entries
+            WHERE chart_date BETWEEN $1::date AND $2::date
+            ORDER BY chart_date ASC,
+                     CASE meal
+                       WHEN 'Breakfast' THEN 1
+                       WHEN 'Lunch' THEN 2
+                       WHEN 'Evening Snacks' THEN 3
+                       ELSE 4
+                     END,
+                     sort_order ASC,
+                     id ASC`,
+          [rawStart, rawEnd],
+        ),
+    locationId
+      ? q(`SELECT name FROM public.marketing_locations WHERE id = $1`, [locationId])
+      : Promise.resolve({ rows: [] }),
+  ]);
+
+  const locationName = locRes.rows[0]?.name || "All locations";
+  const normalizedEntries = (entriesRes.rows || []).map((row) => ({
+    ...row,
+    recipe: normalizeRecipeSnapshot(row.recipe, row.recipeId),
+  }));
+
+  const excelBuffer = await buildDietChartRecipeExcel({
+    startDate: rawStart,
+    endDate: rawEnd,
+    locationName,
+    dates,
+    entries: normalizedEntries,
+  });
+
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  );
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="diet-chart-recipes-${rawStart}-to-${rawEnd}.xlsx"`,
+  );
+  res.send(excelBuffer);
 }
 
 export async function searchRecipeYouTube(req, res) {
