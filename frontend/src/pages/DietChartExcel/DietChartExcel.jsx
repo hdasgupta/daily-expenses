@@ -12,7 +12,7 @@ import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
   isValidCoordinates,
-  pickClosestLocation,
+  pickBestLocation,
 } from "../../lib/locationTracker";
 
 const MEAL_TIMINGS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
@@ -111,7 +111,7 @@ export default function DietChartExcel() {
           const picked =
             bundle?.bestLocation ||
             (isValidCoordinates(bundle?.coords)
-              ? pickClosestLocation(list, bundle.coords)
+              ? pickBestLocation(list, bundle.coords)
               : null) ||
             list[0];
           if (picked?.id != null) {
