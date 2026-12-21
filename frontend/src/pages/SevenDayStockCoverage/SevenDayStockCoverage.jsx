@@ -13,6 +13,7 @@ import {
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import { usePagination } from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination/Pagination";
+import RecipeYouTubeVideo from "../../components/RecipeYouTubeVideo/RecipeYouTubeVideo";
 import { todayKolkata } from "../../utils/dates.js";
 import { calculateApproximateCostFromHistory } from "../../lib/marketingHistory";
 import {
@@ -1244,17 +1245,10 @@ export default function SevenDayStockCoverage() {
 
       {recipeDetailModal
         ? (() => {
-            const { recipeName, meal, planned, loading: rLoading, recipe, error: rError } =
-              recipeDetailModal;
+            const { recipeName, loading: rLoading, recipe, error: rError } = recipeDetailModal;
             const title = recipe?.name || recipeName;
             const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
             const steps = Array.isArray(recipe?.steps) ? recipe.steps : [];
-            const metaParts = [
-              meal && meal !== "—" ? meal : "",
-              planned ? `Planned: ${fmtQty(planned)}` : "",
-              recipe?.category || "",
-              recipe?.region || "",
-            ].filter(Boolean);
             return (
               <div
                 className="diet-modal-backdrop"
@@ -1262,148 +1256,71 @@ export default function SevenDayStockCoverage() {
                 aria-modal="true"
                 aria-label={`${title} details`}
                 style={{ zIndex: 1300 }}
-                onClick={() => setRecipeDetailModal(null)}
+                onMouseDown={(e) => e.target === e.currentTarget && setRecipeDetailModal(null)}
               >
-                <div
-                  className="diet-modal"
-                  style={{ maxWidth: "600px", width: "94vw", maxHeight: "86vh", overflowY: "auto" }}
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <section className="diet-modal">
                   <header>
-                    <div>
-                      <h3 style={{ margin: 0 }}>{title}</h3>
-                      {metaParts.length ? (
-                        <div className="diet-muted" style={{ fontSize: "0.82rem", marginTop: "2px" }}>
-                          {metaParts.join(" · ")}
-                        </div>
-                      ) : null}
-                    </div>
+                    <h2>{title}</h2>
                     <button
                       type="button"
                       className="icon-button"
-                      aria-label="Close"
                       onClick={() => setRecipeDetailModal(null)}
+                      aria-label="Close"
                     >
                       <X size={18} />
                     </button>
                   </header>
 
                   {rLoading ? (
-                    <p className="diet-muted" style={{ margin: "12px 0" }}>
-                      Loading recipe details…
-                    </p>
+                    <p className="diet-muted">Loading recipe details…</p>
                   ) : rError ? (
-                    <p className="diet-muted" style={{ margin: "12px 0" }}>
-                      {rError}
-                    </p>
+                    <p className="diet-muted">{rError}</p>
                   ) : recipe ? (
-                    <div style={{ display: "grid", gap: "14px" }}>
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(95px, 1fr))",
-                          gap: "8px",
-                          fontSize: "0.82rem",
-                        }}
-                      >
-                        <div
-                          style={{
-                            padding: "6px 10px",
-                            borderRadius: "8px",
-                            background: "var(--soft)",
-                            border: "1px solid var(--line)",
-                          }}
-                        >
-                          <div className="diet-muted">Prep</div>
-                          <strong>{Number(recipe.prepMinutes || 0)} min</strong>
-                        </div>
-                        <div
-                          style={{
-                            padding: "6px 10px",
-                            borderRadius: "8px",
-                            background: "var(--soft)",
-                            border: "1px solid var(--line)",
-                          }}
-                        >
-                          <div className="diet-muted">Cook</div>
-                          <strong>{Number(recipe.cookMinutes || 0)} min</strong>
-                        </div>
-                        <div
-                          style={{
-                            padding: "6px 10px",
-                            borderRadius: "8px",
-                            background: "var(--soft)",
-                            border: "1px solid var(--line)",
-                          }}
-                        >
-                          <div className="diet-muted">Servings</div>
-                          <strong>{recipe.servings || "—"}</strong>
-                        </div>
+                    <>
+                      <p className="diet-muted">
+                        {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
+                        {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}
+                        {recipe.approxRecipePrice != null
+                          ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
+                          : ""}
+                      </p>
+                      <h3>Ingredients</h3>
+                      <div className="diet-ingredients">
+                        {ingredients.map((ingredient, i) => (
+                          <div className="diet-view-ingredient" key={i}>
+                            <span>{typeof ingredient === "string" ? ingredient : ingredient.name}</span>
+                            <strong>
+                              {typeof ingredient === "string"
+                                ? "As needed"
+                                : [ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") ||
+                                  "As needed"}
+                            </strong>
+                          </div>
+                        ))}
                       </div>
-
-                      {ingredients.length ? (
-                        <div>
-                          <h4 style={{ margin: "0 0 6px", fontSize: "0.92rem" }}>
-                            Ingredients ({ingredients.length})
-                          </h4>
-                          <ul style={{ margin: 0, paddingLeft: "18px", display: "grid", gap: "4px", fontSize: "0.86rem" }}>
-                            {ingredients.map((ing, idx) => {
-                              const qtyUnit = [ing?.quantity, ing?.unit].filter(Boolean).join(" ").trim();
-                              const name = typeof ing === "string" ? ing : ing?.name || "";
-                              return (
-                                <li key={`${name}-${idx}`}>
-                                  <strong>{name}</strong>
-                                  {qtyUnit ? <span className="diet-muted"> — {qtyUnit}</span> : null}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </div>
-                      ) : null}
-
-                      {steps.length ? (
-                        <div>
-                          <h4 style={{ margin: "0 0 6px", fontSize: "0.92rem" }}>
-                            Steps ({steps.length})
-                          </h4>
-                          <ol style={{ margin: 0, paddingLeft: "18px", display: "grid", gap: "8px", fontSize: "0.86rem" }}>
-                            {steps.map((st, idx) => {
-                              const isObj = st && typeof st === "object";
-                              const section = isObj ? st.section : "";
-                              const body = isObj ? st.text : String(st || "");
-                              const mins = isObj && Number(st.minutes) > 0 ? `${st.minutes} min` : "";
-                              return (
-                                <li key={`step-${idx}`}>
-                                  {section ? (
-                                    <strong>
-                                      {section}
-                                      {mins ? ` (${mins})` : ""}:{" "}
-                                    </strong>
-                                  ) : null}
-                                  <span>{body}</span>
-                                </li>
-                              );
-                            })}
-                          </ol>
-                        </div>
-                      ) : null}
-
+                      <h3>Preparation</h3>
+                      <ol className="diet-steps">
+                        {steps.map((step, i) => {
+                          const isObj = step && typeof step === "object";
+                          return (
+                            <li key={i}>
+                              <strong>{(isObj && step.section) || `Step ${i + 1}`}</strong>
+                              <span className="diet-time">{(isObj && step.minutes) || 0} min</span>
+                              <p>{isObj ? step.text : String(step || "")}</p>
+                            </li>
+                          );
+                        })}
+                      </ol>
                       {recipe.notes ? (
-                        <div
-                          style={{
-                            padding: "8px 10px",
-                            borderRadius: "8px",
-                            background: "var(--soft)",
-                            border: "1px solid var(--line)",
-                            fontSize: "0.84rem",
-                          }}
-                        >
-                          <strong>Notes:</strong> {recipe.notes}
-                        </div>
+                        <>
+                          <h3>Notes</h3>
+                          <p>{recipe.notes}</p>
+                        </>
                       ) : null}
-                    </div>
+                      <RecipeYouTubeVideo recipeName={recipe.name} />
+                    </>
                   ) : null}
-                </div>
+                </section>
               </div>
             );
           })()
