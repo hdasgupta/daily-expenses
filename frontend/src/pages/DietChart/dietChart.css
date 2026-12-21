@@ -4,7 +4,7 @@
 @import "./styles/dietChart-part4.css";
 @import "./styles/dietChart-part5.css";
 
-/* 7-Day Cumulative Stock Coverage (light & dark mode high contrast) */
+/* Week Cumulative Stock Coverage (light & dark mode high contrast) */
 .cov-sticky-col {
   position: sticky;
   left: 0;

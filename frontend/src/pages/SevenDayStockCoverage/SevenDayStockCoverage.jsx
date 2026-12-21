@@ -578,7 +578,7 @@ export default function SevenDayStockCoverage() {
       const res = await api(`/inventory?${qs.toString()}`, { silent: true });
       setData(res || null);
     } catch (err) {
-      setError(err?.message || "Failed to load 7-day stock coverage.");
+      setError(err?.message || "Failed to load week stock coverage.");
       setData(null);
     } finally {
       setLoading(false);
@@ -732,7 +732,7 @@ export default function SevenDayStockCoverage() {
         >
           <div>
             <h1 style={{ margin: 0, fontSize: "1.2rem" }}>
-              7-Day Stock + To Purchase vs. Planned Stock-Out
+              Week Stock + To Purchase vs. Planned Stock-Out
             </h1>
             <p className="diet-muted" style={{ margin: "4px 0 0", fontSize: "0.84rem" }}>
               Cumulative day-by-day balance · Opening + To Purchase − Planned = Closing · Allows
@@ -892,7 +892,7 @@ export default function SevenDayStockCoverage() {
         >
           <span className="sec-section-toggle-title">
             <ChevronRight size={16} className={`sec-chevron${!tableCollapsed ? " is-open" : ""}`} />
-            <span>7-Day Coverage Table ({rows.length})</span>
+            <span>Week Coverage Table ({rows.length})</span>
           </span>
         </button>
         <div
@@ -908,17 +908,17 @@ export default function SevenDayStockCoverage() {
 
             {loading ? (
               <p className="diet-muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-                Calculating 7-day cumulative stock coverage…
+                Calculating week cumulative stock coverage…
               </p>
             ) : !rows.length ? (
               <p className="diet-muted" style={{ margin: 0, fontSize: "0.88rem" }}>
                 {activeTab === "shortfall"
-                  ? "No shortfalls found for the selected 7-day window."
+                  ? "No shortfalls found for the selected week window."
                   : activeTab === "covered"
-                    ? "No items covered by pending purchases for the selected 7-day window."
+                    ? "No items covered by pending purchases for the selected week window."
                     : activeTab === "in_stock"
-                      ? "No items fully covered by current stock for the selected 7-day window."
-                      : "No planned recipe stock-outs or pending purchases found for the selected 7-day window."}
+                      ? "No items fully covered by current stock for the selected week window."
+                      : "No planned recipe stock-outs or pending purchases found for the selected week window."}
               </p>
             ) : (
               <div style={{ overflowX: "auto", width: "100%" }}>
@@ -984,7 +984,7 @@ export default function SevenDayStockCoverage() {
                               <div
                                 className="cov-text-buy"
                                 style={{ fontSize: "0.68rem" }}
-                                title="Pending marketing list items from the prior 7 days carried forward"
+                                title="Pending marketing list items from the prior week carried forward"
                               >
                                 +{fmtQty(it.priorPending)} carried
                               </div>
