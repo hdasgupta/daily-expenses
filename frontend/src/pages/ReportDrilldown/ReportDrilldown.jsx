@@ -1,3 +1,4 @@
+import { money, formatExpenseType } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Filter } from "lucide-react";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
@@ -8,18 +9,7 @@ import { formatDateKolkata } from "../../utils/dates";
 
 const REPORT_DRILLDOWN_PAYLOAD_KEY = "reports_drilldown_payload_v1";
 
-function money(value) {
-  return `₹${Number(value || 0).toFixed(2)}`;
-}
 
-function formatExpenseType(value) {
-  const normalized = String(value || "")
-    .trim()
-    .toLowerCase();
-  if (normalized === "online") return "Online";
-  if (normalized === "cash") return "Cash";
-  return value ? String(value) : "—";
-}
 
 function proofFileName(row) {
   const date = row.expense_date ? String(row.expense_date).slice(0, 10) : "expense";

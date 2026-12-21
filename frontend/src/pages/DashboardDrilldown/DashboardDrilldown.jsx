@@ -1,3 +1,4 @@
+import { money, formatExpenseType } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Filter } from "lucide-react";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
@@ -8,18 +9,7 @@ import { usePagination } from "../../hooks/usePagination";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useSwipePagination } from "../../hooks/useSwipePagination";
 
-function money(value) {
-  return `₹${Number(value || 0).toFixed(2)}`;
-}
 
-function formatExpenseType(value) {
-  const normalized = String(value || "")
-    .trim()
-    .toLowerCase();
-  if (normalized === "online") return "Online";
-  if (normalized === "cash") return "Cash";
-  return value ? String(value) : "—";
-}
 
 function dateValue(value) {
   if (!value) return "—";

@@ -1,3 +1,4 @@
+import { money } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
@@ -30,10 +31,6 @@ import {
   pickBestLocation,
 } from "../../lib/locationTracker";
 import { formatLongDateWithWeekday } from "../../utils/dates.js";
-
-function money(value) {
-  return `₹${Number(value || 0).toFixed(2)}`;
-}
 
 function shortDate(value) {
   if (!value) return "—";

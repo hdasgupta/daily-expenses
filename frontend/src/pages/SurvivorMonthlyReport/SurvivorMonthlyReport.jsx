@@ -1,3 +1,4 @@
+import { money } from "../../lib/formatters.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
@@ -28,10 +29,6 @@ import { shareOnWhatsApp } from "../../lib/whatsappShare";
 import WhatsAppIcon from "../../components/WhatsAppIcon/WhatsAppIcon";
 import { todayKolkata } from "../../utils/dates";
 import "../Inventory/inventory.css";
-
-function money(val) {
-  return `₹${Number(val || 0).toFixed(2)}`;
-}
 
 function shiftMonth(ym, delta) {
   const [y, m] = String(ym || todayKolkata().slice(0, 7))

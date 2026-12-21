@@ -1,3 +1,4 @@
+import { moneyInr as money } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, Filter, LocateFixed, RefreshCw } from "lucide-react";
 import { api, fetchApiArrayBuffer, showToast } from "../../lib/api";
@@ -12,12 +13,7 @@ import {
 } from "../../lib/locationTracker";
 import { formatDateKolkata, todayKolkata } from "../../utils/dates.js";
 
-function money(val) {
-  return `₹${Number(val || 0).toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+
 
 function formatMonthLabel(ym) {
   if (!/^\d{4}-\d{2}$/.test(String(ym || ""))) return ym || "";
