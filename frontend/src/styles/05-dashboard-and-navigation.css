@@ -346,8 +346,48 @@
 .drawer-section-title:first-of-type {
   padding-top: 3px;
 }
+.drawer-tree-root {
+  position: relative;
+  margin-left: 10px;
+  padding-left: 12px;
+}
+
 .drawer-group {
+  position: relative;
   margin-bottom: 2px;
+}
+
+.drawer-tree-root > .drawer-group::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 18px;
+  width: 10px;
+  height: 1px;
+  background: color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
+}
+
+.drawer-tree-root > .drawer-group::after {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: -2px;
+  bottom: -4px;
+  width: 1px;
+  background: color-mix(in srgb, var(--line) 80%, var(--muted) 20%);
+}
+
+.drawer-tree-root > .drawer-group:first-child::after {
+  top: 0;
+}
+
+.drawer-tree-root > .drawer-group:last-child::after {
+  bottom: auto;
+  height: 20px;
+}
+
+.drawer-tree-root > .drawer-group:first-child:last-child::after {
+  height: 18px;
 }
 .navigation-drawer button.drawer-section-toggle {
   justify-content: space-between;

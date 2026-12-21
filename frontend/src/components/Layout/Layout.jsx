@@ -790,6 +790,7 @@ export default function Layout({
       <aside ref={drawerRef} className={`navigation-drawer ${open ? "open" : ""}`}>
         <div className="drawer-title">Navigation</div>
 
+        <div className="drawer-tree-root">
         {groupedNavigation.map((groupEntry) => {
           const isCollapsed = Boolean(collapsedGroups[groupEntry.group]);
           return (
@@ -902,6 +903,7 @@ export default function Layout({
             </div>
           );
         })}
+        </div>
 
         <div className="drawer-foot">
           <KeyRound size={15} />
