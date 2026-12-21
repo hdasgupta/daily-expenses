@@ -1,0 +1,32 @@
+{
+  "name": "rehab-expense-tracker-frontend",
+  "version": "2.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "prebuild": "node scripts/bump-version.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "format": "prettier --write . --ignore-path ../.prettierignore"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@formkit/auto-animate": "^0.11.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "lucide-react": "^1.94.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "vite": "^8.4.4"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
+  }
+}

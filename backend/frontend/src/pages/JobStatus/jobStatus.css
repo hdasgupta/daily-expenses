@@ -1,0 +1,328 @@
+.job-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.job-schedule-card {
+  min-width: 0;
+}
+.job-schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.job-schedule-details {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.job-config-badge,
+.job-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.job-config-badge.configured,
+.job-status-badge.completed {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.job-config-badge.not-configured,
+.job-status-badge.failed {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.job-status-badge.skipped {
+  color: var(--muted);
+  background: var(--soft);
+}
+.job-status-badge.running {
+  color: var(--primary);
+  background: var(--soft);
+}
+.job-status-table {
+  min-width: 1150px;
+}
+.job-status-table th,
+.job-status-table td {
+  white-space: nowrap;
+}
+.job-error-cell {
+  color: var(--text);
+  white-space: nowrap !important;
+}
+.job-detail-split {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.job-detail-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.job-detail-chip.success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.job-detail-chip.info {
+  background: var(--soft);
+  color: var(--primary);
+}
+.job-detail-chip.muted {
+  background: var(--soft);
+  color: var(--muted);
+}
+.job-detail-error {
+  color: var(--danger);
+  font-weight: 500;
+}
+.job-detail-info {
+  color: var(--primary);
+  font-weight: 500;
+}
+.job-detail-muted {
+  color: var(--muted);
+}
+.job-status-spin {
+  animation: job-status-spin 0.9s linear infinite;
+}
+@keyframes job-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 860px) {
+  .job-schedule-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.job-pdf-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.job-pdf-info {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+}
+.job-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  cursor: help;
+}
+.job-info-icon:hover,
+.job-info-icon:focus-visible {
+  color: var(--primary);
+  background: var(--soft);
+  outline: none;
+}
+.job-info-tooltip {
+  position: fixed;
+  z-index: 9999;
+  left: 50%;
+  bottom: 12px;
+  width: min(320px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 4px);
+  pointer-events: none;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0.15s ease;
+}
+.job-pdf-info:hover .job-info-tooltip,
+.job-info-icon:focus-visible + .job-info-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.job-name-with-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.job-status-icon-badge {
+  padding: 3px 6px;
+}
+
+.job-schedule-card.is-selectable {
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.12s ease;
+}
+.job-schedule-card.is-selectable:hover {
+  border-color: var(--primary);
+}
+.job-schedule-card.is-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent);
+  background: color-mix(in srgb, var(--primary) 6%, var(--card));
+}
+.job-history-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  font-size: 13px;
+}
+
+.job-status-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.job-status-scheduler-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.35));
+  background: var(--surface, rgba(255, 255, 255, 0.08));
+  color: var(--ink, var(--text, inherit));
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.job-status-scheduler-switch:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.job-status-switch-track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: #64748b;
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.job-status-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.job-status-scheduler-switch.is-active .job-status-switch-track {
+  background: #16a34a;
+}
+
+.job-status-scheduler-switch.is-active .job-status-switch-thumb {
+  transform: translateX(18px);
+}
+
+.job-status-scheduler-switch.is-inactive .job-status-switch-track {
+  background: #dc2626;
+}
+
+.job-status-paused-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.12);
+  color: inherit;
+  font-size: 0.86rem;
+}
+
+.job-schedule-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 8px;
+}
+
+.job-status-scheduler-switch.is-compact {
+  height: 28px;
+  padding: 0 10px 0 5px;
+  font-size: 0.74rem;
+  gap: 6px;
+}
+
+.job-status-scheduler-switch.is-compact .job-status-switch-track {
+  width: 32px;
+  height: 18px;
+}
+
+.job-status-scheduler-switch.is-compact .job-status-switch-thumb {
+  width: 12px;
+  height: 12px;
+}
+
+.job-status-scheduler-switch.is-compact.is-active .job-status-switch-thumb {
+  transform: translateX(14px);
+}
+
+.job-status-master-note {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
