@@ -384,7 +384,9 @@ export default function Layout({
 }) {
   const [open, setOpen] = useState(false);
   const drawerRef = useRef(null);
+  const headerRef = useRef(null);
   const mainContentRef = useRef(null);
+  const [drawerTop, setDrawerTop] = useState(105);
   useAutoCollapsibleSections(mainContentRef, path);
   useSectionReveal(mainContentRef, path);
   useHolidayHighlights(mainContentRef, path);
@@ -425,6 +427,28 @@ export default function Layout({
     setOpen(false);
     setAccountMenuOpen(false);
   }, [path]);
+
+  useEffect(() => {
+    const updateDrawerTop = () => {
+      const headerEl = headerRef.current;
+      if (!headerEl) return;
+      const rect = headerEl.getBoundingClientRect();
+      setDrawerTop(Math.max(0, Math.round(rect.bottom)));
+    };
+    updateDrawerTop();
+    window.addEventListener("resize", updateDrawerTop);
+    window.addEventListener("scroll", updateDrawerTop, { passive: true });
+    let ro;
+    if (typeof window.ResizeObserver === "function" && headerRef.current) {
+      ro = new window.ResizeObserver(updateDrawerTop);
+      ro.observe(headerRef.current);
+    }
+    return () => {
+      window.removeEventListener("resize", updateDrawerTop);
+      window.removeEventListener("scroll", updateDrawerTop);
+      if (ro) ro.disconnect();
+    };
+  }, [open, path]);
 
   useEffect(() => {
     const drawerEl = drawerRef.current;
@@ -614,8 +638,8 @@ export default function Layout({
   ).trim();
 
   return (
-    <div className="app-shell">
-      <header className="site-header">
+    <div className="app-shell" style={{ "--drawer-top": `${drawerTop}px` }}>
+      <header ref={headerRef} className="site-header">
         <div className="top-header">
           <button
             type="button"
