@@ -97,6 +97,7 @@ const navItems = [
     label: "Recipe List Excel",
     icon: FileSpreadsheet,
     permission: "add-expense",
+    managerOrAdminOnly: true,
   },
   {
     group: "Diet Chart",

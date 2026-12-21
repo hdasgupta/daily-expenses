@@ -213,7 +213,11 @@ export const routes = {
   },
   "/diet-chart": { component: DietChart, permission: "add-expense" },
   "/food-chart": { component: DietChart, permission: "add-expense" },
-  "/diet-chart-excel": { component: DietChartExcel, permission: "add-expense" },
+  "/diet-chart-excel": {
+    component: DietChartExcel,
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+  },
   "/recipe-vs-stock": {
     component: MarketingVsRecipe,
     permission: "add-expense",
