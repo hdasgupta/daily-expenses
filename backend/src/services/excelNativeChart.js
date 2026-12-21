@@ -1,5 +1,3 @@
-import JSZip from "jszip";
-
 function xmlEsc(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -241,6 +239,7 @@ export async function injectNativeBarCharts(xlsxBuffer, chartSpecs = []) {
     return xlsxBuffer;
   }
 
+  const { default: JSZip } = await import("jszip");
   const zip = await JSZip.loadAsync(xlsxBuffer);
   const relEntries = [];
   const ctOverrides = [];
