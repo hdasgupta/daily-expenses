@@ -352,14 +352,28 @@ function renderSwaggerHtml() {
         border-top: 1px solid var(--border);
       }
 
+      .swagger-ui .opblock .opblock-section-header,
       .swagger-ui .opblock-section-header {
-        background: var(--bg-card);
-        box-shadow: none;
-        border-bottom: 1px solid var(--border);
+        background: var(--bg-card) !important;
+        box-shadow: none !important;
+        border-bottom: 1px solid var(--border) !important;
       }
 
-      .swagger-ui .opblock-section-header h4 {
+      .swagger-ui .opblock .opblock-section-header h4,
+      .swagger-ui .opblock-section-header h4,
+      .swagger-ui .opblock .opblock-section-header .tab-header .tab-item h4 span {
         color: var(--text) !important;
+      }
+
+      .swagger-ui .opblock .opblock-summary .authorization__btn svg,
+      .swagger-ui .opblock .opblock-summary .authorization__btn.unlocked svg {
+        fill: var(--muted) !important;
+        opacity: 0.9 !important;
+      }
+
+      .swagger-ui .opblock .opblock-summary .authorization__btn.locked svg {
+        fill: var(--primary) !important;
+        opacity: 1 !important;
       }
 
       /* Inputs & code blocks */
