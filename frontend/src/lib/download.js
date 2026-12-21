@@ -70,6 +70,10 @@ function sanitizeFileName(value) {
 function extensionFromMimeType(mimeType) {
   const type = String(mimeType || "").toLowerCase();
 
+  if (type.includes("spreadsheetml.sheet") || type.includes("excel")) return "xlsx";
+  if (type.includes("ms-excel")) return "xls";
+  if (type.includes("text/csv")) return "csv";
+  if (type.includes("zip")) return "zip";
   if (type.includes("pdf")) return "pdf";
   if (type.includes("png")) return "png";
   if (type.includes("jpeg") || type.includes("jpg")) {
@@ -121,9 +125,8 @@ async function openNativeFile(blob, fileName) {
 
   await Share.share({
     title: fileName,
-    text: fileName,
     files: [uri],
-    dialogTitle: "Open file",
+    dialogTitle: "Open with",
   });
 }
 

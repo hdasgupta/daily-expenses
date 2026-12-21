@@ -205,11 +205,14 @@ export default function DietChartExcel() {
     }
     setDownloading(true);
     try {
-      const blob = await downloadApiPostBlob("/diet-chart/recipes-excel", {
+      const rawBlob = await downloadApiPostBlob("/diet-chart/recipes-excel", {
         startDate,
         endDate,
         locationId,
       });
+      const xlsxMime =
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      const blob = rawBlob.type === xlsxMime ? rawBlob : new Blob([rawBlob], { type: xlsxMime });
       const fileName = `diet-chart-recipes-${startDate}-to-${endDate}.xlsx`;
       await saveOrOpenBlob(blob, fileName);
       showToast("success", `Downloaded ${fileName}`);
