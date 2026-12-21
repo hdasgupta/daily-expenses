@@ -259,6 +259,14 @@ const navItems = [
     icon: UserRound,
     permission: "add-user",
   },
+  {
+    group: "Administration",
+    path: "/database-backup",
+    label: "Backup & Restore",
+    icon: Database,
+    permission: "add-user",
+    adminOnly: true,
+  },
 ];
 
 function normalizePermissions(permissions) {

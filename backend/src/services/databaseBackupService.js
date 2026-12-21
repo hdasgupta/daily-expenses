@@ -1,0 +1,474 @@
+import { q, withTransaction } from "../db/index.js";
+
+const PRESERVED_RBAC_TABLES = new Set(["roles", "permissions", "role_permissions"]);
+const BACKUP_FORMAT = "daily-expenses-db-backup";
+const BACKUP_VERSION = 1;
+const INSERT_BATCH_SIZE = 200;
+
+function quoteIdent(name) {
+  return `"${String(name).replace(/"/g, '""')}"`;
+}
+
+function createHttpError(status, message, details = undefined) {
+  const err = new Error(message);
+  err.status = status;
+  if (details !== undefined) err.details = details;
+  return err;
+}
+
+function formatBackupTimestamp() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
+  const pick = (type) => parts.find((p) => p.type === type)?.value || "00";
+  return `${pick("year")}-${pick("month")}-${pick("day")}_${pick("hour")}${pick("minute")}${pick("second")}`;
+}
+
+async function listPublicTables(client) {
+  const res = await client.query(
+    `SELECT table_name
+       FROM information_schema.tables
+      WHERE table_schema = 'public'
+        AND table_type = 'BASE TABLE'
+      ORDER BY table_name ASC`,
+  );
+  return res.rows.map((r) => r.table_name);
+}
+
+async function getTableColumns(client, tableName) {
+  const res = await client.query(
+    `SELECT column_name, data_type, udt_name, is_identity
+       FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = $1
+      ORDER BY ordinal_position ASC`,
+    [tableName],
+  );
+  return res.rows;
+}
+
+async function getAdminRoleIds(client) {
+  const res = await client.query(
+    `SELECT id FROM public.roles WHERE LOWER(name) = 'admin' ORDER BY id ASC`,
+  );
+  return res.rows.map((r) => r.id);
+}
+
+async function getForeignKeyEdges(client, tableNames) {
+  const tableSet = new Set(tableNames);
+  const res = await client.query(
+    `SELECT
+        src.relname AS child_table,
+        tgt.relname AS parent_table
+       FROM pg_constraint con
+       JOIN pg_class src ON src.oid = con.conrelid
+       JOIN pg_namespace src_ns ON src_ns.oid = src.relnamespace
+       JOIN pg_class tgt ON tgt.oid = con.confrelid
+       JOIN pg_namespace tgt_ns ON tgt_ns.oid = tgt.relnamespace
+      WHERE con.contype = 'f'
+        AND src_ns.nspname = 'public'
+        AND tgt_ns.nspname = 'public'`,
+  );
+  const edges = [];
+  for (const row of res.rows) {
+    if (
+      row.child_table !== row.parent_table &&
+      tableSet.has(row.child_table) &&
+      tableSet.has(row.parent_table)
+    ) {
+      edges.push({ child: row.child_table, parent: row.parent_table });
+    }
+  }
+  return edges;
+}
+
+function topoSortTables(tableNames, edges) {
+  const parentsByChild = new Map();
+  const childrenByParent = new Map();
+  for (const name of tableNames) {
+    parentsByChild.set(name, new Set());
+    childrenByParent.set(name, new Set());
+  }
+  for (const { child, parent } of edges) {
+    parentsByChild.get(child)?.add(parent);
+    childrenByParent.get(parent)?.add(child);
+  }
+
+  const inDegree = new Map();
+  for (const name of tableNames) {
+    inDegree.set(name, parentsByChild.get(name).size);
+  }
+
+  const queue = tableNames.filter((n) => inDegree.get(n) === 0).sort();
+  const ordered = [];
+  const visited = new Set();
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (visited.has(current)) continue;
+    visited.add(current);
+    ordered.push(current);
+
+    for (const child of childrenByParent.get(current) || []) {
+      const nextDeg = (inDegree.get(child) || 0) - 1;
+      inDegree.set(child, nextDeg);
+      if (nextDeg === 0) {
+        queue.push(child);
+      }
+    }
+    queue.sort();
+  }
+
+  // Append any cyclic tables deterministically so nothing is dropped.
+  for (const name of tableNames) {
+    if (!visited.has(name)) ordered.push(name);
+  }
+  return ordered;
+}
+
+async function getTableRowCounts(client) {
+  const tableNames = await listPublicTables(client);
+  const tables = [];
+  const nonEmptyTables = [];
+  let totalDataRows = 0;
+  let adminUserCount = 0;
+  let nonAdminUserCount = 0;
+
+  for (const tableName of tableNames) {
+    const quoted = quoteIdent(tableName);
+    if (tableName === "users") {
+      const adminRes = await client.query(
+        `SELECT COUNT(*)::int AS cnt
+           FROM public.users u
+           LEFT JOIN public.roles r ON r.id = u.role_id
+          WHERE LOWER(COALESCE(r.name, '')) = 'admin'`,
+      );
+      const nonAdminRes = await client.query(
+        `SELECT COUNT(*)::int AS cnt
+           FROM public.users u
+           LEFT JOIN public.roles r ON r.id = u.role_id
+          WHERE LOWER(COALESCE(r.name, '')) <> 'admin'`,
+      );
+      adminUserCount = Number(adminRes.rows[0]?.cnt || 0);
+      nonAdminUserCount = Number(nonAdminRes.rows[0]?.cnt || 0);
+      totalDataRows += nonAdminUserCount;
+      tables.push({
+        table: tableName,
+        rowCount: nonAdminUserCount,
+        adminUserCount,
+        totalRows: adminUserCount + nonAdminUserCount,
+        preservedRbac: false,
+      });
+      if (nonAdminUserCount > 0) {
+        nonEmptyTables.push({ table: tableName, rowCount: nonAdminUserCount, note: "non-admin users" });
+      }
+      continue;
+    }
+
+    const res = await client.query(`SELECT COUNT(*)::int AS cnt FROM public.${quoted}`);
+    const rowCount = Number(res.rows[0]?.cnt || 0);
+    const preservedRbac = PRESERVED_RBAC_TABLES.has(tableName);
+    if (!preservedRbac) {
+      totalDataRows += rowCount;
+      if (rowCount > 0) {
+        nonEmptyTables.push({ table: tableName, rowCount });
+      }
+    }
+    tables.push({
+      table: tableName,
+      rowCount,
+      preservedRbac,
+    });
+  }
+
+  return {
+    tables,
+    totalDataRows,
+    adminUserCount,
+    nonAdminUserCount,
+    nonEmptyTables,
+    isCleanForRestore: nonEmptyTables.length === 0,
+  };
+}
+
+export async function getDatabaseBackupStatus() {
+  return getTableRowCounts({ query: q });
+}
+
+export async function buildDatabaseBackupZip({ createdBy } = {}) {
+  const { default: JSZip } = await import("jszip");
+  const zip = new JSZip();
+
+  const tableNames = await listPublicTables({ query: q });
+  const edges = await getForeignKeyEdges({ query: q }, tableNames);
+  const tableOrder = topoSortTables(tableNames, edges);
+
+  const manifestTables = {};
+  let totalRows = 0;
+
+  for (const tableName of tableOrder) {
+    const columns = await getTableColumns({ query: q }, tableName);
+    const colNames = columns.map((c) => c.column_name);
+    const quoted = quoteIdent(tableName);
+
+    let rows;
+    if (tableName === "users") {
+      const res = await q(
+        `SELECT u.*
+           FROM public.users u
+           LEFT JOIN public.roles r ON r.id = u.role_id
+          WHERE LOWER(COALESCE(r.name, '')) <> 'admin'
+          ORDER BY u.id ASC`,
+      );
+      rows = res.rows;
+    } else {
+      const res = await q(`SELECT * FROM public.${quoted}`);
+      rows = res.rows;
+    }
+
+    totalRows += rows.length;
+    manifestTables[tableName] = {
+      rowCount: rows.length,
+      columns: colNames,
+      preservedRbac: PRESERVED_RBAC_TABLES.has(tableName),
+    };
+    zip.file(`tables/${tableName}.json`, JSON.stringify(rows));
+  }
+
+  const manifest = {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    createdAt: new Date().toISOString(),
+    createdBy: createdBy || null,
+    excludedAdminUsers: true,
+    tableOrder,
+    tableCount: tableOrder.length,
+    totalRows,
+    tables: manifestTables,
+  };
+
+  zip.file("manifest.json", JSON.stringify(manifest, null, 2));
+
+  const buffer = await zip.generateAsync({
+    type: "nodebuffer",
+    compression: "DEFLATE",
+    compressionOptions: { level: 6 },
+  });
+
+  return {
+    buffer,
+    filename: `daily-expenses-backup-${formatBackupTimestamp()}.zip`,
+    tableCount: tableOrder.length,
+    totalRows,
+  };
+}
+
+export async function cleanDatabaseKeepingAdmin({ adminUserId }) {
+  return withTransaction(async (client) => {
+    const tableNames = await listPublicTables(client);
+    const tablesToTruncate = tableNames.filter(
+      (name) => name !== "users" && !PRESERVED_RBAC_TABLES.has(name),
+    );
+
+    if (tablesToTruncate.length > 0) {
+      const quotedList = tablesToTruncate.map((name) => `public.${quoteIdent(name)}`).join(", ");
+      await client.query(`TRUNCATE TABLE ${quotedList} RESTART IDENTITY CASCADE`);
+    }
+
+    const deleteParams = [];
+    let whereClause = `role_id NOT IN (SELECT id FROM public.roles WHERE LOWER(name) = 'admin')`;
+    if (adminUserId !== undefined && adminUserId !== null && /^\d+$/.test(String(adminUserId))) {
+      deleteParams.push(String(adminUserId));
+      whereClause = `id <> $1::bigint AND ${whereClause}`;
+    }
+
+    const deletedUsersRes = await client.query(
+      `DELETE FROM public.users WHERE ${whereClause}`,
+      deleteParams,
+    );
+
+    // Ensure the users sequence stays ahead of the remaining admin user IDs.
+    await syncTableSequences(client, "users");
+
+    const remainingRes = await client.query(`SELECT COUNT(*)::int AS cnt FROM public.users`);
+
+    return {
+      truncatedTables: tablesToTruncate.length,
+      deletedUsers: Number(deletedUsersRes.rowCount || 0),
+      remainingAdminUsers: Number(remainingRes.rows[0]?.cnt || 0),
+    };
+  });
+}
+
+function serializeValueForColumn(val, colMeta) {
+  if (val === undefined) return null;
+  if (val === null) return null;
+  if (colMeta && (colMeta.data_type === "jsonb" || colMeta.data_type === "json")) {
+    return typeof val === "string" ? val : JSON.stringify(val);
+  }
+  return val;
+}
+
+async function syncTableSequences(client, tableName) {
+  const columns = await getTableColumns(client, tableName);
+  const quotedTable = `public.${quoteIdent(tableName)}`;
+  for (const col of columns) {
+    const seqRes = await client.query(`SELECT pg_get_serial_sequence($1, $2) AS seq_name`, [
+      quotedTable,
+      col.column_name,
+    ]);
+    const seqName = seqRes.rows[0]?.seq_name;
+    if (!seqName) continue;
+    const quotedCol = quoteIdent(col.column_name);
+    const maxRes = await client.query(`SELECT MAX(${quotedCol}) AS max_val FROM ${quotedTable}`);
+    const maxVal = maxRes.rows[0]?.max_val;
+    if (maxVal === null || maxVal === undefined) {
+      await client.query(`SELECT setval($1::regclass, 1, false)`, [seqName]);
+    } else {
+      await client.query(`SELECT setval($1::regclass, $2::bigint, true)`, [
+        seqName,
+        String(maxVal),
+      ]);
+    }
+  }
+}
+
+export async function restoreDatabaseFromBackupZip(zipBuffer) {
+  if (!zipBuffer || !zipBuffer.length) {
+    throw createHttpError(400, "Please upload a valid backup ZIP file.");
+  }
+
+  const { default: JSZip } = await import("jszip");
+  let zip;
+  try {
+    zip = await JSZip.loadAsync(zipBuffer);
+  } catch {
+    throw createHttpError(400, "Uploaded file is not a valid ZIP archive.");
+  }
+
+  const manifestEntry = zip.file("manifest.json");
+  if (!manifestEntry) {
+    throw createHttpError(400, "Backup ZIP is missing manifest.json.");
+  }
+
+  let manifest;
+  try {
+    manifest = JSON.parse(await manifestEntry.async("string"));
+  } catch {
+    throw createHttpError(400, "manifest.json inside backup ZIP is invalid JSON.");
+  }
+
+  if (manifest?.format !== BACKUP_FORMAT || Number(manifest?.version) !== BACKUP_VERSION) {
+    throw createHttpError(400, "Unsupported or unrecognized backup archive format.");
+  }
+
+  return withTransaction(async (client) => {
+    const status = await getTableRowCounts(client);
+    if (!status.isCleanForRestore) {
+      const summary = status.nonEmptyTables
+        .slice(0, 8)
+        .map((t) => `${t.table} (${t.rowCount})`)
+        .join(", ");
+      const extra =
+        status.nonEmptyTables.length > 8 ? ` and ${status.nonEmptyTables.length - 8} more` : "";
+      throw createHttpError(
+        409,
+        `Restore blocked: database is not empty. Clean all data first (only admin user may remain). Non-empty: ${summary}${extra}.`,
+        { nonEmptyTables: status.nonEmptyTables },
+      );
+    }
+
+    const currentTables = await listPublicTables(client);
+    const currentTableSet = new Set(currentTables);
+    const edges = await getForeignKeyEdges(client, currentTables);
+    const insertOrder = topoSortTables(currentTables, edges);
+
+    const adminRoleIds = new Set((await getAdminRoleIds(client)).map((id) => String(id)));
+
+    let restoredTables = 0;
+    let totalRowsRestored = 0;
+    const skippedTables = [];
+    const restoredTableNames = [];
+
+    for (const tableName of insertOrder) {
+      const entry = zip.file(`tables/${tableName}.json`);
+      if (!entry) {
+        if (!PRESERVED_RBAC_TABLES.has(tableName)) {
+          skippedTables.push(tableName);
+        }
+        continue;
+      }
+
+      let rows;
+      try {
+        rows = JSON.parse(await entry.async("string"));
+      } catch {
+        throw createHttpError(400, `Invalid JSON data for table "${tableName}".`);
+      }
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        continue;
+      }
+
+      // Never overwrite or duplicate admin users during restore.
+      if (tableName === "users") {
+        rows = rows.filter((row) => !adminRoleIds.has(String(row?.role_id)));
+        if (rows.length === 0) continue;
+      }
+
+      const colMetaList = await getTableColumns(client, tableName);
+      const colMetaMap = new Map(colMetaList.map((c) => [c.column_name, c]));
+      const backupCols = Object.keys(rows[0]).filter((c) => colMetaMap.has(c));
+      if (backupCols.length === 0) continue;
+
+      const hasIdentityCol = backupCols.some((c) => colMetaMap.get(c)?.is_identity === "YES");
+      const quotedTable = `public.${quoteIdent(tableName)}`;
+      const quotedCols = backupCols.map(quoteIdent).join(", ");
+      const overrideClause = hasIdentityCol ? " OVERRIDING SYSTEM VALUE" : "";
+      const conflictClause =
+        PRESERVED_RBAC_TABLES.has(tableName) || tableName === "users"
+          ? " ON CONFLICT DO NOTHING"
+          : "";
+
+      let tableInserted = 0;
+      for (let i = 0; i < rows.length; i += INSERT_BATCH_SIZE) {
+        const batch = rows.slice(i, i + INSERT_BATCH_SIZE);
+        const params = [];
+        const valueTuples = batch.map((row) => {
+          const placeholders = backupCols.map((col) => {
+            params.push(serializeValueForColumn(row[col], colMetaMap.get(col)));
+            return `$${params.length}`;
+          });
+          return `(${placeholders.join(", ")})`;
+        });
+
+        const sql = `INSERT INTO ${quotedTable} (${quotedCols})${overrideClause} VALUES ${valueTuples.join(", ")}${conflictClause}`;
+        const res = await client.query(sql, params);
+        tableInserted += Number(res.rowCount || 0);
+      }
+
+      restoredTables += 1;
+      totalRowsRestored += tableInserted;
+      restoredTableNames.push(tableName);
+    }
+
+    for (const tableName of restoredTableNames) {
+      if (currentTableSet.has(tableName)) {
+        await syncTableSequences(client, tableName);
+      }
+    }
+
+    return {
+      restoredTables,
+      totalRowsRestored,
+      skippedTables,
+    };
+  });
+}

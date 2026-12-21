@@ -75,6 +75,7 @@ import RecipeMaster from "../pages/RecipeMaster/RecipeMaster";
 import StockOutVariance from "../pages/StockOutVariance/StockOutVariance";
 import AuditPack from "../pages/AuditPack/AuditPack";
 import Holidays from "../pages/Holidays/Holidays";
+import DatabaseBackup from "../pages/DatabaseBackup/DatabaseBackup";
 
 export const routes = {
   "/add-expense": {
@@ -228,6 +229,7 @@ export const routes = {
   },
   "/audit-pack": { component: AuditPack, permission: "report" },
   "/holidays": { component: Holidays, permission: "add-item", adminOnly: true },
+  "/database-backup": { component: DatabaseBackup, permission: "add-user", adminOnly: true },
 };
 
 export function routeForPath(path) {

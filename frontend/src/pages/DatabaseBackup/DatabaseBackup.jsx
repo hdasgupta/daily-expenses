@@ -1,0 +1,459 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Database,
+  Download,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import Modal from "../../components/Modal/Modal";
+import { api, downloadApiPostBlob, showToast } from "../../lib/api";
+
+function formatLocalTimestamp() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+}
+
+export default function DatabaseBackup({ user }) {
+  const isAdmin =
+    String(user?.role || user?.role_name || "")
+      .trim()
+      .toLowerCase() === "admin";
+  const [status, setStatus] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [cleanModalOpen, setCleanModalOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [lastResult, setLastResult] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const loadStatus = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await api("/admin/database/status", {
+        silent: true,
+      });
+      setStatus(data);
+    } catch (err) {
+      showToast("error", err?.message || "Failed to load database status.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    void loadStatus();
+  }, [isAdmin, loadStatus]);
+
+  const handleDownloadBackup = async () => {
+    setBackingUp(true);
+    try {
+      const blob = await downloadApiPostBlob("/admin/database/backup", {});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `daily-expenses-backup-${formatLocalTimestamp()}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setLastResult({
+        type: "success",
+        message: "Backup ZIP downloaded (all tables exported except admin user data).",
+      });
+      showToast("success", "Database backup ZIP downloaded.");
+    } catch (err) {
+      showToast("error", err?.message || "Failed to generate backup ZIP.");
+    } finally {
+      setBackingUp(false);
+    }
+  };
+
+  const handleCleanDatabase = async (e) => {
+    e.preventDefault();
+    if (confirmText.trim() !== "CLEAN") {
+      showToast("error", 'Type "CLEAN" to confirm wiping the database.');
+      return;
+    }
+    setCleaning(true);
+    try {
+      const res = await api("/admin/database/clean", {
+        method: "POST",
+        body: JSON.stringify({ confirmText: confirmText.trim() }),
+        loadingMessage: "Cleaning database…",
+      });
+      setCleanModalOpen(false);
+      setConfirmText("");
+      setLastResult({
+        type: "success",
+        message: `Database cleaned: ${res.truncatedTables} table(s) emptied, ${res.deletedUsers} non-admin user(s) removed, ${res.remainingAdminUsers} admin user(s) kept.`,
+      });
+      showToast("success", "Database cleaned. Admin user preserved.");
+      await loadStatus();
+    } catch (err) {
+      showToast("error", err?.message || "Failed to clean database.");
+    } finally {
+      setCleaning(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    if (!status?.isCleanForRestore) {
+      showToast("error", "Clean the database first before restoring from a backup ZIP.");
+      return;
+    }
+    if (!selectedFile) {
+      showToast("error", "Please select a backup ZIP file first.");
+      return;
+    }
+    setRestoring(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+      const res = await api("/admin/database/restore", {
+        method: "POST",
+        body: formData,
+        loadingMessage: "Restoring database from ZIP…",
+      });
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setLastResult({
+        type: "success",
+        message: `Restore complete: ${res.totalRowsRestored} row(s) restored across ${res.restoredTables} table(s).`,
+      });
+      showToast("success", "Database restored successfully.");
+      await loadStatus();
+    } catch (err) {
+      const msg = err?.message || "Failed to restore database.";
+      setLastResult({ type: "error", message: msg });
+      showToast("error", msg);
+      await loadStatus();
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  const isClean = Boolean(status?.isCleanForRestore);
+  const nonEmptyTables = status?.nonEmptyTables || [];
+
+  if (!isAdmin) {
+    return (
+      <div className="page-container">
+        <div className="card" style={{ maxWidth: 520, margin: "40px auto", textAlign: "center" }}>
+          <h2 style={{ marginTop: 0 }}>Admin access required</h2>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Backup &amp; Restore is restricted to administrator accounts.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-container">
+      <div
+        className="page-header"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+          marginBottom: 14,
+        }}
+      >
+        <div>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
+            <Database size={22} />
+            Backup &amp; Restore
+          </h1>
+          <p className="muted" style={{ margin: "4px 0 0" }}>
+            Admin-only tool to export data as ZIP, clean the database keeping only admin user(s),
+            and restore from a backup ZIP when the database is empty.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="secondary"
+          onClick={loadStatus}
+          disabled={loading}
+          style={{ whiteSpace: "nowrap" }}
+        >
+          <RefreshCw size={15} />
+          {loading ? "Refreshing…" : "Refresh Status"}
+        </button>
+      </div>
+
+      {lastResult ? (
+        <div
+          className="card"
+          style={{
+            marginBottom: 14,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            borderColor: lastResult.type === "error" ? "var(--danger, #dc2626)" : "var(--success, #16a34a)",
+          }}
+        >
+          {lastResult.type === "error" ? (
+            <AlertTriangle size={18} style={{ color: "var(--danger, #dc2626)", flexShrink: 0 }} />
+          ) : (
+            <CheckCircle2 size={18} style={{ color: "var(--success, #16a34a)", flexShrink: 0 }} />
+          )}
+          <span>{lastResult.message}</span>
+        </div>
+      ) : null}
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+          gap: 12,
+          marginBottom: 14,
+        }}
+      >
+        <div className="card">
+          <div className="muted" style={{ fontSize: 12 }}>
+            Database State
+          </div>
+          <div
+            style={{
+              marginTop: 6,
+              fontSize: 18,
+              fontWeight: 700,
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            {status ? (
+              isClean ? (
+                <>
+                  <CheckCircle2 size={18} style={{ color: "#16a34a" }} />
+                  Empty (Ready to Restore)
+                </>
+              ) : (
+                <>
+                  <AlertTriangle size={18} style={{ color: "#f59e0b" }} />
+                  Contains Data
+                </>
+              )
+            ) : (
+              "Loading…"
+            )}
+          </div>
+        </div>
+        <div className="card">
+          <div className="muted" style={{ fontSize: 12 }}>
+            Data Rows (Excl. Admin &amp; RBAC)
+          </div>
+          <div style={{ marginTop: 6, fontSize: 22, fontWeight: 700 }}>
+            {status ? status.totalDataRows.toLocaleString("en-IN") : "—"}
+          </div>
+        </div>
+        <div className="card">
+          <div className="muted" style={{ fontSize: 12 }}>
+            Admin Users Preserved
+          </div>
+          <div style={{ marginTop: 6, fontSize: 22, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+            <ShieldCheck size={18} style={{ color: "#16a34a" }} />
+            {status ? status.adminUserCount : "—"}
+          </div>
+        </div>
+        <div className="card">
+          <div className="muted" style={{ fontSize: 12 }}>
+            Non-Admin Users
+          </div>
+          <div style={{ marginTop: 6, fontSize: 22, fontWeight: 700 }}>
+            {status ? status.nonAdminUserCount : "—"}
+          </div>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+          gap: 14,
+          marginBottom: 14,
+        }}
+      >
+        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 17, display: "flex", alignItems: "center", gap: 8 }}>
+            <Download size={18} />
+            1. Backup Database (ZIP)
+          </h2>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+            Downloads a ZIP archive containing all database tables in JSON format, excluding admin
+            user records from the <code>users</code> table.
+          </p>
+          <div style={{ marginTop: "auto", paddingTop: 6 }}>
+            <button
+              type="button"
+              className="primary"
+              onClick={handleDownloadBackup}
+              disabled={backingUp}
+            >
+              <Download size={16} />
+              {backingUp ? "Preparing ZIP…" : "Download Backup ZIP"}
+            </button>
+          </div>
+        </section>
+
+        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 17, display: "flex", alignItems: "center", gap: 8 }}>
+            <Trash2 size={18} />
+            2. Clean Database
+          </h2>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+            Permanently deletes all data from all database tables and removes all non-admin users,
+            keeping only admin user(s) in the <code>users</code> table (and system role seeds).
+          </p>
+          <div style={{ marginTop: "auto", paddingTop: 6 }}>
+            <button
+              type="button"
+              className="secondary"
+              style={{ borderColor: "#dc2626", color: "#dc2626" }}
+              onClick={() => {
+                setConfirmText("");
+                setCleanModalOpen(true);
+              }}
+              disabled={cleaning || isClean}
+              title={isClean ? "Database is already clean" : "Clean all data except admin user"}
+            >
+              <Trash2 size={16} />
+              {isClean ? "Already Clean" : "Clean All Data"}
+            </button>
+          </div>
+        </section>
+
+        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 17, display: "flex", alignItems: "center", gap: 8 }}>
+            <Upload size={18} />
+            3. Restore from Backup ZIP
+          </h2>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+            Restores all backed-up tables from a ZIP file. Allowed <strong>only</strong> when every
+            data table is empty (except admin user data in <code>users</code>).
+          </p>
+          {!isClean && status ? (
+            <div style={{ fontSize: 12, color: "#d97706" }}>
+              Blocked: {nonEmptyTables.length} table(s) still contain data. Clean database first.
+            </div>
+          ) : null}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".zip,application/zip"
+            disabled={!isClean || restoring}
+            onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+          />
+          <div style={{ marginTop: "auto", paddingTop: 6 }}>
+            <button
+              type="button"
+              className="primary"
+              onClick={handleRestore}
+              disabled={!isClean || !selectedFile || restoring}
+            >
+              <Upload size={16} />
+              {restoring ? "Restoring…" : "Restore Backup"}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {status?.tables?.length ? (
+        <section className="card">
+          <h2 style={{ margin: "0 0 10px", fontSize: 16 }}>Table Row Counts</h2>
+          <div className="table-wrap" style={{ overflowX: "auto" }}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Table</th>
+                  <th style={{ textAlign: "right" }}>Data Rows</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {status.tables.map((t) => (
+                  <tr key={t.table}>
+                    <td>
+                      <code>{t.table}</code>
+                    </td>
+                    <td style={{ textAlign: "right" }}>
+                      {t.table === "users"
+                        ? `${t.rowCount} non-admin (${t.adminUserCount} admin kept)`
+                        : t.rowCount.toLocaleString("en-IN")}
+                    </td>
+                    <td>
+                      {t.preservedRbac ? (
+                        <span className="muted">System RBAC (kept)</span>
+                      ) : t.rowCount === 0 ? (
+                        <span style={{ color: "#16a34a" }}>Empty</span>
+                      ) : (
+                        <span style={{ color: "#d97706" }}>Has data</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      <Modal
+        open={cleanModalOpen}
+        title="Confirm Clean Database"
+        onClose={() => setCleanModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setCleanModalOpen(false)}
+              disabled={cleaning}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="clean-db-form"
+              className="primary"
+              style={{ background: "#dc2626", borderColor: "#dc2626" }}
+              disabled={cleaning || confirmText.trim() !== "CLEAN"}
+            >
+              {cleaning ? "Cleaning…" : "Confirm Clean"}
+            </button>
+          </>
+        }
+      >
+        <form id="clean-db-form" onSubmit={handleCleanDatabase} className="form-grid">
+          <p style={{ margin: 0, gridColumn: "1 / -1" }}>
+            This will permanently delete <strong>all data across all tables</strong> and remove all
+            non-admin users. Only admin user(s) in the <code>users</code> table and system RBAC
+            roles/permissions will remain. Make sure you have downloaded a backup ZIP first.
+          </p>
+          <label style={{ gridColumn: "1 / -1" }}>
+            Type <strong>CLEAN</strong> to confirm
+            <input
+              type="text"
+              autoFocus
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              placeholder="CLEAN"
+            />
+          </label>
+        </form>
+      </Modal>
+    </div>
+  );
+}

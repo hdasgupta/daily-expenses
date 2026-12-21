@@ -7,6 +7,7 @@ import { createMarketingInventoryRouter } from "./marketingInventoryRoutes.js";
 import { createMasterDataRouter } from "./masterDataRoutes.js";
 import { createExpenseRouter } from "./expenseRoutes.js";
 import { createAnalyticsReportRouter } from "./analyticsReportRoutes.js";
+import { createDatabaseBackupRouter } from "./databaseBackupRoutes.js";
 
 export function createRouter(maxUploadBytes) {
   const router = Router();
@@ -24,6 +25,7 @@ export function createRouter(maxUploadBytes) {
   router.use(createMasterDataRouter());
   router.use(createExpenseRouter(upload));
   router.use(createAnalyticsReportRouter());
+  router.use(createDatabaseBackupRouter());
 
   return router;
 }

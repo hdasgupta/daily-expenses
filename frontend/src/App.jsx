@@ -34,6 +34,16 @@ import {
   upsertAccount,
 } from "./lib/accountStore";
 
+function isRouteAllowed(route, perms, role) {
+  if (!route || !perms.includes(route.permission)) return false;
+  const roleLower = String(role || "")
+    .trim()
+    .toLowerCase();
+  if (route.adminOnly && roleLower !== "admin") return false;
+  if (route.managerOrAdminOnly && roleLower !== "admin" && roleLower !== "manager") return false;
+  return true;
+}
+
 export default function App() {
   const [path, setPath] = useState(() => normalizePath(window.location.pathname));
 
@@ -118,11 +128,7 @@ export default function App() {
 
     const route = routeForPath(path);
 
-    const allowed =
-      route &&
-      permissions.includes(route.permission) &&
-      (!route.adminOnly || isAdmin) &&
-      (!route.managerOrAdminOnly || isManagerOrAdmin);
+    const allowed = isRouteAllowed(route, permissions, user?.role);
 
     if (allowed) {
       if (isCapacitorNative()) {
@@ -198,7 +204,7 @@ export default function App() {
 
     const requestedRoute = routeForPath(requestedPath);
 
-    const requestedAllowed = requestedRoute && nextPermissions.includes(requestedRoute.permission);
+    const requestedAllowed = isRouteAllowed(requestedRoute, nextPermissions, normalizedUser?.role);
 
     const serverSavedPath =
       String(normalizedUser?.lastOpenedPath || "").trim() || getStoredAuthenticatedPath();
@@ -206,10 +212,13 @@ export default function App() {
     const normalizedServerPath = normalizePath(serverRawPath);
     const serverSavedRoute =
       serverSavedPath && serverSavedPath !== "/" ? routeForPath(normalizedServerPath) : null;
-    const serverSavedAllowed =
-      serverSavedRoute && nextPermissions.includes(serverSavedRoute.permission);
+    const serverSavedAllowed = isRouteAllowed(
+      serverSavedRoute,
+      nextPermissions,
+      normalizedUser?.role,
+    );
 
-    const fallback = getNavigationItems(nextPermissions)[0]?.path;
+    const fallback = getNavigationItems(nextPermissions, normalizedUser?.role)[0]?.path;
 
     const destination = requestedAllowed
       ? requestedPath
@@ -233,7 +242,7 @@ export default function App() {
 
     const route = routeForPath(target);
 
-    if (!route || !permissions.includes(route.permission)) {
+    if (!isRouteAllowed(route, permissions, user?.role)) {
       return;
     }
 
@@ -321,8 +330,8 @@ export default function App() {
     const nextPermissions = normalizePermissions(nextAccount.permissions);
     const currentRoute = routeForPath(path);
 
-    if (!currentRoute || !nextPermissions.includes(currentRoute.permission)) {
-      const fallback = getNavigationItems(nextPermissions)[0]?.path;
+    if (!isRouteAllowed(currentRoute, nextPermissions, nextAccount.role)) {
+      const fallback = getNavigationItems(nextPermissions, nextAccount.role)[0]?.path;
       if (fallback) {
         window.history.replaceState({}, "", fallback);
         setPath(fallback);
@@ -375,7 +384,7 @@ export default function App() {
 
   const fallbackPath = allowedItems[0]?.path;
 
-  const Component = route?.component || (fallbackPath ? routes[fallbackPath]?.component : null);
+  const Component = (isRouteAllowed(route, permissions, user?.role) ? route?.component : null) || (fallbackPath ? routes[fallbackPath]?.component : null);
 
   /*
    * Temporary diagnostic screen.
