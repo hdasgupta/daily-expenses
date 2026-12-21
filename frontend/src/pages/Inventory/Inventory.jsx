@@ -229,11 +229,12 @@ export default function Inventory({ user }) {
     categoryId: "",
     itemId: "",
     unitId: "",
-    txnType: "stock_in",
+    txnType: "stock_out",
     quantity: "",
     txnDate: todayKolkata(),
     notes: "",
   });
+  const activeTxnType = txnForm.txnType === "adjustment" ? "adjustment" : "stock_out";
   const [modalItems, setModalItems] = useState([]);
   const [savingTxn, setSavingTxn] = useState(false);
 
@@ -594,7 +595,7 @@ export default function Inventory({ user }) {
   );
 
   const isSelectedStockOutRecipeCategory =
-    txnForm.txnType === "stock_out" &&
+    activeTxnType === "stock_out" &&
     Boolean(txnForm.categoryId) &&
     recipeCategoryIdSet.has(String(txnForm.categoryId));
 
@@ -813,7 +814,7 @@ export default function Inventory({ user }) {
       categoryId: preset.categoryId ? String(preset.categoryId) : categoryId || "",
       itemId: preset.itemId ? String(preset.itemId) : "",
       unitId: preset.unitId ? String(preset.unitId) : "",
-      txnType: preset.txnType || "stock_in",
+      txnType: preset.txnType === "adjustment" ? "adjustment" : "stock_out",
       quantity: preset.quantity ?? "",
       txnDate: todayKolkata(),
       notes: "",
@@ -829,7 +830,7 @@ export default function Inventory({ user }) {
       showToast("Select an item and enter a valid quantity.", "error");
       return;
     }
-    if (txnForm.txnType === "stock_out" && !String(txnForm.notes || "").trim()) {
+    if (activeTxnType === "stock_out" && !String(txnForm.notes || "").trim()) {
       showToast("Note is required for stock out.", "error");
       return;
     }
@@ -841,7 +842,7 @@ export default function Inventory({ user }) {
           action: "transaction",
           locationId: txnForm.locationId || locationId || null,
           itemId: txnForm.itemId,
-          txnType: txnForm.txnType,
+          txnType: activeTxnType,
           quantity: Number(txnForm.quantity),
           unitId: txnForm.unitId || null,
           txnDate: txnForm.txnDate || todayKolkata(),
@@ -1060,7 +1061,7 @@ export default function Inventory({ user }) {
             type="button"
             className="primary"
             style={{ whiteSpace: "nowrap", flexShrink: 0 }}
-            onClick={() => openMovementModal({ txnType: "stock_in" })}
+            onClick={() => openMovementModal({ txnType: "stock_out" })}
           >
             <Plus size={16} />
             Record Stock Movement
@@ -1367,22 +1368,6 @@ export default function Inventory({ user }) {
                       </td>
                       <td>
                         <div className="inventory-row-actions">
-                          <button
-                            type="button"
-                            className="secondary inventory-mini-btn"
-                            onClick={() =>
-                              openMovementModal({
-                                locationId: row.location_id || "",
-                                categoryId: row.category_id,
-                                itemId: row.item_id,
-                                unitId: row.unit_id,
-                                txnType: "stock_in",
-                              })
-                            }
-                            title="Add stock"
-                          >
-                            <ArrowUpCircle size={13} /> In
-                          </button>
                           <button
                             type="button"
                             className="secondary inventory-mini-btn"
@@ -1818,7 +1803,7 @@ export default function Inventory({ user }) {
               const qtyOk =
                 rawQty !== "" &&
                 Number.isFinite(numQty) &&
-                (txnForm.txnType === "adjustment" ? numQty >= 0 : numQty > 0);
+                (activeTxnType === "adjustment" ? numQty >= 0 : numQty > 0);
               if (!qtyOk) missing.push("Quantity");
               if (!String(txnForm.unitId || "").trim()) missing.push("Unit");
               const canSubmit = missing.length === 0;
@@ -1862,10 +1847,9 @@ export default function Inventory({ user }) {
           <label>
             Movement Type
             <select
-              value={txnForm.txnType}
+              value={activeTxnType}
               onChange={(e) => setTxnForm((c) => ({ ...c, txnType: e.target.value }))}
             >
-              <option value="stock_in">Stock In (+ Add)</option>
               <option value="stock_out">Stock Out (- Use)</option>
               <option value="adjustment">Adjustment (Set Exact Stock)</option>
             </select>
@@ -1927,7 +1911,7 @@ export default function Inventory({ user }) {
             <input
               type="number"
               step="0.001"
-              min={txnForm.txnType === "adjustment" ? "0" : "0.001"}
+              min={activeTxnType === "adjustment" ? "0" : "0.001"}
               required
               value={txnForm.quantity}
               onChange={(e) => setTxnForm((c) => ({ ...c, quantity: e.target.value }))}
@@ -2005,15 +1989,15 @@ export default function Inventory({ user }) {
           <label style={{ gridColumn: "1 / -1" }}>
             <span>
               Notes
-              <RequiredStar show={txnForm.txnType === "stock_out"} />
+              <RequiredStar show={activeTxnType === "stock_out"} />
             </span>
             <input
               type="text"
-              required={txnForm.txnType === "stock_out"}
+              required={activeTxnType === "stock_out"}
               value={txnForm.notes}
               onChange={(e) => setTxnForm((c) => ({ ...c, notes: e.target.value }))}
               placeholder={
-                txnForm.txnType === "stock_out"
+                activeTxnType === "stock_out"
                   ? "Enter reason or kitchen note (required)"
                   : "Optional reason or kitchen note"
               }
