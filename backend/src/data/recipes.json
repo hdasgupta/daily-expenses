@@ -141092,5 +141092,311 @@
       }
     ],
     "notes": "Nankhatai is very soft when hot and sets into a melt-in-the-mouth crumbly cookie once cooled."
+  },
+  {
+    "id": "static-2117",
+    "name": "Classic Cornflour Milk Pudding / Muhallabia (Silky Chilled Vanilla Milk Pudding)",
+    "category": "Sweets",
+    "region": "Continental",
+    "prepMinutes": 10,
+    "cookMinutes": 12,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Whole Milk",
+        "quantity": "3",
+        "unit": "cups"
+      },
+      {
+        "name": "Cornflour (Cornstarch)",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "0.33",
+        "unit": "cup"
+      },
+      {
+        "name": "Pure Vanilla Extract",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Fine Sea Salt",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Crushed Pistachios",
+        "quantity": "2",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Make cornflour slurry",
+        "text": "Whisk cornflour with half a cup of cold whole milk in a small bowl until completely smooth and lump-free.",
+        "minutes": 3
+      },
+      {
+        "section": "Simmer sweetened milk",
+        "text": "Pour the remaining milk into a heavy-bottomed saucepan with sugar and a pinch of salt. Heat over medium flame, stirring until the sugar dissolves and steam rises.",
+        "minutes": 5
+      },
+      {
+        "section": "Thicken into pudding",
+        "text": "Lower the heat and slowly pour in the cornflour slurry while whisking constantly. Cook for 4 to 5 minutes until glossy and thick enough to coat the back of a spoon.",
+        "minutes": 5
+      },
+      {
+        "section": "Finish and chill",
+        "text": "Remove from heat and stir in butter and vanilla extract. Pour into ramekins or a serving dish, let cool, cover surface with cling wrap, and chill for at least 3 hours. Garnish with crushed pistachios before serving.",
+        "minutes": 9
+      }
+    ],
+    "notes": "Simple eggless stovetop milk pudding thickened purely with cornflour for a smooth, wobbly spoonable set."
+  },
+  {
+    "id": "static-2118",
+    "name": "Crispy Fried Milk Bites / Leche Frita (Golden Spiced Fried Milk Custard Squares)",
+    "category": "Sweets",
+    "region": "Continental",
+    "prepMinutes": 20,
+    "cookMinutes": 20,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Whole Milk",
+        "quantity": "2.5",
+        "unit": "cups"
+      },
+      {
+        "name": "Cornflour (Cornstarch)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "0.33",
+        "unit": "cup"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Pure Vanilla Extract",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Breadcrumbs",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Cinnamon Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Oil (for frying)",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Fine Sea Salt",
+        "quantity": "1",
+        "unit": "pinch"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cook firm milk custard",
+        "text": "Whisk cold milk, cornflour, sugar, and a pinch of salt in a saucepan until smooth. Cook over medium-low heat, stirring continuously, until very thick and pulling cleanly from the pan sides. Stir in butter and vanilla extract.",
+        "minutes": 10
+      },
+      {
+        "section": "Set and slice",
+        "text": "Spread the thick custard evenly into a lightly greased square dish (about 1 inch thick). Smooth the top, cool to room temperature, and refrigerate for 3 to 4 hours until firm. Cut into bite-sized squares.",
+        "minutes": 10
+      },
+      {
+        "section": "Coat squares",
+        "text": "Make a thin smooth batter with all-purpose flour and water (or dust lightly in flour and dip in batter), then coat each firm milk square thoroughly in breadcrumbs.",
+        "minutes": 10
+      },
+      {
+        "section": "Fry until golden",
+        "text": "Heat oil over medium-high heat. Fry squares in small batches for 1.5 to 2 minutes until crisp and golden brown outside while creamy inside. Drain on kitchen paper and dust lightly with cinnamon sugar before serving warm.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Spanish-inspired eggless crispy fried milk squares with a crunchy golden crust and molten creamy milk pudding center."
+  },
+  {
+    "id": "static-2119",
+    "name": "Rose-Cardamom Milk Pudding (Chilled Cornflour Milk Custard with Pistachios)",
+    "category": "Sweets",
+    "region": "Indian",
+    "prepMinutes": 10,
+    "cookMinutes": 12,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Whole Milk",
+        "quantity": "3",
+        "unit": "cups"
+      },
+      {
+        "name": "Cornflour (Cornstarch)",
+        "quantity": "4",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "0.33",
+        "unit": "cup"
+      },
+      {
+        "name": "Cardamom Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Rose Water",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Saffron Strands",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Sliced Almonds",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Crushed Pistachios",
+        "quantity": "2",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Infuse saffron and mix slurry",
+        "text": "Soak saffron strands in 2 tablespoons of warm milk. In a separate bowl, whisk cornflour with half a cup of cold milk until smooth.",
+        "minutes": 4
+      },
+      {
+        "section": "Simmer milk base",
+        "text": "Heat remaining milk with sugar and cardamom powder over medium heat, stirring until dissolved and hot.",
+        "minutes": 5
+      },
+      {
+        "section": "Thicken custard",
+        "text": "Stir in the saffron milk and slowly whisk in the cornflour slurry on low heat. Cook continuously for 4 to 5 minutes until silky and thick.",
+        "minutes": 5
+      },
+      {
+        "section": "Flavor and chill",
+        "text": "Take off the heat and stir in rose water. Pour into small serving bowls, cool slightly, and chill for 3 hours. Top with sliced almonds and crushed pistachios before serving.",
+        "minutes": 8
+      }
+    ],
+    "notes": "Indian-style floral milk pudding with cardamom, saffron, and rose water—light, eggless, and easy to set with cornflour."
+  },
+  {
+    "id": "static-2120",
+    "name": "Coconut Milk Fried Bites (Crispy Golden Cornflour Coconut Milk Squares)",
+    "category": "Sweets",
+    "region": "Fusion",
+    "prepMinutes": 15,
+    "cookMinutes": 18,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Coconut Milk",
+        "quantity": "1.5",
+        "unit": "cups"
+      },
+      {
+        "name": "Whole Milk",
+        "quantity": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "Cornflour (Cornstarch)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "0.33",
+        "unit": "cup"
+      },
+      {
+        "name": "Desiccated Coconut",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "All-Purpose Flour (Maida)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Breadcrumbs",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Fine Sea Salt",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Oil (for frying)",
+        "quantity": "1",
+        "unit": "cup"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cook thick coconut milk pudding",
+        "text": "Whisk coconut milk, whole milk, cornflour, sugar, and salt until smooth. Cook over medium-low heat, stirring constantly, until very thick and glossy. Cool slightly.",
+        "minutes": 9
+      },
+      {
+        "section": "Chill and cut into bites",
+        "text": "Pour into a greased square tray, smooth flat, and refrigerate for at least 3 hours until firm. Slice into even rectangular bites.",
+        "minutes": 8
+      },
+      {
+        "section": "Coat with coconut crust",
+        "text": "Combine breadcrumbs and desiccated coconut on a plate. Dip each bite into a thin flour-water batter, then roll gently in the coconut breadcrumb mix.",
+        "minutes": 8
+      },
+      {
+        "section": "Fry until crisp",
+        "text": "Deep- or shallow-fry in medium-hot oil for 1 to 2 minutes per side until lightly golden and crisp. Drain well on paper towels and serve warm.",
+        "minutes": 8
+      }
+    ],
+    "notes": "Crispy fried coconut milk bites with a fragrant toasted coconut crust and soft custard-like cornflour center."
   }
 ]
