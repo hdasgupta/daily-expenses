@@ -1,0 +1,157 @@
+/**
+ * @file frontend/src/styles/09-typography-scale.css
+ * @description Unified global typography tokens and font-size rules enforcing consistent sizing
+ * across all pages' headings, section headings, labels, inputs, buttons, tabs, tables, and badges.
+ */
+
+:root {
+  --fs-page-title: 1.4rem;
+  --fs-section-title: 1.02rem;
+  --fs-card-title: 0.94rem;
+  --fs-body: 0.875rem;
+  --fs-label: 0.82rem;
+  --fs-input: 0.875rem;
+  --fs-button: 0.84rem;
+  --fs-tab: 0.82rem;
+  --fs-table-head: 0.78rem;
+  --fs-table-cell: 0.84rem;
+  --fs-badge: 0.74rem;
+  --fs-small: 0.78rem;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --fs-page-title: 1.22rem;
+    --fs-section-title: 0.98rem;
+    --fs-card-title: 0.9rem;
+    --fs-body: 0.85rem;
+    --fs-input: 0.875rem;
+    --fs-button: 0.82rem;
+    --fs-tab: 0.8rem;
+    --fs-table-cell: 0.82rem;
+  }
+}
+
+/* Base body text */
+body,
+.main-content {
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}
+
+/* Page headings */
+.main-content h1,
+.page-header h1,
+.page-heading h1,
+.page-title,
+.hero-header h1 {
+  font-size: var(--fs-page-title) !important;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* Section headings & collapsible toggles */
+.main-content h2,
+.card h2,
+.card-header h2,
+.section-heading h2,
+.collapsible-form-toggle,
+.collapsible-form-toggle-left {
+  font-size: var(--fs-section-title) !important;
+  line-height: 1.3;
+}
+
+/* Sub-section / card / modal headings */
+.main-content h3,
+.card h3,
+.modal h3,
+.diet-modal h3 {
+  font-size: var(--fs-card-title) !important;
+  line-height: 1.35;
+}
+
+/* Labels */
+.main-content label,
+.form-grid label,
+.filter-field label,
+.modal label {
+  font-size: var(--fs-label);
+}
+
+/* Inputs, selects, textareas */
+.main-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.main-content select,
+.main-content textarea,
+.modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.modal select,
+.modal textarea,
+.diet-modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.diet-modal select,
+.diet-modal textarea {
+  font-size: var(--fs-input) !important;
+}
+
+/* Primary, secondary, and standard action buttons */
+.main-content button.primary,
+.main-content button.secondary,
+.main-content button.danger,
+.main-content .btn,
+.main-content .form-actions button,
+.modal button.primary,
+.modal button.secondary,
+.diet-modal button.diet-primary,
+.diet-modal button.primary,
+.diet-modal button.secondary {
+  font-size: var(--fs-button) !important;
+}
+
+/* Compact row action buttons inside tables */
+.main-content button.inventory-mini-btn,
+.main-content table td button:not(.icon-button) {
+  font-size: var(--fs-small) !important;
+}
+
+/* Tabs across all modules */
+.main-content [role="tab"],
+.main-content .tab-btn,
+.main-content .inventory-tab-btn,
+.main-content .inventory-subtab-btn,
+.main-content .cov-tab,
+.main-content .cov-sticky-tab,
+.main-content .diet-tab,
+.main-content .report-tab,
+.main-content .dashboard-tab {
+  font-size: var(--fs-tab) !important;
+}
+
+/* Table headers & cells */
+.main-content table th,
+.data-table th {
+  font-size: var(--fs-table-head) !important;
+}
+
+.main-content table td,
+.data-table td {
+  font-size: var(--fs-table-cell) !important;
+}
+
+/* Badges & count pills */
+.main-content .badge,
+.main-content .status-badge,
+.main-content .inventory-cat-badge,
+.main-content .inventory-tab-count,
+.main-content .diet-stock-badge,
+.main-content .diet-mapped-item-tag,
+.main-content .location-badge,
+.diet-modal .diet-stock-badge,
+.diet-modal .diet-mapped-item-tag {
+  font-size: var(--fs-badge) !important;
+}
+
+/* Helper hints, notices, and footnotes */
+.main-content .notice,
+.main-content .field-hint,
+.main-content small,
+.main-content .form-hint {
+  font-size: var(--fs-small);
+}
