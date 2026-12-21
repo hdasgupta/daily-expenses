@@ -441,7 +441,6 @@ export default function SurvivorMonthlyReport() {
                   }
                 }}
               >
-                <option value="">All locations</option>
                 {locations.map((loc) => (
                   <option key={loc.id} value={loc.id}>
                     {formatLocationOptionLabel(loc)}

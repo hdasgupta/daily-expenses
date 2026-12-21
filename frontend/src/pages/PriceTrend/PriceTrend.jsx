@@ -499,7 +499,6 @@ export default function PriceTrend({ user }) {
                   setLocationId(e.target.value);
                 }}
               >
-                <option value="">All locations</option>
                 {locations.map((loc) => (
                   <option key={loc.id} value={loc.id}>
                     {formatLocationOptionLabel(loc)}

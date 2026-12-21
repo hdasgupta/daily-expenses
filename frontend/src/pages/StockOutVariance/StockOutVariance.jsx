@@ -496,7 +496,6 @@ export default function StockOutVariance() {
                   </button>
                 </span>
                 <select value={locationId} onChange={(e) => handleLocationChange(e.target.value)}>
-                  <option value="">All Locations</option>
                   {effectiveLocations.map((loc) => (
                     <option key={loc.id} value={String(loc.id)}>
                       {formatLocationOptionLabel(loc)}

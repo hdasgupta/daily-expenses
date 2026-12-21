@@ -593,7 +593,6 @@ export default function WeeklyRecipeCost({ navigate, user, period: propPeriod = 
                     }
                   }}
                 >
-                  <option value="">All locations</option>
                   {locations.map((loc) => (
                     <option key={loc.id} value={loc.id}>
                       {formatLocationOptionLabel(loc)}

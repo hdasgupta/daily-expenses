@@ -1084,20 +1084,6 @@ export default function Inventory({ user }) {
         {!filtersCollapsed ? (
           <>
             <div className="inventory-subtabs" role="tablist" aria-label="Inventory location tabs">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={stockLocationTab === ""}
-                className={`inventory-subtab-btn${stockLocationTab === "" ? " is-active" : ""}`}
-                onClick={() => {
-                  setStockLocationTab("");
-                  setTxnLocationScope("all");
-                  setStockPage(1);
-                  setTxnPage(1);
-                }}
-              >
-                <span>All Locations</span>
-              </button>
               {locations.map((loc) => {
                 const locKey = String(loc.id);
                 return (
@@ -1866,7 +1852,6 @@ export default function Inventory({ user }) {
               value={txnForm.locationId}
               onChange={(e) => setTxnForm((c) => ({ ...c, locationId: e.target.value }))}
             >
-              <option value="">All locations</option>
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
                   {loc.name}

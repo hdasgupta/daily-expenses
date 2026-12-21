@@ -2409,7 +2409,6 @@ export default function DietChart({ user } = {}) {
                   }
                 }}
               >
-                <option value="">All locations</option>
                 {locations.map((location) => (
                   <option key={location.id} value={location.id}>
                     {formatLocationOptionLabel(location)}

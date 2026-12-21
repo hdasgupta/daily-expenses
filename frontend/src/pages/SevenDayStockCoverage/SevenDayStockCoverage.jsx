@@ -702,7 +702,6 @@ export default function SevenDayStockCoverage() {
                     if (next) recordLocationSelection(next);
                   }}
                 >
-                  <option value="">All Locations</option>
                   {locations.map((loc) => (
                     <option key={loc.id} value={String(loc.id)}>
                       {formatLocationOptionLabel(loc)}

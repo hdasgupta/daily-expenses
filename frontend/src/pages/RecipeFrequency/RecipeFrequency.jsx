@@ -448,7 +448,6 @@ export default function RecipeFrequency({ user }) {
                   }}
                   style={{ flex: 1, minWidth: 0 }}
                 >
-                  <option value="">All locations</option>
                   {locations.map((loc) => (
                     <option key={loc.id} value={loc.id}>
                       {formatLocationOptionLabel(loc)}

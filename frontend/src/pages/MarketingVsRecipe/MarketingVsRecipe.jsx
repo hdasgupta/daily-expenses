@@ -987,7 +987,6 @@ export default function MarketingVsRecipe() {
                   value={locationId}
                   onChange={(e) => handleLocationChange(e.target.value)}
                 >
-                  <option value="">All locations</option>
                   {locations.map((loc) => (
                     <option key={loc.id} value={String(loc.id)}>
                       {formatLocationOptionLabel(loc)}
