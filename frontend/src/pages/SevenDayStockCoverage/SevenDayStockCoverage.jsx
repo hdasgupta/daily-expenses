@@ -14,6 +14,7 @@ import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import { usePagination } from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination/Pagination";
 import RecipeYouTubeVideo from "../../components/RecipeYouTubeVideo/RecipeYouTubeVideo";
+import { resolveIngredientStockStatus } from "../../lib/recipeStockStatus";
 import { todayKolkata } from "../../utils/dates.js";
 import { calculateApproximateCostFromHistory } from "../../lib/marketingHistory";
 import {
@@ -76,6 +77,14 @@ export default function SevenDayStockCoverage() {
   const [marketingModal, setMarketingModal] = useState(null);
   const [recipeDetailModal, setRecipeDetailModal] = useState(null);
   const recipesCacheRef = useRef(null);
+  const ingredientMetaCacheRef = useRef(null);
+  const [ingredientMeta, setIngredientMeta] = useState({
+    mappedItems: {},
+    inStockItemIdSet: new Set(),
+    inStockItemNameSet: new Set(),
+    stockStatusByItemId: {},
+    stockStatusByItemName: {},
+  });
 
   const openRecipeDetail = useCallback(async (rd) => {
     const targetName = String(rd?.recipeName || "").trim();
@@ -119,9 +128,42 @@ export default function SevenDayStockCoverage() {
       error: "",
     });
     try {
-      const res = await api("/recipes", { silent: true });
+      const [res, metaRes] = await Promise.all([
+        api("/recipes", { silent: true }),
+        ingredientMetaCacheRef.current
+          ? Promise.resolve(ingredientMetaCacheRef.current)
+          : api("/ingredient-mappings/skipped", { silent: true }).catch(() => null),
+      ]);
       const list = Array.isArray(res) ? res : [];
       recipesCacheRef.current = list;
+      if (metaRes && typeof metaRes === "object") {
+        const nextMeta = {
+          mappedItems:
+            metaRes.mappedItems && typeof metaRes.mappedItems === "object"
+              ? metaRes.mappedItems
+              : {},
+          inStockItemIdSet: new Set(
+            Array.isArray(metaRes.inStockItemIds)
+              ? metaRes.inStockItemIds.map((id) => Number(id))
+              : [],
+          ),
+          inStockItemNameSet: new Set(
+            Array.isArray(metaRes.inStockItemNames)
+              ? metaRes.inStockItemNames.map((n) => String(n || "").trim().toLowerCase())
+              : [],
+          ),
+          stockStatusByItemId:
+            metaRes.stockStatusByItemId && typeof metaRes.stockStatusByItemId === "object"
+              ? metaRes.stockStatusByItemId
+              : {},
+          stockStatusByItemName:
+            metaRes.stockStatusByItemName && typeof metaRes.stockStatusByItemName === "object"
+              ? metaRes.stockStatusByItemName
+              : {},
+        };
+        ingredientMetaCacheRef.current = metaRes;
+        setIngredientMeta(nextMeta);
+      }
       const matched = findMatch(list);
       setRecipeDetailModal({
         recipeName: targetName,
@@ -1286,17 +1328,46 @@ export default function SevenDayStockCoverage() {
                       </p>
                       <h3>Ingredients</h3>
                       <div className="diet-ingredients">
-                        {ingredients.map((ingredient, i) => (
-                          <div className="diet-view-ingredient" key={i}>
-                            <span>{typeof ingredient === "string" ? ingredient : ingredient.name}</span>
-                            <strong>
-                              {typeof ingredient === "string"
-                                ? "As needed"
-                                : [ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") ||
-                                  "As needed"}
-                            </strong>
-                          </div>
-                        ))}
+                        {ingredients.map((ingredient, i) => {
+                          const ingName = typeof ingredient === "string" ? ingredient : ingredient.name;
+                          const ingKey = String(ingName || "")
+                            .trim()
+                            .toLowerCase()
+                            .replace(/\s+/g, " ");
+                          const mapped = ingredientMeta.mappedItems?.[ingKey];
+                          const stockStatus = resolveIngredientStockStatus({
+                            ingredient: typeof ingredient === "string" ? { name: ingredient } : ingredient,
+                            mapped,
+                            ingKey,
+                            stockStatusByItemId: ingredientMeta.stockStatusByItemId,
+                            stockStatusByItemName: ingredientMeta.stockStatusByItemName,
+                            inStockItemIdSet: ingredientMeta.inStockItemIdSet,
+                            inStockItemNameSet: ingredientMeta.inStockItemNameSet,
+                          });
+                          return (
+                            <div className="diet-view-ingredient" key={i}>
+                              <span>
+                                {ingName}
+                                {mapped?.itemName ? (
+                                  <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                                ) : null}
+                                {stockStatus === "in_stock" ? (
+                                  <span className="diet-stock-badge in-stock">In Stock</span>
+                                ) : stockStatus === "low_stock" ? (
+                                  <span className="diet-stock-badge low-stock">Low Stock</span>
+                                ) : stockStatus ? (
+                                  <span className="diet-stock-badge out-of-stock">Out of Stock</span>
+                                ) : null}
+                              </span>
+                              <strong>
+                                {typeof ingredient === "string"
+                                  ? "As needed"
+                                  : [ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") ||
+                                    "As needed"}
+                              </strong>
+                            </div>
+                          );
+                        })}
                       </div>
                       <h3>Preparation</h3>
                       <ol className="diet-steps">
