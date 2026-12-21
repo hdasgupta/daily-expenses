@@ -4,7 +4,9 @@
  * @exports saveOrOpenBlob, openRemoteFile, downloadPdf
  */
 
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
+const FileCache = registerPlugin("FileCache");
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 
@@ -108,9 +110,53 @@ function buildFileName(fileName, mimeType, url) {
   return `${safeName}.${extension}`;
 }
 
+function mimeTypeFromFileName(fileName, fallbackType = "") {
+  const lower = String(fileName || "").toLowerCase();
+  if (lower.endsWith(".xlsx")) {
+    return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  }
+  if (lower.endsWith(".xls")) {
+    return "application/vnd.ms-excel";
+  }
+  if (lower.endsWith(".csv")) {
+    return "text/csv";
+  }
+  if (lower.endsWith(".pdf")) {
+    return "application/pdf";
+  }
+  if (lower.endsWith(".zip")) {
+    return "application/zip";
+  }
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".webp")) return "image/webp";
+  return fallbackType || "application/octet-stream";
+}
+
 async function openNativeFile(blob, fileName) {
   const base64 = await blobToBase64(blob);
+  const mimeType = mimeTypeFromFileName(fileName, blob?.type || "");
 
+  // Prefer native FileCachePlugin (ACTION_VIEW "Open with" chooser) so spreadsheet/PDF
+  // apps like Google Sheets, Microsoft Excel, and Mi Spreadsheet appear properly.
+  try {
+    if (Capacitor.isPluginAvailable("FileCache")) {
+      await FileCache.cacheAndOpen({
+        fileName,
+        data: base64,
+        mimeType,
+      });
+      return;
+    }
+  } catch (err) {
+    const msg = String(err?.message || "").toLowerCase();
+    // If plugin truly found no viewer app, fall through to Share sheet so user can still save/send
+    if (!msg.includes("not implemented") && !msg.includes("no installed application")) {
+      throw err;
+    }
+  }
+
+  // Fallback for older APKs without FileCachePlugin registered
   await Filesystem.writeFile({
     path: fileName,
     data: base64,
