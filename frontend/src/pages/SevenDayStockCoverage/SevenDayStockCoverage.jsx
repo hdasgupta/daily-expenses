@@ -73,6 +73,74 @@ export default function SevenDayStockCoverage() {
   const pagination = usePagination("seven_day_stock_coverage", "status", "asc");
   const [cellModal, setCellModal] = useState(null);
   const [marketingModal, setMarketingModal] = useState(null);
+  const [recipeDetailModal, setRecipeDetailModal] = useState(null);
+  const recipesCacheRef = useRef(null);
+
+  const openRecipeDetail = useCallback(async (rd) => {
+    const targetName = String(rd?.recipeName || "").trim();
+    if (!targetName) return;
+    const findMatch = (list) => {
+      const needle = targetName.toLowerCase();
+      const exact = list.find((r) => String(r?.name || "").trim().toLowerCase() === needle);
+      if (exact) return exact;
+      const baseNeedle = needle.split("(")[0].trim();
+      return (
+        list.find((r) => {
+          const rName = String(r?.name || "").trim().toLowerCase();
+          return (
+            rName.split("(")[0].trim() === baseNeedle ||
+            rName.includes(needle) ||
+            needle.includes(rName)
+          );
+        }) || null
+      );
+    };
+
+    if (Array.isArray(recipesCacheRef.current)) {
+      const matched = findMatch(recipesCacheRef.current);
+      setRecipeDetailModal({
+        recipeName: targetName,
+        meal: rd?.meal || "",
+        planned: rd?.planned || null,
+        loading: false,
+        recipe: matched,
+        error: matched ? "" : "Full recipe details were not found in Recipe Master.",
+      });
+      return;
+    }
+
+    setRecipeDetailModal({
+      recipeName: targetName,
+      meal: rd?.meal || "",
+      planned: rd?.planned || null,
+      loading: true,
+      recipe: null,
+      error: "",
+    });
+    try {
+      const res = await api("/recipes", { silent: true });
+      const list = Array.isArray(res) ? res : [];
+      recipesCacheRef.current = list;
+      const matched = findMatch(list);
+      setRecipeDetailModal({
+        recipeName: targetName,
+        meal: rd?.meal || "",
+        planned: rd?.planned || null,
+        loading: false,
+        recipe: matched,
+        error: matched ? "" : "Full recipe details were not found in Recipe Master.",
+      });
+    } catch (err) {
+      setRecipeDetailModal({
+        recipeName: targetName,
+        meal: rd?.meal || "",
+        planned: rd?.planned || null,
+        loading: false,
+        recipe: null,
+        error: err?.message || "Failed to load recipe details.",
+      });
+    }
+  }, []);
   const [metaCategories, setMetaCategories] = useState([]);
   const [metaUnits, setMetaUnits] = useState([]);
   const [metaLoaded, setMetaLoaded] = useState(false);
@@ -1127,7 +1195,27 @@ export default function SevenDayStockCoverage() {
                             {details.map((rd, idx) => (
                               <tr key={`${rd.meal}-${rd.recipeName}-${idx}`}>
                                 <td style={{ whiteSpace: "nowrap" }}>{rd.meal}</td>
-                                <td>{rd.recipeName}</td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    onClick={() => void openRecipeDetail(rd)}
+                                    title="View recipe details"
+                                    style={{
+                                      background: "none",
+                                      border: "none",
+                                      padding: 0,
+                                      margin: 0,
+                                      color: "var(--primary)",
+                                      font: "inherit",
+                                      fontWeight: 600,
+                                      textAlign: "left",
+                                      textDecoration: "underline",
+                                      cursor: "pointer",
+                                    }}
+                                  >
+                                    {rd.recipeName}
+                                  </button>
+                                </td>
                                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                                   <strong>{fmtQty(rd.planned)}</strong>
                                 </td>
@@ -1148,6 +1236,173 @@ export default function SevenDayStockCoverage() {
                       </div>
                     )}
                   </div>
+                </div>
+              </div>
+            );
+          })()
+        : null}
+
+      {recipeDetailModal
+        ? (() => {
+            const { recipeName, meal, planned, loading: rLoading, recipe, error: rError } =
+              recipeDetailModal;
+            const title = recipe?.name || recipeName;
+            const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
+            const steps = Array.isArray(recipe?.steps) ? recipe.steps : [];
+            const metaParts = [
+              meal && meal !== "—" ? meal : "",
+              planned ? `Planned: ${fmtQty(planned)}` : "",
+              recipe?.category || "",
+              recipe?.region || "",
+            ].filter(Boolean);
+            return (
+              <div
+                className="diet-modal-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`${title} details`}
+                style={{ zIndex: 1100 }}
+                onClick={() => setRecipeDetailModal(null)}
+              >
+                <div
+                  className="diet-modal"
+                  style={{ maxWidth: "600px", width: "94vw", maxHeight: "86vh", overflowY: "auto" }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <header>
+                    <div>
+                      <h3 style={{ margin: 0 }}>{title}</h3>
+                      {metaParts.length ? (
+                        <div className="diet-muted" style={{ fontSize: "0.82rem", marginTop: "2px" }}>
+                          {metaParts.join(" · ")}
+                        </div>
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Close"
+                      onClick={() => setRecipeDetailModal(null)}
+                    >
+                      <X size={18} />
+                    </button>
+                  </header>
+
+                  {rLoading ? (
+                    <p className="diet-muted" style={{ margin: "12px 0" }}>
+                      Loading recipe details…
+                    </p>
+                  ) : rError ? (
+                    <p className="diet-muted" style={{ margin: "12px 0" }}>
+                      {rError}
+                    </p>
+                  ) : recipe ? (
+                    <div style={{ display: "grid", gap: "14px" }}>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(95px, 1fr))",
+                          gap: "8px",
+                          fontSize: "0.82rem",
+                        }}
+                      >
+                        <div
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: "8px",
+                            background: "var(--soft)",
+                            border: "1px solid var(--line)",
+                          }}
+                        >
+                          <div className="diet-muted">Prep</div>
+                          <strong>{Number(recipe.prepMinutes || 0)} min</strong>
+                        </div>
+                        <div
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: "8px",
+                            background: "var(--soft)",
+                            border: "1px solid var(--line)",
+                          }}
+                        >
+                          <div className="diet-muted">Cook</div>
+                          <strong>{Number(recipe.cookMinutes || 0)} min</strong>
+                        </div>
+                        <div
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: "8px",
+                            background: "var(--soft)",
+                            border: "1px solid var(--line)",
+                          }}
+                        >
+                          <div className="diet-muted">Servings</div>
+                          <strong>{recipe.servings || "—"}</strong>
+                        </div>
+                      </div>
+
+                      {ingredients.length ? (
+                        <div>
+                          <h4 style={{ margin: "0 0 6px", fontSize: "0.92rem" }}>
+                            Ingredients ({ingredients.length})
+                          </h4>
+                          <ul style={{ margin: 0, paddingLeft: "18px", display: "grid", gap: "4px", fontSize: "0.86rem" }}>
+                            {ingredients.map((ing, idx) => {
+                              const qtyUnit = [ing?.quantity, ing?.unit].filter(Boolean).join(" ").trim();
+                              const name = typeof ing === "string" ? ing : ing?.name || "";
+                              return (
+                                <li key={`${name}-${idx}`}>
+                                  <strong>{name}</strong>
+                                  {qtyUnit ? <span className="diet-muted"> — {qtyUnit}</span> : null}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ) : null}
+
+                      {steps.length ? (
+                        <div>
+                          <h4 style={{ margin: "0 0 6px", fontSize: "0.92rem" }}>
+                            Steps ({steps.length})
+                          </h4>
+                          <ol style={{ margin: 0, paddingLeft: "18px", display: "grid", gap: "8px", fontSize: "0.86rem" }}>
+                            {steps.map((st, idx) => {
+                              const isObj = st && typeof st === "object";
+                              const section = isObj ? st.section : "";
+                              const body = isObj ? st.text : String(st || "");
+                              const mins = isObj && Number(st.minutes) > 0 ? `${st.minutes} min` : "";
+                              return (
+                                <li key={`step-${idx}`}>
+                                  {section ? (
+                                    <strong>
+                                      {section}
+                                      {mins ? ` (${mins})` : ""}:{" "}
+                                    </strong>
+                                  ) : null}
+                                  <span>{body}</span>
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        </div>
+                      ) : null}
+
+                      {recipe.notes ? (
+                        <div
+                          style={{
+                            padding: "8px 10px",
+                            borderRadius: "8px",
+                            background: "var(--soft)",
+                            border: "1px solid var(--line)",
+                            fontSize: "0.84rem",
+                          }}
+                        >
+                          <strong>Notes:</strong> {recipe.notes}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               </div>
             );
