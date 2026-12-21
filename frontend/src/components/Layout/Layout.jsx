@@ -201,6 +201,7 @@ const navItems = [
     label: "Add location",
     icon: MapPin,
     permission: "add-expense",
+    managerOrAdminOnly: true,
   },
   {
     group: "Metadata",
