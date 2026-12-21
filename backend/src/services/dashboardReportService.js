@@ -1,119 +1,33 @@
 import { runReport } from "./reportService.js";
 import { todayIso } from "../utils/dates.js";
 
-const definitions = {
-  daily: {
-    label: "Daily report",
-    unit: "day",
-    groupBy: ["date"],
-    count: 7,
-  },
+const PERIOD_SPECS = [
+  { key: "daily", baseLabel: "Daily report", prefix: "Daily", unit: "day", groupCol: "date", count: 7 },
+  { key: "weekly", baseLabel: "Weekly Report", prefix: "Weekly", unit: "week", groupCol: "week", count: 4 },
+  { key: "monthly", baseLabel: "Monthly Report", prefix: "Monthly", unit: "month", groupCol: "month", count: 3 },
+  { key: "yearly", baseLabel: "Yearly Report", prefix: "Yearly", unit: "year", groupCol: "year", count: 2 },
+];
 
-  weekly: {
-    label: "Weekly Report",
-    unit: "week",
-    groupBy: ["week"],
-    count: 4,
-  },
+const DIMENSION_SPECS = [
+  { suffix: "", labelSuffix: null, dims: [] },
+  { suffix: "-category", labelSuffix: "by Category", dims: ["category"] },
+  { suffix: "-survivor", labelSuffix: "by Survivor", dims: ["survivor"] },
+  { suffix: "-survivor-category", labelSuffix: "Survivor vs Category", dims: ["survivor", "category"] },
+];
 
-  monthly: {
-    label: "Monthly Report",
-    unit: "month",
-    groupBy: ["month"],
-    count: 3,
-  },
-
-  yearly: {
-    label: "Yearly Report",
-    unit: "year",
-    groupBy: ["year"],
-    count: 2,
-  },
-
-  "daily-category": {
-    label: "Daily report by Category",
-    unit: "day",
-    groupBy: ["date", "category"],
-    count: 7,
-  },
-
-  "weekly-category": {
-    label: "Weekly report by Category",
-    unit: "week",
-    groupBy: ["week", "category"],
-    count: 4,
-  },
-
-  "monthly-category": {
-    label: "Monthly report by Category",
-    unit: "month",
-    groupBy: ["month", "category"],
-    count: 3,
-  },
-
-  "yearly-category": {
-    label: "Yearly report by Category",
-    unit: "year",
-    groupBy: ["year", "category"],
-    count: 2,
-  },
-
-  "daily-survivor": {
-    label: "Daily report by Survivor",
-    unit: "day",
-    groupBy: ["date", "survivor"],
-    count: 7,
-  },
-
-  "weekly-survivor": {
-    label: "Weekly report by Survivor",
-    unit: "week",
-    groupBy: ["week", "survivor"],
-    count: 4,
-  },
-
-  "monthly-survivor": {
-    label: "Monthly report by Survivor",
-    unit: "month",
-    groupBy: ["month", "survivor"],
-    count: 3,
-  },
-
-  "yearly-survivor": {
-    label: "Yearly report by Survivor",
-    unit: "year",
-    groupBy: ["year", "survivor"],
-    count: 2,
-  },
-
-  "daily-survivor-category": {
-    label: "Daily report Survivor vs Category",
-    unit: "day",
-    groupBy: ["date", "survivor", "category"],
-    count: 7,
-  },
-
-  "weekly-survivor-category": {
-    label: "Weekly report Survivor vs Category",
-    unit: "week",
-    groupBy: ["week", "survivor", "category"],
-    count: 4,
-  },
-
-  "monthly-survivor-category": {
-    label: "Monthly report Survivor vs Category",
-    unit: "month",
-    groupBy: ["month", "survivor", "category"],
-    count: 3,
-  },
-
-  "yearly-survivor-category": {
-    label: "Yearly report Survivor vs Category",
-    unit: "year",
-    groupBy: ["year", "survivor", "category"],
-    count: 2,
-  },
-};
+const definitions = Object.fromEntries(
+  DIMENSION_SPECS.flatMap(({ suffix, labelSuffix, dims }) =>
+    PERIOD_SPECS.map(({ key, baseLabel, prefix, unit, groupCol, count }) => [
+      `${key}${suffix}`,
+      {
+        label: labelSuffix ? `${prefix} report ${labelSuffix}` : baseLabel,
+        unit,
+        groupBy: [groupCol, ...dims],
+        count,
+      },
+    ]),
+  ),
+);
 
 function dateFromParts(year, month, day) {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;

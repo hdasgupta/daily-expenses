@@ -2,10 +2,12 @@ import cron from "node-cron";
 import { env } from "../src/config/env.js";
 import { isSchedulerActive, isJobActive } from "../src/services/schedulerControlService.js";
 import { q } from "../src/db/index.js";
-import { sendDailyEmailReportToManagers } from "../src/services/dailyEmailReportService.js";
-import { sendMonthlyEmailReportToManagers } from "../src/services/monthlyEmailReportService.js";
-import { sendWeeklyEmailReportToManagers } from "../src/services/weeklyEmailReportService.js";
-import { sendYearlyEmailReportToManagers } from "../src/services/yearlyEmailReportService.js";
+import {
+  sendDailyEmailReportToManagers,
+  sendMonthlyEmailReportToManagers,
+  sendWeeklyEmailReportToManagers,
+  sendYearlyEmailReportToManagers,
+} from "../src/services/periodEmailReportService.js";
 import { sendDailyPlannedRecipeEmailToAdmins } from "../src/services/dailyPlannedRecipeEmailService.js";
 import { sendMarketingListForDate, nextDayIST } from "../src/controllers/marketingController.js";
 import { notifyAdminFailure } from "../src/services/adminAlertService.js";

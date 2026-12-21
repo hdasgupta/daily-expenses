@@ -1,6 +1,6 @@
 import { initDb, pool } from "../src/db/index.js";
 import { seedApplication } from "../src/services/bootstrapService.js";
-import { sendDailyEmailReportToManagers } from "../src/services/dailyEmailReportService.js";
+import { sendDailyEmailReportToManagers } from "../src/services/periodEmailReportService.js";
 
 try {
   await initDb();

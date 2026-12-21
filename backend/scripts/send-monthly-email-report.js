@@ -1,5 +1,5 @@
 import { loadEnv } from "../src/config/env.js";
-import { sendMonthlyEmailReportToManagers } from "../src/services/monthlyEmailReportService.js";
+import { sendMonthlyEmailReportToManagers } from "../src/services/periodEmailReportService.js";
 
 loadEnv();
 
