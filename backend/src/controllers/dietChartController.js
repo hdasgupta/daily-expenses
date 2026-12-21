@@ -1215,7 +1215,7 @@ export async function exportWeeklyDietChartPdf(req, res) {
 
   const { weekStart, weekEnd, weekDates } = getSundayToSaturdayBounds(date);
 
-  const [entriesRes, locRes, holidays] = await Promise.all([
+  const [entriesRes, locRes] = await Promise.all([
     locationId
       ? q(
           `SELECT id,
@@ -1249,7 +1249,6 @@ export async function exportWeeklyDietChartPdf(req, res) {
     locationId
       ? q(`SELECT name FROM public.marketing_locations WHERE id = $1`, [locationId])
       : Promise.resolve({ rows: [] }),
-    listHolidays().catch(() => []),
   ]);
 
   const locationName = locRes.rows[0]?.name || "All locations";
@@ -1293,7 +1292,7 @@ export async function exportDietChartRecipeExcel(req, res) {
   const rawLoc = String(b.locationId ?? req.query?.locationId ?? "").trim();
   const locationId = /^\d+$/.test(rawLoc) ? rawLoc : "";
 
-  const [entriesRes, locRes] = await Promise.all([
+  const [entriesRes, locRes, holidays] = await Promise.all([
     locationId
       ? q(
           `SELECT id,
@@ -1343,6 +1342,7 @@ export async function exportDietChartRecipeExcel(req, res) {
     locationId
       ? q(`SELECT name FROM public.marketing_locations WHERE id = $1`, [locationId])
       : Promise.resolve({ rows: [] }),
+    listHolidays().catch(() => []),
   ]);
 
   const locationName = locRes.rows[0]?.name || "All locations";
