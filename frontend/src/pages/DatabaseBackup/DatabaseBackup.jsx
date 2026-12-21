@@ -352,6 +352,7 @@ export default function DatabaseBackup({ user }) {
           <input
             ref={fileInputRef}
             type="file"
+            className="expense-proof-file-input"
             accept=".zip,application/zip"
             disabled={!isClean || restoring}
             onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
