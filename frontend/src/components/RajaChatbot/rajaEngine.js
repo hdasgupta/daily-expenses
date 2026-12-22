@@ -1,7 +1,7 @@
 /**
  * @file frontend/src/components/RajaChatbot/rajaEngine.js
  * @description Text-only intent router and safe UI automation engine for Raja (navigation, role guards, form/filter filling, tab switching, scrolling, pagination, and knowledge Q&A).
- * @exports RAJA_ROUTES, canAccessRoute, executeRajaCommand, syncAndReadSuggestions, selectLiveSuggestion, readSelectedSuggestionChips, removeSelectedSuggestionChip
+ * @exports RAJA_ROUTES, canAccessRoute, executeRajaCommand, syncAndReadSuggestions, selectLiveSuggestion, readSelectedSuggestionChips, removeSelectedSuggestionChip, clearAllPageFilters
  */
 
 export const RAJA_ROUTES = [
@@ -1090,4 +1090,68 @@ export async function removeSelectedSuggestionChip(mainContentRef, fieldLabel, c
   removeBtn.click();
   await waitMs(60);
   return { ok: true };
+}
+
+export async function clearAllPageFilters(mainContentRef) {
+  const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
+
+  // Prefer the page's own Clear / Reset filters button when present
+  const buttons = [...root.querySelectorAll("button")].filter(
+    (el) => !el.disabled && el.offsetParent !== null && !el.closest(".raja-widget"),
+  );
+  const clearBtn = buttons.find((el) => {
+    const t = norm(el.textContent);
+    return (
+      t === "clear filters" ||
+      t === "clear all filters" ||
+      t === "reset filters" ||
+      t === "reset all" ||
+      t === "clear all" ||
+      /^clear\s*\(\d+\)$/.test(t) ||
+      t === "clear"
+    );
+  });
+
+  if (clearBtn) {
+    clearBtn.click();
+    await waitMs(80);
+    return { ok: true, reply: "Cleared all filters on this page." };
+  }
+
+  // Fallback: remove selected suggestion chips, uncheck toggle filters, clear non-location text/search inputs
+  let clearedCount = 0;
+  for (const removeBtn of root.querySelectorAll(".diet-ingredient-chips .diet-ingredient-chip button")) {
+    removeBtn.click();
+    clearedCount += 1;
+  }
+
+  const controls = [...root.querySelectorAll("input, select, textarea")].filter((el) => {
+    const type = String(el.type || "").toLowerCase();
+    if (el.disabled || el.closest(".raja-widget")) return false;
+    if (["hidden", "file", "submit", "button", "radio"].includes(type)) return false;
+    if (norm(getReadableFieldLabel(el)).includes("location")) return false; // Never clear auto-selected location
+    return type === "checkbox" ? Boolean(el.closest("label")?.offsetParent) : el.offsetParent !== null;
+  });
+
+  for (const el of controls) {
+    const type = String(el.type || "").toLowerCase();
+    if (type === "checkbox" && el.checked) {
+      el.click();
+      clearedCount += 1;
+    } else if (el.tagName.toLowerCase() === "select") {
+      const allOpt = [...el.options].find((o) => o.value === "" || norm(o.textContent) === "all");
+      if (allOpt && el.value !== allOpt.value) {
+        setReactControlValue(el, allOpt.value);
+        clearedCount += 1;
+      }
+    } else if (["text", "search", "textarea"].includes(type) && el.value) {
+      setReactControlValue(el, "");
+      clearedCount += 1;
+    }
+  }
+
+  if (clearedCount === 0) {
+    return { ok: true, reply: "All filters are already cleared." };
+  }
+  return { ok: true, reply: `Cleared ${clearedCount} filter${clearedCount === 1 ? "" : "s"} on this page.` };
 }

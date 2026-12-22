@@ -7,6 +7,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { MessageSquare, Send, X } from "lucide-react";
 import {
+  clearAllPageFilters,
   executeRajaCommand,
   readSelectedSuggestionChips,
   removeSelectedSuggestionChip,
@@ -228,6 +229,26 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                       onClick={() => setOpen(false)}
                     >
                       Minimize Raja
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary raja-confirm-btn"
+                      disabled={busy}
+                      onClick={async () => {
+                        const res = await clearAllPageFilters(mainContentRef);
+                        setSelectedChips([]);
+                        setLiveSuggestions([]);
+                        setMessages((prev) => [
+                          ...prev,
+                          {
+                            id: `clr-${Date.now()}`,
+                            role: "bot",
+                            text: res?.reply || "Cleared all filters.",
+                          },
+                        ]);
+                      }}
+                    >
+                      Clear All Filters
                     </button>
                   </div>
                 )}
