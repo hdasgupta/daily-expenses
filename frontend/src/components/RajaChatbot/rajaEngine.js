@@ -515,7 +515,6 @@ function collectPageFilterFields(root) {
     const type = String(el.type || "").toLowerCase();
     if (el.disabled || el.offsetParent === null) return false;
     if (["hidden", "file", "submit", "button", "checkbox", "radio"].includes(type)) return false;
-    // Skip controls inside the Raja widget itself
     if (el.closest(".raja-widget")) return false;
     return true;
   });
@@ -523,6 +522,40 @@ function collectPageFilterFields(root) {
   let locationInfo = null;
   const fields = [];
   const seenLabels = new Set();
+
+  // Include visible tab bar as a selectable tab filter step when present
+  const tabSelector =
+    '[role="tab"], .tab-btn, .inventory-tab-btn, .inventory-subtab-btn, .cov-tab, .diet-tab, .report-tab, .dashboard-tab';
+  const tabButtons = [...root.querySelectorAll(tabSelector)].filter(
+    (el) => !el.disabled && el.offsetParent !== null && !el.closest(".raja-widget"),
+  );
+  if (tabButtons.length >= 2) {
+    const seenTabs = new Set();
+    const tabOptions = [];
+    let activeTab = "";
+    for (const btn of tabButtons) {
+      const text = (btn.textContent || "").replace(/\s+/g, " ").trim();
+      const key = norm(text);
+      if (!text || seenTabs.has(key)) continue;
+      seenTabs.add(key);
+      const isActive =
+        btn.getAttribute("aria-selected") === "true" ||
+        btn.classList.contains("active") ||
+        btn.classList.contains("is-active");
+      if (isActive && !activeTab) activeTab = text;
+      tabOptions.push({ value: text, label: text, active: isActive });
+    }
+    if (tabOptions.length >= 2) {
+      fields.push({
+        label: "Tab",
+        labelNorm: "tab",
+        type: "tabs",
+        currentValue: activeTab || tabOptions[0].label,
+        rawValue: activeTab || tabOptions[0].value,
+        options: tabOptions,
+      });
+    }
+  }
 
   for (const el of controls) {
     const label = getReadableFieldLabel(el);
@@ -536,24 +569,44 @@ function collectPageFilterFields(root) {
       continue; // Print location, do NOT ask user for input
     }
 
-    const key = `${labelNorm}|${el.type || el.tagName}`;
+    const tag = el.tagName.toLowerCase();
+    const inputType = tag === "select" ? "select" : tag === "textarea" ? "textarea" : String(el.type || "text").toLowerCase();
+    const key = `${labelNorm}|${inputType}`;
     if (seenLabels.has(key)) continue;
     seenLabels.add(key);
 
     const options =
-      el.tagName.toLowerCase() === "select"
-        ? [...el.options]
-            .map((o) => o.textContent?.trim())
-            .filter(Boolean)
-            .slice(0, 6)
+      tag === "select"
+        ? [...el.options].map((o) => ({
+            value: o.value,
+            label: (o.textContent || o.value || "").trim(),
+          }))
         : [];
+
+    // Preserve datalist / suggestion options when linked via list=""
+    let suggestions = [];
+    const listId = el.getAttribute("list");
+    if (listId) {
+      const dl = document.getElementById(listId);
+      if (dl) {
+        suggestions = [...dl.querySelectorAll("option")]
+          .map((o) => (o.value || o.textContent || "").trim())
+          .filter(Boolean);
+      }
+    }
 
     fields.push({
       label,
       labelNorm,
-      type: el.tagName.toLowerCase() === "select" ? "select" : el.type || "text",
+      type: inputType,
       currentValue,
+      rawValue: tag === "select" ? el.value : String(el.value || ""),
+      placeholder: el.getAttribute("placeholder") || "",
+      min: el.getAttribute("min") || undefined,
+      max: el.getAttribute("max") || undefined,
+      step: el.getAttribute("step") || undefined,
       options,
+      suggestions,
     });
   }
 
@@ -565,9 +618,7 @@ function promptForFilterStep(fields, index) {
   const stepNum = index + 1;
   const total = fields.length;
   const currentHint = f.currentValue ? ` (current: ${f.currentValue})` : "";
-  const typeHint = f.type === "date" ? " [format: YYYY-MM-DD]" : "";
-  const optHint = f.options?.length ? `\nOptions: ${f.options.join(", ")}` : "";
-  return `Filter ${stepNum}/${total} — ${f.label}${currentHint}${typeHint}.${optHint}\nType a value, "skip" to keep current, or "cancel" to stop.`;
+  return `Filter ${stepNum}/${total} — ${f.label}${currentHint}`;
 }
 
 export async function executeRajaCommand(rawInput, { user, currentPath, navigate, mainContentRef, filterSession = null }) {
@@ -593,6 +644,15 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
 
     if (/^(skip|keep|next|-)$/.test(q)) {
       stepStatus = `Kept "${currentField.label}" as "${currentField.currentValue || "blank"}".`;
+    } else if (currentField.type === "tabs") {
+      const clicked = clickButtonOrTabInDom(root, input, { tabsOnly: true });
+      if (!clicked.ok) {
+        return {
+          reply: `Tab "${input}" wasn't found.\n${promptForFilterStep(filterSession.fields, filterSession.index)}`,
+          filterSession,
+        };
+      }
+      stepStatus = `Switched to "${clicked.label}" tab.`;
     } else {
       const filled = fillFieldInDom(root, currentField.label, input);
       if (!filled.ok) {

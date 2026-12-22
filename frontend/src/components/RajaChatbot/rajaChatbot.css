@@ -205,3 +205,56 @@
     bottom: 12px;
   }
 }
+
+.raja-inline-wrap {
+  max-width: 96%;
+}
+
+.raja-inline-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+
+.raja-inline-filter input,
+.raja-inline-filter select,
+.raja-inline-filter textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.raja-inline-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.raja-inline-tab {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.raja-inline-tab.is-active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.raja-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

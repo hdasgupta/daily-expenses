@@ -34,6 +34,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [filterSession, setFilterSession] = useState(null);
+  const [inlineValue, setInlineValue] = useState("");
   const [messages, setMessages] = useState(() => [
     {
       id: "welcome",
@@ -48,6 +49,15 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   useEffect(() => {
     setFilterSession(null);
   }, [currentPath]);
+
+  useEffect(() => {
+    const activeField = filterSession?.fields?.[filterSession.index];
+    if (activeField) {
+      setInlineValue(activeField.rawValue ?? "");
+    } else {
+      setInlineValue("");
+    }
+  }, [filterSession]);
 
   useEffect(() => {
     if (open) {
@@ -162,6 +172,107 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                 )}
               </div>
             ))}
+            {filterSession?.fields?.[filterSession.index] && (() => {
+              const field = filterSession.fields[filterSession.index];
+              const listId = field.suggestions?.length
+                ? `raja-datalist-${filterSession.index}`
+                : undefined;
+              return (
+                <div className="raja-msg raja-msg-bot raja-inline-wrap">
+                  <div className="raja-bubble raja-inline-filter">
+                    {field.type === "tabs" ? (
+                      <div className="raja-inline-tabs">
+                        {(field.options || []).map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            className={`raja-inline-tab${opt.active ? " is-active" : ""}`}
+                            disabled={busy}
+                            onClick={() => void sendMessage(opt.value)}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : field.type === "select" ? (
+                      <select
+                        value={inlineValue}
+                        disabled={busy}
+                        onChange={(e) => setInlineValue(e.target.value)}
+                      >
+                        {(field.options || []).map((opt) => (
+                          <option key={`${opt.value}-${opt.label}`} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : field.type === "textarea" ? (
+                      <textarea
+                        rows={2}
+                        value={inlineValue}
+                        placeholder={field.placeholder || `Enter ${field.label}…`}
+                        disabled={busy}
+                        onChange={(e) => setInlineValue(e.target.value)}
+                      />
+                    ) : (
+                      <>
+                        <input
+                          type={
+                            ["date", "number", "search", "email", "tel", "time"].includes(field.type)
+                              ? field.type
+                              : "text"
+                          }
+                          value={inlineValue}
+                          min={field.min}
+                          max={field.max}
+                          step={field.step}
+                          list={listId}
+                          placeholder={field.placeholder || `Enter ${field.label}…`}
+                          disabled={busy}
+                          onChange={(e) => setInlineValue(e.target.value)}
+                        />
+                        {listId && (
+                          <datalist id={listId}>
+                            {field.suggestions.map((s) => (
+                              <option key={s} value={s} />
+                            ))}
+                          </datalist>
+                        )}
+                      </>
+                    )}
+
+                    <div className="raja-inline-actions">
+                      {field.type !== "tabs" && (
+                        <button
+                          type="button"
+                          className="primary raja-confirm-btn"
+                          disabled={busy}
+                          onClick={() => void sendMessage(inlineValue)}
+                        >
+                          Apply
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="secondary raja-confirm-btn"
+                        disabled={busy}
+                        onClick={() => void sendMessage("skip")}
+                      >
+                        Skip
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary raja-confirm-btn"
+                        disabled={busy}
+                        onClick={() => void sendMessage("cancel")}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
             <div ref={listEndRef} />
           </div>
 
