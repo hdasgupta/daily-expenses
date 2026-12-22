@@ -513,7 +513,7 @@ export default function DietChartExcel() {
                       : "var(--soft)";
                   const dateColor = block.isSpecialRed ? "var(--danger)" : "var(--text)";
                   return block.rows.map((row) => (
-                    <tr key={`${block.iso}-${row.idx}`} style={{ background: rowBg }}>
+                    <tr key={`${block.iso}-${row.idx}`}>
                       {row.idx === 0 && (
                         <td
                           rowSpan={block.rowSpan}
@@ -559,6 +559,7 @@ export default function DietChartExcel() {
                           style={{
                             padding: "8px 12px",
                             border: "1px solid var(--line)",
+                            background: rowBg,
                             verticalAlign: "middle",
                           }}
                         >
