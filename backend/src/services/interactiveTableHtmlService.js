@@ -277,13 +277,13 @@ export function buildInteractiveHtmlReport({
       function isProofCol(c) {
         var key = String((c && c.key) || "").toLowerCase();
         var lbl = String((c && c.label) || "").toLowerCase();
-        return /proof[_\s-]*url|^proof$/.test(key) || /proof[_\s-]*url|^proof$/.test(lbl);
+        return /proof[_\\s-]*url|^proof$/.test(key) || /proof[_\\s-]*url|^proof$/.test(lbl);
       }
       function colDisplayLabel(c) {
         return isProofCol(c) ? "Proof" : String((c && c.label) || (c && c.key) || "");
       }
       function isHttpUrl(v) {
-        return /^https?:\/\//i.test(String(v || "").trim());
+        var s = String(v || "").trim().toLowerCase(); return s.indexOf("https://") === 0 || s.indexOf("http://") === 0;
       }
       function renderCellValue(val, c) {
         if (val == null || val === "") return "—";
@@ -616,8 +616,8 @@ export function buildInteractiveHtmlReport({
             var dir = state.sortDir === "desc" ? -1 : 1;
             filtered = filtered.slice().sort(function (a, b) {
               var av = a[sk], bv = b[sk];
-              var an = Number(String(av ?? "").replace(/[₹,\s%]/g, ""));
-              var bn = Number(String(bv ?? "").replace(/[₹,\s%]/g, ""));
+              var an = Number(String(av ?? "").replace(/[₹,\\s%]/g, ""));
+              var bn = Number(String(bv ?? "").replace(/[₹,\\s%]/g, ""));
               if (av !== "" && bv !== "" && !isNaN(an) && !isNaN(bn)) return (an - bn) * dir;
               return String(av ?? "").localeCompare(String(bv ?? "")) * dir;
             });
@@ -626,7 +626,7 @@ export function buildInteractiveHtmlReport({
           if (sec.sumKey) {
             var total = 0;
             for (var k = 0; k < filtered.length; k++) {
-              var n = Number(String(filtered[k][sec.sumKey] ?? "").replace(/[₹,\s]/g, ""));
+              var n = Number(String(filtered[k][sec.sumKey] ?? "").replace(/[₹,\\s]/g, ""));
               if (!isNaN(n)) total += n;
             }
             sumText = " · Total: ₹" + total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
