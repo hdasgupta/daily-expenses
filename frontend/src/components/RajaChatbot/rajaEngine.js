@@ -735,6 +735,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     return {
       reply: `${stepStatus}\nAll filters updated${refreshed ? " and preview refreshed" : ""}.`,
       filterSession: null,
+      showMinimize: true,
     };
   }
 

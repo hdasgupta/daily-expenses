@@ -123,6 +123,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
           role: "bot",
           text: result?.reply || "Done.",
           pendingAction: result?.pendingAction || null,
+          showMinimize: Boolean(result?.showMinimize),
         },
       ]);
     } catch (err) {
@@ -199,6 +200,17 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                       onClick={() => handleCancel(msg.id)}
                     >
                       Cancel
+                    </button>
+                  </div>
+                )}
+                {msg.showMinimize && (
+                  <div className="raja-confirm-row">
+                    <button
+                      type="button"
+                      className="primary raja-confirm-btn"
+                      onClick={() => setOpen(false)}
+                    >
+                      Minimize Raja
                     </button>
                   </div>
                 )}
