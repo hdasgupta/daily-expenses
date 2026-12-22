@@ -13,8 +13,8 @@ import {
 } from "../services/dietChartRecipeExcelService.js";
 import { buildDietChartRecipeHtml } from "../services/dietChartRecipeHtmlService.js";
 import {
-  getLastStockOutForRecipe,
   getPlannedStockOutForRecipe,
+  listDietChartStockOuts,
 } from "../services/inventoryService.js";
 import { listHolidays } from "../models/holidayModel.js";
 import { readFileSync } from "node:fs";
@@ -1535,7 +1535,55 @@ export async function exportDietChartRecipeHtml(req, res) {
     };
   });
 
-  // Resolve Actual (or Planned fallback) stock-out for each unique recipe in the period
+  // Resolve ACTUAL stock-outs entered from Diet Chart ONLY (exact date + meal + recipe, never historical)
+  const uniqueDates = [
+    ...new Set(
+      enrichedEntries.map((row) => String(row?.date || "").slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)),
+    ),
+  ];
+  const actualStockOutByEntryKey = {};
+  const DATE_BATCH = 8;
+  for (let i = 0; i < uniqueDates.length; i += DATE_BATCH) {
+    const batch = uniqueDates.slice(i, i + DATE_BATCH);
+    await Promise.all(
+      batch.map(async (d) => {
+        const dayRows = await listDietChartStockOuts({ date: d, locationId }).catch(() => []);
+        if (!Array.isArray(dayRows)) return;
+        for (const r of dayRows) {
+          const rName = String(r?.recipeName || "").trim().toLowerCase();
+          if (!rName) continue;
+          const rMeal = String(r?.foodTiming || "").trim().toLowerCase();
+          const mealKey = `${d}|${rMeal}|${rName}`;
+          if (!actualStockOutByEntryKey[mealKey]) {
+            actualStockOutByEntryKey[mealKey] = {
+              source: "actual",
+              date: d,
+              foodTiming: r?.foodTiming || "",
+              items: [],
+            };
+          }
+          actualStockOutByEntryKey[mealKey].items.push(r);
+          // Also keep date+recipe fallback only if foodTiming was blank on transaction
+          if (!rMeal) {
+            const blankKey = `${d}||${rName}`;
+            if (blankKey !== mealKey) {
+              if (!actualStockOutByEntryKey[blankKey]) {
+                actualStockOutByEntryKey[blankKey] = {
+                  source: "actual",
+                  date: d,
+                  foodTiming: "",
+                  items: [],
+                };
+              }
+              actualStockOutByEntryKey[blankKey].items.push(r);
+            }
+          }
+        }
+      }),
+    );
+  }
+
+  // Resolve PLANNED stock-out templates per unique recipe (used only when no actual exists for that entry)
   const uniqueNames = new Map();
   for (const row of enrichedEntries) {
     const rName = String(row?.recipe?.name || "").trim();
@@ -1543,33 +1591,17 @@ export async function exportDietChartRecipeHtml(req, res) {
     const key = rName.toLowerCase();
     if (!uniqueNames.has(key)) uniqueNames.set(key, rName);
   }
-
-  const stockOutByRecipeKey = {};
+  const plannedStockOutByRecipeKey = {};
   const entriesList = [...uniqueNames.entries()];
   const BATCH_SIZE = 10;
   for (let i = 0; i < entriesList.length; i += BATCH_SIZE) {
     const batch = entriesList.slice(i, i + BATCH_SIZE);
     await Promise.all(
       batch.map(async ([key, rName]) => {
-        const [actualRes, plannedRes] = await Promise.all([
-          getLastStockOutForRecipe({
-            recipeName: rName,
-            locationId,
-            includePlanned: false,
-          }).catch(() => null),
-          getPlannedStockOutForRecipe({ recipeName: rName }).catch(() => null),
-        ]);
-        const actualItems = Array.isArray(actualRes?.items) ? actualRes.items : [];
+        const plannedRes = await getPlannedStockOutForRecipe({ recipeName: rName }).catch(() => null);
         const plannedItems = Array.isArray(plannedRes?.items) ? plannedRes.items : [];
-        if (actualItems.length > 0) {
-          stockOutByRecipeKey[key] = {
-            source: "actual",
-            date: actualRes?.date || actualRes?.txnDate || "",
-            foodTiming: actualRes?.foodTiming || "",
-            items: actualItems,
-          };
-        } else if (plannedItems.length > 0) {
-          stockOutByRecipeKey[key] = {
+        if (plannedItems.length > 0) {
+          plannedStockOutByRecipeKey[key] = {
             source: "planned",
             date: "",
             foodTiming: "",
@@ -1587,7 +1619,8 @@ export async function exportDietChartRecipeHtml(req, res) {
     endDate: rawEnd,
     locationName,
     holidays,
-    stockOutByRecipeKey,
+    actualStockOutByEntryKey,
+    plannedStockOutByRecipeKey,
   });
 
   const fileName = `diet-chart-recipes-${rawStart}-to-${rawEnd}.html`;

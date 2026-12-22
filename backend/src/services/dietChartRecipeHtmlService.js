@@ -77,6 +77,8 @@ export function buildDietChartRecipeHtml({
   endDate = "",
   locationName = "",
   holidays = [],
+  actualStockOutByEntryKey = {},
+  plannedStockOutByRecipeKey = {},
   stockOutByRecipeKey = {},
 } = {}) {
   const todayIso = todayKolkataIso();
@@ -108,7 +110,13 @@ export function buildDietChartRecipeHtml({
     const name = String(rawRecipe.name || "Recipe").trim() || "Recipe";
     const key = name.toLowerCase();
     const recordId = `r-${seq++}`;
-    const stockOut = stockOutByRecipeKey[key] || null;
+    const mealKey = meal.toLowerCase();
+    const stockOut =
+      actualStockOutByEntryKey[`${iso}|${mealKey}|${key}`] ||
+      actualStockOutByEntryKey[`${iso}||${key}`] ||
+      plannedStockOutByRecipeKey[key] ||
+      stockOutByRecipeKey[key] ||
+      null;
     recipesById[recordId] = {
       id: rawRecipe.id != null ? String(rawRecipe.id) : recordId,
       name,

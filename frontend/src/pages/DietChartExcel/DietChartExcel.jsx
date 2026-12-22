@@ -142,6 +142,7 @@ export default function DietChartExcel() {
   const recipesCacheRef = useRef(null);
   const ingredientMetaCacheRef = useRef(null);
   const stockOutCacheRef = useRef(new Map());
+  const dateActualStockOutsCacheRef = useRef(new Map());
   const [stockOutState, setStockOutState] = useState({
     loading: false,
     data: null,
@@ -149,49 +150,71 @@ export default function DietChartExcel() {
   const [showStockOutModal, setShowStockOutModal] = useState(false);
 
   const loadRecipeStockOut = useCallback(
-    async (recipeName) => {
+    async (recipeName, entryDate = "", entryMeal = "") => {
       const cleanName = String(recipeName || "").trim();
+      const cleanDate = String(entryDate || "").slice(0, 10);
+      const cleanMeal = String(entryMeal || "").trim();
       if (!cleanName) {
         setStockOutState({ loading: false, data: null });
         return;
       }
-      const cacheKey = `${cleanName.toLowerCase()}|${locationId || ""}`;
+      const cacheKey = `${cleanDate}|${cleanMeal.toLowerCase()}|${cleanName.toLowerCase()}|${locationId || ""}`;
       if (stockOutCacheRef.current.has(cacheKey)) {
         setStockOutState({ loading: false, data: stockOutCacheRef.current.get(cacheKey) });
         return;
       }
       setStockOutState({ loading: true, data: null });
       try {
-        const qs = new URLSearchParams({
-          mode: "recipe-last-stock-out",
-          includePlanned: "false",
-          recipeName: cleanName,
-          ...(locationId ? { locationId } : {}),
-        });
-        const [actualRes, plannedRes] = await Promise.all([
-          api(`/inventory?${qs.toString()}`, { silent: true }).catch(() => null),
-          api(
-            `/inventory?mode=recipe-planned-stock-out&recipeName=${encodeURIComponent(cleanName)}`,
-            { silent: true },
-          ).catch(() => null),
-        ]);
-        const actualItems = Array.isArray(actualRes?.items) ? actualRes.items : [];
-        const plannedItems = Array.isArray(plannedRes?.items) ? plannedRes.items : [];
+        // 1. Check ONLY actual stock-out entered from Diet Chart for this exact date + meal + recipe
+        let actualItems = [];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+          const dayKey = `${cleanDate}|${locationId || ""}`;
+          let dayRows;
+          if (dateActualStockOutsCacheRef.current.has(dayKey)) {
+            dayRows = dateActualStockOutsCacheRef.current.get(dayKey);
+          } else {
+            const qs = new URLSearchParams({
+              mode: "diet-chart-stock-outs",
+              date: cleanDate,
+              ...(locationId ? { locationId } : {}),
+            });
+            const res = await api(`/inventory?${qs.toString()}`, { silent: true }).catch(() => []);
+            dayRows = Array.isArray(res) ? res : [];
+            dateActualStockOutsCacheRef.current.set(dayKey, dayRows);
+          }
+          const lowerName = cleanName.toLowerCase();
+          const lowerMeal = cleanMeal.toLowerCase();
+          actualItems = dayRows.filter((row) => {
+            const rName = String(row?.recipeName || "").trim().toLowerCase();
+            if (rName !== lowerName) return false;
+            const rMeal = String(row?.foodTiming || "").trim().toLowerCase();
+            return !lowerMeal || !rMeal || rMeal === lowerMeal;
+          });
+        }
+
         let resolved = null;
         if (actualItems.length > 0) {
           resolved = {
             source: "actual",
-            date: actualRes?.date || actualRes?.txnDate || "",
-            foodTiming: actualRes?.foodTiming || "",
+            date: cleanDate,
+            foodTiming: cleanMeal || actualItems[0]?.foodTiming || "",
             items: actualItems,
           };
-        } else if (plannedItems.length > 0) {
-          resolved = {
-            source: "planned",
-            date: "",
-            foodTiming: "",
-            items: plannedItems,
-          };
+        } else {
+          // 2. Fallback to planned stock-out template for this recipe
+          const plannedRes = await api(
+            `/inventory?mode=recipe-planned-stock-out&recipeName=${encodeURIComponent(cleanName)}`,
+            { silent: true },
+          ).catch(() => null);
+          const plannedItems = Array.isArray(plannedRes?.items) ? plannedRes.items : [];
+          if (plannedItems.length > 0) {
+            resolved = {
+              source: "planned",
+              date: "",
+              foodTiming: "",
+              items: plannedItems,
+            };
+          }
         }
         stockOutCacheRef.current.set(cacheKey, resolved);
         setStockOutState({ loading: false, data: resolved });
@@ -219,7 +242,7 @@ export default function DietChartExcel() {
     const targetId = item?.recipe?.id ?? item?.id ?? null;
     if (!targetName) return;
     setShowStockOutModal(false);
-    void loadRecipeStockOut(targetName);
+    void loadRecipeStockOut(targetName, item?.date || "", item?.meal || "");
 
     const hasFullDetails = (r) =>
       Boolean(r && Array.isArray(r.ingredients) && r.ingredients.length > 0 && Array.isArray(r.steps));
@@ -483,7 +506,7 @@ export default function DietChartExcel() {
         });
       }
       const name = String(entry?.recipe?.name || "Recipe").trim() || "Recipe";
-      grouped.get(iso)[meal].push({ name, recipe: entry?.recipe || null });
+      grouped.get(iso)[meal].push({ name, recipe: entry?.recipe || null, date: iso, meal });
       totals[meal] += 1;
       count += 1;
     }
