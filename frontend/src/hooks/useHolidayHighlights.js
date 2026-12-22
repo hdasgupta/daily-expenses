@@ -185,6 +185,13 @@ export function useHolidayHighlights(mainRef, path) {
 
       // 2. Tables: highlight holiday/Sunday columns AND rows
       root.querySelectorAll("table").forEach((table) => {
+        if (table.hasAttribute("data-holiday-managed")) {
+          table.querySelectorAll(".holiday-table-col, .holiday-table-row").forEach((el) => {
+            el.classList.remove("holiday-table-col", "holiday-table-row");
+            setAutoTitle(el, null);
+          });
+          return;
+        }
         // Clear old column highlights first
         table.querySelectorAll(".holiday-table-col").forEach((cell) => {
           cell.classList.remove("holiday-table-col");

@@ -464,6 +464,7 @@ export default function DietChartExcel() {
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table
+              data-holiday-managed="true"
               style={{
                 width: "100%",
                 borderCollapse: "collapse",
@@ -502,12 +503,12 @@ export default function DietChartExcel() {
                 {dateBlocks.map((block, blockIdx) => {
                   const isAlt = blockIdx % 2 === 1;
                   const rowBg = block.isSpecialRed
-                    ? "rgba(220, 38, 38, 0.08)"
+                    ? "rgba(244, 63, 94, 0.13)"
                     : isAlt
                       ? "var(--soft)"
                       : "transparent";
                   const dateBg = block.isSpecialRed
-                    ? "rgba(220, 38, 38, 0.16)"
+                    ? "rgba(244, 63, 94, 0.16)"
                     : isAlt
                       ? "var(--soft-strong)"
                       : "var(--soft)";
@@ -525,6 +526,9 @@ export default function DietChartExcel() {
                             border: "1px solid var(--line)",
                             background: dateBg,
                             color: dateColor,
+                            boxShadow: block.isSpecialRed
+                              ? "inset 3px 0 0 var(--danger)"
+                              : undefined,
                             whiteSpace: "nowrap",
                           }}
                         >
