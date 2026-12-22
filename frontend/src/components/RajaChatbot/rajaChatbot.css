@@ -258,3 +258,16 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.raja-suggestion-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.raja-suggestion-hint {
+  font-size: 0.76rem;
+  color: var(--muted);
+}

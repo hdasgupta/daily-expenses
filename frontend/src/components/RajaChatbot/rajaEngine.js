@@ -1,7 +1,7 @@
 /**
  * @file frontend/src/components/RajaChatbot/rajaEngine.js
  * @description Text-only intent router and safe UI automation engine for Raja (navigation, role guards, form/filter filling, tab switching, scrolling, pagination, and knowledge Q&A).
- * @exports RAJA_ROUTES, canAccessRoute, executeRajaCommand
+ * @exports RAJA_ROUTES, canAccessRoute, executeRajaCommand, syncAndReadSuggestions, selectLiveSuggestion
  */
 
 export const RAJA_ROUTES = [
@@ -570,7 +570,18 @@ function collectPageFilterFields(root) {
     }
 
     const tag = el.tagName.toLowerCase();
-    const inputType = tag === "select" ? "select" : tag === "textarea" ? "textarea" : String(el.type || "text").toLowerCase();
+    const isLiveSuggestion = Boolean(
+      el.closest(".diet-ingredient-picker") ||
+        el.getAttribute("aria-autocomplete") === "list" ||
+        el.getAttribute("role") === "combobox",
+    );
+    const inputType = isLiveSuggestion
+      ? "suggestion"
+      : tag === "select"
+        ? "select"
+        : tag === "textarea"
+          ? "textarea"
+          : String(el.type || "text").toLowerCase();
     const key = `${labelNorm}|${inputType}`;
     if (seenLabels.has(key)) continue;
     seenLabels.add(key);
@@ -644,6 +655,20 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
 
     if (/^(skip|keep|next|-)$/.test(q)) {
       stepStatus = `Kept "${currentField.label}" as "${currentField.currentValue || "blank"}".`;
+    } else if (currentField.type === "suggestion") {
+      const picked = await selectLiveSuggestion(mainContentRef, currentField.label, input);
+      if (picked.ok) {
+        stepStatus = `Added "${picked.label}" to ${currentField.label}.`;
+      } else {
+        const filled = fillFieldInDom(root, currentField.label, input);
+        if (!filled.ok) {
+          return {
+            reply: `${picked.reason}\n${promptForFilterStep(filterSession.fields, filterSession.index)}`,
+            filterSession,
+          };
+        }
+        stepStatus = `Set "${filled.label}" to "${filled.applied}".`;
+      }
     } else if (currentField.type === "tabs") {
       const clicked = clickButtonOrTabInDom(root, input, { tabsOnly: true });
       if (!clicked.ok) {
@@ -886,4 +911,84 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     reply:
       'I didn\'t quite catch that. Try typing a page name (like "Diet Chart" or "Inventory"), a filter ("Set location to Ajodhya"), "Scroll to Preview", or "Next page". Type "Help" to see all commands.',
   };
+}
+
+function findControlByLabel(root, fieldLabel) {
+  if (!root) return null;
+  const hint = norm(fieldLabel);
+  const controls = [...root.querySelectorAll("input, select, textarea")].filter((el) => {
+    const type = String(el.type || "").toLowerCase();
+    if (el.disabled || el.offsetParent === null) return false;
+    if (["hidden", "file", "submit", "button"].includes(type)) return false;
+    if (el.closest(".raja-widget")) return false;
+    return true;
+  });
+  return (
+    controls.find((el) => norm(getReadableFieldLabel(el)) === hint) ||
+    controls.find((el) => norm(getReadableFieldLabel(el)).includes(hint)) ||
+    controls.find((el) => getFieldLabelText(el).includes(hint)) ||
+    null
+  );
+}
+
+export async function syncAndReadSuggestions(mainContentRef, fieldLabel, queryText = "") {
+  const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
+  const el = findControlByLabel(root, fieldLabel);
+  if (!el) return [];
+
+  // Open the page's React dropdown and sync the typed text
+  el.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+  el.focus?.();
+  setReactControlValue(el, queryText);
+
+  // Wait briefly for React to re-render matching suggestions
+  await waitMs(80);
+
+  const picker = el.closest(".diet-ingredient-picker") || el.parentElement?.parentElement || root;
+  const optionEls = [
+    ...picker.querySelectorAll(
+      ".diet-ingredient-dropdown .diet-ingredient-option, [role='option'], .suggestion-item, .autocomplete-option",
+    ),
+  ].filter((opt) => opt.offsetParent !== null);
+
+  const seen = new Set();
+  const labels = [];
+  for (const opt of optionEls) {
+    const text = (opt.textContent || "").replace(/\s+/g, " ").trim();
+    const key = norm(text);
+    if (!text || seen.has(key)) continue;
+    seen.add(key);
+    labels.push(text);
+    if (labels.length >= 12) break;
+  }
+  return labels;
+}
+
+export async function selectLiveSuggestion(mainContentRef, fieldLabel, optionLabel) {
+  const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
+  const el = findControlByLabel(root, fieldLabel);
+  if (!el) return { ok: false, reason: `Couldn't find "${fieldLabel}" on this page.` };
+
+  el.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+  el.focus?.();
+  await waitMs(60);
+
+  const picker = el.closest(".diet-ingredient-picker") || el.parentElement?.parentElement || root;
+  const optionEls = [
+    ...picker.querySelectorAll(
+      ".diet-ingredient-dropdown .diet-ingredient-option, [role='option'], .suggestion-item, .autocomplete-option",
+    ),
+  ].filter((opt) => opt.offsetParent !== null);
+
+  const wanted = norm(optionLabel);
+  const match =
+    optionEls.find((opt) => norm(opt.textContent) === wanted) ||
+    optionEls.find((opt) => norm(opt.textContent).includes(wanted));
+
+  if (!match) {
+    return { ok: false, reason: `Suggestion "${optionLabel}" wasn't found.` };
+  }
+  match.click();
+  await waitMs(60);
+  return { ok: true, label: (match.textContent || optionLabel).replace(/\s+/g, " ").trim() };
 }

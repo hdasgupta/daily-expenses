@@ -6,7 +6,11 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { MessageSquare, Send, X } from "lucide-react";
-import { executeRajaCommand } from "./rajaEngine";
+import {
+  executeRajaCommand,
+  selectLiveSuggestion,
+  syncAndReadSuggestions,
+} from "./rajaEngine";
 import "./rajaChatbot.css";
 
 const QUICK_PROMPTS = [
@@ -35,6 +39,8 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const [busy, setBusy] = useState(false);
   const [filterSession, setFilterSession] = useState(null);
   const [inlineValue, setInlineValue] = useState("");
+  const [liveSuggestions, setLiveSuggestions] = useState([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [messages, setMessages] = useState(() => [
     {
       id: "welcome",
@@ -56,8 +62,34 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       setInlineValue(activeField.rawValue ?? "");
     } else {
       setInlineValue("");
+      setLiveSuggestions([]);
     }
   }, [filterSession]);
+
+  // Fetch live React autocomplete suggestions as user types in a suggestion filter (e.g., ingredients)
+  useEffect(() => {
+    const activeField = filterSession?.fields?.[filterSession.index];
+    if (!activeField || activeField.type !== "suggestion") {
+      setLiveSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSuggestionsLoading(true);
+      try {
+        const items = await syncAndReadSuggestions(mainContentRef, activeField.label, inlineValue);
+        if (!cancelled) setLiveSuggestions(items);
+      } catch {
+        if (!cancelled) setLiveSuggestions([]);
+      } finally {
+        if (!cancelled) setSuggestionsLoading(false);
+      }
+    }, 140);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [filterSession, inlineValue, mainContentRef]);
 
   useEffect(() => {
     if (open) {
@@ -206,6 +238,58 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                           </option>
                         ))}
                       </select>
+                    ) : field.type === "suggestion" ? (
+                      <>
+                        <input
+                          type="text"
+                          value={inlineValue}
+                          placeholder={field.placeholder || `Search ${field.label}…`}
+                          disabled={busy}
+                          onChange={(e) => setInlineValue(e.target.value)}
+                        />
+                        <div className="raja-suggestion-list">
+                          {suggestionsLoading ? (
+                            <span className="raja-suggestion-hint">Loading suggestions…</span>
+                          ) : liveSuggestions.length > 0 ? (
+                            liveSuggestions.map((item) => (
+                              <button
+                                key={item}
+                                type="button"
+                                className="raja-inline-tab"
+                                disabled={busy}
+                                onClick={async () => {
+                                  const res = await selectLiveSuggestion(
+                                    mainContentRef,
+                                    field.label,
+                                    item,
+                                  );
+                                  if (res.ok) {
+                                    setMessages((prev) => [
+                                      ...prev,
+                                      {
+                                        id: `s-${Date.now()}`,
+                                        role: "bot",
+                                        text: `Added "${res.label}" to ${field.label}. Pick another or tap Next.`,
+                                      },
+                                    ]);
+                                    setInlineValue("");
+                                    const refreshed = await syncAndReadSuggestions(
+                                      mainContentRef,
+                                      field.label,
+                                      "",
+                                    );
+                                    setLiveSuggestions(refreshed);
+                                  }
+                                }}
+                              >
+                                + {item}
+                              </button>
+                            ))
+                          ) : (
+                            <span className="raja-suggestion-hint">No matching suggestions</span>
+                          )}
+                        </div>
+                      </>
                     ) : field.type === "textarea" ? (
                       <textarea
                         rows={2}
@@ -242,7 +326,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                     )}
 
                     <div className="raja-inline-actions">
-                      {field.type !== "tabs" && (
+                      {field.type !== "tabs" && field.type !== "suggestion" && (
                         <button
                           type="button"
                           className="primary raja-confirm-btn"
@@ -258,7 +342,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                         disabled={busy}
                         onClick={() => void sendMessage("skip")}
                       >
-                        Skip
+                        {field.type === "suggestion" ? "Next" : "Skip"}
                       </button>
                       <button
                         type="button"
