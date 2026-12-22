@@ -513,10 +513,15 @@ function collectPageFilterFields(root) {
   if (!root) return { locationInfo: null, fields: [] };
   const controls = [...root.querySelectorAll("input, select, textarea")].filter((el) => {
     const type = String(el.type || "").toLowerCase();
-    if (el.disabled || el.offsetParent === null) return false;
-    if (["hidden", "file", "submit", "button", "checkbox", "radio"].includes(type)) return false;
+    if (el.disabled) return false;
     if (el.closest(".raja-widget")) return false;
-    return true;
+    if (["hidden", "file", "submit", "button", "radio"].includes(type)) return false;
+    // Allow styled checkboxes inside .sliding-toggle whose wrapper <label> is visible
+    if (type === "checkbox") {
+      const host = el.closest("label") || el.closest(".sliding-toggle") || el;
+      return host.offsetParent !== null;
+    }
+    return el.offsetParent !== null;
   });
 
   let locationInfo = null;
@@ -560,7 +565,8 @@ function collectPageFilterFields(root) {
   for (const el of controls) {
     const label = getReadableFieldLabel(el);
     const labelNorm = norm(label);
-    const currentValue = formatControlCurrentValue(el);
+    const isCheckbox = String(el.type || "").toLowerCase() === "checkbox";
+    const currentValue = isCheckbox ? (el.checked ? "On" : "Off") : formatControlCurrentValue(el);
 
     if (labelNorm.includes("location")) {
       if (!locationInfo) {
@@ -611,7 +617,8 @@ function collectPageFilterFields(root) {
       labelNorm,
       type: inputType,
       currentValue,
-      rawValue: tag === "select" ? el.value : String(el.value || ""),
+      rawValue: isCheckbox ? (el.checked ? "on" : "off") : tag === "select" ? el.value : String(el.value || ""),
+      checked: isCheckbox ? Boolean(el.checked) : undefined,
       placeholder: el.getAttribute("placeholder") || "",
       min: el.getAttribute("min") || undefined,
       max: el.getAttribute("max") || undefined,
@@ -669,6 +676,29 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
         }
         stepStatus = `Set "${filled.label}" to "${filled.applied}".`;
       }
+    } else if (currentField.type === "checkbox") {
+      const el = findControlByLabel(root, currentField.label);
+      if (!el) {
+        return {
+          reply: `I couldn't find the "${currentField.label}" toggle on this page.\n${promptForFilterStep(filterSession.fields, filterSession.index)}`,
+          filterSession,
+        };
+      }
+      const wantOn = /^(on|true|yes|1|enable|enabled|checked)$/i.test(input.trim());
+      const wantOff = /^(off|false|no|0|disable|disabled|unchecked)$/i.test(input.trim());
+      const wantToggle = /^toggle$/i.test(input.trim());
+      if (!wantOn && !wantOff && !wantToggle) {
+        return {
+          reply: `Please choose On or Off for "${currentField.label}".\n${promptForFilterStep(filterSession.fields, filterSession.index)}`,
+          filterSession,
+        };
+      }
+      const targetState = wantToggle ? !el.checked : wantOn;
+      if (Boolean(el.checked) !== targetState) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.click();
+      }
+      stepStatus = `Turned "${currentField.label}" ${targetState ? "On" : "Off"}.`;
     } else if (currentField.type === "tabs") {
       const clicked = clickButtonOrTabInDom(root, input, { tabsOnly: true });
       if (!clicked.ok) {
@@ -918,10 +948,14 @@ function findControlByLabel(root, fieldLabel) {
   const hint = norm(fieldLabel);
   const controls = [...root.querySelectorAll("input, select, textarea")].filter((el) => {
     const type = String(el.type || "").toLowerCase();
-    if (el.disabled || el.offsetParent === null) return false;
+    if (el.disabled) return false;
     if (["hidden", "file", "submit", "button"].includes(type)) return false;
     if (el.closest(".raja-widget")) return false;
-    return true;
+    if (type === "checkbox") {
+      const host = el.closest("label") || el.closest(".sliding-toggle") || el;
+      return host.offsetParent !== null;
+    }
+    return el.offsetParent !== null;
   });
   return (
     controls.find((el) => norm(getReadableFieldLabel(el)) === hint) ||

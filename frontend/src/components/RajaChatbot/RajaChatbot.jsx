@@ -212,7 +212,24 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
               return (
                 <div className="raja-msg raja-msg-bot raja-inline-wrap">
                   <div className="raja-bubble raja-inline-filter">
-                    {field.type === "tabs" ? (
+                    {field.type === "checkbox" ? (
+                      <div className="raja-inline-tabs">
+                        {[
+                          { value: "on", label: "On", active: Boolean(field.checked) },
+                          { value: "off", label: "Off", active: !field.checked },
+                        ].map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            className={`raja-inline-tab${opt.active ? " is-active" : ""}`}
+                            disabled={busy}
+                            onClick={() => void sendMessage(opt.value)}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : field.type === "tabs" ? (
                       <div className="raja-inline-tabs">
                         {(field.options || []).map((opt) => (
                           <button
@@ -326,7 +343,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                     )}
 
                     <div className="raja-inline-actions">
-                      {field.type !== "tabs" && field.type !== "suggestion" && (
+                      {field.type !== "tabs" && field.type !== "suggestion" && field.type !== "checkbox" && (
                         <button
                           type="button"
                           className="primary raja-confirm-btn"
