@@ -15,6 +15,7 @@ import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoA
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
 import { APP_VERSION } from "../../lib/appVersion";
 import RequirementsModal from "../RequirementsModal/RequirementsModal";
+import RajaChatbot from "../RajaChatbot/RajaChatbot";
 
 import {
   ChevronDown,
@@ -963,6 +964,12 @@ export default function Layout({
       </main>
 
       <RequirementsModal open={requirementsOpen} onClose={() => setRequirementsOpen(false)} />
+      <RajaChatbot
+        user={user}
+        currentPath={path}
+        navigate={navigate}
+        mainContentRef={mainContentRef}
+      />
     </div>
   );
 }

@@ -1,0 +1,655 @@
+/**
+ * @file frontend/src/components/RajaChatbot/rajaEngine.js
+ * @description Text-only intent router and safe UI automation engine for Raja (navigation, role guards, form/filter filling, tab switching, scrolling, pagination, and knowledge Q&A).
+ * @exports RAJA_ROUTES, canAccessRoute, executeRajaCommand
+ */
+
+export const RAJA_ROUTES = [
+  {
+    path: "/marketing-list",
+    label: "Marketing list",
+    permission: "add-expense",
+    synonyms: ["marketing list", "shopping list", "market list", "grocery list", "buy list", "to purchase"],
+    sections: ["Marketing List", "Shopping items"],
+  },
+  {
+    path: "/add-expense",
+    label: "Add Expense",
+    permission: "add-expense",
+    synonyms: ["add expense", "expense", "expenses", "enter expense", "daily expense", "bill", "receipt"],
+    sections: ["Add Expenses", "Expenses for"],
+  },
+  {
+    path: "/inventory",
+    label: "Inventory",
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+    synonyms: ["inventory", "stock", "stock on hand", "stock out", "stock movements", "recent stock movements"],
+    sections: ["Inventory Management", "Stock On Hand", "Recent Stock Movements"],
+    note: "Manual Stock In entry controls are removed; only Stock Out is manual and Stock In shows history.",
+  },
+  {
+    path: "/diet-chart",
+    label: "Diet Chart",
+    permission: "add-expense",
+    synonyms: ["diet chart", "food chart", "meal plan", "daily menu", "menu"],
+    sections: ["Diet Chart", "Add Recipe"],
+    note: "Entries 1 week old or older are locked. Duplicate recipes are blocked per date, meal, and location.",
+  },
+  {
+    path: "/recipe-master",
+    label: "Recipe Master",
+    permission: "add-expense",
+    synonyms: ["recipe master", "recipes", "recipe book", "search recipe", "youtube recipe"],
+    sections: ["Recipe Master", "Add recipe to Diet Chart"],
+  },
+  {
+    path: "/diet-chart-excel",
+    label: "Recipe List Excel",
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+    synonyms: ["recipe list excel", "recipe excel", "diet chart excel", "export recipe", "menu excel", "excel recipe"],
+    sections: ["Recipe List Excel", "Preview"],
+    note: "Dates are merged across multiple recipes, blank rows/columns are omitted, alternating dates use alternate colors, and Sundays/Holidays are highlighted in red.",
+  },
+  {
+    path: "/recipe-vs-stock",
+    label: "Diet & Stock",
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+    synonyms: ["diet & stock", "diet and stock", "recipe vs stock", "marketing vs recipe", "shortage"],
+    sections: ["Diet & Stock", "Next 7 Days' Diet Chart", "Selected Week's Marketing List"],
+  },
+  {
+    path: "/stock-out-variance",
+    label: "Planned vs Actual",
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+    synonyms: ["planned vs actual", "variance", "cooked vs planned", "stock out variance"],
+    sections: ["Cooked vs. Planned Variance"],
+  },
+  {
+    path: "/seven-day-stock-coverage",
+    label: "Week Stock Coverage",
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+    synonyms: ["week stock coverage", "stock coverage", "7 day stock coverage", "7-day stock coverage", "coverage"],
+    sections: ["Week Stock + To Purchase vs. Planned Stock-Out"],
+  },
+  {
+    path: "/report",
+    label: "Reports",
+    permission: "report",
+    synonyms: ["reports", "report", "expense report", "summary report"],
+    sections: ["Reports"],
+  },
+  {
+    path: "/survivor-monthly-report",
+    label: "Survivor Monthly",
+    permission: "report",
+    synonyms: ["survivor monthly", "per survivor cost", "monthly meal report", "survivor report"],
+    sections: ["Per-Survivor Monthly Cost", "Survivor vs Category Total Cost", "Monthly Meal Summary"],
+  },
+  {
+    path: "/audit-pack",
+    label: "Audit Pack",
+    permission: "report",
+    synonyms: ["audit pack", "monthly closing", "closing pack", "audit"],
+    sections: ["Monthly Closing / Audit Pack"],
+  },
+  {
+    path: "/dashboard",
+    label: "Dashboard",
+    permission: "dashboard",
+    synonyms: ["dashboard", "overview", "analytics", "charts", "home"],
+    sections: ["Dashboard"],
+  },
+  {
+    path: "/price-trend",
+    label: "Price Trend",
+    permission: "dashboard",
+    synonyms: ["price trend", "rate trend", "price history", "cost trend"],
+    sections: ["Price Trend"],
+  },
+  {
+    path: "/order-frequency",
+    label: "Order Usage",
+    permission: "dashboard",
+    synonyms: ["order usage", "order frequency", "weekly ordered"],
+    sections: ["Weekly Ordered Amount"],
+  },
+  {
+    path: "/ingredient-frequency",
+    label: "Ingredient Usage",
+    permission: "dashboard",
+    synonyms: ["ingredient usage", "ingredient frequency", "recipe frequency"],
+    sections: ["Last 4 Weeks Usage"],
+  },
+  {
+    path: "/recipe-cost",
+    label: "Diet Cost",
+    permission: "dashboard",
+    synonyms: ["diet cost", "recipe cost", "meal cost"],
+    sections: ["Diet Cost"],
+  },
+  {
+    path: "/job-status",
+    label: "Job status",
+    permission: "job-status",
+    synonyms: ["job status", "cron", "scheduled jobs", "email logs"],
+    sections: ["Job Status"],
+  },
+  {
+    path: "/add-item",
+    label: "Add Items",
+    permission: "add-item",
+    synonyms: ["add items", "add item", "categories", "items", "categories & items"],
+    sections: ["Categories & Items"],
+  },
+  {
+    path: "/add-unit",
+    label: "Add units",
+    permission: "add-unit",
+    synonyms: ["add units", "add unit", "units"],
+    sections: ["Add Units"],
+  },
+  {
+    path: "/add-survivor",
+    label: "Add Survivor",
+    permission: "add-survivor",
+    synonyms: ["add survivor", "survivor", "survivors", "members"],
+    sections: ["Add Survivors"],
+  },
+  {
+    path: "/marketing-locations",
+    label: "Add location",
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+    synonyms: ["add location", "locations", "marketing locations", "branches", "location page"],
+    sections: ["Add Location", "Saved locations"],
+  },
+  {
+    path: "/holidays",
+    label: "Holidays",
+    permission: "add-item",
+    adminOnly: true,
+    synonyms: ["holidays", "holiday", "mark holiday", "holiday calendar"],
+    sections: ["Marked Holidays"],
+  },
+  {
+    path: "/ingredient-mappings",
+    label: "Ingredient Mapping",
+    permission: "add-item",
+    adminOnly: true,
+    synonyms: ["ingredient mapping", "ingredient mappings", "map ingredients"],
+    sections: [],
+  },
+  {
+    path: "/similar-items",
+    label: "Similar Items",
+    permission: "add-item",
+    adminOnly: true,
+    synonyms: ["similar items", "duplicate items", "merge items"],
+    sections: [],
+  },
+  {
+    path: "/stock-out-reminder-times",
+    label: "Reminder Times",
+    permission: "add-expense",
+    adminOnly: true,
+    synonyms: ["reminder times", "reminders", "stock out reminder"],
+    sections: ["Reminder Times", "Configure Reminder Times", "Configured Location Schedules"],
+  },
+  {
+    path: "/bulk-upload-categories-items",
+    label: "Bulk Upload Categories/Items",
+    permission: "bulk-upload-categories-items",
+    synonyms: ["bulk upload items", "bulk upload categories", "upload categories"],
+    sections: [],
+  },
+  {
+    path: "/bulk-upload-expenses",
+    label: "Bulk Upload Expenses",
+    permission: "bulk-upload-expenses",
+    synonyms: ["bulk upload expenses", "import expenses", "upload expenses"],
+    sections: [],
+  },
+  {
+    path: "/add-user",
+    label: "Add users",
+    permission: "add-user",
+    synonyms: ["add users", "add user", "users", "manage users", "roles"],
+    sections: ["Add Users"],
+  },
+  {
+    path: "/database-backup",
+    label: "Backup & Restore",
+    permission: "add-user",
+    adminOnly: true,
+    synonyms: ["backup & restore", "backup", "restore", "database backup", "clean database", "reset pin"],
+    sections: ["Backup & Restore", "Table Row Counts"],
+    note: "Clean Database and Restore require the Admin 4-digit Reset PIN.",
+  },
+];
+
+function getRoleName(user) {
+  return String(user?.role || user?.roleName || user?.role_name || "")
+    .trim()
+    .toLowerCase();
+}
+
+export function canAccessRoute(user, route) {
+  if (!route) return false;
+  const role = getRoleName(user);
+  const isAdmin = role === "admin" || Boolean(user?.isAdmin);
+  const isManager = role === "manager" || role === "admin" || isAdmin;
+
+  if (route.adminOnly && !isAdmin) return false;
+  if (route.managerOrAdminOnly && !isManager) return false;
+
+  const perms = Array.isArray(user?.permissions) ? user.permissions : null;
+  if (!isAdmin && perms && route.permission && !perms.includes(route.permission)) {
+    return false;
+  }
+  return true;
+}
+
+function getDeniedMessage(route) {
+  if (route.adminOnly) {
+    return `Sorry, "${route.label}" is restricted to Admins only.`;
+  }
+  if (route.managerOrAdminOnly) {
+    return `Sorry, "${route.label}" is restricted to Managers and Admins only.`;
+  }
+  return `Sorry, your account doesn't have permission to open "${route.label}".`;
+}
+
+function norm(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^\w\s&/-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function waitMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function findBestRoute(text) {
+  const q = norm(text);
+  let best = null;
+  let bestScore = 0;
+
+  for (const route of RAJA_ROUTES) {
+    const candidates = [route.label, ...(route.synonyms || [])];
+    for (const cand of candidates) {
+      const c = norm(cand);
+      if (!c) continue;
+      if (q === c || q.includes(c)) {
+        const score = c.length + (q === c ? 50 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          best = route;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+function setReactControlValue(el, value) {
+  const tag = el.tagName.toLowerCase();
+  const proto =
+    tag === "select"
+      ? window.HTMLSelectElement.prototype
+      : tag === "textarea"
+        ? window.HTMLTextAreaElement.prototype
+        : window.HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+  if (setter) {
+    setter.call(el, value);
+  } else {
+    el.value = value;
+  }
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function getFieldLabelText(el) {
+  const parts = [];
+  if (el.getAttribute("aria-label")) parts.push(el.getAttribute("aria-label"));
+  if (el.getAttribute("placeholder")) parts.push(el.getAttribute("placeholder"));
+  if (el.getAttribute("name")) parts.push(el.getAttribute("name"));
+  if (el.id) {
+    const lbl = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+    if (lbl) parts.push(lbl.textContent || "");
+  }
+  const wrappingLabel = el.closest("label");
+  if (wrappingLabel) {
+    parts.push(wrappingLabel.textContent || "");
+  }
+  return norm(parts.join(" "));
+}
+
+function fillFieldInDom(root, fieldHint, rawValue) {
+  if (!root) return { ok: false, reason: "Page content is not ready yet." };
+  const hint = norm(fieldHint);
+  const controls = [...root.querySelectorAll("input, select, textarea")].filter((el) => {
+    const type = String(el.type || "").toLowerCase();
+    return !el.disabled && el.offsetParent !== null && !["hidden", "file", "submit", "button"].includes(type);
+  });
+
+  let target = controls.find((el) => {
+    const lbl = getFieldLabelText(el);
+    return hint && lbl.includes(hint);
+  });
+
+  if (!target && hint.includes("search")) {
+    target = controls.find((el) => el.type === "search" || norm(el.placeholder).includes("search"));
+  }
+  if (!target && hint.includes("location")) {
+    target = controls.find((el) => el.tagName.toLowerCase() === "select" && getFieldLabelText(el).includes("location"));
+  }
+
+  if (!target) {
+    return { ok: false, reason: `I couldn't find a "${fieldHint}" field on this page.` };
+  }
+
+  if (target.tagName.toLowerCase() === "select") {
+    const wanted = norm(rawValue);
+    const option = [...target.options].find(
+      (opt) => norm(opt.textContent) === wanted || norm(opt.value) === wanted || norm(opt.textContent).includes(wanted),
+    );
+    if (!option) {
+      return { ok: false, reason: `Option "${rawValue}" wasn't found in "${fieldHint}".` };
+    }
+    setReactControlValue(target, option.value);
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    return { ok: true, applied: option.textContent?.trim() || rawValue, label: fieldHint };
+  }
+
+  setReactControlValue(target, rawValue);
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
+  return { ok: true, applied: rawValue, label: fieldHint };
+}
+
+function clickButtonOrTabInDom(root, targetText, { tabsOnly = false } = {}) {
+  if (!root) return { ok: false };
+  const wanted = norm(targetText);
+  const selector = tabsOnly
+    ? '[role="tab"], .tab-btn, .inventory-tab-btn, .inventory-subtab-btn, .cov-tab, .diet-tab, .report-tab, .dashboard-tab'
+    : 'button, [role="tab"], a';
+  const candidates = [...root.querySelectorAll(selector)].filter(
+    (el) => !el.disabled && el.offsetParent !== null,
+  );
+  const exact = candidates.find((el) => norm(el.textContent) === wanted);
+  const match = exact || candidates.find((el) => norm(el.textContent).includes(wanted));
+  if (!match) return { ok: false };
+  match.scrollIntoView({ behavior: "smooth", block: "center" });
+  match.click();
+  return { ok: true, label: match.textContent?.trim() || targetText };
+}
+
+function scrollToSectionInDom(root, headingText) {
+  if (!root) return { ok: false };
+  const wanted = norm(headingText);
+  if (wanted === "top") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return { ok: true, label: "top of page" };
+  }
+  if (wanted === "bottom") {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    return { ok: true, label: "bottom of page" };
+  }
+  const nodes = [...root.querySelectorAll("h1, h2, h3, summary, .card-title, button")];
+  const target = nodes.find((el) => norm(el.textContent).includes(wanted));
+  if (!target) return { ok: false };
+
+  const card = target.closest(".card") || target;
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  card.classList.add("raja-section-highlight");
+  setTimeout(() => card.classList.remove("raja-section-highlight"), 1600);
+  return { ok: true, label: target.textContent?.trim() || headingText };
+}
+
+function paginateInDom(root, action, pageNum = null) {
+  if (!root) return { ok: false, reason: "No page content loaded." };
+  const buttons = [...root.querySelectorAll("button")].filter((el) => el.offsetParent !== null);
+
+  if (action === "goto" && pageNum != null) {
+    const match = buttons.find((el) => norm(el.textContent) === String(pageNum));
+    if (match && !match.disabled) {
+      match.scrollIntoView({ behavior: "smooth", block: "center" });
+      match.click();
+      return { ok: true, text: `Moved to page ${pageNum}.` };
+    }
+    return { ok: false, reason: `Page ${pageNum} button isn't available right now.` };
+  }
+
+  const labelMap = {
+    next: ["next", "›", "»"],
+    prev: ["prev", "previous", "‹", "«"],
+    first: ["first", "«"],
+    last: ["last", "»"],
+  };
+  const keys = labelMap[action] || [];
+  const match = buttons.find((el) => {
+    const t = norm(`${el.textContent} ${el.getAttribute("aria-label") || ""}`);
+    return keys.some((k) => t === k || t.includes(k));
+  });
+
+  if (!match) {
+    return { ok: false, reason: "No pagination controls found on this page." };
+  }
+  if (match.disabled) {
+    return { ok: false, reason: `Already at the ${action === "next" || action === "last" ? "last" : "first"} page.` };
+  }
+  match.scrollIntoView({ behavior: "smooth", block: "center" });
+  match.click();
+  return { ok: true, text: `Switched to the ${action} page.` };
+}
+
+function parseFieldAssignment(raw) {
+  // Matches: "set location to Ajodhya", "fill start date 2026-12-01", "search rice"
+  const searchMatch = raw.match(/^(?:search|find)\s+(?:for\s+)?(.+)$/i);
+  if (searchMatch) {
+    return { field: "search", value: searchMatch[1].trim() };
+  }
+  const setMatch = raw.match(
+    /^(?:set|fill|enter|type|select|choose|change|filter(?:\s+by)?)\s+([a-z0-9\s/_-]+?)\s+(?:to|as|=|:)\s*(.+)$/i,
+  );
+  if (setMatch) {
+    return { field: setMatch[1].trim(), value: setMatch[2].trim() };
+  }
+  return null;
+}
+
+export async function executeRajaCommand(rawInput, { user, currentPath, navigate, mainContentRef }) {
+  const input = String(rawInput || "").trim();
+  const q = norm(input);
+  const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
+
+  if (!input) {
+    return { reply: "Type a request and I'll help you navigate, filter, scroll, or paginate." };
+  }
+
+  // 1. Strictly text-only refusal for voice/audio/image requests
+  if (/\b(voice|mic|microphone|speak|audio|read aloud|tts|stt|photo|camera|upload image|attach)\b/.test(q)) {
+    return {
+      reply:
+        "I'm a text-only assistant. Please type your request and I'll open pages, fill filters, scroll sections, or paginate for you.",
+    };
+  }
+
+  // 2. Help / capabilities / greeting
+  if (/^(hi|hello|hey|namaste|help|what can you do|commands)$/.test(q) || q.includes("what can you do")) {
+    const allowedCount = RAJA_ROUTES.filter((r) => canAccessRoute(user, r)).length;
+    return {
+      reply:
+        `Hi! I'm Raja, your text-only Daily Expenses assistant. You have access to ${allowedCount} pages. Try:\n` +
+        `• "Open Diet Chart" or "Open Recipe List Excel"\n` +
+        `• "This month" / "Download Excel"\n` +
+        `• "Set location to Ajodhya" / "Search rice"\n` +
+        `• "Scroll to Preview" / "Scroll to top"\n` +
+        `• "Next page" / "Page 2"`,
+    };
+  }
+
+  // 3. List accessible pages
+  if (q.includes("list pages") || q.includes("all pages") || q.includes("which pages")) {
+    const names = RAJA_ROUTES.filter((r) => canAccessRoute(user, r)).map((r) => r.label);
+    return {
+      reply: `Pages available for your role:\n${names.join(", ")}.`,
+    };
+  }
+
+  // 4. Domain Q&A shortcuts
+  if (q.includes("swagger") || q.includes("api docs") || q.includes("openapi")) {
+    return {
+      reply: "API documentation (Swagger UI) is at https://daily-expenses-8pbr.vercel.app/api/docs (OpenAPI JSON at /api/openapi.json).",
+    };
+  }
+  if (q.includes("manual stock in") || (q.includes("stock in") && q.includes("add"))) {
+    return {
+      reply:
+        "Manual Stock In entry controls are intentionally removed from Inventory. You can record Stock Out manually, and view past entries in the Stock In history tab.",
+    };
+  }
+
+  // 5. Safety confirmation gate for destructive intents
+  if (/\b(delete|remove|clean database|wipe database|restore database|reset diet chart)\b/.test(q)) {
+    return {
+      reply: "That action modifies or removes data. Are you sure you want me to proceed?",
+      pendingAction: {
+        summary: input,
+        action: async () => ({
+          reply: "For safety, please click the exact Delete / Clean / Restore button on the page (and enter your Admin 4-digit Reset PIN if on Backup & Restore).",
+        }),
+      },
+    };
+  }
+
+  // 6. Pagination commands
+  const gotoMatch = q.match(/^(?:go to\s+)?page\s+(\d+)$/);
+  if (gotoMatch) {
+    const res = paginateInDom(root, "goto", Number(gotoMatch[1]));
+    return { reply: res.ok ? res.text : res.reason };
+  }
+  if (/\b(next page|go next)\b/.test(q)) {
+    const res = paginateInDom(root, "next");
+    return { reply: res.ok ? res.text : res.reason };
+  }
+  if (/\b(prev page|previous page|go back page)\b/.test(q)) {
+    const res = paginateInDom(root, "prev");
+    return { reply: res.ok ? res.text : res.reason };
+  }
+  if (/\b(first page)\b/.test(q)) {
+    const res = paginateInDom(root, "first");
+    return { reply: res.ok ? res.text : res.reason };
+  }
+  if (/\b(last page)\b/.test(q)) {
+    const res = paginateInDom(root, "last");
+    return { reply: res.ok ? res.text : res.reason };
+  }
+
+  // 7. Quick scroll commands
+  const scrollMatch = input.match(/^(?:scroll(?:\s+to|\s+down\s+to|\s+up\s+to)?|jump\s+to)\s+(.+)$/i);
+  if (scrollMatch) {
+    const target = scrollMatch[1].trim();
+    const res = scrollToSectionInDom(root, target);
+    return {
+      reply: res.ok
+        ? `Scrolled to "${res.label}".`
+        : `I couldn't find a "${target}" section on the current page.`,
+    };
+  }
+  if (q === "scroll down") {
+    window.scrollBy({ top: Math.round(window.innerHeight * 0.75), behavior: "smooth" });
+    return { reply: "Scrolled down." };
+  }
+  if (q === "scroll up") {
+    window.scrollBy({ top: -Math.round(window.innerHeight * 0.75), behavior: "smooth" });
+    return { reply: "Scrolled up." };
+  }
+
+  // 8. Period presets & Excel/PDF button actions on current page (or route directly to Recipe List Excel)
+  if (/\b(download excel|export excel|recipe excel)\b/.test(q) && (q.includes("recipe") || currentPath === "/diet-chart-excel")) {
+    const excelRoute = RAJA_ROUTES.find((r) => r.path === "/diet-chart-excel");
+    if (!canAccessRoute(user, excelRoute)) {
+      return { reply: getDeniedMessage(excelRoute) };
+    }
+    if (currentPath !== "/diet-chart-excel") {
+      navigate("/diet-chart-excel");
+      await waitMs(350);
+    }
+    const freshRoot = mainContentRef?.current || document.querySelector(".main-content") || document.body;
+    const presetHit =
+      q.includes("this month") ? "This Month" :
+      q.includes("next week") ? "Next Week" :
+      q.includes("last 30") ? "Last 30 Days" :
+      q.includes("this week") ? "This Week" : null;
+    if (presetHit) {
+      clickButtonOrTabInDom(freshRoot, presetHit);
+      await waitMs(180);
+    }
+    const clicked = clickButtonOrTabInDom(freshRoot, "Download Excel");
+    return {
+      reply: clicked.ok
+        ? `Opened Recipe List Excel${presetHit ? ` (${presetHit})` : ""} and started downloading the Excel file.`
+        : "Opened Recipe List Excel. Click Download Excel when ready.",
+    };
+  }
+
+  // 9. Form / filter filling on active page
+  const assignment = parseFieldAssignment(input);
+  if (assignment) {
+    const res = fillFieldInDom(root, assignment.field, assignment.value);
+    return {
+      reply: res.ok
+        ? `Set "${res.label}" to "${res.applied}".`
+        : res.reason,
+    };
+  }
+
+  // 10. Switch tab explicitly
+  const tabMatch = input.match(/^(?:switch to|open tab|go to tab|tab)\s+(.+)$/i);
+  if (tabMatch) {
+    const label = tabMatch[1].replace(/\s+tab$/i, "").trim();
+    const res = clickButtonOrTabInDom(root, label, { tabsOnly: true });
+    return {
+      reply: res.ok ? `Switched to the "${res.label}" tab.` : `I couldn't find a "${label}" tab on this page.`,
+    };
+  }
+
+  // 11. Click button / preset chip directly on active page
+  const clickMatch = input.match(/^(?:click|press|tap|download|export)\s+(.+)$/i);
+  if (clickMatch) {
+    const label = clickMatch[1].trim();
+    const res = clickButtonOrTabInDom(root, label);
+    if (res.ok) {
+      return { reply: `Clicked "${res.label}".` };
+    }
+  }
+  if (/^(this week|next week|this month|last 30 days|refresh preview|download excel|download pdf)$/.test(q)) {
+    const res = clickButtonOrTabInDom(root, q);
+    if (res.ok) return { reply: `Clicked "${res.label}".` };
+  }
+
+  // 12. Navigate to matching route (with strict role check)
+  const route = findBestRoute(input);
+  if (route) {
+    if (!canAccessRoute(user, route)) {
+      return { reply: getDeniedMessage(route) };
+    }
+    navigate(route.path);
+    return {
+      reply: `Opened **${route.label}** (${route.path}).${route.note ? ` ${route.note}` : ""}`,
+    };
+  }
+
+  return {
+    reply:
+      'I didn\'t quite catch that. Try typing a page name (like "Diet Chart" or "Inventory"), a filter ("Set location to Ajodhya"), "Scroll to Preview", or "Next page". Type "Help" to see all commands.',
+  };
+}

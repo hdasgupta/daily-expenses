@@ -1,0 +1,213 @@
+/**
+ * @file frontend/src/components/RajaChatbot/RajaChatbot.jsx
+ * @description Floating text-only interactive chatbot UI for Raja that drives navigation, form/filter filling, tab switching, scrolling, pagination, and exports.
+ * @exports RajaChatbot
+ */
+
+import React, { useEffect, useRef, useState } from "react";
+import { MessageSquare, Send, X } from "lucide-react";
+import { executeRajaCommand } from "./rajaEngine";
+import "./rajaChatbot.css";
+
+const QUICK_PROMPTS = [
+  "Open Diet Chart",
+  "This month recipe excel",
+  "Scroll to top",
+  "Next page",
+  "List pages",
+  "Help",
+];
+
+function renderPlainText(text) {
+  // Keep replies strictly clean text (bold markers rendered lightly without rich media)
+  return String(text || "").split("\n").map((line, i, arr) => (
+    <React.Fragment key={i}>
+      {line.replace(/\*\*/g, "")}
+      {i < arr.length - 1 && <br />}
+    </React.Fragment>
+  ));
+}
+
+export default function RajaChatbot({ user, currentPath, navigate, mainContentRef }) {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState(() => [
+    {
+      id: "welcome",
+      role: "bot",
+      text: "Hi! I'm Raja (text-only). Tell me which page to open, filter or form to fill, section to scroll to, or page to paginate.",
+    },
+  ]);
+
+  const listEndRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (open) {
+      listEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      inputRef.current?.focus();
+    }
+  }, [open, messages]);
+
+  const sendMessage = async (rawText) => {
+    const text = String(rawText ?? input).trim();
+    if (!text || busy) return;
+
+    setInput("");
+    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", text }]);
+    setBusy(true);
+    try {
+      const result = await executeRajaCommand(text, {
+        user,
+        currentPath,
+        navigate,
+        mainContentRef,
+      });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now()}`,
+          role: "bot",
+          text: result?.reply || "Done.",
+          pendingAction: result?.pendingAction || null,
+        },
+      ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `e-${Date.now()}`,
+          role: "bot",
+          text: err?.message || "Something went wrong while running that action.",
+        },
+      ]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirm = async (msgId, pendingAction) => {
+    if (!pendingAction?.action) return;
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId ? { ...m, pendingAction: null } : m)),
+    );
+    const res = await pendingAction.action();
+    setMessages((prev) => [
+      ...prev,
+      { id: `c-${Date.now()}`, role: "bot", text: res?.reply || "Confirmed." },
+    ]);
+  };
+
+  const handleCancel = (msgId) => {
+    setMessages((prev) => [
+      ...prev.map((m) => (m.id === msgId ? { ...m, pendingAction: null } : m)),
+      { id: `x-${Date.now()}`, role: "bot", text: "Cancelled. No changes were made." },
+    ]);
+  };
+
+  return (
+    <div className="raja-widget" aria-live="polite">
+      {open && (
+        <section className="raja-panel" aria-label="Raja text-only assistant">
+          <header className="raja-header">
+            <div>
+              <div className="raja-title">Raja</div>
+              <div className="raja-subtitle">Text-only app assistant</div>
+            </div>
+            <button
+              type="button"
+              className="raja-close-btn"
+              onClick={() => setOpen(false)}
+              aria-label="Close Raja chat"
+            >
+              <X size={16} />
+            </button>
+          </header>
+
+          <div className="raja-messages">
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`raja-msg ${msg.role === "user" ? "raja-msg-user" : "raja-msg-bot"}`}
+              >
+                <div className="raja-bubble">{renderPlainText(msg.text)}</div>
+                {msg.pendingAction && (
+                  <div className="raja-confirm-row">
+                    <button
+                      type="button"
+                      className="primary raja-confirm-btn"
+                      onClick={() => void handleConfirm(msg.id, msg.pendingAction)}
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary raja-confirm-btn"
+                      onClick={() => handleCancel(msg.id)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+            <div ref={listEndRef} />
+          </div>
+
+          <div className="raja-chips">
+            {QUICK_PROMPTS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className="raja-chip"
+                disabled={busy}
+                onClick={() => void sendMessage(chip)}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+
+          <form
+            className="raja-input-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void sendMessage(input);
+            }}
+          >
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Type a command for Raja…"
+              aria-label="Type a text message for Raja"
+              disabled={busy}
+            />
+            <button
+              type="submit"
+              className="raja-send-btn"
+              disabled={busy || !input.trim()}
+              aria-label="Send message"
+            >
+              <Send size={15} />
+            </button>
+          </form>
+        </section>
+      )}
+
+      {!open && (
+        <button
+          type="button"
+          className="raja-fab"
+          onClick={() => setOpen(true)}
+          aria-label="Open Raja text-only assistant"
+        >
+          <MessageSquare size={18} />
+          <span>Raja</span>
+        </button>
+      )}
+    </div>
+  );
+}
