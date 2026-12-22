@@ -526,7 +526,9 @@ export function collectPageFilterFields(root) {
   const fields = [];
   const seenLabels = new Set();
 
-  // Include visible tab bar as a selectable tab filter step when present
+  const orderedEntries = [];
+
+  // Include visible tab bar anchored at its actual DOM position so sequence matches UI
   const tabSelector =
     '[role="tab"], .tab-btn, .inventory-tab-btn, .inventory-subtab-btn, .cov-tab, .diet-tab, .report-tab, .dashboard-tab';
   const tabButtons = [...root.querySelectorAll(tabSelector)].filter(
@@ -549,13 +551,16 @@ export function collectPageFilterFields(root) {
       tabOptions.push({ value: text, label: text, active: isActive });
     }
     if (tabOptions.length >= 2) {
-      fields.push({
-        label: "Tab",
-        labelNorm: "tab",
-        type: "tabs",
-        currentValue: activeTab || tabOptions[0].label,
-        rawValue: activeTab || tabOptions[0].value,
-        options: tabOptions,
+      orderedEntries.push({
+        anchor: tabButtons[0],
+        field: {
+          label: "Tab",
+          labelNorm: "tab",
+          type: "tabs",
+          currentValue: activeTab || tabOptions[0].label,
+          rawValue: activeTab || tabOptions[0].value,
+          options: tabOptions,
+        },
       });
     }
   }
@@ -626,21 +631,37 @@ export function collectPageFilterFields(root) {
       }
     }
 
-    fields.push({
-      label,
-      labelNorm,
-      type: inputType,
-      currentValue,
-      rawValue: isCheckbox ? (el.checked ? "on" : "off") : tag === "select" ? el.value : String(el.value || ""),
-      checked: isCheckbox ? Boolean(el.checked) : undefined,
-      placeholder: el.getAttribute("placeholder") || "",
-      min: el.getAttribute("min") || undefined,
-      max: el.getAttribute("max") || undefined,
-      step: el.getAttribute("step") || undefined,
-      options,
-      suggestions,
-      selectedItems,
+    orderedEntries.push({
+      anchor: el,
+      field: {
+        label,
+        labelNorm,
+        type: inputType,
+        currentValue,
+        rawValue: isCheckbox ? (el.checked ? "on" : "off") : tag === "select" ? el.value : String(el.value || ""),
+        checked: isCheckbox ? Boolean(el.checked) : undefined,
+        placeholder: el.getAttribute("placeholder") || "",
+        min: el.getAttribute("min") || undefined,
+        max: el.getAttribute("max") || undefined,
+        step: el.getAttribute("step") || undefined,
+        options,
+        suggestions,
+        selectedItems,
+      },
     });
+  }
+
+  // Sort strictly by exact UI/DOM order (top-to-bottom, left-to-right)
+  orderedEntries.sort((a, b) => {
+    if (a.anchor === b.anchor) return 0;
+    const pos = a.anchor.compareDocumentPosition(b.anchor);
+    if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+    if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+    return 0;
+  });
+
+  for (const entry of orderedEntries) {
+    fields.push(entry.field);
   }
 
   return { locationInfo, fields };
