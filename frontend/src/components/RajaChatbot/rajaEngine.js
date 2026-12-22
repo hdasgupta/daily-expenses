@@ -465,13 +465,187 @@ function parseFieldAssignment(raw) {
   return null;
 }
 
-export async function executeRajaCommand(rawInput, { user, currentPath, navigate, mainContentRef }) {
+
+function formatControlCurrentValue(el) {
+  if (!el) return "";
+  if (el.tagName.toLowerCase() === "select") {
+    const selected = el.options?.[el.selectedIndex];
+    return selected?.textContent?.trim() || el.value || "";
+  }
+  return String(el.value || "").trim();
+}
+
+function getReadableFieldLabel(el) {
+  const fromWrap = el.closest("label");
+  if (fromWrap) {
+    // Exclude option text inside nested <select>
+    const clone = fromWrap.cloneNode(true);
+    clone.querySelectorAll("select, input, textarea, button").forEach((n) => n.remove());
+    const text = clone.textContent?.replace(/\s+/g, " ").trim();
+    if (text) return text;
+  }
+  if (el.id) {
+    const lbl = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+    const text = lbl?.textContent?.replace(/\s+/g, " ").trim();
+    if (text) return text;
+  }
+  return (
+    el.getAttribute("aria-label") ||
+    el.getAttribute("placeholder") ||
+    el.getAttribute("name") ||
+    el.type ||
+    "Field"
+  ).trim();
+}
+
+function expandCollapsedFiltersIfAny(root) {
+  if (!root) return;
+  const toggles = [...root.querySelectorAll("button, summary")];
+  for (const btn of toggles) {
+    const t = norm(btn.textContent);
+    if ((t.includes("filter") || t === "show filters") && btn.getAttribute("aria-expanded") === "false") {
+      btn.click();
+    }
+  }
+}
+
+function collectPageFilterFields(root) {
+  if (!root) return { locationInfo: null, fields: [] };
+  const controls = [...root.querySelectorAll("input, select, textarea")].filter((el) => {
+    const type = String(el.type || "").toLowerCase();
+    if (el.disabled || el.offsetParent === null) return false;
+    if (["hidden", "file", "submit", "button", "checkbox", "radio"].includes(type)) return false;
+    // Skip controls inside the Raja widget itself
+    if (el.closest(".raja-widget")) return false;
+    return true;
+  });
+
+  let locationInfo = null;
+  const fields = [];
+  const seenLabels = new Set();
+
+  for (const el of controls) {
+    const label = getReadableFieldLabel(el);
+    const labelNorm = norm(label);
+    const currentValue = formatControlCurrentValue(el);
+
+    if (labelNorm.includes("location")) {
+      if (!locationInfo) {
+        locationInfo = { label, value: currentValue || "Not selected" };
+      }
+      continue; // Print location, do NOT ask user for input
+    }
+
+    const key = `${labelNorm}|${el.type || el.tagName}`;
+    if (seenLabels.has(key)) continue;
+    seenLabels.add(key);
+
+    const options =
+      el.tagName.toLowerCase() === "select"
+        ? [...el.options]
+            .map((o) => o.textContent?.trim())
+            .filter(Boolean)
+            .slice(0, 6)
+        : [];
+
+    fields.push({
+      label,
+      labelNorm,
+      type: el.tagName.toLowerCase() === "select" ? "select" : el.type || "text",
+      currentValue,
+      options,
+    });
+  }
+
+  return { locationInfo, fields };
+}
+
+function promptForFilterStep(fields, index) {
+  const f = fields[index];
+  const stepNum = index + 1;
+  const total = fields.length;
+  const currentHint = f.currentValue ? ` (current: ${f.currentValue})` : "";
+  const typeHint = f.type === "date" ? " [format: YYYY-MM-DD]" : "";
+  const optHint = f.options?.length ? `\nOptions: ${f.options.join(", ")}` : "";
+  return `Filter ${stepNum}/${total} — ${f.label}${currentHint}${typeHint}.${optHint}\nType a value, "skip" to keep current, or "cancel" to stop.`;
+}
+
+export async function executeRajaCommand(rawInput, { user, currentPath, navigate, mainContentRef, filterSession = null }) {
   const input = String(rawInput || "").trim();
   const q = norm(input);
   const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
 
   if (!input) {
     return { reply: "Type a request and I'll help you navigate, filter, scroll, or paginate." };
+  }
+
+  // 0. Active one-by-one filter input wizard
+  if (filterSession && Array.isArray(filterSession.fields) && filterSession.fields.length > 0) {
+    if (/^(cancel|stop|exit|quit|done)$/.test(q)) {
+      return {
+        reply: "Stopped filter entry. Any values already entered remain applied.",
+        filterSession: null,
+      };
+    }
+
+    const currentField = filterSession.fields[filterSession.index];
+    let stepStatus = "";
+
+    if (/^(skip|keep|next|-)$/.test(q)) {
+      stepStatus = `Kept "${currentField.label}" as "${currentField.currentValue || "blank"}".`;
+    } else {
+      const filled = fillFieldInDom(root, currentField.label, input);
+      if (!filled.ok) {
+        return {
+          reply: `${filled.reason}\n${promptForFilterStep(filterSession.fields, filterSession.index)}`,
+          filterSession,
+        };
+      }
+      stepStatus = `Set "${filled.label}" to "${filled.applied}".`;
+    }
+
+    const nextIndex = filterSession.index + 1;
+    if (nextIndex < filterSession.fields.length) {
+      return {
+        reply: `${stepStatus}\n\n${promptForFilterStep(filterSession.fields, nextIndex)}`,
+        filterSession: { ...filterSession, index: nextIndex },
+      };
+    }
+
+    // All filters finished — click Refresh/Apply button if present
+    const refreshed =
+      clickButtonOrTabInDom(root, "Refresh Preview").ok ||
+      clickButtonOrTabInDom(root, "Apply Filters").ok ||
+      clickButtonOrTabInDom(root, "Apply").ok;
+    return {
+      reply: `${stepStatus}\nAll filters updated${refreshed ? " and preview refreshed" : ""}.`,
+      filterSession: null,
+    };
+  }
+
+  // 0b. Start one-by-one filter wizard on the opened page
+  if (/^(open|show|fill|set|start)?\s*filters?$/.test(q)) {
+    expandCollapsedFiltersIfAny(root);
+    await waitMs(120);
+    const { locationInfo, fields } = collectPageFilterFields(root);
+    const locLine = locationInfo
+      ? `Location: ${locationInfo.value} (auto-shown, no input needed).`
+      : null;
+
+    if (!fields.length) {
+      return {
+        reply: locLine
+          ? `${locLine}\nNo other editable filter inputs found on this page.`
+          : "No editable filter inputs were found on this page.",
+        filterSession: null,
+      };
+    }
+
+    const header = locLine ? `${locLine}\n\n` : "";
+    return {
+      reply: `${header}${promptForFilterStep(fields, 0)}`,
+      filterSession: { fields, index: 0 },
+    };
   }
 
   // 1. Strictly text-only refusal for voice/audio/image requests
@@ -490,7 +664,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
         `Hi! I'm Raja, your text-only Daily Expenses assistant. You have access to ${allowedCount} pages. Try:\n` +
         `• "Open Diet Chart" or "Open Recipe List Excel"\n` +
         `• "This month" / "Download Excel"\n` +
-        `• "Set location to Ajodhya" / "Search rice"\n` +
+        `• "Open filter" (walks through page filters one by one)\n• "Search rice"\n` +
         `• "Scroll to Preview" / "Scroll to top"\n` +
         `• "Next page" / "Page 2"`,
     };

@@ -11,6 +11,7 @@ import "./rajaChatbot.css";
 
 const QUICK_PROMPTS = [
   "Open Diet Chart",
+  "Open filter",
   "This month recipe excel",
   "Scroll to top",
   "Next page",
@@ -32,6 +33,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [filterSession, setFilterSession] = useState(null);
   const [messages, setMessages] = useState(() => [
     {
       id: "welcome",
@@ -42,6 +44,10 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
 
   const listEndRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    setFilterSession(null);
+  }, [currentPath]);
 
   useEffect(() => {
     if (open) {
@@ -63,7 +69,11 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
         currentPath,
         navigate,
         mainContentRef,
+        filterSession,
       });
+      if ("filterSession" in (result || {})) {
+        setFilterSession(result.filterSession || null);
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -181,7 +191,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type a command for Raja…"
+              placeholder={filterSession ? "Enter filter value, skip, or cancel…" : "Type a command for Raja…"}
               aria-label="Type a text message for Raja"
               disabled={busy}
             />
