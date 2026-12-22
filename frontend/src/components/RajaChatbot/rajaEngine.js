@@ -755,32 +755,41 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
       stepStatus = `Set "${filled.label}" to "${filled.applied}".`;
     }
 
-    const nextIndex = filterSession.index + 1;
-    if (nextIndex < filterSession.fields.length) {
-      // Wait & poll briefly for React + async API fetches (e.g., Category -> /meta/items/:id)
-      const prevNext = filterSession.fields[nextIndex];
-      let liveMatch = null;
-      const maxChecks = prevNext.type === "select" ? 8 : 2;
-      for (let attempt = 0; attempt < maxChecks; attempt += 1) {
-        await waitMs(attempt === 0 ? 120 : 180);
-        const { fields: liveFields } = collectPageFilterFields(root);
-        liveMatch =
-          liveFields.find(
-            (f) => f.labelNorm === prevNext.labelNorm && f.type === prevNext.type,
-          ) || liveFields.find((f) => f.labelNorm === prevNext.labelNorm);
-        // Stop polling early once dependent select options are populated
-        if (prevNext.type !== "select" || (liveMatch?.options?.length || 0) > 1) {
+    // Re-scan live UI controls after each step so newly enabled or conditional fields
+    // (e.g., Add Expense: Category -> Item -> Other item) are included in exact UI order.
+    const prevCurrent = currentField;
+    const isCategoryStep = prevCurrent.labelNorm.includes("category");
+    let liveFields = [];
+    let resolvedNextIndex = -1;
+    const maxChecks = isCategoryStep ? 8 : 2;
+
+    for (let attempt = 0; attempt < maxChecks; attempt += 1) {
+      await waitMs(attempt === 0 ? 120 : 180);
+      liveFields = collectPageFilterFields(root).fields;
+      const liveCurrIdx = liveFields.findIndex(
+        (f) => f.labelNorm === prevCurrent.labelNorm && f.type === prevCurrent.type,
+      );
+      if (liveCurrIdx >= 0 && liveCurrIdx + 1 < liveFields.length) {
+        resolvedNextIndex = liveCurrIdx + 1;
+        const upcoming = liveFields[resolvedNextIndex];
+        // For Category -> Item, wait briefly for async /meta/items/:id options to arrive
+        if (
+          !isCategoryStep ||
+          upcoming.type !== "select" ||
+          (upcoming.options?.length || 0) > 2
+        ) {
           break;
         }
+      } else if (liveCurrIdx >= 0) {
+        resolvedNextIndex = -1;
+        if (!isCategoryStep) break;
       }
+    }
 
-      const updatedFields = filterSession.fields.map((f, idx) =>
-        idx === nextIndex && liveMatch ? { ...f, ...liveMatch } : f,
-      );
-
+    if (resolvedNextIndex >= 0 && resolvedNextIndex < liveFields.length) {
       return {
-        reply: `${stepStatus}\n\n${promptForFilterStep(updatedFields, nextIndex)}`,
-        filterSession: { ...filterSession, fields: updatedFields, index: nextIndex },
+        reply: `${stepStatus}\n\n${promptForFilterStep(liveFields, resolvedNextIndex)}`,
+        filterSession: { ...filterSession, fields: liveFields, index: resolvedNextIndex },
       };
     }
 
