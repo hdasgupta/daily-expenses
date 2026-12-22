@@ -415,6 +415,7 @@ export default function DietChartExcel() {
         rowSpan,
         rows,
         isSunday,
+        isToday: iso === today,
         holidayName,
         isSpecialRed: isSunday || Boolean(holidayName),
         ...formatDateLabel(iso),
@@ -422,7 +423,7 @@ export default function DietChartExcel() {
     });
 
     return { dateBlocks: blocks, activeTimings: columns, totalRecipes: count, mealTotals: totals };
-  }, [entries, holidays]);
+  }, [entries, holidays, today]);
 
   const selectedLocationName =
     locations.find((loc) => String(loc.id) === String(locationId))?.name || "";
@@ -647,17 +648,30 @@ export default function DietChartExcel() {
               <tbody>
                 {dateBlocks.map((block, blockIdx) => {
                   const isAlt = blockIdx % 2 === 1;
-                  const rowBg = block.isSpecialRed
-                    ? "rgba(244, 63, 94, 0.13)"
-                    : isAlt
-                      ? "var(--soft)"
-                      : "transparent";
-                  const dateBg = block.isSpecialRed
-                    ? "rgba(244, 63, 94, 0.16)"
-                    : isAlt
-                      ? "var(--soft-strong)"
-                      : "var(--soft)";
-                  const dateColor = block.isSpecialRed ? "var(--danger)" : "var(--text)";
+                  const rowBg = block.isToday
+                    ? "color-mix(in srgb, var(--primary) 13%, transparent)"
+                    : block.isSpecialRed
+                      ? "rgba(244, 63, 94, 0.13)"
+                      : isAlt
+                        ? "var(--soft)"
+                        : "transparent";
+                  const dateBg = block.isToday
+                    ? "color-mix(in srgb, var(--primary) 22%, transparent)"
+                    : block.isSpecialRed
+                      ? "rgba(244, 63, 94, 0.16)"
+                      : isAlt
+                        ? "var(--soft-strong)"
+                        : "var(--soft)";
+                  const dateColor = block.isToday
+                    ? "var(--primary)"
+                    : block.isSpecialRed
+                      ? "var(--danger)"
+                      : "var(--text)";
+                  const dateAccent = block.isToday
+                    ? "inset 3px 0 0 var(--primary)"
+                    : block.isSpecialRed
+                      ? "inset 3px 0 0 var(--danger)"
+                      : undefined;
                   return block.rows.map((row) => (
                     <tr key={`${block.iso}-${row.idx}`}>
                       {row.idx === 0 && (
@@ -671,9 +685,7 @@ export default function DietChartExcel() {
                             border: "1px solid var(--line)",
                             background: dateBg,
                             color: dateColor,
-                            boxShadow: block.isSpecialRed
-                              ? "inset 3px 0 0 var(--danger)"
-                              : undefined,
+                            boxShadow: dateAccent,
                             whiteSpace: "nowrap",
                           }}
                         >
@@ -682,10 +694,30 @@ export default function DietChartExcel() {
                             <div
                               style={{
                                 fontWeight: 500,
-                                color: block.isSpecialRed ? "var(--danger)" : "var(--muted)",
+                                color: block.isToday
+                                  ? "var(--primary)"
+                                  : block.isSpecialRed
+                                    ? "var(--danger)"
+                                    : "var(--muted)",
                               }}
                             >
                               ({block.dayText})
+                            </div>
+                          )}
+                          {block.isToday && (
+                            <div
+                              style={{
+                                display: "inline-block",
+                                marginTop: "4px",
+                                padding: "1px 8px",
+                                borderRadius: "999px",
+                                fontSize: "11px",
+                                fontWeight: 600,
+                                background: "var(--primary)",
+                                color: "#ffffff",
+                              }}
+                            >
+                              Today
                             </div>
                           )}
                           {block.holidayName && (
