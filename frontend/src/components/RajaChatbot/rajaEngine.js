@@ -513,6 +513,7 @@ export function collectPageFilterFields(root) {
     const type = String(el.type || "").toLowerCase();
     if (el.disabled) return false;
     if (el.closest(".raja-widget")) return false;
+    if (el.closest(".pagination, .pagination-bar, .pagination-pages-row, .pagination-controls, .table-pagination")) return false;
     if (["hidden", "file", "submit", "button", "radio"].includes(type)) return false;
     // Allow styled checkboxes inside .sliding-toggle whose wrapper <label> is visible
     if (type === "checkbox") {
@@ -586,6 +587,14 @@ export function collectPageFilterFields(root) {
       : selectedItems.length
         ? selectedItems.join(", ")
         : formatControlCurrentValue(el);
+
+    if (
+      /\b(rows?\s*per\s*page|page\s*size|per\s*page|go\s*to\s*page|jump\s*to\s*page)\b/.test(
+        labelNorm,
+      )
+    ) {
+      continue;
+    }
 
     if (labelNorm.includes("location")) {
       if (!locationInfo) {
