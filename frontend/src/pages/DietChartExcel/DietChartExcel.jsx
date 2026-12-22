@@ -5,7 +5,17 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Download, FileSpreadsheet, MapPin, RefreshCw, X } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  FileSpreadsheet,
+  Filter,
+  MapPin,
+  RefreshCw,
+  X,
+} from "lucide-react";
 import { api, downloadApiPostBlob } from "../../lib/api";
 import { saveOrOpenBlob } from "../../lib/download";
 import {
@@ -17,6 +27,7 @@ import {
 import RecipeYouTubeVideo from "../../components/RecipeYouTubeVideo/RecipeYouTubeVideo";
 import { resolveIngredientStockStatus } from "../../lib/recipeStockStatus";
 import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";
+import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import "../DietChart/dietChart.css";
 
 const MEAL_TIMINGS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
@@ -104,6 +115,28 @@ export default function DietChartExcel() {
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
   const [holidays, setHolidays] = useState([]);
+  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(true);
+  const filterCardRef = useRef(null);
+  const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
+    locationId,
+    startDate,
+    endDate,
+    filtersOpen,
+  ]);
+  const scrollToFilters = useCallback(() => {
+    setFiltersOpen(true);
+    requestAnimationFrame(() => {
+      if (filterCardRef.current) {
+        const y =
+          filterCardRef.current.getBoundingClientRect().top +
+          window.scrollY -
+          (stickyHeaderOffset || 0) -
+          8;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      }
+    });
+  }, [stickyHeaderOffset]);
   const [recipeDetailModal, setRecipeDetailModal] = useState(null);
   const recipesCacheRef = useRef(null);
   const ingredientMetaCacheRef = useRef(null);
@@ -428,9 +461,63 @@ export default function DietChartExcel() {
   const selectedLocationName =
     locations.find((loc) => String(loc.id) === String(locationId))?.name || "";
 
+  const shortStartLabel = formatDateLabel(startDate).dateText;
+  const shortEndLabel = formatDateLabel(endDate).dateText;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      <div className="card">
+      {showFloatingBanner ? (
+        <div
+          className="report-sticky-filter-banner"
+          style={{
+            top: `${stickyHeaderOffset}px`,
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "10px",
+            flexWrap: "wrap",
+          }}
+          role="button"
+          tabIndex={0}
+          aria-label="Scroll to filters"
+          onClick={scrollToFilters}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              scrollToFilters();
+            }
+          }}
+        >
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+            <Filter size={14} />
+            <span>
+              {selectedLocationName ? (
+                <>
+                  <strong>{selectedLocationName}</strong> ·{" "}
+                </>
+              ) : null}
+              {shortStartLabel} – {shortEndLabel} · <strong>{totalRecipes}</strong> recipes
+            </span>
+          </div>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+              fontSize: "12px",
+              fontWeight: 600,
+              color: "var(--primary)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            Filters
+            <ChevronUp size={14} />
+          </span>
+        </div>
+      ) : null}
+
+      <div ref={filterCardRef} className="card">
         <div
           style={{
             display: "flex",
@@ -438,19 +525,44 @@ export default function DietChartExcel() {
             alignItems: "center",
             justifyContent: "space-between",
             gap: "12px",
-            marginBottom: "14px",
+            marginBottom: filtersOpen ? "14px" : 0,
           }}
         >
-          <div>
-            <h1 style={{ display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
-              <FileSpreadsheet size={20} />
-              Recipe List
-            </h1>
-            <p className="muted" style={{ margin: "4px 0 0" }}>
-              Download scheduled diet chart recipes for any period with dates merged in rows and
-              diet timings in columns.
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((prev) => !prev)}
+            aria-expanded={filtersOpen}
+            aria-label={filtersOpen ? "Collapse filters" : "Expand filters"}
+            style={{
+              background: "none",
+              border: "none",
+              padding: 0,
+              margin: 0,
+              color: "inherit",
+              textAlign: "left",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "flex-start",
+              gap: "8px",
+              flex: "1 1 220px",
+              minWidth: 0,
+            }}
+          >
+            <span style={{ display: "inline-flex", alignItems: "center", paddingTop: "3px" }}>
+              {filtersOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </span>
+            <div>
+              <h1 style={{ display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
+                <FileSpreadsheet size={20} />
+                Recipe List
+              </h1>
+              <p className="muted" style={{ margin: "4px 0 0" }}>
+                {filtersOpen
+                  ? "Download scheduled diet chart recipes for any period with dates merged in rows and diet timings in columns."
+                  : `${selectedLocationName ? `${selectedLocationName} · ` : ""}${shortStartLabel} – ${shortEndLabel}`}
+              </p>
+            </div>
+          </button>
           <button
             type="button"
             className="primary"
@@ -463,6 +575,8 @@ export default function DietChartExcel() {
           </button>
         </div>
 
+        {filtersOpen && (
+          <>
         <div
           style={{
             display: "grid",
@@ -576,20 +690,37 @@ export default function DietChartExcel() {
             {error}
           </div>
         )}
+          </>
+        )}
       </div>
 
       <div className="card">
-        <div
+        <button
+          type="button"
+          onClick={() => setPreviewOpen((prev) => !prev)}
+          aria-expanded={previewOpen}
+          aria-label={previewOpen ? "Collapse preview" : "Expand preview"}
           style={{
+            width: "100%",
+            background: "none",
+            border: "none",
+            padding: 0,
+            margin: 0,
+            marginBottom: previewOpen ? "12px" : 0,
+            color: "inherit",
+            cursor: "pointer",
             display: "flex",
             flexWrap: "wrap",
             alignItems: "center",
             justifyContent: "space-between",
             gap: "8px",
-            marginBottom: "12px",
+            textAlign: "left",
           }}
         >
-          <h2 style={{ margin: 0 }}>Preview</h2>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+            {previewOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            <h2 style={{ margin: 0 }}>Preview</h2>
+          </span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             {selectedLocationName && (
               <span className="badge">{selectedLocationName}</span>
@@ -597,9 +728,9 @@ export default function DietChartExcel() {
             <span className="badge">{dateBlocks.length} days</span>
             <span className="badge">{totalRecipes} recipes</span>
           </div>
-        </div>
+        </button>
 
-        {loading ? (
+        {!previewOpen ? null : loading ? (
           <p className="muted" style={{ margin: "12px 0" }}>
             Loading scheduled recipes…
           </p>
