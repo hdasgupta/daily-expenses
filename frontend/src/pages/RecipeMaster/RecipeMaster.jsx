@@ -709,6 +709,7 @@ export default function RecipeMaster({ user }) {
   useEffect(() => {
     if (!ingredientDropdownOpen) return undefined;
     const handleOutsideClick = (event) => {
+      if (event.target?.closest?.(".raja-widget")) return;
       if (ingredientPickerRef.current && !ingredientPickerRef.current.contains(event.target)) {
         setIngredientDropdownOpen(false);
       }

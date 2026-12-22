@@ -986,7 +986,8 @@ export async function syncAndReadSuggestions(mainContentRef, fieldLabel, queryTe
   const el = findControlByLabel(root, fieldLabel);
   if (!el) return [];
 
-  // Open the page's React dropdown and sync the typed text
+  // Open the page's React dropdown (focusin bubbles to React) without stealing cursor/focus
+  el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
   el.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
   setReactControlValue(el, queryText);
 
@@ -1018,15 +1019,29 @@ export async function selectLiveSuggestion(mainContentRef, fieldLabel, optionLab
   const el = findControlByLabel(root, fieldLabel);
   if (!el) return { ok: false, reason: `Couldn't find "${fieldLabel}" on this page.` };
 
-  el.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
-  await waitMs(60);
-
   const picker = el.closest(".diet-ingredient-picker") || el.parentElement?.parentElement || root;
-  const optionEls = [
-    ...picker.querySelectorAll(
-      ".diet-ingredient-dropdown .diet-ingredient-option, [role='option'], .suggestion-item, .autocomplete-option",
-    ),
-  ].filter((opt) => opt.offsetParent !== null);
+  const getOptions = () =>
+    [
+      ...picker.querySelectorAll(
+        ".diet-ingredient-dropdown .diet-ingredient-option, [role='option'], .suggestion-item, .autocomplete-option",
+      ),
+    ].filter((opt) => opt.offsetParent !== null);
+
+  let optionEls = getOptions();
+  if (!optionEls.length) {
+    // Open React dropdown without moving focus/cursor away from Raja
+    el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    el.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+    const prevVal = String(el.value || "");
+    setReactControlValue(el, optionLabel);
+    await waitMs(90);
+    optionEls = getOptions();
+    if (!optionEls.length && prevVal !== optionLabel) {
+      setReactControlValue(el, prevVal);
+      await waitMs(60);
+      optionEls = getOptions();
+    }
+  }
 
   const wanted = norm(optionLabel);
   const match =
@@ -1036,9 +1051,13 @@ export async function selectLiveSuggestion(mainContentRef, fieldLabel, optionLab
   if (!match) {
     return { ok: false, reason: `Suggestion "${optionLabel}" wasn't found.` };
   }
+
+  const pickedLabel = (match.textContent || optionLabel).replace(/\s+/g, " ").trim();
   match.click();
-  await waitMs(60);
-  return { ok: true, label: (match.textContent || optionLabel).replace(/\s+/g, " ").trim() };
+  await waitMs(90);
+
+  const selectedItems = readSelectedSuggestionChips(mainContentRef, fieldLabel);
+  return { ok: true, label: pickedLabel, selectedItems };
 }
 
 export function readSelectedSuggestionChips(mainContentRef, fieldLabel) {

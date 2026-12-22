@@ -360,7 +360,9 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                                       },
                                     ]);
                                     setSelectedChips(
-                                      readSelectedSuggestionChips(mainContentRef, field.label),
+                                      Array.isArray(res.selectedItems) && res.selectedItems.length
+                                        ? res.selectedItems
+                                        : readSelectedSuggestionChips(mainContentRef, field.label),
                                     );
                                     setInlineValue("");
                                     const refreshed = await syncAndReadSuggestions(
