@@ -141556,5 +141556,228 @@
       }
     ],
     "notes": "Pantry-friendly eggless milk pudding made entirely with milk powder, water, and cornflour—no fresh or whole liquid milk needed."
+  },
+  {
+    "id": "static-2123",
+    "name": "Veg Patties (Bakery-Style Flaky Puff Pastry with Spiced Potato & Vegetable Filling)",
+    "category": "Snacks",
+    "region": "Indian",
+    "prepMinutes": 25,
+    "cookMinutes": 25,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Puff Pastry Sheets",
+        "quantity": "6",
+        "unit": "pcs"
+      },
+      {
+        "name": "Potatoes (Boiled & Mashed)",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Green Peas (Boiled)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Carrot (Finely Diced)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Onion (Finely Chopped)",
+        "quantity": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "Green Chillies (Finely Chopped)",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cumin Seeds",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Amchur (Dry Mango Powder)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fresh Coriander Leaves (Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Butter or Milk (For Brushing)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prepare spiced vegetable filling",
+        "text": "Heat oil in a pan and crackle cumin seeds. Saute chopped onion and green chillies until translucent, then stir in ginger-garlic paste. Add diced carrot, boiled peas, turmeric, red chilli powder, coriander powder, and salt; cook 3–4 minutes until tender.",
+        "minutes": 8
+      },
+      {
+        "section": "Mash and finish filling",
+        "text": "Fold in boiled mashed potatoes, garam masala, amchur, and chopped coriander. Mix well, cook 2 minutes, then remove from heat and let the filling cool completely before stuffing.",
+        "minutes": 4
+      },
+      {
+        "section": "Fill and fold pastry sheets",
+        "text": "Preheat the oven to 200°C. Place 2 tbsp of cooled filling in the center of each puff pastry square, fold diagonally into a triangle, and seal the edges gently by pressing with a fork.",
+        "minutes": 6
+      },
+      {
+        "section": "Bake until golden and flaky",
+        "text": "Arrange patties on a lined baking tray, brush the tops lightly with milk or melted butter, and bake for 20–25 minutes until puffed and crisp golden brown. Serve warm with tomato ketchup.",
+        "minutes": 25
+      }
+    ],
+    "notes": "Ensure the vegetable filling is completely cool and dry before sealing inside puff pastry so the layers stay crisp and flaky."
+  },
+  {
+    "id": "static-2124",
+    "name": "Egg Patties (Bakery-Style Flaky Puff Pastry with Spiced Boiled Egg Filling)",
+    "category": "Snacks",
+    "region": "Bengali",
+    "prepMinutes": 20,
+    "cookMinutes": 25,
+    "servings": 6,
+    "ingredients": [
+      {
+        "name": "Puff Pastry Sheets",
+        "quantity": "6",
+        "unit": "pcs"
+      },
+      {
+        "name": "Boiled Eggs (Halved or Chopped)",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion (Finely Chopped)",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Green Chillies (Finely Chopped)",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Tomato (Finely Chopped)",
+        "quantity": "1",
+        "unit": "small"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fresh Coriander Leaves (Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Beaten Egg or Milk (For Wash)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cook spiced onion masala",
+        "text": "Heat oil in a pan and saute finely chopped onion with green chillies until soft and lightly golden. Add ginger-garlic paste and cook until raw aroma fades, then add chopped tomato, turmeric, red chilli powder, pepper, and salt; cook until thick and dry.",
+        "minutes": 8
+      },
+      {
+        "section": "Finish egg filling",
+        "text": "Mix in garam masala and chopped coriander, then cool the masala completely. You can either gently fold in chopped boiled eggs or keep half a boiled egg to place on top of the masala inside each patty.",
+        "minutes": 4
+      },
+      {
+        "section": "Assemble egg patties",
+        "text": "Preheat the oven to 200°C. Place a spoonful of cooled onion masala (and half a boiled egg, cut side down, if using halves) onto each puff pastry square. Fold diagonally into a triangle and seal edges with a fork.",
+        "minutes": 6
+      },
+      {
+        "section": "Bake until crisp golden",
+        "text": "Brush the tops with beaten egg or milk for a bakery-style glossy sheen. Bake on a lined tray for 20–25 minutes until puffed, flaky, and deeply golden. Serve hot with kasundi or tomato ketchup.",
+        "minutes": 25
+      }
+    ],
+    "notes": "Keep the masala dry with no excess oil or water so the bottom pastry layer bakes evenly without turning soggy."
   }
 ]
