@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Download, FileSpreadsheet, MapPin, RefreshCw } from "lucide-react";
+import { CalendarDays, Download, FileSpreadsheet, MapPin, RefreshCw, X } from "lucide-react";
 import { api, downloadApiPostBlob } from "../../lib/api";
 import { saveOrOpenBlob } from "../../lib/download";
 import {
@@ -14,6 +14,10 @@ import {
   isValidCoordinates,
   pickBestLocation,
 } from "../../lib/locationTracker";
+import RecipeYouTubeVideo from "../../components/RecipeYouTubeVideo/RecipeYouTubeVideo";
+import { resolveIngredientStockStatus } from "../../lib/recipeStockStatus";
+import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";
+import "../DietChart/dietChart.css";
 
 const MEAL_TIMINGS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
 
@@ -100,6 +104,147 @@ export default function DietChartExcel() {
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
   const [holidays, setHolidays] = useState([]);
+  const [recipeDetailModal, setRecipeDetailModal] = useState(null);
+  const recipesCacheRef = useRef(null);
+  const ingredientMetaCacheRef = useRef(null);
+  const [ingredientMeta, setIngredientMeta] = useState({
+    mappedItems: {},
+    inStockItemIdSet: new Set(),
+    inStockItemNameSet: new Set(),
+    stockStatusByItemId: {},
+    stockStatusByItemName: {},
+  });
+  const {
+    mounted: recipeModalMounted,
+    closing: recipeModalClosing,
+    value: activeRecipeModal,
+  } = useAnimatedPresence(recipeDetailModal, 190);
+
+  const openRecipeDetail = useCallback(async (item) => {
+    const targetName = String(item?.name || "").trim();
+    const targetId = item?.recipe?.id ?? item?.id ?? null;
+    if (!targetName) return;
+
+    const hasFullDetails = (r) =>
+      Boolean(r && Array.isArray(r.ingredients) && r.ingredients.length > 0 && Array.isArray(r.steps));
+
+    const findMatch = (list) => {
+      if (targetId != null) {
+        const byId = list.find((r) => String(r?.id) === String(targetId));
+        if (byId) return byId;
+      }
+      const needle = targetName.toLowerCase();
+      const exact = list.find((r) => String(r?.name || "").trim().toLowerCase() === needle);
+      if (exact) return exact;
+      const baseNeedle = needle.split("(")[0].trim();
+      return (
+        list.find((r) => {
+          const rName = String(r?.name || "").trim().toLowerCase();
+          return (
+            rName.split("(")[0].trim() === baseNeedle ||
+            rName.includes(needle) ||
+            needle.includes(rName)
+          );
+        }) || null
+      );
+    };
+
+    const applyMeta = (metaRes) => {
+      if (!metaRes || typeof metaRes !== "object") return;
+      ingredientMetaCacheRef.current = metaRes;
+      setIngredientMeta({
+        mappedItems:
+          metaRes.mappedItems && typeof metaRes.mappedItems === "object"
+            ? metaRes.mappedItems
+            : {},
+        inStockItemIdSet: new Set(
+          Array.isArray(metaRes.inStockItemIds)
+            ? metaRes.inStockItemIds.map((id) => Number(id))
+            : [],
+        ),
+        inStockItemNameSet: new Set(
+          Array.isArray(metaRes.inStockItemNames)
+            ? metaRes.inStockItemNames.map((n) => String(n || "").trim().toLowerCase())
+            : [],
+        ),
+        stockStatusByItemId:
+          metaRes.stockStatusByItemId && typeof metaRes.stockStatusByItemId === "object"
+            ? metaRes.stockStatusByItemId
+            : {},
+        stockStatusByItemName:
+          metaRes.stockStatusByItemName && typeof metaRes.stockStatusByItemName === "object"
+            ? metaRes.stockStatusByItemName
+            : {},
+      });
+    };
+
+    const inlineRecipe = hasFullDetails(item?.recipe) ? item.recipe : null;
+    if (inlineRecipe && ingredientMetaCacheRef.current) {
+      setRecipeDetailModal({
+        recipeName: targetName,
+        loading: false,
+        recipe: inlineRecipe,
+        error: "",
+      });
+      return;
+    }
+
+    if (!inlineRecipe && Array.isArray(recipesCacheRef.current) && ingredientMetaCacheRef.current) {
+      const matched = findMatch(recipesCacheRef.current);
+      setRecipeDetailModal({
+        recipeName: targetName,
+        loading: false,
+        recipe: matched,
+        error: matched ? "" : "Full recipe details were not found in Recipe Master.",
+      });
+      return;
+    }
+
+    setRecipeDetailModal({
+      recipeName: targetName,
+      loading: true,
+      recipe: inlineRecipe,
+      error: "",
+    });
+    try {
+      const [res, metaRes] = await Promise.all([
+        inlineRecipe
+          ? Promise.resolve(null)
+          : Array.isArray(recipesCacheRef.current)
+            ? Promise.resolve(recipesCacheRef.current)
+            : api("/recipes", { silent: true }),
+        ingredientMetaCacheRef.current
+          ? Promise.resolve(ingredientMetaCacheRef.current)
+          : api("/ingredient-mappings/skipped", { silent: true }).catch(() => null),
+      ]);
+      if (metaRes) applyMeta(metaRes);
+      if (inlineRecipe) {
+        setRecipeDetailModal({
+          recipeName: targetName,
+          loading: false,
+          recipe: inlineRecipe,
+          error: "",
+        });
+        return;
+      }
+      const list = Array.isArray(res) ? res : [];
+      recipesCacheRef.current = list;
+      const matched = findMatch(list);
+      setRecipeDetailModal({
+        recipeName: targetName,
+        loading: false,
+        recipe: matched,
+        error: matched ? "" : "Full recipe details were not found in Recipe Master.",
+      });
+    } catch (err) {
+      setRecipeDetailModal({
+        recipeName: targetName,
+        loading: false,
+        recipe: null,
+        error: err?.message || "Failed to load recipe details.",
+      });
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -241,7 +386,7 @@ export default function DietChartExcel() {
         });
       }
       const name = String(entry?.recipe?.name || "Recipe").trim() || "Recipe";
-      grouped.get(iso)[meal].push(name);
+      grouped.get(iso)[meal].push({ name, recipe: entry?.recipe || null });
       totals[meal] += 1;
       count += 1;
     }
@@ -260,7 +405,7 @@ export default function DietChartExcel() {
       const rowSpan = Math.max(1, ...columns.map((m) => meals[m].length));
       const rows = Array.from({ length: rowSpan }, (_, idx) => ({
         idx,
-        values: columns.map((m) => meals[m][idx] || ""),
+        values: columns.map((m) => meals[m][idx] || null),
       }));
       const [y, m, d] = iso.split("-").map(Number);
       const isSunday = new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0;
@@ -557,7 +702,7 @@ export default function DietChartExcel() {
                           )}
                         </td>
                       )}
-                      {row.values.map((recipeName, mealIdx) => (
+                      {row.values.map((recipeItem, mealIdx) => (
                         <td
                           key={activeTimings[mealIdx]}
                           style={{
@@ -567,7 +712,31 @@ export default function DietChartExcel() {
                             verticalAlign: "middle",
                           }}
                         >
-                          {recipeName || <span className="muted">—</span>}
+                          {recipeItem ? (
+                            <button
+                              type="button"
+                              onClick={() => void openRecipeDetail(recipeItem)}
+                              title={`View ${recipeItem.name} details`}
+                              style={{
+                                background: "none",
+                                border: "none",
+                                padding: 0,
+                                margin: 0,
+                                color: "inherit",
+                                font: "inherit",
+                                fontWeight: 500,
+                                textAlign: "left",
+                                cursor: "pointer",
+                                textDecoration: "underline",
+                                textDecorationColor: "color-mix(in srgb, currentColor 35%, transparent)",
+                                textUnderlineOffset: "2px",
+                              }}
+                            >
+                              {recipeItem.name}
+                            </button>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
                         </td>
                       ))}
                     </tr>
@@ -602,6 +771,121 @@ export default function DietChartExcel() {
           </div>
         )}
       </div>
+
+      {recipeModalMounted && activeRecipeModal
+        ? (() => {
+            const closingClass = recipeModalClosing ? " is-closing" : "";
+            const { recipeName, loading: rLoading, recipe, error: rError } = activeRecipeModal;
+            const title = recipe?.name || recipeName || "Recipe Details";
+            const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
+            const steps = Array.isArray(recipe?.steps) ? recipe.steps : [];
+            return (
+              <div
+                className={`diet-modal-backdrop${closingClass}`}
+                role="dialog"
+                aria-modal="true"
+                aria-label={`${title} details`}
+                style={{ zIndex: 1300 }}
+                onMouseDown={(e) =>
+                  !recipeModalClosing && e.target === e.currentTarget && setRecipeDetailModal(null)
+                }
+              >
+                <section className={`diet-modal${closingClass}`}>
+                  <header>
+                    <h2>{title}</h2>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      onClick={() => setRecipeDetailModal(null)}
+                      aria-label="Close"
+                    >
+                      <X size={18} />
+                    </button>
+                  </header>
+
+                  {rLoading ? (
+                    <p className="diet-muted">Loading recipe details…</p>
+                  ) : rError ? (
+                    <p className="diet-muted">{rError}</p>
+                  ) : recipe ? (
+                    <>
+                      <p className="diet-muted">
+                        {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
+                        {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}
+                        {recipe.approxRecipePrice != null
+                          ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
+                          : ""}
+                      </p>
+                      <h3>Ingredients</h3>
+                      <div className="diet-ingredients">
+                        {ingredients.map((ingredient, i) => {
+                          const ingName = typeof ingredient === "string" ? ingredient : ingredient.name;
+                          const ingKey = String(ingName || "")
+                            .trim()
+                            .toLowerCase()
+                            .replace(/\s+/g, " ");
+                          const mapped = ingredientMeta.mappedItems?.[ingKey];
+                          const stockStatus = resolveIngredientStockStatus({
+                            ingredient: typeof ingredient === "string" ? { name: ingredient } : ingredient,
+                            mapped,
+                            ingKey,
+                            stockStatusByItemId: ingredientMeta.stockStatusByItemId,
+                            stockStatusByItemName: ingredientMeta.stockStatusByItemName,
+                            inStockItemIdSet: ingredientMeta.inStockItemIdSet,
+                            inStockItemNameSet: ingredientMeta.inStockItemNameSet,
+                          });
+                          return (
+                            <div className="diet-view-ingredient" key={i}>
+                              <span>
+                                {ingName}
+                                {mapped?.itemName ? (
+                                  <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                                ) : null}
+                                {stockStatus === "in_stock" ? (
+                                  <span className="diet-stock-badge in-stock">In Stock</span>
+                                ) : stockStatus === "low_stock" ? (
+                                  <span className="diet-stock-badge low-stock">Low Stock</span>
+                                ) : stockStatus ? (
+                                  <span className="diet-stock-badge out-of-stock">Out of Stock</span>
+                                ) : null}
+                              </span>
+                              <strong>
+                                {typeof ingredient === "string"
+                                  ? "As needed"
+                                  : [ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") ||
+                                    "As needed"}
+                              </strong>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <h3>Preparation</h3>
+                      <ol className="diet-steps">
+                        {steps.map((step, i) => {
+                          const isObj = step && typeof step === "object";
+                          return (
+                            <li key={i}>
+                              <strong>{(isObj && step.section) || `Step ${i + 1}`}</strong>
+                              <span className="diet-time">{(isObj && step.minutes) || 0} min</span>
+                              <p>{isObj ? step.text : String(step || "")}</p>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                      {recipe.notes ? (
+                        <>
+                          <h3>Notes</h3>
+                          <p>{recipe.notes}</p>
+                        </>
+                      ) : null}
+                      <RecipeYouTubeVideo recipeName={recipe.name} />
+                    </>
+                  ) : null}
+                </section>
+              </div>
+            );
+          })()
+        : null}
     </div>
   );
 }
