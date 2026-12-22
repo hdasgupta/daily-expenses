@@ -365,12 +365,10 @@ function fillFieldInDom(root, fieldHint, rawValue) {
       return { ok: false, reason: `Option "${rawValue}" wasn't found in "${fieldHint}".` };
     }
     setReactControlValue(target, option.value);
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
     return { ok: true, applied: option.textContent?.trim() || rawValue, label: fieldHint };
   }
 
   setReactControlValue(target, rawValue);
-  target.scrollIntoView({ behavior: "smooth", block: "center" });
   return { ok: true, applied: rawValue, label: fieldHint };
 }
 
@@ -990,7 +988,6 @@ export async function syncAndReadSuggestions(mainContentRef, fieldLabel, queryTe
 
   // Open the page's React dropdown and sync the typed text
   el.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
-  el.focus?.();
   setReactControlValue(el, queryText);
 
   // Wait briefly for React to re-render matching suggestions
@@ -1022,7 +1019,6 @@ export async function selectLiveSuggestion(mainContentRef, fieldLabel, optionLab
   if (!el) return { ok: false, reason: `Couldn't find "${fieldLabel}" on this page.` };
 
   el.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
-  el.focus?.();
   await waitMs(60);
 
   const picker = el.closest(".diet-ingredient-picker") || el.parentElement?.parentElement || root;

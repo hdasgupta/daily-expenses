@@ -54,6 +54,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
 
   const listEndRef = useRef(null);
   const inputRef = useRef(null);
+  const inlineInputRef = useRef(null);
 
   useEffect(() => {
     setFilterSession(null);
@@ -63,6 +64,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
     const activeField = filterSession?.fields?.[filterSession.index];
     if (activeField) {
       setInlineValue(activeField.rawValue ?? "");
+      setTimeout(() => inlineInputRef.current?.focus(), 0);
       if (activeField.type === "suggestion") {
         setSelectedChips(
           Array.isArray(activeField.selectedItems)
@@ -107,9 +109,11 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   useEffect(() => {
     if (open) {
       listEndRef.current?.scrollIntoView({ behavior: "smooth" });
-      inputRef.current?.focus();
+      if (!filterSession) {
+        inputRef.current?.focus();
+      }
     }
-  }, [open, messages]);
+  }, [open, messages, filterSession]);
 
   const sendMessage = async (rawText) => {
     const text = String(rawText ?? input).trim();
@@ -323,6 +327,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                           </div>
                         )}
                         <input
+                          ref={inlineInputRef}
                           type="text"
                           value={inlineValue}
                           placeholder={field.placeholder || `Search ${field.label}…`}
@@ -364,6 +369,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                                       "",
                                     );
                                     setLiveSuggestions(refreshed);
+                                    inlineInputRef.current?.focus();
                                   }
                                 }}
                               >
@@ -377,6 +383,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                       </>
                     ) : field.type === "textarea" ? (
                       <textarea
+                        ref={inlineInputRef}
                         rows={2}
                         value={inlineValue}
                         placeholder={field.placeholder || `Enter ${field.label}…`}
@@ -386,6 +393,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                     ) : (
                       <>
                         <input
+                          ref={inlineInputRef}
                           type={
                             ["date", "number", "search", "email", "tel", "time"].includes(field.type)
                               ? field.type
