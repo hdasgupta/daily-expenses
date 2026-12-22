@@ -122,7 +122,7 @@ const navItems = [
     group: "Diet Chart",
     subGroup: "Stock Analysis",
     path: "/seven-day-stock-coverage",
-    label: "Week Stock Coverage",
+    label: "Stock Coverage",
     icon: BarChart3,
     permission: "add-expense",
     managerOrAdminOnly: true,

@@ -38,12 +38,12 @@ Use these structured examples for few-shot prompting, evals, or intent-router fi
   1. `scroll_to_section({ sectionHeading: "Recent Stock Movements", expandIfCollapsed: true })`
 - **Note**: Explain that each row shows `category_name` as a category badge matching **Stock On Hand**.
 
-## 5. Week Stock Coverage Recipe Lookup
-- **User**: *"Check week stock coverage and see the recipe details"*
+## 5. Stock Coverage Recipe Lookup
+- **User**: *"Check stock coverage and see the recipe details"*
 - **Role Check**: `manager` or `admin`.
 - **Plan**:
   1. `navigate_to_page({ path: "/seven-day-stock-coverage" })`
-  2. `scroll_to_section({ sectionHeading: "Week Stock + To Purchase vs. Planned Stock-Out", expandIfCollapsed: true })`
+  2. `scroll_to_section({ sectionHeading: "Stock Coverage", expandIfCollapsed: true })`
   3. Explain that clicking any recipe inside the breakdown popup opens its full Recipe Master detail modal (with YouTube video, mapped items, and stock status).
 
 ## 6. Inventory Manual Stock In Request (Business Rule)
@@ -78,7 +78,7 @@ Use these structured examples for few-shot prompting, evals, or intent-router fi
 - *"find a recipe" / "youtube video for dish"* → `/recipe-master`
 - *"export menu excel"* → `/diet-chart-excel` (Manager/Admin)
 - *"stock shortage" / "diet vs stock"* → `/recipe-vs-stock` (Manager/Admin)
-- *"7-day stock coverage"* → `/seven-day-stock-coverage` (label: **Week Stock Coverage**, Manager/Admin)
+- *"7-day stock coverage"* → `/seven-day-stock-coverage` (label: **Stock Coverage**, Manager/Admin)
 - *"price history" / "rate trend"* → `/price-trend`
 - *"audit report" / "monthly closing"* → `/audit-pack`
 - *"API docs" / "swagger"* → `https://daily-expenses-8pbr.vercel.app/api/docs`

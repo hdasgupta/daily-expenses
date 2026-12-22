@@ -279,7 +279,7 @@
     },
     {
       "path": "/seven-day-stock-coverage",
-      "label": "Week Stock Coverage",
+      "label": "Stock Coverage",
       "sidebarGroup": "Diet Chart",
       "subGroup": "Stock Analysis",
       "permission": "add-expense",
@@ -294,7 +294,7 @@
       "supportsLocation": true,
       "exports": [],
       "sections": [
-        "Week Stock + To Purchase vs. Planned Stock-Out"
+        "Stock Coverage"
       ],
       "notes": "Clicking a recipe in the breakdown popup opens its full Recipe Master detail modal with YouTube video and stock status badges."
     },

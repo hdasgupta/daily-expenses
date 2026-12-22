@@ -578,7 +578,7 @@ export default function SevenDayStockCoverage() {
       const res = await api(`/inventory?${qs.toString()}`, { silent: true });
       setData(res || null);
     } catch (err) {
-      setError(err?.message || "Failed to load week stock coverage.");
+      setError(err?.message || "Failed to load stock coverage.");
       setData(null);
     } finally {
       setLoading(false);
@@ -732,7 +732,7 @@ export default function SevenDayStockCoverage() {
         >
           <div>
             <h1 style={{ margin: 0, fontSize: "1.2rem" }}>
-              Week Stock + To Purchase vs. Planned Stock-Out
+              Stock Coverage
             </h1>
             <p className="diet-muted" style={{ margin: "4px 0 0", fontSize: "0.84rem" }}>
               Cumulative day-by-day balance · Opening + To Purchase − Planned = Closing · Allows

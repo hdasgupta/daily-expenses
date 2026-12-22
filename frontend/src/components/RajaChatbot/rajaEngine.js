@@ -70,11 +70,11 @@ export const RAJA_ROUTES = [
   },
   {
     path: "/seven-day-stock-coverage",
-    label: "Week Stock Coverage",
+    label: "Stock Coverage",
     permission: "add-expense",
     managerOrAdminOnly: true,
     synonyms: ["week stock coverage", "stock coverage", "7 day stock coverage", "7-day stock coverage", "coverage"],
-    sections: ["Week Stock + To Purchase vs. Planned Stock-Out"],
+    sections: ["Stock Coverage"],
   },
   {
     path: "/report",
