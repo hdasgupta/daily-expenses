@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   Filter,
   MapPin,
+  PackageMinus,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -140,6 +141,66 @@ export default function DietChartExcel() {
   const [recipeDetailModal, setRecipeDetailModal] = useState(null);
   const recipesCacheRef = useRef(null);
   const ingredientMetaCacheRef = useRef(null);
+  const stockOutCacheRef = useRef(new Map());
+  const [stockOutState, setStockOutState] = useState({
+    loading: false,
+    data: null,
+  });
+  const [showStockOutModal, setShowStockOutModal] = useState(false);
+
+  const loadRecipeStockOut = useCallback(
+    async (recipeName) => {
+      const cleanName = String(recipeName || "").trim();
+      if (!cleanName) {
+        setStockOutState({ loading: false, data: null });
+        return;
+      }
+      const cacheKey = `${cleanName.toLowerCase()}|${locationId || ""}`;
+      if (stockOutCacheRef.current.has(cacheKey)) {
+        setStockOutState({ loading: false, data: stockOutCacheRef.current.get(cacheKey) });
+        return;
+      }
+      setStockOutState({ loading: true, data: null });
+      try {
+        const qs = new URLSearchParams({
+          mode: "recipe-last-stock-out",
+          includePlanned: "false",
+          recipeName: cleanName,
+          ...(locationId ? { locationId } : {}),
+        });
+        const [actualRes, plannedRes] = await Promise.all([
+          api(`/inventory?${qs.toString()}`, { silent: true }).catch(() => null),
+          api(
+            `/inventory?mode=recipe-planned-stock-out&recipeName=${encodeURIComponent(cleanName)}`,
+            { silent: true },
+          ).catch(() => null),
+        ]);
+        const actualItems = Array.isArray(actualRes?.items) ? actualRes.items : [];
+        const plannedItems = Array.isArray(plannedRes?.items) ? plannedRes.items : [];
+        let resolved = null;
+        if (actualItems.length > 0) {
+          resolved = {
+            source: "actual",
+            date: actualRes?.date || actualRes?.txnDate || "",
+            foodTiming: actualRes?.foodTiming || "",
+            items: actualItems,
+          };
+        } else if (plannedItems.length > 0) {
+          resolved = {
+            source: "planned",
+            date: "",
+            foodTiming: "",
+            items: plannedItems,
+          };
+        }
+        stockOutCacheRef.current.set(cacheKey, resolved);
+        setStockOutState({ loading: false, data: resolved });
+      } catch {
+        setStockOutState({ loading: false, data: null });
+      }
+    },
+    [locationId],
+  );
   const [ingredientMeta, setIngredientMeta] = useState({
     mappedItems: {},
     inStockItemIdSet: new Set(),
@@ -157,6 +218,8 @@ export default function DietChartExcel() {
     const targetName = String(item?.name || "").trim();
     const targetId = item?.recipe?.id ?? item?.id ?? null;
     if (!targetName) return;
+    setShowStockOutModal(false);
+    void loadRecipeStockOut(targetName);
 
     const hasFullDetails = (r) =>
       Boolean(r && Array.isArray(r.ingredients) && r.ingredients.length > 0 && Array.isArray(r.steps));
@@ -277,7 +340,7 @@ export default function DietChartExcel() {
         error: err?.message || "Failed to load recipe details.",
       });
     }
-  }, []);
+  }, [loadRecipeStockOut]);
 
   useEffect(() => {
     let active = true;
@@ -949,21 +1012,59 @@ export default function DietChartExcel() {
                 aria-modal="true"
                 aria-label={`${title} details`}
                 style={{ zIndex: 1300 }}
-                onMouseDown={(e) =>
-                  !recipeModalClosing && e.target === e.currentTarget && setRecipeDetailModal(null)
-                }
+                onMouseDown={(e) => {
+                  if (!recipeModalClosing && e.target === e.currentTarget) {
+                    setShowStockOutModal(false);
+                    setRecipeDetailModal(null);
+                  }
+                }}
               >
                 <section className={`diet-modal${closingClass}`}>
                   <header>
-                    <h2>{title}</h2>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      onClick={() => setRecipeDetailModal(null)}
-                      aria-label="Close"
-                    >
-                      <X size={18} />
-                    </button>
+                    <h2 style={{ flex: 1, minWidth: 0 }}>{title}</h2>
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        disabled={stockOutState.loading || !stockOutState.data}
+                        onClick={() => setShowStockOutModal(true)}
+                        title={
+                          stockOutState.loading
+                            ? "Checking stock-out…"
+                            : stockOutState.data?.source === "actual"
+                              ? "View Actual Stock Out"
+                              : stockOutState.data?.source === "planned"
+                                ? "View Planned Stock Out"
+                                : "No actual or planned stock-out available"
+                        }
+                        aria-label={
+                          stockOutState.loading
+                            ? "Checking stock-out"
+                            : stockOutState.data?.source === "actual"
+                              ? "View Actual Stock Out"
+                              : stockOutState.data?.source === "planned"
+                                ? "View Planned Stock Out"
+                                : "No actual or planned stock-out available"
+                        }
+                        style={{
+                          opacity: stockOutState.loading || !stockOutState.data ? 0.45 : 1,
+                          cursor: stockOutState.loading || !stockOutState.data ? "not-allowed" : "pointer",
+                        }}
+                      >
+                        <PackageMinus size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        onClick={() => {
+                          setShowStockOutModal(false);
+                          setRecipeDetailModal(null);
+                        }}
+                        aria-label="Close"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
                   </header>
 
                   {rLoading ? (
@@ -1044,6 +1145,70 @@ export default function DietChartExcel() {
                       <RecipeYouTubeVideo recipeName={recipe.name} />
                     </>
                   ) : null}
+                </section>
+              </div>
+            );
+          })()
+        : null}
+
+      {showStockOutModal && stockOutState.data && activeRecipeModal
+        ? (() => {
+            const isActual = stockOutState.data.source === "actual";
+            const items = Array.isArray(stockOutState.data.items) ? stockOutState.data.items : [];
+            const dateLabel = stockOutState.data.date
+              ? formatDateLabel(stockOutState.data.date).dateText
+              : "";
+            return (
+              <div
+                className="diet-modal-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`${isActual ? "Actual" : "Planned"} stock-out for ${activeRecipeModal.recipe?.name || activeRecipeModal.recipeName}`}
+                style={{ zIndex: 1310 }}
+                onMouseDown={(e) =>
+                  e.target === e.currentTarget && setShowStockOutModal(false)
+                }
+              >
+                <section className="diet-modal" style={{ maxWidth: "460px", width: "94vw" }}>
+                  <header>
+                    <div>
+                      <h2 style={{ margin: 0 }}>
+                        {isActual ? "Actual Stock Out" : "Planned Stock Out"}
+                      </h2>
+                      <p className="diet-muted" style={{ margin: "2px 0 0" }}>
+                        {activeRecipeModal.recipe?.name || activeRecipeModal.recipeName}
+                        {isActual && dateLabel ? ` · ${dateLabel}` : ""}
+                        {isActual && stockOutState.data.foodTiming
+                          ? ` · ${stockOutState.data.foodTiming}`
+                          : ""}
+                        {!isActual ? " · Saved planned template" : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      onClick={() => setShowStockOutModal(false)}
+                      aria-label="Close"
+                    >
+                      <X size={18} />
+                    </button>
+                  </header>
+                  <div className="diet-ingredients">
+                    {items.map((it, i) => (
+                      <div className="diet-view-ingredient" key={`${it.itemId || it.itemName}-${i}`}>
+                        <span>
+                          {it.itemName || "Item"}
+                          {it.categoryName ? (
+                            <span className="diet-mapped-item-tag">{it.categoryName}</span>
+                          ) : null}
+                        </span>
+                        <strong>
+                          {[it.quantity, it.unitName || it.unit].filter((v) => v != null && v !== "").join(" ") ||
+                            "—"}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
                 </section>
               </div>
             );
