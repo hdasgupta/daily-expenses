@@ -434,6 +434,30 @@ export function buildDietChartRecipeHtml({
     tfoot td.date-col { text-align: center; }
     .empty-msg { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 0.92rem; }
     .hint { font-size: 0.78rem; color: var(--muted); margin: 8px 0 0; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    .chart-box { background: var(--band-b); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; }
+    .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .chart-head h2 { margin: 0; font-size: 0.92rem; }
+    .chart-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+    .chart-toggle button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 0.72rem; font-weight: 600; padding: 3px 8px; cursor: pointer; }
+    .chart-toggle button.active { background: var(--primary); color: #fff; }
+    html.dark .chart-toggle button.active { color: #052e2b; }
+    .chart-donut-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+    .chart-legend { display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem; padding: 2px 5px; border-radius: 6px; cursor: pointer; }
+    .legend-item:hover { background: var(--primary-soft); }
+    .legend-left { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+    .chart-svg { display: block; width: 100%; height: auto; }
+    .chart-hit { cursor: pointer; transition: opacity 0.14s ease; }
+    .chart-hit:hover { opacity: 0.85; }
+    .chart-tip {
+      position: fixed; pointer-events: none; z-index: 2000; display: none;
+      background: var(--card); color: var(--text); border: 1px solid var(--line);
+      border-radius: 9px; padding: 6px 9px; font-size: 0.78rem;
+      box-shadow: 0 10px 26px rgba(10, 32, 50, 0.22);
+    }
+    .chart-tip strong { display: block; }
 
     /* Modal popups */
     .modal-backdrop {
@@ -524,7 +548,7 @@ export function buildDietChartRecipeHtml({
     }
     @media print {
       body { background: #ffffff; padding: 0; }
-      .toolbar, .hint, .modal-backdrop { display: none !important; }
+      .toolbar, .hint, .modal-backdrop, .chart-toggle, .chart-tip { display: none !important; }
       .card { box-shadow: none; border: none; padding: 0; }
       .table-wrap { border: none; overflow: visible; }
       table { min-width: 0; }
@@ -554,6 +578,31 @@ export function buildDietChartRecipeHtml({
         </div>
       </div>
       <p class="hint">Tap any recipe name to open its Recipe Details popup, then tap the Stock Out icon inside to view Actual (or Planned) stock-out.</p>
+    </div>
+
+    <div class="card" id="chartCard">
+      <div class="charts-grid">
+        <div class="chart-box" data-box="meal">
+          <div class="chart-head">
+            <h2>Meal Distribution</h2>
+            <div class="chart-toggle">
+              <button type="button" data-mode="donut" class="active">Donut</button>
+              <button type="button" data-mode="bar">Bar</button>
+            </div>
+          </div>
+          <div id="mealChart"></div>
+        </div>
+        <div class="chart-box" data-box="so">
+          <div class="chart-head">
+            <h2>Stock-Out Coverage</h2>
+            <div class="chart-toggle">
+              <button type="button" data-mode="bar" class="active">Bar</button>
+              <button type="button" data-mode="donut">Donut</button>
+            </div>
+          </div>
+          <div id="soChart"></div>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -590,6 +639,7 @@ export function buildDietChartRecipeHtml({
     </section>
   </div>
 
+  <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
   <script id="recipe-data" type="application/json">${safeJsonForScript(payload)}</script>
   <script>
     (function () {
@@ -635,12 +685,99 @@ export function buildDietChartRecipeHtml({
         return false;
       }
 
+      var PALETTE = ["#0f766e", "#2563eb", "#d97706", "#e11d48", "#7c3aed"];
+      var SO_COLORS = ["#16a34a", "#d97706", "#94a3b8"];
+      var chartModes = { meal: "donut", so: "bar" };
+      var lastMealStats = [];
+      var lastSoStats = [];
+      var tipEl = document.getElementById("chartTip");
+      function showTip(ev, title, detail) {
+        if (!tipEl) return;
+        tipEl.innerHTML = "<strong>" + esc(title) + "</strong><span>" + esc(detail) + "</span>";
+        tipEl.style.display = "block";
+        var x = (ev.clientX || (ev.touches && ev.touches[0] ? ev.touches[0].clientX : 100)) + 14;
+        var y = (ev.clientY || (ev.touches && ev.touches[0] ? ev.touches[0].clientY : 100)) - 10;
+        var w = tipEl.offsetWidth || 140, h = tipEl.offsetHeight || 42;
+        if (x + w > window.innerWidth - 10) x = Math.max(10, x - w - 26);
+        if (y + h > window.innerHeight - 10) y = Math.max(10, window.innerHeight - h - 10);
+        tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+      }
+      function hideTip() { if (tipEl) tipEl.style.display = "none"; }
+      function polarToXY(cx, cy, r, deg) {
+        var rad = (deg - 90) * Math.PI / 180;
+        return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+      }
+      function arcPath(cx, cy, ro, ri, startDeg, endDeg) {
+        if (endDeg - startDeg >= 359.9) endDeg = startDeg + 359.9;
+        var p1 = polarToXY(cx, cy, ro, startDeg), p2 = polarToXY(cx, cy, ro, endDeg);
+        var p3 = polarToXY(cx, cy, ri, endDeg), p4 = polarToXY(cx, cy, ri, startDeg);
+        var lg = (endDeg - startDeg) > 180 ? 1 : 0;
+        return "M" + p1[0].toFixed(2) + " " + p1[1].toFixed(2) + " A" + ro + " " + ro + " 0 " + lg + " 1 " + p2[0].toFixed(2) + " " + p2[1].toFixed(2) +
+          " L" + p3[0].toFixed(2) + " " + p3[1].toFixed(2) + " A" + ri + " " + ri + " 0 " + lg + " 0 " + p4[0].toFixed(2) + " " + p4[1].toFixed(2) + " Z";
+      }
+      function drawMiniChart(elId, items, colors, mode, centerLbl) {
+        var el = document.getElementById(elId);
+        if (!el) return;
+        var total = items.reduce(function (a, b) { return a + b.value; }, 0);
+        if (mode === "donut") {
+          var cx = 66, cy = 66, ro = 56, ri = 32, angle = 0;
+          var svg = '<div class="chart-donut-wrap"><svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="' + esc(centerLbl) + '">';
+          var pos = items.filter(function (x) { return x.value > 0; });
+          if (!pos.length || total <= 0) {
+            svg += '<circle cx="' + cx + '" cy="' + cy + '" r="44" fill="none" stroke="var(--line)" stroke-width="24"></circle>';
+          } else {
+            for (var i = 0; i < pos.length; i++) {
+              var it = pos[i], sweep = (it.value / total) * 360, sh = ((it.value / total) * 100).toFixed(1);
+              var cIdx = items.indexOf(it);
+              svg += '<path class="chart-hit" d="' + arcPath(cx, cy, ro, ri, angle, angle + sweep) + '" fill="' + colors[cIdx % colors.length] + '" stroke="var(--card)" stroke-width="1.5" data-lbl="' + esc(it.label) + '" data-detail="' + esc(it.value + " recipe(s) · " + sh + "%") + '"></path>';
+              angle += sweep;
+            }
+          }
+          svg += '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" font-size="9" fill="var(--muted)">' + esc(centerLbl) + '</text>';
+          svg += '<text x="' + cx + '" y="' + (cy + 12) + '" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text)">' + total + '</text></svg><div class="chart-legend">';
+          for (var j = 0; j < items.length; j++) {
+            var lj = items[j], ls = total > 0 ? ((lj.value / total) * 100).toFixed(1) : "0.0";
+            svg += '<div class="legend-item chart-hit" data-lbl="' + esc(lj.label) + '" data-detail="' + esc(lj.value + " recipe(s) · " + ls + "%") + '">';
+            svg += '<span class="legend-left"><span class="legend-dot" style="background:' + colors[j % colors.length] + ';"></span><span>' + esc(lj.label) + '</span></span>';
+            svg += '<strong>' + lj.value + ' (' + ls + '%)</strong></div>';
+          }
+          el.innerHTML = svg + "</div></div>";
+        } else {
+          var maxV = 0;
+          for (var m = 0; m < items.length; m++) if (items[m].value > maxV) maxV = items[m].value;
+          var rowH = 26, lblW = 112, barW = 165, valW = 86, W = lblW + barW + valW, H = 8 + items.length * rowH;
+          var bsvg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(centerLbl) + '">';
+          for (var k = 0; k < items.length; k++) {
+            var bk = items[k], pct = maxV > 0 ? (bk.value / maxV) * 100 : 0, bsh = total > 0 ? ((bk.value / total) * 100).toFixed(1) : "0.0";
+            var y = 4 + k * rowH, bw = (pct / 100) * barW;
+            bsvg += '<g class="chart-hit" data-lbl="' + esc(bk.label) + '" data-detail="' + esc(bk.value + " recipe(s) · " + bsh + "%") + '">';
+            bsvg += '<text x="' + (lblW - 8) + '" y="' + (y + 15) + '" text-anchor="end" font-size="11" fill="var(--text)">' + esc(bk.label) + '</text>';
+            bsvg += '<rect x="' + lblW + '" y="' + (y + 5) + '" width="' + barW + '" height="14" rx="7" fill="var(--line)" opacity="0.55"></rect>';
+            if (bw > 0) bsvg += '<rect x="' + lblW + '" y="' + (y + 5) + '" width="' + Math.max(4, bw).toFixed(1) + '" height="14" rx="7" fill="' + colors[k % colors.length] + '"></rect>';
+            bsvg += '<text x="' + (lblW + barW + 8) + '" y="' + (y + 15) + '" font-size="10.5" font-weight="600" fill="var(--text)">' + bk.value + ' (' + bsh + '%)</text>';
+            bsvg += '<rect x="0" y="' + y + '" width="' + W + '" height="' + rowH + '" fill="transparent"></rect></g>';
+          }
+          el.innerHTML = bsvg + "</svg>";
+        }
+      }
+      function updateCharts(totals, soCounts) {
+        lastMealStats = columns.map(function (c) { return { label: c, value: totals[c] || 0 }; });
+        lastSoStats = [
+          { label: "Actual", value: soCounts.actual || 0 },
+          { label: "Planned", value: soCounts.planned || 0 },
+          { label: "None", value: soCounts.none || 0 },
+        ];
+        drawMiniChart("mealChart", lastMealStats, PALETTE, chartModes.meal, "Recipes");
+        drawMiniChart("soChart", lastSoStats, SO_COLORS, chartModes.so, "Coverage");
+      }
+
       function renderTable(query) {
         var q = String(query || "").trim().toLowerCase();
         var container = document.getElementById("tableContainer");
         var filteredBlocks = [];
         var totals = {};
         var totalCount = 0;
+        var soCounts = { actual: 0, planned: 0, none: 0 };
         for (var c = 0; c < columns.length; c++) totals[columns[c]] = 0;
 
         for (var b = 0; b < dateBlocks.length; b++) {
@@ -657,6 +794,9 @@ export function buildDietChartRecipeHtml({
                 arr.push(cell);
                 totals[columns[m]] += 1;
                 totalCount += 1;
+                if (cell.stockOutSource === "actual") soCounts.actual += 1;
+                else if (cell.stockOutSource === "planned") soCounts.planned += 1;
+                else soCounts.none += 1;
                 any = true;
               }
             }
@@ -687,6 +827,7 @@ export function buildDietChartRecipeHtml({
           });
         }
 
+        updateCharts(totals, soCounts);
         if (filteredBlocks.length === 0) {
           container.innerHTML = '<div class="empty-msg">No recipes match your filter.</div>';
           return;
@@ -903,6 +1044,34 @@ export function buildDietChartRecipeHtml({
         applyTheme(next);
         try { localStorage.setItem("recipe-list-theme", next); } catch (e) {}
       });
+
+      var cc = document.getElementById("chartCard");
+      if (cc) {
+        cc.addEventListener("click", function (ev) {
+          var modeBtn = ev.target.closest("[data-mode]");
+          if (modeBtn) {
+            var box = modeBtn.closest("[data-box]");
+            var m = modeBtn.getAttribute("data-mode");
+            var bName = box.getAttribute("data-box");
+            chartModes[bName] = m;
+            var all = box.querySelectorAll("[data-mode]");
+            for (var z = 0; z < all.length; z++) all[z].classList.remove("active");
+            modeBtn.classList.add("active");
+            if (bName === "meal") drawMiniChart("mealChart", lastMealStats, PALETTE, m, "Recipes");
+            else drawMiniChart("soChart", lastSoStats, SO_COLORS, m, "Coverage");
+            hideTip();
+            return;
+          }
+          var hit = ev.target.closest(".chart-hit");
+          if (hit) showTip(ev, hit.getAttribute("data-lbl"), hit.getAttribute("data-detail"));
+        });
+        cc.addEventListener("mousemove", function (ev) {
+          var hit = ev.target.closest(".chart-hit");
+          if (hit) showTip(ev, hit.getAttribute("data-lbl"), hit.getAttribute("data-detail"));
+          else hideTip();
+        });
+        cc.addEventListener("mouseleave", hideTip);
+      }
 
       renderTable("");
     })();

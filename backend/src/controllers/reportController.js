@@ -166,6 +166,54 @@ export async function exportHtml(req, res) {
     sections.push({ id: "summary", label: "Report Data", columns: cols, rows, emptyText: "No data matched your filters." });
   }
 
+  const bars = [];
+  const labelCol = cols.find((c) => !/total|cost|amount|qty|quantity|count|price|share|percent|proof/i.test(c.key) && !/id$/i.test(c.key)) || cols[0];
+  if (rows.length && sumKey && labelCol && labelCol.key !== sumKey) {
+    const groupedMap = new Map();
+    for (const r of rows) {
+      const lbl = String(r[labelCol.key] ?? "").trim() || "Other";
+      const val = Number(String(r[sumKey] ?? "").replace(/[₹,\s]/g, "")) || 0;
+      if (val > 0) groupedMap.set(lbl, (groupedMap.get(lbl) || 0) + val);
+    }
+    const items = [...groupedMap.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12)
+      .map(([lbl, val]) => ({
+        label: lbl,
+        value: val,
+        display: `₹${val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      }));
+    if (items.length) {
+      bars.push({
+        title: `Spend by ${labelCol.label}`,
+        items,
+      });
+    }
+  }
+  const rawCatCol = rawCols.find((c) => /category/i.test(c.key));
+  if (rawRows.length && rawSumKey && rawCatCol && rawRows !== rows) {
+    const catMap = new Map();
+    for (const r of rawRows) {
+      const lbl = String(r[rawCatCol.key] ?? "").trim() || "Other";
+      const val = Number(String(r[rawSumKey] ?? "").replace(/[₹,\s]/g, "")) || 0;
+      if (val > 0) catMap.set(lbl, (catMap.get(lbl) || 0) + val);
+    }
+    const catItems = [...catMap.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([lbl, val]) => ({
+        label: lbl,
+        value: val,
+        display: `₹${val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      }));
+    if (catItems.length && (!bars.length || bars[0].title !== `Spend by ${rawCatCol.label}`)) {
+      bars.push({
+        title: `Category Breakdown`,
+        items: catItems,
+      });
+    }
+  }
+
   const kpis = [
     { label: "Total Rows", value: String(rawRows.length || rows.length) },
     ...(totalVal != null && Number.isFinite(totalVal)
@@ -179,6 +227,7 @@ export async function exportHtml(req, res) {
     subtitle: String(report.periodLabel || ""),
     storageKey: "expense-report-theme",
     kpis,
+    bars,
     sections,
   });
 

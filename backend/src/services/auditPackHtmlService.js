@@ -264,9 +264,44 @@ export function buildAuditPackHtml(data, proofIndex = [], proofUrlByExpenseId = 
     .pill-warn { background: var(--warn-bg); color: var(--warn-text); }
     .pill-err { background: var(--err-bg); color: var(--err-text); }
     .proof-link { color: var(--primary); font-weight: 600; text-decoration: underline; }
-    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 12px; }
-    .bar-row { margin-bottom: 9px; }
-    .bar-row-head { display: flex; justify-content: space-between; font-size: 0.83rem; gap: 8px; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
+    .chart-box {
+      background: var(--band); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 9px; margin-top: 12px;
+    }
+    .two-col .chart-box { margin-top: 0; }
+    .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .chart-head h2 { margin: 0; font-size: 0.96rem; }
+    .chart-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+    .chart-toggle button {
+      border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 0.74rem;
+      font-weight: 600; padding: 4px 9px; cursor: pointer;
+    }
+    .chart-toggle button.active { background: var(--primary); color: #fff; }
+    html.dark .chart-toggle button.active { color: #052e2b; }
+    .chart-svg-wrap { width: 100%; overflow-x: auto; }
+    .chart-svg { display: block; width: 100%; height: auto; }
+    .chart-donut-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
+    .chart-legend { display: flex; flex-direction: column; gap: 5px; flex: 1 1 155px; max-height: 210px; overflow-y: auto; }
+    .legend-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.79rem; padding: 3px 6px; border-radius: 6px; cursor: pointer;
+    }
+    .legend-item:hover { background: var(--primary-soft); }
+    .legend-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .legend-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+    .chart-hit { cursor: pointer; transition: opacity 0.14s ease; }
+    .chart-hit:hover { opacity: 0.85; }
+    .chart-note { font-size: 0.74rem; color: var(--muted); }
+    .chart-tip {
+      position: fixed; pointer-events: none; z-index: 2000; display: none;
+      background: var(--card); color: var(--text); border: 1px solid var(--line);
+      border-radius: 9px; padding: 7px 10px; font-size: 0.79rem;
+      box-shadow: 0 10px 26px rgba(10, 32, 50, 0.22); max-width: 240px;
+    }
+    .chart-tip strong { display: block; font-size: 0.82rem; margin-bottom: 1px; }
+    .chart-tip span { color: var(--muted); font-variant-numeric: tabular-nums; }
     .empty { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 0.9rem; }
     .section { display: none; }
     .section.active { display: block; }
@@ -301,7 +336,7 @@ export function buildAuditPackHtml(data, proofIndex = [], proofUrlByExpenseId = 
     }
     @media print {
       body { background: #fff; padding: 0; }
-      .toolbar, .tabs, .filters, .modal-backdrop { display: none !important; }
+      .toolbar, .tabs, .filters, .modal-backdrop, .chart-toggle, .chart-tip { display: none !important; }
       .section { display: block !important; page-break-inside: avoid; }
       .card { box-shadow: none; border: none; padding: 8px 0; }
       .table-wrap { border: none; overflow: visible; }
@@ -350,6 +385,7 @@ export function buildAuditPackHtml(data, proofIndex = [], proofUrlByExpenseId = 
     </section>
   </div>
 
+  <div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
   <script id="audit-data" type="application/json">${safeJsonForScript(payload)}</script>
   <script>
     (function () {
@@ -399,6 +435,123 @@ export function buildAuditPackHtml(data, proofIndex = [], proofUrlByExpenseId = 
         }
       }
 
+      var PALETTE = ["#0f766e", "#2563eb", "#d97706", "#e11d48", "#7c3aed", "#059669", "#0284c7", "#ea580c", "#db2777", "#4f46e5"];
+      var tipEl = document.getElementById("chartTip");
+      function showTip(ev, title, detail) {
+        if (!tipEl) return;
+        tipEl.innerHTML = "<strong>" + esc(title) + "</strong><span>" + esc(detail) + "</span>";
+        tipEl.style.display = "block";
+        var x = (ev.clientX || (ev.touches && ev.touches[0] ? ev.touches[0].clientX : 100)) + 14;
+        var y = (ev.clientY || (ev.touches && ev.touches[0] ? ev.touches[0].clientY : 100)) - 12;
+        var w = tipEl.offsetWidth || 160, h = tipEl.offsetHeight || 48;
+        if (x + w > window.innerWidth - 10) x = Math.max(10, x - w - 26);
+        if (y + h > window.innerHeight - 10) y = Math.max(10, window.innerHeight - h - 10);
+        if (y < 10) y = 10;
+        tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+      }
+      function hideTip() { if (tipEl) tipEl.style.display = "none"; }
+      function polarToXY(cx, cy, r, deg) {
+        var rad = (deg - 90) * Math.PI / 180;
+        return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+      }
+      function arcPath(cx, cy, ro, ri, startDeg, endDeg) {
+        if (endDeg - startDeg >= 359.9) endDeg = startDeg + 359.9;
+        var p1 = polarToXY(cx, cy, ro, startDeg), p2 = polarToXY(cx, cy, ro, endDeg);
+        var p3 = polarToXY(cx, cy, ri, endDeg), p4 = polarToXY(cx, cy, ri, startDeg);
+        var lg = (endDeg - startDeg) > 180 ? 1 : 0;
+        return "M" + p1[0].toFixed(2) + " " + p1[1].toFixed(2) + " A" + ro + " " + ro + " 0 " + lg + " 1 " + p2[0].toFixed(2) + " " + p2[1].toFixed(2) +
+          " L" + p3[0].toFixed(2) + " " + p3[1].toFixed(2) + " A" + ri + " " + ri + " 0 " + lg + " 0 " + p4[0].toFixed(2) + " " + p4[1].toFixed(2) + " Z";
+      }
+      function jumpToLedger(opts) {
+        renderTabs("ledger");
+        var q = document.getElementById("ledSearch");
+        var c = document.getElementById("ledCat");
+        if (q) q.value = opts.search || "";
+        if (c) c.value = opts.category || "";
+        if (q) q.dispatchEvent(new Event("input"));
+      }
+      function renderDonut(items, totalVal, centerLbl, kind) {
+        var cx = 90, cy = 90, ro = 76, ri = 42;
+        var svg = '<div class="chart-donut-wrap"><svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="Interactive Donut Chart">';
+        var angle = 0;
+        var pos = items.filter(function (x) { return x.value > 0; });
+        if (!pos.length || totalVal <= 0) {
+          svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + ((ro + ri) / 2) + '" fill="none" stroke="var(--line)" stroke-width="' + (ro - ri) + '"></circle>';
+        } else {
+          for (var i = 0; i < pos.length; i++) {
+            var it = pos[i], sweep = (it.value / totalVal) * 360, share = ((it.value / totalVal) * 100).toFixed(1);
+            svg += '<path class="chart-hit" d="' + arcPath(cx, cy, ro, ri, angle, angle + sweep) + '" fill="' + PALETTE[i % PALETTE.length] + '" stroke="var(--card)" stroke-width="1.5" data-kind="' + kind + '" data-lbl="' + esc(it.label) + '" data-detail="' + esc(inr(it.value) + " · " + share + "%" + (it.sub ? " · " + it.sub : "")) + '"></path>';
+            angle += sweep;
+          }
+        }
+        svg += '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" font-size="10" fill="var(--muted)">' + esc(centerLbl) + '</text>';
+        svg += '<text x="' + cx + '" y="' + (cy + 13) + '" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text)">' + items.length + '</text></svg><div class="chart-legend">';
+        for (var j = 0; j < items.length; j++) {
+          var lj = items[j], ls = totalVal > 0 ? ((lj.value / totalVal) * 100).toFixed(1) : "0.0";
+          svg += '<div class="legend-item chart-hit" data-kind="' + kind + '" data-lbl="' + esc(lj.label) + '" data-detail="' + esc(inr(lj.value) + " · " + ls + "%" + (lj.sub ? " · " + lj.sub : "")) + '">';
+          svg += '<span class="legend-left"><span class="legend-dot" style="background:' + PALETTE[j % PALETTE.length] + ';"></span><span class="legend-lbl">' + esc(lj.label) + '</span></span><strong>' + ls + '%</strong></div>';
+        }
+        return svg + "</div></div>";
+      }
+      function renderHBar(items, totalVal, kind) {
+        var maxV = 0;
+        for (var m = 0; m < items.length; m++) if (items[m].value > maxV) maxV = items[m].value;
+        var rowH = 26, lblW = 138, barW = 220, valW = 86, W = lblW + barW + valW, H = 12 + items.length * rowH;
+        var svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Interactive Bar Chart">';
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i], pct = maxV > 0 ? Math.max(0, Math.min(100, (it.value / maxV) * 100)) : 0;
+          var share = totalVal > 0 ? ((it.value / totalVal) * 100).toFixed(1) : "0.0";
+          var y = 6 + i * rowH, bw = (pct / 100) * barW;
+          var sl = it.label.length > 20 ? it.label.slice(0, 18) + "…" : it.label;
+          svg += '<g class="chart-hit" data-kind="' + kind + '" data-lbl="' + esc(it.label) + '" data-detail="' + esc(inr(it.value) + " · " + share + "%" + (it.sub ? " · " + it.sub : "")) + '">';
+          svg += '<text x="' + (lblW - 8) + '" y="' + (y + 15) + '" text-anchor="end" font-size="11" fill="var(--text)">' + esc(sl) + '</text>';
+          svg += '<rect x="' + lblW + '" y="' + (y + 5) + '" width="' + barW + '" height="14" rx="7" fill="var(--line)" opacity="0.55"></rect>';
+          if (bw > 0) svg += '<rect x="' + lblW + '" y="' + (y + 5) + '" width="' + Math.max(4, bw).toFixed(1) + '" height="14" rx="7" fill="' + PALETTE[i % PALETTE.length] + '"></rect>';
+          svg += '<text x="' + (lblW + barW + 8) + '" y="' + (y + 15) + '" font-size="10.5" font-weight="600" fill="var(--text)">' + esc(share) + '%</text>';
+          svg += '<rect x="0" y="' + y + '" width="' + W + '" height="' + rowH + '" fill="transparent"></rect></g>';
+        }
+        return svg + "</svg>";
+      }
+      function renderDailyChart(daily, mode) {
+        if (!daily.length) return '<p class="meta">No dated expenses recorded.</p>';
+        var W = 720, H = 195, padL = 52, padR = 16, padT = 14, padB = 34, pw = W - padL - padR, ph = H - padT - padB;
+        var maxV = 0;
+        for (var m = 0; m < daily.length; m++) if (daily[m].total > maxV) maxV = daily[m].total;
+        if (maxV <= 0) maxV = 1;
+        var svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Daily Spend Trend">';
+        for (var g = 0; g <= 3; g++) {
+          var gy = padT + (ph * g) / 3, gv = maxV * (1 - g / 3);
+          svg += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="var(--line)" stroke-dasharray="3 3"></line>';
+          svg += '<text x="' + (padL - 7) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">' + esc(gv >= 1000 ? "₹" + (gv / 1000).toFixed(1) + "k" : "₹" + gv.toFixed(0)) + '</text>';
+        }
+        var stepLbl = daily.length > 10 ? Math.ceil(daily.length / 8) : 1;
+        if (mode === "line") {
+          var pts = daily.map(function (d, i) {
+            var x = daily.length === 1 ? padL + pw / 2 : padL + (pw * i) / (daily.length - 1);
+            var y = padT + ph - (d.total / maxV) * ph;
+            return [x, y];
+          });
+          if (pts.length > 1) {
+            var dl = pts.map(function (p, idx) { return (idx === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+            svg += '<path d="' + dl + " L" + pts[pts.length - 1][0].toFixed(1) + " " + (padT + ph) + " L" + pts[0][0].toFixed(1) + " " + (padT + ph) + ' Z" fill="var(--primary)" opacity="0.14"></path>';
+            svg += '<path d="' + dl + '" fill="none" stroke="var(--primary)" stroke-width="2.3" stroke-linejoin="round"></path>';
+          }
+          for (var i = 0; i < daily.length; i++) {
+            var d = daily[i], px = pts[i][0], py = pts[i][1];
+            svg += '<circle class="chart-hit" cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="4.8" fill="var(--primary)" stroke="var(--card)" stroke-width="1.5" data-kind="date" data-lbl="' + esc(d.date) + '" data-detail="' + esc(inr(d.total) + " · " + d.count + " expense(s)") + '"></circle>';
+            if (i % stepLbl === 0 || i === daily.length - 1) svg += '<text x="' + px.toFixed(1) + '" y="' + (padT + ph + 16) + '" text-anchor="middle" font-size="9.5" fill="var(--muted)">' + esc(d.date.slice(5)) + '</text>';
+          }
+        } else {
+          var slot = pw / daily.length, bw = Math.max(4, Math.min(26, slot * 0.68));
+          for (var j = 0; j < daily.length; j++) {
+            var dj = daily[j], bx = padL + slot * j + (slot - bw) / 2, bh = (dj.total / maxV) * ph, by = padT + ph - bh;
+            svg += '<rect class="chart-hit" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, bh).toFixed(1) + '" rx="4" fill="var(--primary)" data-kind="date" data-lbl="' + esc(dj.date) + '" data-detail="' + esc(inr(dj.total) + " · " + dj.count + " expense(s)") + '"></rect>';
+            if (j % stepLbl === 0 || j === daily.length - 1) svg += '<text x="' + (bx + bw / 2).toFixed(1) + '" y="' + (padT + ph + 16) + '" text-anchor="middle" font-size="9.5" fill="var(--muted)">' + esc(dj.date.slice(5)) + '</text>';
+          }
+        }
+        return svg + "</svg>";
+      }
+
       function renderOverview() {
         var html = '<h2>Summary KPIs</h2><div class="kpi-grid">';
         var kpis = [
@@ -413,30 +566,72 @@ export function buildAuditPackHtml(data, proofIndex = [], proofUrlByExpenseId = 
         for (var i = 0; i < kpis.length; i++) {
           html += '<div class="kpi"><div class="kpi-label">' + esc(kpis[i][0]) + '</div><div class="kpi-value">' + esc(kpis[i][1]) + "</div></div>";
         }
-        html += '</div><div class="two-col">';
-        html += "<div><h2>Top Categories</h2>";
-        if (categories.length) {
-          var topCats = categories.slice(0, 8);
-          for (var c = 0; c < topCats.length; c++) {
-            var cat = topCats[c];
-            var pct = totalSpend > 0 ? Math.min(100, (cat.total / totalSpend) * 100) : 0;
-            html += '<div class="bar-row"><div class="bar-row-head"><span>' + esc(cat.category) + '</span><strong>' + inr(cat.total) + ' (' + pct.toFixed(1) + '%)</strong></div>';
-            html += '<div class="bar-track"><div class="bar-fill" style="width:' + pct.toFixed(1) + '%;"></div></div></div>';
+        html += '</div>';
+
+        var dailyMap = {};
+        for (var e = 0; e < expenses.length; e++) {
+          var dt = String(expenses[e].expenseDate || "").slice(0, 10);
+          if (!dt) continue;
+          if (!dailyMap[dt]) dailyMap[dt] = { date: dt, total: 0, count: 0 };
+          dailyMap[dt].total += Number(expenses[e].totalCost || 0);
+          dailyMap[dt].count += 1;
+        }
+        var daily = Object.keys(dailyMap).sort().map(function (k) { return dailyMap[k]; });
+
+        html += '<div class="chart-box" data-box="daily"><div class="chart-head"><h2>Daily Spend Trend</h2>';
+        html += '<div class="chart-toggle"><button type="button" data-mode="bar" class="active">Bar</button><button type="button" data-mode="line">Line</button></div></div>';
+        html += '<div class="chart-svg-wrap" id="chDaily"></div><div class="chart-note">Hover/tap for exact spend · Click a date to filter Expense Ledger</div></div>';
+
+        html += '<div class="two-col">';
+        html += '<div class="chart-box" data-box="cat"><div class="chart-head"><h2>Top Categories</h2>';
+        html += '<div class="chart-toggle"><button type="button" data-mode="donut" class="active">Donut</button><button type="button" data-mode="bar">Bar</button></div></div>';
+        html += '<div class="chart-svg-wrap" id="chCat"></div><div class="chart-note">Click any category to filter Expense Ledger</div></div>';
+
+        html += '<div class="chart-box" data-box="surv"><div class="chart-head"><h2>Top Survivors</h2>';
+        html += '<div class="chart-toggle"><button type="button" data-mode="bar" class="active">Bar</button><button type="button" data-mode="donut">Donut</button></div></div>';
+        html += '<div class="chart-svg-wrap" id="chSurv"></div><div class="chart-note">Click any survivor to search Expense Ledger</div></div></div>';
+
+        var ov = document.getElementById("sec-overview");
+        ov.innerHTML = html;
+
+        var catItems = categories.slice(0, 8).map(function (c) { return { label: c.category, value: Number(c.total || 0), sub: c.count + " item(s)" }; });
+        var survItems = survivors.slice(0, 8).map(function (sv) { return { label: sv.survivorName, value: Number(sv.totalAmount || 0), sub: sv.expenseCount + " expense(s)" }; });
+        var survSum = survItems.reduce(function (a, b) { return a + b.value; }, 0);
+
+        document.getElementById("chDaily").innerHTML = renderDailyChart(daily, "bar");
+        document.getElementById("chCat").innerHTML = catItems.length ? renderDonut(catItems, totalSpend, "Categories", "cat") : '<p class="meta">No category spend recorded.</p>';
+        document.getElementById("chSurv").innerHTML = survItems.length ? renderHBar(survItems, survSum, "surv") : '<p class="meta">No survivor allocations recorded.</p>';
+
+        ov.addEventListener("click", function (ev) {
+          var modeBtn = ev.target.closest("[data-mode]");
+          if (modeBtn) {
+            var box = modeBtn.closest("[data-box]");
+            var m = modeBtn.getAttribute("data-mode");
+            var all = box.querySelectorAll("[data-mode]");
+            for (var z = 0; z < all.length; z++) all[z].classList.remove("active");
+            modeBtn.classList.add("active");
+            var bName = box.getAttribute("data-box");
+            if (bName === "daily") document.getElementById("chDaily").innerHTML = renderDailyChart(daily, m);
+            if (bName === "cat" && catItems.length) document.getElementById("chCat").innerHTML = m === "donut" ? renderDonut(catItems, totalSpend, "Categories", "cat") : renderHBar(catItems, totalSpend, "cat");
+            if (bName === "surv" && survItems.length) document.getElementById("chSurv").innerHTML = m === "donut" ? renderDonut(survItems, survSum, "Survivors", "surv") : renderHBar(survItems, survSum, "surv");
+            hideTip();
+            return;
           }
-        } else html += '<p class="meta">No category spend recorded.</p>';
-        html += "</div><div><h2>Top Survivors</h2>";
-        if (survivors.length) {
-          var maxSurv = survivors[0].totalAmount || 1;
-          var topSurv = survivors.slice(0, 8);
-          for (var sv = 0; sv < topSurv.length; sv++) {
-            var row = topSurv[sv];
-            var spct = maxSurv > 0 ? Math.min(100, (row.totalAmount / maxSurv) * 100) : 0;
-            html += '<div class="bar-row"><div class="bar-row-head"><span>' + esc(row.survivorName) + '</span><strong>' + inr(row.totalAmount) + '</strong></div>';
-            html += '<div class="bar-track"><div class="bar-fill" style="width:' + spct.toFixed(1) + '%;"></div></div></div>';
-          }
-        } else html += '<p class="meta">No survivor allocations recorded.</p>';
-        html += "</div></div>";
-        document.getElementById("sec-overview").innerHTML = html;
+          var hit = ev.target.closest(".chart-hit");
+          if (!hit) return;
+          var kind = hit.getAttribute("data-kind");
+          var lbl = hit.getAttribute("data-lbl");
+          hideTip();
+          if (kind === "cat") jumpToLedger({ category: lbl });
+          else if (kind === "date") jumpToLedger({ search: lbl });
+          else if (kind === "surv") jumpToLedger({ search: lbl });
+        });
+        ov.addEventListener("mousemove", function (ev) {
+          var hit = ev.target.closest(".chart-hit");
+          if (hit) showTip(ev, hit.getAttribute("data-lbl"), hit.getAttribute("data-detail"));
+          else hideTip();
+        });
+        ov.addEventListener("mouseleave", hideTip);
       }
 
       function renderCategories() {
