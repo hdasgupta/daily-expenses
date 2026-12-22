@@ -348,6 +348,7 @@ export default function SevenDayStockCoverage() {
       }
     }
     return {
+      categoryId: chosen.category_id ? String(chosen.category_id) : "",
       quantity: Number.isFinite(qtyNum) && qtyNum > 0 ? String(Number(qtyNum.toFixed(3))) : "",
       unitId,
       price: priceVal,
@@ -378,7 +379,7 @@ export default function SevenDayStockCoverage() {
   const openAddToMarketingModal = useCallback(
     async (it) => {
       if (!String(locationId || "").trim()) {
-        showToast("Please select a location on the page first", "error");
+        showToast("error", "Please select a location on the page first");
         return;
       }
       const targetLocId = String(locationId);
@@ -393,12 +394,19 @@ export default function SevenDayStockCoverage() {
           ? String(Math.abs(Number(Number(it.finalBalance.value).toFixed(2))))
           : "1";
       const preferredUnitLabel = String(it?.finalBalance?.unit || it?.baseLabel || "");
-      const cachedCatId = it?.itemId ? itemCategoryMap[String(it.itemId)] || "" : "";
+      const catCacheKey = it?.itemId
+        ? String(it.itemId)
+        : `name:${String(it?.itemName || "").trim().toLowerCase()}`;
+      const initialLast = findLastPurchasedEntry(it?.itemId, it?.itemName, marketingHistoryRows);
+      const cachedCatId =
+        itemCategoryMap[catCacheKey] ||
+        (it?.categoryId ? String(it.categoryId) : "") ||
+        initialLast?.categoryId ||
+        "";
       const cachedCatName = cachedCatId
         ? metaCategories.find((c) => String(c.id) === String(cachedCatId))?.name || ""
         : "";
       const initialUnitId = matchUnitId(preferredUnitLabel, metaUnits);
-      const initialLast = findLastPurchasedEntry(it?.itemId, it?.itemName, marketingHistoryRows);
       const initQty = initialLast?.quantity || shortfallAbs;
       const initUnit = initialLast?.unitId || initialUnitId;
       const initPrice = initialLast?.price || "";
@@ -444,23 +452,32 @@ export default function SevenDayStockCoverage() {
         finalPrice = est.value || "";
         finalHint = est.hint || finalHint;
       }
+      const resolvedCatId = cachedCatId || lastEntry?.categoryId || "";
       setMarketingModal((prev) => {
         if (!prev || prev.item?.key !== it.key) return prev;
+        const nextCatId = prev.categoryId || resolvedCatId;
         const resolvedCatName =
           prev.categoryName ||
-          (prev.categoryId
-            ? categories.find((c) => String(c.id) === String(prev.categoryId))?.name || ""
+          (nextCatId
+            ? categories.find((c) => String(c.id) === String(nextCatId))?.name || ""
             : "");
         return {
           ...prev,
           quantity: lastEntry?.quantity || prev.quantity,
           unitId: lastEntry?.unitId || prev.unitId || matchedUnit || "",
+          categoryId: nextCatId,
           categoryName: resolvedCatName,
           price: finalPrice || prev.price || "",
           priceHint: finalHint || prev.priceHint || "",
         };
       });
-      if (!cachedCatId && it?.itemId && categories.length) {
+      if (resolvedCatId) {
+        setItemCategoryMap((prev) => ({ ...prev, [catCacheKey]: resolvedCatId }));
+        setMarketingModal((prev) =>
+          prev && prev.item?.key === it.key ? { ...prev, categoryLoading: false } : prev,
+        );
+      } else if (categories.length) {
+        const cleanItemName = String(it?.itemName || "").trim().toLowerCase();
         for (const cat of categories) {
           try {
             const catItems = await api(`/meta/items/${cat.id}`);
@@ -471,14 +488,14 @@ export default function SevenDayStockCoverage() {
                 : [];
             const hit = list.find(
               (row) =>
-                String(row.id) === String(it.itemId) ||
-                String(row.name || "").trim().toLowerCase() ===
-                  String(it.itemName || "").trim().toLowerCase(),
+                (it?.itemId && String(row.id) === String(it.itemId)) ||
+                (cleanItemName &&
+                  String(row.name || "").trim().toLowerCase() === cleanItemName),
             );
             if (hit) {
               const foundCatId = String(cat.id);
               const foundCatName = String(cat.name || "");
-              setItemCategoryMap((prev) => ({ ...prev, [String(it.itemId)]: foundCatId }));
+              setItemCategoryMap((prev) => ({ ...prev, [catCacheKey]: foundCatId }));
               setMarketingModal((prev) =>
                 prev && prev.item?.key === it.key
                   ? {
@@ -523,11 +540,11 @@ export default function SevenDayStockCoverage() {
     event.preventDefault();
     if (!marketingModal || marketingSaving) return;
     if (!String(marketingModal.categoryId || "").trim()) {
-      showToast("Please select a category", "error");
+      showToast("error", "Please select a category");
       return;
     }
     if (!String(marketingModal.purchaseDate || "").trim()) {
-      showToast("Please choose a marketing date", "error");
+      showToast("error", "Please choose a marketing date");
       return;
     }
     setMarketingSaving(true);
@@ -547,13 +564,13 @@ export default function SevenDayStockCoverage() {
         }),
       });
       showToast(
-        `Added ${marketingModal.item?.itemName} to Marketing List (${fmtShortDate(marketingModal.purchaseDate)})`,
         "success",
+        `Added ${marketingModal.item?.itemName} to Marketing List (${fmtShortDate(marketingModal.purchaseDate)})`,
       );
       setMarketingModal(null);
       void loadCoverage(startDate, locationId);
     } catch (err) {
-      showToast(err?.message || "Failed to add item to Marketing List", "error");
+      showToast("error", err?.message || "Failed to add item to Marketing List");
     } finally {
       setMarketingSaving(false);
     }
@@ -1459,10 +1476,37 @@ export default function SevenDayStockCoverage() {
                         </div>
                         <div className="cov-mkt-field">
                           <span>Category</span>
-                          <div className="cov-mkt-readonly-box">
-                            {marketingModal.categoryName ||
-                              (marketingModal.categoryLoading ? "Loading…" : "—")}
-                          </div>
+                          {marketingModal.categoryName || marketingModal.categoryLoading ? (
+                            <div className="cov-mkt-readonly-box">
+                              {marketingModal.categoryName || "Loading…"}
+                            </div>
+                          ) : (
+                            <select
+                              value={marketingModal.categoryId || ""}
+                              onChange={(e) => {
+                                const nextCatId = e.target.value;
+                                const nextCatName =
+                                  metaCategories.find((c) => String(c.id) === String(nextCatId))
+                                    ?.name || "";
+                                setMarketingModal((prev) =>
+                                  prev
+                                    ? {
+                                        ...prev,
+                                        categoryId: nextCatId,
+                                        categoryName: nextCatName,
+                                      }
+                                    : prev,
+                                );
+                              }}
+                            >
+                              <option value="">Select category…</option>
+                              {metaCategories.map((c) => (
+                                <option key={c.id} value={String(c.id)}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                         </div>
                       </div>
                       <small className="diet-muted cov-mkt-days-hint">
