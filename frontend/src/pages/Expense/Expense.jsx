@@ -895,6 +895,17 @@ export default function Expense({ user } = {}) {
   const [date, setDate] = useState(today());
   const [form, setForm] = useState(emptyForm());
   const [editingId, setEditingId] = useState(null);
+  const [hasLinkedMarketingList, setHasLinkedMarketingList] = useState(() => {
+    try {
+      const prefill = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
+      return Boolean(
+        prefill?.marketingItemId ||
+          (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length > 0),
+      );
+    } catch {
+      return false;
+    }
+  });
 
   const [locations, setLocations] = useState([]);
   const [currentCoords, setCurrentCoords] = useState(null);
@@ -1407,7 +1418,15 @@ export default function Expense({ user } = {}) {
     } catch {
       prefill = null;
     }
-    if (!prefill?.marketingItemId && !Array.isArray(prefill?.marketingItemIds)) return;
+    const linked = Boolean(
+      prefill?.marketingItemId ||
+        (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length > 0),
+    );
+    if (!linked) {
+      setHasLinkedMarketingList(false);
+      return;
+    }
+    setHasLinkedMarketingList(true);
     setFormCollapsed(false);
     setEditingId(null);
     setDate(prefill.expenseDate || today());
@@ -1550,6 +1569,7 @@ export default function Expense({ user } = {}) {
           });
         }
         localStorage.removeItem("marketing-purchase-prefill");
+        setHasLinkedMarketingList(false);
       } catch (error) {
         setFormError(
           `Expense saved, but the Marketing List status could not be updated: ${error.message || "Please retry from Marketing List"}`,
@@ -2522,6 +2542,7 @@ export default function Expense({ user } = {}) {
         ) : null}
       </div>
 
+      {hasLinkedMarketingList || editingId ? (
       <form ref={formCardRef} className="card form-stack" onSubmit={submit}>
         <button
           type="button"
@@ -3057,6 +3078,25 @@ export default function Expense({ user } = {}) {
           </>
         ) : null}
       </form>
+      ) : (
+        <div className="card">
+          <div className="notice" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
+            <span>
+              No linked <strong>Marketing List</strong> item found. Open <strong>Marketing List</strong> and mark an item as purchased to add an expense.
+            </span>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                window.history.pushState({}, "", "/marketing-list");
+                window.dispatchEvent(new PopStateEvent("popstate"));
+              }}
+            >
+              Go to Marketing List
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="subheading" style={{ flexWrap: "wrap" }}>
         <div>
