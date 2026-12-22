@@ -39,6 +39,12 @@ export function createDietChartRouter() {
     requireManagerOrAdmin,
     dietChartController.exportDietChartRecipeExcel,
   );
+  router.post(
+    "/diet-chart/recipes-html",
+    auth,
+    requireManagerOrAdmin,
+    dietChartController.exportDietChartRecipeHtml,
+  );
   router.put("/diet-chart/:id", auth, dietChartController.updateDietChartEntry);
   router.delete("/diet-chart", auth, dietChartController.resetDietChartEntries);
   router.delete("/diet-chart/:id", auth, dietChartController.removeDietChartEntry);
@@ -53,6 +59,12 @@ export function createDietChartRouter() {
     auth,
     requireManagerOrAdmin,
     dietChartController.exportDietChartRecipeExcel,
+  );
+  router.post(
+    "/food-chart/recipes-html",
+    auth,
+    requireManagerOrAdmin,
+    dietChartController.exportDietChartRecipeHtml,
   );
   router.put("/food-chart/:id", auth, dietChartController.updateDietChartEntry);
   router.delete("/food-chart", auth, dietChartController.resetDietChartEntries);

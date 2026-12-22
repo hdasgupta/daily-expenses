@@ -446,19 +446,20 @@ export default function DietChartExcel() {
     }
     setDownloading(true);
     try {
-      const rawBlob = await downloadApiPostBlob("/diet-chart/recipes-excel", {
+      const rawBlob = await downloadApiPostBlob("/diet-chart/recipes-html", {
         startDate,
         endDate,
         locationId,
       });
-      const xlsxMime =
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-      const blob = rawBlob.type === xlsxMime ? rawBlob : new Blob([rawBlob], { type: xlsxMime });
-      const fileName = `diet-chart-recipes-${startDate}-to-${endDate}.xlsx`;
+      const htmlMime = "text/html;charset=utf-8";
+      const blob = String(rawBlob.type || "").startsWith("text/html")
+        ? rawBlob
+        : new Blob([rawBlob], { type: htmlMime });
+      const fileName = `diet-chart-recipes-${startDate}-to-${endDate}.html`;
       await saveOrOpenBlob(blob, fileName);
       showToast("success", `Downloaded ${fileName}`);
     } catch (err) {
-      showToast("error", err?.message || "Failed to download Excel file.");
+      showToast("error", err?.message || "Failed to download HTML file.");
     } finally {
       setDownloading(false);
     }
@@ -621,7 +622,7 @@ export default function DietChartExcel() {
               </h1>
               <p className="muted" style={{ margin: "4px 0 0" }}>
                 {filtersOpen
-                  ? "Download scheduled diet chart recipes for any period with dates merged in rows and diet timings in columns."
+                  ? "Download an offline interactive HTML recipe list with clickable Recipe Details and Actual/Planned Stock-Out popups."
                   : `${selectedLocationName ? `${selectedLocationName} · ` : ""}${shortStartLabel} – ${shortEndLabel}`}
               </p>
             </div>
@@ -634,7 +635,7 @@ export default function DietChartExcel() {
             style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
           >
             <Download size={15} />
-            {downloading ? "Generating Excel…" : "Download Excel"}
+            {downloading ? "Generating HTML…" : "Download HTML"}
           </button>
         </div>
 

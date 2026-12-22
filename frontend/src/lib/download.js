@@ -74,6 +74,7 @@ function extensionFromMimeType(mimeType) {
 
   if (type.includes("spreadsheetml.sheet") || type.includes("excel")) return "xlsx";
   if (type.includes("ms-excel")) return "xls";
+  if (type.includes("text/html")) return "html";
   if (type.includes("text/csv")) return "csv";
   if (type.includes("zip")) return "zip";
   if (type.includes("pdf")) return "pdf";
@@ -117,6 +118,9 @@ function mimeTypeFromFileName(fileName, fallbackType = "") {
   }
   if (lower.endsWith(".xls")) {
     return "application/vnd.ms-excel";
+  }
+  if (lower.endsWith(".html") || lower.endsWith(".htm")) {
+    return "text/html";
   }
   if (lower.endsWith(".csv")) {
     return "text/csv";

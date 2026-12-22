@@ -11,6 +11,11 @@ import {
   buildDietChartRecipeExcel,
   enumerateDateRange,
 } from "../services/dietChartRecipeExcelService.js";
+import { buildDietChartRecipeHtml } from "../services/dietChartRecipeHtmlService.js";
+import {
+  getLastStockOutForRecipe,
+  getPlannedStockOutForRecipe,
+} from "../services/inventoryService.js";
 import { listHolidays } from "../models/holidayModel.js";
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
@@ -1425,4 +1430,169 @@ export async function updateRecipeFeedback(req, res) {
     );
   }
   res.json({ ok: true, recipeId, status });
+}
+
+export async function exportDietChartRecipeHtml(req, res) {
+  const b = req.body || {};
+  const fallbackDate = todayIso();
+  const rawStart = String(b.startDate || req.query?.startDate || fallbackDate).slice(0, 10);
+  const rawEnd = String(b.endDate || req.query?.endDate || rawStart).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rawStart) || !/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)) {
+    return res.status(400).json({ error: "Valid startDate and endDate (YYYY-MM-DD) are required" });
+  }
+  if (rawStart > rawEnd) {
+    return res.status(400).json({ error: "startDate cannot be after endDate" });
+  }
+  const dates = enumerateDateRange(rawStart, rawEnd);
+  if (dates.length > 366) {
+    return res.status(400).json({ error: "Date range cannot exceed 366 days" });
+  }
+
+  const rawLoc = String(b.locationId ?? req.query?.locationId ?? "").trim();
+  const locationId = /^\d+$/.test(rawLoc) ? rawLoc : "";
+
+  const [entriesRes, locRes, holidays] = await Promise.all([
+    locationId
+      ? q(
+          `SELECT id,
+                  chart_date::text AS date,
+                  meal,
+                  location_id AS "locationId",
+                  recipe_id AS "recipeId",
+                  recipe_snapshot AS recipe,
+                  servings,
+                  sort_order AS "sortOrder"
+             FROM public.food_chart_entries
+            WHERE chart_date BETWEEN $1::date AND $2::date
+              AND (location_id = $3::bigint OR location_id IS NULL)
+            ORDER BY chart_date ASC,
+                     CASE meal
+                       WHEN 'Breakfast' THEN 1
+                       WHEN 'Lunch' THEN 2
+                       WHEN 'Evening Snacks' THEN 3
+                       ELSE 4
+                     END,
+                     sort_order ASC,
+                     id ASC`,
+          [rawStart, rawEnd, locationId],
+        )
+      : q(
+          `SELECT id,
+                  chart_date::text AS date,
+                  meal,
+                  location_id AS "locationId",
+                  recipe_id AS "recipeId",
+                  recipe_snapshot AS recipe,
+                  servings,
+                  sort_order AS "sortOrder"
+             FROM public.food_chart_entries
+            WHERE chart_date BETWEEN $1::date AND $2::date
+            ORDER BY chart_date ASC,
+                     CASE meal
+                       WHEN 'Breakfast' THEN 1
+                       WHEN 'Lunch' THEN 2
+                       WHEN 'Evening Snacks' THEN 3
+                       ELSE 4
+                     END,
+                     sort_order ASC,
+                     id ASC`,
+          [rawStart, rawEnd],
+        ),
+    locationId
+      ? q(`SELECT name FROM public.marketing_locations WHERE id = $1`, [locationId])
+      : Promise.resolve({ rows: [] }),
+    listHolidays().catch(() => []),
+  ]);
+
+  const enrichedEntries = (entriesRes.rows || []).map((row) => {
+    const snap = row.recipe && typeof row.recipe === "object" ? row.recipe : {};
+    const hasFull =
+      Array.isArray(snap.ingredients) && snap.ingredients.length > 0 && Array.isArray(snap.steps);
+    if (hasFull) return row;
+    const byId =
+      (row.recipeId != null && staticRecipesById.get(String(row.recipeId))) ||
+      (snap.id != null && staticRecipesById.get(String(snap.id))) ||
+      null;
+    const byName =
+      !byId && snap.name
+        ? staticRecipes.find(
+            (r) => String(r.name || "").trim().toLowerCase() === String(snap.name).trim().toLowerCase(),
+          ) || null
+        : null;
+    const catalog = byId || byName;
+    if (!catalog) return row;
+    return {
+      ...row,
+      recipe: {
+        ...catalog,
+        ...snap,
+        ingredients:
+          Array.isArray(snap.ingredients) && snap.ingredients.length > 0
+            ? snap.ingredients
+            : catalog.ingredients || [],
+        steps: Array.isArray(snap.steps) && snap.steps.length > 0 ? snap.steps : catalog.steps || [],
+      },
+    };
+  });
+
+  // Resolve Actual (or Planned fallback) stock-out for each unique recipe in the period
+  const uniqueNames = new Map();
+  for (const row of enrichedEntries) {
+    const rName = String(row?.recipe?.name || "").trim();
+    if (!rName) continue;
+    const key = rName.toLowerCase();
+    if (!uniqueNames.has(key)) uniqueNames.set(key, rName);
+  }
+
+  const stockOutByRecipeKey = {};
+  const entriesList = [...uniqueNames.entries()];
+  const BATCH_SIZE = 10;
+  for (let i = 0; i < entriesList.length; i += BATCH_SIZE) {
+    const batch = entriesList.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      batch.map(async ([key, rName]) => {
+        const [actualRes, plannedRes] = await Promise.all([
+          getLastStockOutForRecipe({
+            recipeName: rName,
+            locationId,
+            includePlanned: false,
+          }).catch(() => null),
+          getPlannedStockOutForRecipe({ recipeName: rName }).catch(() => null),
+        ]);
+        const actualItems = Array.isArray(actualRes?.items) ? actualRes.items : [];
+        const plannedItems = Array.isArray(plannedRes?.items) ? plannedRes.items : [];
+        if (actualItems.length > 0) {
+          stockOutByRecipeKey[key] = {
+            source: "actual",
+            date: actualRes?.date || actualRes?.txnDate || "",
+            foodTiming: actualRes?.foodTiming || "",
+            items: actualItems,
+          };
+        } else if (plannedItems.length > 0) {
+          stockOutByRecipeKey[key] = {
+            source: "planned",
+            date: "",
+            foodTiming: "",
+            items: plannedItems,
+          };
+        }
+      }),
+    );
+  }
+
+  const locationName = locRes.rows?.[0]?.name || "";
+  const html = buildDietChartRecipeHtml({
+    entries: enrichedEntries,
+    startDate: rawStart,
+    endDate: rawEnd,
+    locationName,
+    holidays,
+    stockOutByRecipeKey,
+  });
+
+  const fileName = `diet-chart-recipes-${rawStart}-to-${rawEnd}.html`;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(html);
 }
