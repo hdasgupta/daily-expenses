@@ -69,15 +69,22 @@ export function buildAuditPackHtml(data, proofIndex = [], proofUrlByExpenseId = 
 
   const proofRows = (Array.isArray(proofIndex) ? proofIndex : [])
     .filter((p) => p.status !== "no_proof")
-    .map((p) => ({
-      expenseId: p.expenseId ?? p.id ?? "",
-      expenseDate: p.expenseDate || p.date || "",
-      item: p.item || "",
-      category: p.category || "",
-      totalCost: Number(p.totalCost || p.amount || 0),
-      status: p.status || "linked",
-      url: p.url || null,
-    }));
+    .map((p) => {
+      const expId = p.expenseId ?? p.id ?? "";
+      const fallbackUrl =
+        proofUrlByExpenseId instanceof Map
+          ? proofUrlByExpenseId.get(String(expId)) || null
+          : proofUrlByExpenseId?.[String(expId)] || null;
+      return {
+        expenseId: expId,
+        expenseDate: p.expenseDate || p.date || "",
+        item: p.item || "",
+        category: p.category || "",
+        totalCost: Number(p.totalCost || p.amount || 0),
+        status: p.status || "linked",
+        url: p.proofUrl || p.url || fallbackUrl || null,
+      };
+    });
 
   const payload = {
     meta: {
@@ -613,7 +620,7 @@ export function buildAuditPackHtml(data, proofIndex = [], proofUrlByExpenseId = 
             var p = rows[i];
             var badge = p.status === "linked"
               ? '<span class="pill pill-ok">Linked</span>'
-              : p.status === "storage_unavailable"
+              : (p.status === "storage_not_configured" || p.status === "storage_unavailable")
                 ? '<span class="pill pill-warn">Storage N/A</span>'
                 : '<span class="pill pill-err">Failed</span>';
             var link = p.url ? '<a class="proof-link" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">Open Proof</a>' : "—";
