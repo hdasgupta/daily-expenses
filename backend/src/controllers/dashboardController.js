@@ -8,6 +8,37 @@ import { buildInteractiveHtmlReport } from "../services/interactiveTableHtmlServ
 import { buildDashboardDetailXlsx } from "../services/dashboardExcelService.js";
 import { buildDashboard } from "../services/dashboardService.js";
 import { runDashboardReport } from "../services/dashboardReportService.js";
+import { isStorageConfigured, signedObjectUrl } from "../services/storageService.js";
+
+const PROOF_LINK_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+
+async function resolveProofUrlMap(rows) {
+  const urlCache = new Map();
+  if (!isStorageConfigured()) return urlCache;
+  const uniqueKeys = [
+    ...new Set(
+      (rows || [])
+        .map((r) => String(r?.proof_key || r?.proofKey || "").trim())
+        .filter(Boolean),
+    ),
+  ];
+  const batchSize = 8;
+  for (let i = 0; i < uniqueKeys.length; i += batchSize) {
+    const slice = uniqueKeys.slice(i, i + batchSize);
+    const pairs = await Promise.all(
+      slice.map(async (key) => {
+        try {
+          const url = await signedObjectUrl(key, { expiresIn: PROOF_LINK_TTL_SECONDS });
+          return [key, url || null];
+        } catch {
+          return [key, null];
+        }
+      }),
+    );
+    for (const [key, url] of pairs) urlCache.set(key, url);
+  }
+  return urlCache;
+}
 import {
   deleteUserDashboardFilterPreset,
   getAllUserDashboardFilters,
@@ -159,6 +190,77 @@ export async function exportReportHtml(req, res) {
     });
   }
 
+  // Fetch raw dashboard drilldown expenses with resolved proof links
+  const reportKey = String(b.reportKey || "").trim();
+  const selection = b.selection && typeof b.selection === "object" ? b.selection : {};
+  let rawExpenseRows = [];
+  let rawExpenseCols = [];
+  let linkedProofCount = 0;
+
+  if (reportKey) {
+    try {
+      const drill = await runDashboardReport(reportKey, "drilldown", selection);
+      let dRows = Array.isArray(drill?.rows) ? drill.rows : [];
+      const activeCats = Array.isArray(selection?.categories)
+        ? new Set(selection.categories.map((v) => String(v || "").trim().toLowerCase()).filter(Boolean))
+        : new Set();
+      const activeSurvs = Array.isArray(selection?.survivors)
+        ? new Set(selection.survivors.map((v) => String(v || "").trim().toLowerCase()).filter(Boolean))
+        : new Set();
+      if (activeCats.size > 0) {
+        dRows = dRows.filter((r) => {
+          const catVal = String(r?.category || r?.category_name || "").trim().toLowerCase();
+          return !catVal || activeCats.has(catVal);
+        });
+      }
+      if (activeSurvs.size > 0) {
+        dRows = dRows.filter((r) => {
+          const sVal = String(r?.survivor || r?.survivor_name || "").trim().toLowerCase();
+          return !sVal || activeSurvs.has(sVal);
+        });
+      }
+      if (dRows.length > 0) {
+        const proofUrlMap = await resolveProofUrlMap(dRows);
+        const drillCols =
+          Array.isArray(drill?.columns) && drill.columns.length > 0
+            ? drill.columns
+            : Object.keys(dRows[0] || {});
+        const baseRawCols = drillCols
+          .map((c) => {
+            if (typeof c === "string") {
+              return {
+                key: c,
+                label: c.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase()),
+              };
+            }
+            const key = String(c?.key || c?.field || c?.accessor || c?.label || "");
+            return { key, label: String(c?.label || c?.header || key) };
+          })
+          .filter((c) => c.key && c.key !== "proof_key" && c.key !== "proofKey" && c.key !== "has_proof" && c.key !== "proof_url")
+          .map((c) => ({
+            ...c,
+            align: /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(`${c.key} ${c.label}`)
+              ? "right"
+              : "left",
+          }));
+
+        rawExpenseCols = [...baseRawCols, { key: "proof_url", label: "Proof", align: "left" }];
+        rawExpenseRows = dRows.map((r) => {
+          const copy = { ...r };
+          const pk = String(r?.proof_key || r?.proofKey || "").trim();
+          const existingUrl = String(r?.proof_url || r?.proofUrl || "").trim();
+          const signedUrl = pk ? proofUrlMap.get(pk) || "" : "";
+          const finalUrl = existingUrl || signedUrl || "";
+          if (finalUrl) linkedProofCount += 1;
+          copy.proof_url = finalUrl || (pk ? "Unavailable" : "");
+          return copy;
+        });
+      }
+    } catch (err) {
+      console.error("Failed to fetch raw dashboard expenses for HTML export", err);
+    }
+  }
+
   const sections = [];
   if (mappedSumRows.length && sumCols.length) {
     sections.push({
@@ -179,6 +281,18 @@ export async function exportReportHtml(req, res) {
     sumKey: cols.find((c) => /amount|total|cost|spend/i.test(c.key))?.key || "",
     emptyText: "No rows matched your filters.",
   });
+  if (rawExpenseRows.length && rawExpenseCols.length) {
+    sections.push({
+      id: "raw-expenses",
+      label: "Raw Expenses",
+      columns: rawExpenseCols,
+      rows: rawExpenseRows,
+      filterKey: rawExpenseCols.find((c) => /category|location|survivor|type/i.test(c.key))?.key || "",
+      filterLabel: "Filter",
+      sumKey: rawExpenseCols.find((c) => /amount|total|cost|spend/i.test(c.key))?.key || "",
+      emptyText: "No raw expenses matched your filters.",
+    });
+  }
 
   const html = buildInteractiveHtmlReport({
     title,
@@ -186,6 +300,8 @@ export async function exportReportHtml(req, res) {
     storageKey: "dashboard-report-theme",
     kpis: [
       { label: "Detail Rows", value: String(rows.length) },
+      ...(rawExpenseRows.length ? [{ label: "Raw Expenses", value: String(rawExpenseRows.length) }] : []),
+      ...(rawExpenseRows.length ? [{ label: "Linked Proofs", value: String(linkedProofCount) }] : []),
       ...(mappedSumRows.length ? [{ label: "Summary Rows", value: String(mappedSumRows.length) }] : []),
     ],
     bars,
