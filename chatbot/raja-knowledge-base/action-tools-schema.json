@@ -8,10 +8,18 @@
       "description": "Navigate the SPA to a verified route from app-map.json after checking the user's role.",
       "parameters": {
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "properties": {
-          "path": { "type": "string", "description": "Exact frontend route path, e.g. '/diet-chart-excel' or '/add-expense'." },
-          "queryParams": { "type": "object", "description": "Optional URL query parameters (e.g. date, startDate, endDate, locationId)." }
+          "path": {
+            "type": "string",
+            "description": "Exact frontend route path, e.g. '/diet-chart-excel' or '/add-expense'."
+          },
+          "queryParams": {
+            "type": "object",
+            "description": "Optional URL query parameters (e.g. date, startDate, endDate, locationId)."
+          }
         }
       }
     },
@@ -20,12 +28,35 @@
       "description": "Fill a form input, date picker, search box, textarea, or select dropdown on the active page.",
       "parameters": {
         "type": "object",
-        "required": ["fieldLabel", "value"],
+        "required": [
+          "fieldLabel",
+          "value"
+        ],
         "properties": {
-          "fieldLabel": { "type": "string", "description": "Visible label or placeholder, e.g. 'Location', 'Start Date', 'End Date', 'Search'." },
-          "value": { "type": "string", "description": "Value to enter or option label/value to select. Use YYYY-MM-DD for date inputs." },
-          "inputType": { "type": "string", "enum": ["text", "number", "date", "select", "checkbox", "radio", "textarea"] },
-          "sectionHint": { "type": "string", "description": "Optional section/card heading to disambiguate duplicate field names." }
+          "fieldLabel": {
+            "type": "string",
+            "description": "Visible label or placeholder, e.g. 'Location', 'Start Date', 'End Date', 'Search'."
+          },
+          "value": {
+            "type": "string",
+            "description": "Value to enter or option label/value to select. Use YYYY-MM-DD for date inputs."
+          },
+          "inputType": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "select",
+              "checkbox",
+              "radio",
+              "textarea"
+            ]
+          },
+          "sectionHint": {
+            "type": "string",
+            "description": "Optional section/card heading to disambiguate duplicate field names."
+          }
         }
       }
     },
@@ -34,11 +65,22 @@
       "description": "Click a button, preset chip, collapsible section header, or row action on the active page.",
       "parameters": {
         "type": "object",
-        "required": ["label"],
+        "required": [
+          "label"
+        ],
         "properties": {
-          "label": { "type": "string", "description": "Visible button or link text, e.g. 'This Month', 'Refresh Preview', 'Download Excel'." },
-          "sectionHint": { "type": "string", "description": "Optional heading of the card/modal containing the control." },
-          "rowMatch": { "type": "string", "description": "Optional text identifying which table row to act on." }
+          "label": {
+            "type": "string",
+            "description": "Visible button or link text, e.g. 'This Month', 'Refresh Preview', 'Download Excel'."
+          },
+          "sectionHint": {
+            "type": "string",
+            "description": "Optional heading of the card/modal containing the control."
+          },
+          "rowMatch": {
+            "type": "string",
+            "description": "Optional text identifying which table row to act on."
+          }
         }
       }
     },
@@ -47,9 +89,14 @@
       "description": "Activate a tab inside a tabbed view or report page.",
       "parameters": {
         "type": "object",
-        "required": ["tabLabel"],
+        "required": [
+          "tabLabel"
+        ],
         "properties": {
-          "tabLabel": { "type": "string", "description": "Visible tab text, e.g. 'Stock On Hand', 'Recent Stock Movements', 'Stock In'." }
+          "tabLabel": {
+            "type": "string",
+            "description": "Visible tab text, e.g. 'Stock On Hand', 'Recent Stock Movements', 'Stock In'."
+          }
         }
       }
     },
@@ -58,10 +105,18 @@
       "description": "Scroll smoothly to a specific heading, card, table, or footer on the active page and expand it if collapsed.",
       "parameters": {
         "type": "object",
-        "required": ["sectionHeading"],
+        "required": [
+          "sectionHeading"
+        ],
         "properties": {
-          "sectionHeading": { "type": "string", "description": "Heading text, e.g. 'Preview', 'Stock On Hand', 'Recent Stock Movements', 'Marked Holidays'." },
-          "expandIfCollapsed": { "type": "boolean", "default": true }
+          "sectionHeading": {
+            "type": "string",
+            "description": "Heading text, e.g. 'Preview', 'Stock On Hand', 'Recent Stock Movements', 'Marked Holidays'."
+          },
+          "expandIfCollapsed": {
+            "type": "boolean",
+            "default": true
+          }
         }
       }
     },
@@ -70,11 +125,29 @@
       "description": "Move between pages or change rows-per-page in tables using the app's Pagination component.",
       "parameters": {
         "type": "object",
-        "required": ["action"],
+        "required": [
+          "action"
+        ],
         "properties": {
-          "action": { "type": "string", "enum": ["next", "prev", "first", "last", "goto", "set_page_size"] },
-          "value": { "type": "integer", "description": "Target page number (for 'goto') or page size (for 'set_page_size')." },
-          "tableHint": { "type": "string", "description": "Optional table/section heading when a page has multiple paginated tables." }
+          "action": {
+            "type": "string",
+            "enum": [
+              "next",
+              "prev",
+              "first",
+              "last",
+              "goto",
+              "set_page_size"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "description": "Target page number (for 'goto') or page size (for 'set_page_size')."
+          },
+          "tableHint": {
+            "type": "string",
+            "description": "Optional table/section heading when a page has multiple paginated tables."
+          }
         }
       }
     },
@@ -83,10 +156,23 @@
       "description": "Trigger a file export (Excel, PDF, CSV, or ZIP) using the active page's filters.",
       "parameters": {
         "type": "object",
-        "required": ["exportType"],
+        "required": [
+          "exportType"
+        ],
         "properties": {
-          "exportType": { "type": "string", "enum": ["excel", "pdf", "csv", "zip"] },
-          "buttonLabel": { "type": "string", "description": "Optional explicit export button label, e.g. 'Download Excel', 'Weekly Diet Chart PDF'." }
+          "exportType": {
+            "type": "string",
+            "enum": [
+              "excel",
+              "pdf",
+              "csv",
+              "zip"
+            ]
+          },
+          "buttonLabel": {
+            "type": "string",
+            "description": "Optional explicit export button label, e.g. 'Download Excel', 'Weekly Diet Chart PDF'."
+          }
         }
       }
     },
@@ -103,13 +189,37 @@
       "description": "Pause and ask the user to confirm before irreversible or high-risk actions (deletions, Clean Database, Restore Database, Diet Chart reset, bulk upload).",
       "parameters": {
         "type": "object",
-        "required": ["actionSummary", "riskLevel"],
+        "required": [
+          "actionSummary",
+          "riskLevel"
+        ],
         "properties": {
-          "actionSummary": { "type": "string", "description": "Clear one-line summary of what will happen and what data is affected." },
-          "riskLevel": { "type": "string", "enum": ["medium", "high"] },
-          "requiresResetPin": { "type": "boolean", "default": false }
+          "actionSummary": {
+            "type": "string",
+            "description": "Clear one-line summary of what will happen and what data is affected."
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "medium",
+              "high"
+            ]
+          },
+          "requiresResetPin": {
+            "type": "boolean",
+            "default": false
+          }
         }
       }
     }
+  ],
+  "interactionMode": "text_only",
+  "disabledModalities": [
+    "voice_input",
+    "voice_output",
+    "audio",
+    "camera",
+    "image_input",
+    "file_attachment"
   ]
 }

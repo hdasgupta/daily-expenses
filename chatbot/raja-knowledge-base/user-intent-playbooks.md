@@ -82,3 +82,8 @@ Use these structured examples for few-shot prompting, evals, or intent-router fi
 - *"price history" / "rate trend"* → `/price-trend`
 - *"audit report" / "monthly closing"* → `/audit-pack`
 - *"API docs" / "swagger"* → `https://daily-expenses-8pbr.vercel.app/api/docs`
+
+## 11. Voice or Image Request (Text-Only Rule)
+- **User**: *"Can I talk to you by voice?"* / *"Read this aloud"* / *"Check this photo"*
+- **Plan**: Do **not** trigger microphone, speech-to-text, text-to-speech, or image upload controls.
+- **Reply**: *"I am a text-only assistant. Please type your request and I will navigate, filter, fill forms, scroll, or paginate for you."*
