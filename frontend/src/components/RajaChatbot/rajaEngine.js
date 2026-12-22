@@ -1,7 +1,7 @@
 /**
  * @file frontend/src/components/RajaChatbot/rajaEngine.js
  * @description Text-only intent router and safe UI automation engine for Raja (navigation, role guards, form/filter filling, tab switching, scrolling, pagination, and knowledge Q&A).
- * @exports RAJA_ROUTES, canAccessRoute, executeRajaCommand, syncAndReadSuggestions, selectLiveSuggestion, readSelectedSuggestionChips, removeSelectedSuggestionChip, clearAllPageFilters
+ * @exports RAJA_ROUTES, canAccessRoute, executeRajaCommand, syncAndReadSuggestions, selectLiveSuggestion, readSelectedSuggestionChips, removeSelectedSuggestionChip, clearAllPageFilters, collectPageFilterFields
  */
 
 export const RAJA_ROUTES = [
@@ -507,7 +507,7 @@ function expandCollapsedFiltersIfAny(root) {
   }
 }
 
-function collectPageFilterFields(root) {
+export function collectPageFilterFields(root) {
   if (!root) return { locationInfo: null, fields: [] };
   const controls = [...root.querySelectorAll("input, select, textarea")].filter((el) => {
     const type = String(el.type || "").toLowerCase();
@@ -736,14 +736,22 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
 
     const nextIndex = filterSession.index + 1;
     if (nextIndex < filterSession.fields.length) {
-      // Wait for React to re-render dependent controls (e.g., Category -> Item dropdown)
-      await waitMs(120);
-      const { fields: liveFields } = collectPageFilterFields(root);
+      // Wait & poll briefly for React + async API fetches (e.g., Category -> /meta/items/:id)
       const prevNext = filterSession.fields[nextIndex];
-      const liveMatch =
-        liveFields.find(
-          (f) => f.labelNorm === prevNext.labelNorm && f.type === prevNext.type,
-        ) || liveFields.find((f) => f.labelNorm === prevNext.labelNorm);
+      let liveMatch = null;
+      const maxChecks = prevNext.type === "select" ? 8 : 2;
+      for (let attempt = 0; attempt < maxChecks; attempt += 1) {
+        await waitMs(attempt === 0 ? 120 : 180);
+        const { fields: liveFields } = collectPageFilterFields(root);
+        liveMatch =
+          liveFields.find(
+            (f) => f.labelNorm === prevNext.labelNorm && f.type === prevNext.type,
+          ) || liveFields.find((f) => f.labelNorm === prevNext.labelNorm);
+        // Stop polling early once dependent select options are populated
+        if (prevNext.type !== "select" || (liveMatch?.options?.length || 0) > 1) {
+          break;
+        }
+      }
 
       const updatedFields = filterSession.fields.map((f, idx) =>
         idx === nextIndex && liveMatch ? { ...f, ...liveMatch } : f,

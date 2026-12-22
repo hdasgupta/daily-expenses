@@ -10,6 +10,7 @@ import {
   RAJA_ROUTES,
   canAccessRoute,
   clearAllPageFilters,
+  collectPageFilterFields,
   executeRajaCommand,
   readSelectedSuggestionChips,
   removeSelectedSuggestionChip,
@@ -149,6 +150,45 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
         item.synonyms.some((s) => s.toLowerCase().includes(q)),
     );
   }, [input, user, filterSession]);
+
+  // Keep active <select> options live-synced if an async fetch (e.g., /meta/items/:categoryId) completes after step opens
+  useEffect(() => {
+    const activeField = filterSession?.fields?.[filterSession.index];
+    if (!activeField || activeField.type !== "select") return undefined;
+    const root = mainContentRef?.current || document.querySelector(".main-content");
+    if (!root || typeof MutationObserver === "undefined") return undefined;
+
+    let timer = null;
+    const syncOptions = () => {
+      const { fields: liveFields } = collectPageFilterFields(root);
+      const match =
+        liveFields.find(
+          (f) => f.labelNorm === activeField.labelNorm && f.type === "select",
+        ) || liveFields.find((f) => f.labelNorm === activeField.labelNorm);
+      if (!match) return;
+      const oldSig = (activeField.options || []).map((o) => `${o.value}:${o.label}`).join("|");
+      const newSig = (match.options || []).map((o) => `${o.value}:${o.label}`).join("|");
+      if (oldSig !== newSig) {
+        setFilterSession((prev) => {
+          if (!prev) return prev;
+          const idx = prev.index;
+          if (!prev.fields[idx]) return prev;
+          const updated = prev.fields.map((f, i) => (i === idx ? { ...f, ...match } : f));
+          return { ...prev, fields: updated };
+        });
+      }
+    };
+
+    const observer = new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(syncOptions, 80);
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [filterSession, mainContentRef]);
 
   const sendMessage = async (rawText) => {
     const text = String(rawText ?? input).trim();
@@ -481,7 +521,16 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                           type="button"
                           className="primary raja-confirm-btn"
                           disabled={busy}
-                          onClick={() => void sendMessage(inlineValue)}
+                          onClick={() => {
+                            if (field.type === "select") {
+                              const picked = (field.options || []).find(
+                                (o) => String(o.value) === String(inlineValue),
+                              );
+                              void sendMessage(picked?.label || inlineValue);
+                            } else {
+                              void sendMessage(inlineValue);
+                            }
+                          }}
                         >
                           Apply
                         </button>
