@@ -310,3 +310,44 @@
   padding: 0 2px;
   cursor: pointer;
 }
+
+.raja-open-menu {
+  max-height: 170px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+}
+
+.raja-open-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.raja-open-item:last-child {
+  border-bottom: 0;
+}
+
+.raja-open-item:hover {
+  background: var(--soft);
+  color: var(--primary);
+}
+
+.raja-open-path {
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}

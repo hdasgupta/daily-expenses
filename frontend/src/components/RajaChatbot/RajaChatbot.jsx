@@ -4,9 +4,11 @@
  * @exports RajaChatbot
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSquare, Send, X } from "lucide-react";
 import {
+  RAJA_ROUTES,
+  canAccessRoute,
   clearAllPageFilters,
   executeRajaCommand,
   readSelectedSuggestionChips,
@@ -115,6 +117,38 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       }
     }
   }, [open, messages, filterSession]);
+
+  const openSuggestions = useMemo(() => {
+    if (filterSession) return [];
+    const match = input.match(/^open\s+(.*)$/i);
+    if (!match) return [];
+    const q = String(match[1] || "").trim().toLowerCase();
+
+    const allowedRoutes = RAJA_ROUTES.filter((r) => canAccessRoute(user, r)).map((r) => ({
+      key: r.path,
+      label: r.label,
+      path: r.path,
+      command: `open ${r.label}`,
+      synonyms: r.synonyms || [],
+    }));
+
+    const filterAction = {
+      key: "__open_filter__",
+      label: "Filter (current page)",
+      path: "open filter",
+      command: "open filter",
+      synonyms: ["filter", "filters"],
+    };
+
+    const pool = [filterAction, ...allowedRoutes];
+    if (!q) return pool;
+    return pool.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        item.path.toLowerCase().includes(q) ||
+        item.synonyms.some((s) => s.toLowerCase().includes(q)),
+    );
+  }, [input, user, filterSession]);
 
   const sendMessage = async (rawText) => {
     const text = String(rawText ?? input).trim();
@@ -489,6 +523,24 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
               </button>
             ))}
           </div>
+
+          {openSuggestions.length > 0 && (
+            <div className="raja-open-menu" role="listbox" aria-label="Pages to open">
+              {openSuggestions.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="option"
+                  className="raja-open-item"
+                  disabled={busy}
+                  onClick={() => void sendMessage(item.command)}
+                >
+                  <span>{item.label}</span>
+                  <span className="raja-open-path">{item.path}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           <form
             className="raja-input-row"
