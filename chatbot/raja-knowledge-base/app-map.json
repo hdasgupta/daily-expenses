@@ -30,7 +30,7 @@
       "canAccessManagerOrAdminOnly": true
     },
     "manager": {
-      "description": "Operational management access including Inventory, Recipe List Excel, Stock Analysis, and Locations.",
+      "description": "Operational management access including Inventory, Recipe List, Stock Analysis, and Locations.",
       "canAccessAdminOnly": false,
       "canAccessManagerOrAdminOnly": true
     },
@@ -196,12 +196,13 @@
     },
     {
       "path": "/diet-chart-excel",
-      "label": "Recipe List Excel",
+      "label": "Recipe List",
       "sidebarGroup": "Diet Chart",
       "subGroup": null,
       "permission": "add-expense",
       "roleAccess": "manager_or_admin",
       "synonyms": [
+        "recipe list",
         "recipe excel",
         "recipe list excel",
         "export recipes",
@@ -214,7 +215,7 @@
         "Excel (.xlsx)"
       ],
       "sections": [
-        "Recipe List Excel",
+        "Recipe List",
         "Preview"
       ],
       "typicalControls": [

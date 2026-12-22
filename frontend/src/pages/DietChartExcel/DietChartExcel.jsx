@@ -298,7 +298,7 @@ export default function DietChartExcel() {
           <div>
             <h1 style={{ display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
               <FileSpreadsheet size={20} />
-              Recipe List Excel
+              Recipe List
             </h1>
             <p className="muted" style={{ margin: "4px 0 0" }}>
               Download scheduled diet chart recipes for any period with dates merged in rows and

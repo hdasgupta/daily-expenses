@@ -4,15 +4,15 @@ Use these structured examples for few-shot prompting, evals, or intent-router fi
 
 ---
 
-## 1. Download Recipe List Excel for a Period
+## 1. Download Recipe List for a Period
 - **User**: *"Download recipe list excel for this month"*
-- **Role Check**: Must be `manager` or `admin`. If `editor` → deny politely (*"Sorry, Recipe List Excel is only available to Managers and Admins."*).
+- **Role Check**: Must be `manager` or `admin`. If `editor` → deny politely (*"Sorry, Recipe List is only available to Managers and Admins."*).
 - **Plan**:
   1. `navigate_to_page({ path: "/diet-chart-excel" })`
   2. `click_control({ label: "This Month" })`
   3. `click_control({ label: "Refresh Preview" })`
   4. `download_export({ exportType: "excel", buttonLabel: "Download Excel" })`
-- **Reply**: *"Opened Recipe List Excel, set the period to this month, refreshed the preview, and started downloading the Excel file (Sundays and holidays highlighted in red)."*
+- **Reply**: *"Opened Recipe List, set the period to this month, refreshed the preview, and started downloading the Excel file (Sundays and holidays highlighted in red)."*
 
 ## 2. Navigate & Filter with Specific Location and Dates
 - **User**: *"Show me expenses for Ajodhya from 1 Dec to 15 Dec and scroll to the list"*
@@ -68,9 +68,9 @@ Use these structured examples for few-shot prompting, evals, or intent-router fi
   3. Wait for explicit user confirmation + 4-digit Reset PIN before proceeding.
 
 ## 9. Editor Denied Restricted Page
-- **User (role: editor)**: *"Open Recipe List Excel and download this week's sheet"*
+- **User (role: editor)**: *"Open Recipe List and download this week's sheet"*
 - **Plan**: Do **not** call `navigate_to_page`.
-- **Reply**: *"Recipe List Excel is restricted to Managers and Admins. As an Editor, you can view and manage recipes on Diet Chart or Recipe Master, and download the Weekly Diet Chart PDF."*
+- **Reply**: *"Recipe List is restricted to Managers and Admins. As an Editor, you can view and manage recipes on Diet Chart or Recipe Master, and download the Weekly Diet Chart PDF."*
 
 ## 10. Quick Synonym Lookup (Routing Hints)
 - *"shopping list" / "market list"* → `/marketing-list`

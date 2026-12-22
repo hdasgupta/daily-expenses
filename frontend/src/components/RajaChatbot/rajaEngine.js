@@ -45,11 +45,11 @@ export const RAJA_ROUTES = [
   },
   {
     path: "/diet-chart-excel",
-    label: "Recipe List Excel",
+    label: "Recipe List",
     permission: "add-expense",
     managerOrAdminOnly: true,
-    synonyms: ["recipe list excel", "recipe excel", "diet chart excel", "export recipe", "menu excel", "excel recipe"],
-    sections: ["Recipe List Excel", "Preview"],
+    synonyms: ["recipe list", "recipe list excel", "recipe excel", "diet chart excel", "export recipe", "menu excel", "excel recipe"],
+    sections: ["Recipe List", "Preview"],
     note: "Dates are merged across multiple recipes, blank rows/columns are omitted, alternating dates use alternate colors, and Sundays/Holidays are highlighted in red.",
   },
   {
@@ -853,7 +853,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     return {
       reply:
         `Hi! I'm Raja, your text-only Daily Expenses assistant. You have access to ${allowedCount} pages. Try:\n` +
-        `• "Open Diet Chart" or "Open Recipe List Excel"\n` +
+        `• "Open Diet Chart" or "Open Recipe List"\n` +
         `• "This month" / "Download Excel"\n` +
         `• "Open filter" (walks through page filters one by one)\n• "Search rice"\n` +
         `• "Scroll to Preview" / "Scroll to top"\n` +
@@ -938,7 +938,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     return { reply: "Scrolled up." };
   }
 
-  // 8. Period presets & Excel/PDF button actions on current page (or route directly to Recipe List Excel)
+  // 8. Period presets & Excel/PDF button actions on current page (or route directly to Recipe List)
   if (/\b(download excel|export excel|recipe excel)\b/.test(q) && (q.includes("recipe") || currentPath === "/diet-chart-excel")) {
     const excelRoute = RAJA_ROUTES.find((r) => r.path === "/diet-chart-excel");
     if (!canAccessRoute(user, excelRoute)) {
@@ -961,8 +961,8 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     const clicked = clickButtonOrTabInDom(freshRoot, "Download Excel");
     return {
       reply: clicked.ok
-        ? `Opened Recipe List Excel${presetHit ? ` (${presetHit})` : ""} and started downloading the Excel file.`
-        : "Opened Recipe List Excel. Click Download Excel when ready.",
+        ? `Opened Recipe List${presetHit ? ` (${presetHit})` : ""} and started downloading the Excel file.`
+        : "Opened Recipe List. Click Download Excel when ready.",
     };
   }
 
