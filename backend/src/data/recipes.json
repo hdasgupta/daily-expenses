@@ -141779,5 +141779,787 @@
       }
     ],
     "notes": "Keep the masala dry with no excess oil or water so the bottom pastry layer bakes evenly without turning soggy."
+  },
+  {
+    "id": "static-2125",
+    "name": "Stuffed Capsicum / Bharwa Shimla Mirch (Spiced Potato & Paneer Stuffed Bell Peppers)",
+    "category": "Vegetable",
+    "region": "North Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 25,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Medium Capsicum (Bell Peppers)",
+        "quantity": "4",
+        "unit": "pcs"
+      },
+      {
+        "name": "Potatoes (Boiled & Mashed)",
+        "quantity": "3",
+        "unit": "medium"
+      },
+      {
+        "name": "Paneer (Crumbled)",
+        "quantity": "100",
+        "unit": "g"
+      },
+      {
+        "name": "Green Peas (Boiled)",
+        "quantity": "0.33",
+        "unit": "cup"
+      },
+      {
+        "name": "Onion (Finely Chopped)",
+        "quantity": "1",
+        "unit": "small"
+      },
+      {
+        "name": "Green Chillies (Finely Chopped)",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Ginger (Grated)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cumin Seeds",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Amchur (Dry Mango Powder)",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fresh Coriander Leaves (Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Mustard Oil or Vegetable Oil",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Hollow the capsicums",
+        "text": "Slice off the stem tops of the capsicums and gently scoop out seeds and inner membranes. Lightly rub the inside and outside with a pinch of salt.",
+        "minutes": 5
+      },
+      {
+        "section": "Make spiced potato-paneer stuffing",
+        "text": "Heat 1 tbsp oil, crackle cumin seeds, and saute onion, ginger, and green chillies until soft. Add boiled peas, turmeric, red chilli, coriander powder, amchur, and salt. Fold in mashed potatoes, crumbled paneer, garam masala, and fresh coriander; cool briefly.",
+        "minutes": 10
+      },
+      {
+        "section": "Stuff and slow-roast",
+        "text": "Pack the stuffing firmly into each capsicum. Heat remaining oil in a heavy covered kadhai on low heat, place capsicums upright, and cook covered for 15–18 minutes, turning occasionally so all sides blister evenly without burning.",
+        "minutes": 18
+      }
+    ],
+    "notes": "Choose flat-bottomed capsicums so they stand upright cleanly in the pan while roasting."
+  },
+  {
+    "id": "static-2126",
+    "name": "Stuffed Potato / Dry Bharwa Aloo (Pan-Roasted Spiced Paneer & Nut Stuffed Potatoes)",
+    "category": "Vegetable",
+    "region": "North Indian",
+    "prepMinutes": 20,
+    "cookMinutes": 20,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Medium Oval Potatoes (Peeled)",
+        "quantity": "6",
+        "unit": "pcs"
+      },
+      {
+        "name": "Paneer (Crumbled)",
+        "quantity": "120",
+        "unit": "g"
+      },
+      {
+        "name": "Cashew Nuts (Finely Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Raisins",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chillies (Finely Chopped)",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Ginger (Grated)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Roasted Cumin Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fennel Powder (Saunf)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Amchur (Dry Mango Powder)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fresh Coriander Leaves (Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ghee or Cooking Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Core and par-cook potatoes",
+        "text": "Slice a thin cap off the bottom so each potato stands upright. Scoop out the centers with a small spoon or corer (save the scoops for soup or mash). Shallow-fry or steam the hollowed shells until crisp-golden outside and mostly tender.",
+        "minutes": 10
+      },
+      {
+        "section": "Prepare dry paneer-nut filling",
+        "text": "In a bowl, mix crumbled paneer, chopped cashews, raisins, green chilli, ginger, roasted cumin, coriander, fennel powder, amchur, garam masala, fresh coriander, and salt until evenly combined.",
+        "minutes": 5
+      },
+      {
+        "section": "Stuff and roast",
+        "text": "Pack the paneer-nut mixture tightly into each potato shell. Place upright in a greased skillet, cover on very low flame, and roast for 8–10 minutes until warmed through and lightly toasted on top.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Unlike gravy-style Banarasi Dum Aloo, this dry pan-roasted version works well as a starter or side dish with dal and roti."
+  },
+  {
+    "id": "static-2127",
+    "name": "Stuffed Parwal / Niramish Potoler Dorma (Vegetarian Chhena, Potato & Cashew Stuffed Pointed Gourd)",
+    "category": "Vegetable",
+    "region": "Bengali",
+    "prepMinutes": 25,
+    "cookMinutes": 25,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Pointed Gourd (Parwal / Potol)",
+        "quantity": "8",
+        "unit": "pcs"
+      },
+      {
+        "name": "Fresh Chhena or Paneer (Crumbled)",
+        "quantity": "150",
+        "unit": "g"
+      },
+      {
+        "name": "Potato (Boiled & Mashed)",
+        "quantity": "1",
+        "unit": "small"
+      },
+      {
+        "name": "Cashew Nuts & Raisins (Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Ginger Paste",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Tomato Puree",
+        "quantity": "0.75",
+        "unit": "cup"
+      },
+      {
+        "name": "Cumin Seeds",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bay Leaf (Tej Pata)",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cumin Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Kashmiri Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Bengali Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Ghee",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mustard Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Scrape, scoop, and fry parwal",
+        "text": "Lightly scrape the thin skin of the parwal without peeling completely, trim one end like a lid, and gently scoop out the seeds. Rub with salt and turmeric, then fry in mustard oil until lightly golden and softened; drain.",
+        "minutes": 10
+      },
+      {
+        "section": "Cook vegetarian chhena stuffing",
+        "text": "In 1 tsp oil, saute half the ginger paste, boiled mashed potato, crumbled chhena, chopped cashews, raisins, a pinch of garam masala, sugar, and salt until cohesive. Cool and stuff carefully into each hollowed parwal, sealing the cut end with a toothpick if needed.",
+        "minutes": 8
+      },
+      {
+        "section": "Simmer in fragrant niramish gravy",
+        "text": "Temper remaining oil with cumin seeds and bay leaf. Cook remaining ginger paste, tomato puree, turmeric, cumin powder, coriander powder, Kashmiri chilli, salt, and a pinch of sugar until oil separates. Add 1 cup warm water, bring to a simmer, gently drop in stuffed parwals, cover 6–8 minutes, and finish with ghee and garam masala.",
+        "minutes": 12
+      }
+    ],
+    "notes": "Traditional pure-vegetarian (niramish) Bengali festive preparation, distinct from prawn-stuffed Potoler Dorma."
+  },
+  {
+    "id": "static-2128",
+    "name": "Stuffed Brinjal / Bharwa Baingan (Spiced Peanut, Sesame & Coconut Stuffed Baby Eggplants)",
+    "category": "Vegetable",
+    "region": "Maharashtrian",
+    "prepMinutes": 20,
+    "cookMinutes": 25,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Small Purple Brinjals (Baby Eggplants)",
+        "quantity": "8",
+        "unit": "pcs"
+      },
+      {
+        "name": "Roasted Peanuts (Coarsely Ground)",
+        "quantity": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "Dry Grated Coconut",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "White Sesame Seeds (Roasted)",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Onion (Finely Chopped)",
+        "quantity": "1",
+        "unit": "small"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander-Cumin Powder",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala or Goda Masala",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Tamarind Pulp",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Jaggery (Grated)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fresh Coriander Leaves (Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cooking Oil",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Slit eggplants and mix stuffing",
+        "text": "Keep stems intact and slit each baby brinjal in a cross (+) three-quarters of the way down. Soak briefly in salted water to prevent browning. Mix ground peanuts, dry coconut, sesame seeds, onion, ginger-garlic paste, all dry spices, tamarind pulp, jaggery, coriander, salt, and 1 tbsp oil.",
+        "minutes": 10
+      },
+      {
+        "section": "Stuff and cook covered",
+        "text": "Pack the nutty masala generously into the slits of each brinjal. Heat remaining oil in a wide pan, arrange stuffed brinjals in a single layer, and scatter any leftover masala over top. Cover and cook on low heat for 18–20 minutes, splashing a few tablespoons of warm water as needed until fork-tender.",
+        "minutes": 20
+      }
+    ],
+    "notes": "Balances sweet jaggery, tangy tamarind, and nutty roasted peanuts—pairs well with jowar bhakri or chapati."
+  },
+  {
+    "id": "static-2129",
+    "name": "Stuffed Tomato / Bharwa Tamatar (Spiced Potato, Peas & Paneer Stuffed Roasted Tomatoes)",
+    "category": "Vegetable",
+    "region": "North Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 18,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Firm Medium Tomatoes",
+        "quantity": "6",
+        "unit": "pcs"
+      },
+      {
+        "name": "Potatoes (Boiled & Mashed)",
+        "quantity": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "Paneer (Grated)",
+        "quantity": "60",
+        "unit": "g"
+      },
+      {
+        "name": "Green Peas (Boiled)",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Green Chilli (Finely Chopped)",
+        "quantity": "1",
+        "unit": "pcs"
+      },
+      {
+        "name": "Cumin Seeds",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Coriander Powder",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fresh Coriander Leaves (Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Oil or Ghee",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Hollow tomatoes",
+        "text": "Slice off the top cap of each firm tomato and carefully scoop out the pulp and seeds using a small spoon. Turn the shells upside down on a plate for 5 minutes to drain excess liquid.",
+        "minutes": 5
+      },
+      {
+        "section": "Prepare stuffing and fill",
+        "text": "Heat 1 tsp oil, crackle cumin seeds, and mix in mashed potatoes, paneer, boiled peas, green chilli, turmeric, chilli powder, coriander powder, chaat masala, fresh coriander, and salt. Spoon the mixture snugly into each tomato shell.",
+        "minutes": 7
+      },
+      {
+        "section": "Pan-roast gently",
+        "text": "Heat remaining oil in a shallow pan on low flame. Place stuffed tomatoes upright, cover, and cook 8–10 minutes just until skins soften and wrinkle while keeping their shape.",
+        "minutes": 10
+      }
+    ],
+    "notes": "Use firm, slightly under-ripe tomatoes so they hold their structure during cooking without turning mushy."
+  },
+  {
+    "id": "static-2130",
+    "name": "Stuffed Bhindi / Bharwa Bhindi (Crisp Spiced Gram Flour, Fennel & Amchur Stuffed Okra)",
+    "category": "Vegetable",
+    "region": "North Indian",
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Tender Okra (Bhindi)",
+        "quantity": "300",
+        "unit": "g"
+      },
+      {
+        "name": "Roasted Gram Flour (Besan)",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Coriander Powder",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fennel Powder (Saunf)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cumin Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Amchur (Dry Mango Powder)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Asafoetida (Hing)",
+        "quantity": "1",
+        "unit": "pinch"
+      },
+      {
+        "name": "Mustard Oil",
+        "quantity": "2.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prep and dry okra",
+        "text": "Wash okra and wipe every pod completely dry with a kitchen towel to prevent stickiness. Trim stems and slice lengthwise on one side without cutting all the way through.",
+        "minutes": 6
+      },
+      {
+        "section": "Mix dry besan spice stuffing",
+        "text": "Combine roasted besan, coriander powder, fennel, cumin, turmeric, red chilli, amchur, garam masala, hing, salt, and 1 tsp oil until slightly crumbly and cohesive. Stuff firmly into each slit okra pod.",
+        "minutes": 5
+      },
+      {
+        "section": "Shallow-fry until crisp",
+        "text": "Heat remaining mustard oil in a wide skillet. Lay stuffed okra in a single layer and cook uncovered on medium-low heat for 12–15 minutes, turning gently every few minutes until crisp-tender and lightly browned.",
+        "minutes": 15
+      }
+    ],
+    "notes": "Cooking uncovered after wiping the okra bone-dry keeps Bharwa Bhindi crisp and completely free of sliminess."
+  },
+  {
+    "id": "static-2131",
+    "name": "Stuffed Tinda / Bharwa Tinda (Punjabi Spiced Coriander-Mango Stuffed Apple Gourd)",
+    "category": "Vegetable",
+    "region": "Punjabi",
+    "prepMinutes": 15,
+    "cookMinutes": 25,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Small Tender Tinda (Apple Gourd)",
+        "quantity": "500",
+        "unit": "g"
+      },
+      {
+        "name": "Coriander Powder",
+        "quantity": "2",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fennel Powder (Saunf)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Cumin Powder",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.75",
+        "unit": "tsp"
+      },
+      {
+        "name": "Amchur (Dry Mango Powder)",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Onion (Finely Grated)",
+        "quantity": "1",
+        "unit": "small"
+      },
+      {
+        "name": "Ginger-Garlic Paste",
+        "quantity": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fresh Coriander Leaves (Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Mustard Oil or Vegetable Oil",
+        "quantity": "2.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Peel and slit tinda",
+        "text": "Wash and scrape/peel the tender tindas. Cut a cross (+) deep from the top while keeping the bottom attached so each tinda stays intact.",
+        "minutes": 7
+      },
+      {
+        "section": "Stuff with spiced masala",
+        "text": "Mix grated onion, ginger-garlic paste, coriander powder, fennel, cumin, turmeric, red chilli, amchur, garam masala, salt, and 1 tsp oil. Press the masala generously inside the slits of each tinda.",
+        "minutes": 5
+      },
+      {
+        "section": "Steam-roast slowly",
+        "text": "Heat remaining oil in a heavy kadhai, arrange stuffed tindas upright, and cook covered on low flame for 20–25 minutes, turning occasionally until easily pierced with a knife. Garnish with chopped coriander.",
+        "minutes": 25
+      }
+    ],
+    "notes": "Low heat allows tinda to cook evenly in its own juices without needing extra water."
+  },
+  {
+    "id": "static-2132",
+    "name": "Stuffed Mushroom / Bharwa Mushroom (Garlic-Herb Cheese & Paneer Stuffed Mushrooms)",
+    "category": "Snacks",
+    "region": "Fusion",
+    "prepMinutes": 15,
+    "cookMinutes": 18,
+    "servings": 4,
+    "ingredients": [
+      {
+        "name": "Large Button Mushrooms",
+        "quantity": "12",
+        "unit": "pcs"
+      },
+      {
+        "name": "Paneer (Finely Crumbled)",
+        "quantity": "100",
+        "unit": "g"
+      },
+      {
+        "name": "Processed or Mozzarella Cheese (Grated)",
+        "quantity": "60",
+        "unit": "g"
+      },
+      {
+        "name": "Garlic (Finely Minced)",
+        "quantity": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Onion (Finely Chopped)",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Flakes",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mixed Dried Herbs (Oregano / Thyme)",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fresh Coriander or Parsley (Chopped)",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "As needed",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Clean and prep mushrooms",
+        "text": "Wipe mushroom caps clean with a damp towel, gently twist out the stems, and finely chop the stems to use in the filling.",
+        "minutes": 5
+      },
+      {
+        "section": "Cook garlic-herb stuffing",
+        "text": "Melt 1 tbsp butter in a pan, saute minced garlic, chopped onion, and chopped mushroom stems until moisture evaporates. Cool slightly, then fold in crumbled paneer, half the grated cheese, pepper, chilli flakes, dried herbs, fresh parsley/coriander, and salt.",
+        "minutes": 8
+      },
+      {
+        "section": "Stuff and bake or pan-sear",
+        "text": "Mound the filling inside each mushroom cap and top with remaining cheese. Place in a buttered skillet (covered on low heat 8–10 minutes) or bake at 200°C for 15 minutes until tender and bubbly golden.",
+        "minutes": 15
+      }
+    ],
+    "notes": "Cooking down the chopped stems first keeps the stuffing rich and prevents watery mushroom caps."
   }
 ]
