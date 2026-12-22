@@ -735,7 +735,7 @@ export default function DashboardDetail({ navigate, user }) {
     const rows = Array.isArray(filteredData?.rows) ? filteredData.rows : [];
     const columns = Array.isArray(filteredData?.columns) ? filteredData.columns : [];
     if (!rows.length && !(chartData && chartData.length)) {
-      showToast("No dashboard data available to export", "error");
+      showToast("error", "No dashboard data available to export");
       return;
     }
     setExportingExcel(true);
@@ -875,7 +875,7 @@ export default function DashboardDetail({ navigate, user }) {
         }
       }
 
-      const blob = await downloadApiPostBlob("/dashboard/export-xlsx", {
+      const blob = await downloadApiPostBlob("/dashboard/export-html", {
         title: report?.label || "Dashboard Details",
         description: chartModel?.description || report?.help || "",
         reportKey: report?.key || "",
@@ -918,7 +918,7 @@ export default function DashboardDetail({ navigate, user }) {
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "")
           .slice(0, 60) || "dashboard-details";
-      const fileName = `${slug}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      const fileName = `${slug}-${new Date().toISOString().slice(0, 10)}.html`;
       const downloadUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = downloadUrl;
@@ -929,7 +929,7 @@ export default function DashboardDetail({ navigate, user }) {
       URL.revokeObjectURL(downloadUrl);
       showToast(`Downloaded ${fileName}`, "success");
     } catch (err) {
-      showToast(err?.message || "Failed to export Excel file", "error");
+      showToast("error", err?.message || "Failed to export HTML report");
     } finally {
       setExportingExcel(false);
     }
@@ -1197,7 +1197,7 @@ export default function DashboardDetail({ navigate, user }) {
             title="Download dashboard details with bar chart and raw data as Excel (.xlsx)"
           >
             <FileSpreadsheet size={17} />
-            {exportingExcel ? "Exporting…" : "Excel"}
+            {exportingExcel ? "Exporting…" : "HTML"}
           </button>
 
           {canOpenReports ? (

@@ -26,6 +26,7 @@ export function createAnalyticsReportRouter() {
   router.get("/reports/preferences", auth, permit("report"), reportController.getPreference);
   router.put("/reports/preferences", auth, permit("report"), reportController.savePreference);
   router.post("/reports/export-pdf", auth, permit("report"), reportController.exportPdf);
+  router.post("/reports/export-html", auth, permit("report"), reportController.exportHtml);
   router.get(
     "/survivor-monthly-report",
     auth,
@@ -37,6 +38,12 @@ export function createAnalyticsReportRouter() {
     auth,
     permit("report"),
     survivorMonthlyReportController.exportMonthlyReportPdf,
+  );
+  router.post(
+    "/survivor-monthly-report/html",
+    auth,
+    permit("report"),
+    survivorMonthlyReportController.exportMonthlyReportHtml,
   );
   router.get("/reports/audit-pack/preview", auth, permit("report"), auditPackController.preview);
   router.get("/reports/audit-pack/download", auth, permit("report"), auditPackController.download);
@@ -160,6 +167,7 @@ export function createAnalyticsReportRouter() {
   );
   router.post("/dashboard/query", auth, permit("dashboard"), dashboardController.queryReport);
   router.post("/dashboard/export-xlsx", auth, permit("dashboard"), dashboardController.exportReportXlsx);
+  router.post("/dashboard/export-html", auth, permit("dashboard"), dashboardController.exportReportHtml);
   router.get(
     "/dashboard/filters/:reportKey",
     auth,

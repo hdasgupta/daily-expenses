@@ -41,8 +41,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { api } from "../../lib/api";
-import { downloadPdf } from "../../lib/download";
+import { api, downloadApiPostBlob, showToast } from "../../lib/api";
+import { saveOrOpenBlob } from "../../lib/download";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
 import WhatsAppIcon from "../../components/WhatsAppIcon/WhatsAppIcon";
 import { openRemoteFile } from "../../lib/download";
@@ -1401,7 +1401,16 @@ export default function Reports({ user, navigate }) {
       return;
     }
 
-    await downloadPdf("/reports/export-pdf", config);
+    try {
+      const rawBlob = await downloadApiPostBlob("/reports/export-html", config);
+      const blob = String(rawBlob.type || "").startsWith("text/html")
+        ? rawBlob
+        : new Blob([rawBlob], { type: "text/html;charset=utf-8" });
+      await saveOrOpenBlob(blob, "expense-report.html");
+      showToast("success", "Interactive HTML report ready.");
+    } catch (err) {
+      showToast("error", err?.message || "Failed to export HTML report.");
+    }
   };
 
   const openScheduleEmail = () => {
@@ -1816,7 +1825,7 @@ export default function Reports({ user, navigate }) {
                   onClick={exportPdf}
                 >
                   <Download size={16} />
-                  Export PDF
+                  Export HTML
                 </button>
 
                 <button

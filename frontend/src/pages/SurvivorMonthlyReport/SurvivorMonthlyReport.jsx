@@ -20,8 +20,8 @@ import {
   Utensils,
   Wallet,
 } from "lucide-react";
-import { api, showToast } from "../../lib/api";
-import { downloadPdf } from "../../lib/download";
+import { api, downloadApiPostBlob, showToast } from "../../lib/api";
+import { saveOrOpenBlob } from "../../lib/download";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -384,16 +384,24 @@ export default function SurvivorMonthlyReport() {
             type="button"
             className="primary"
             disabled={loading || !report}
-            onClick={() =>
-              void downloadPdf(
-                "/survivor-monthly-report/pdf",
-                { month, locationId },
-                "Generating survivor monthly report PDF…",
-              )
-            }
+            onClick={async () => {
+              try {
+                const rawBlob = await downloadApiPostBlob("/survivor-monthly-report/html", {
+                  month,
+                  locationId,
+                });
+                const blob = String(rawBlob.type || "").startsWith("text/html")
+                  ? rawBlob
+                  : new Blob([rawBlob], { type: "text/html;charset=utf-8" });
+                await saveOrOpenBlob(blob, `survivor-monthly-report-${month || "report"}.html`);
+                showToast("success", "Interactive HTML report ready.");
+              } catch (err) {
+                showToast("error", err?.message || "Failed to export HTML report.");
+              }
+            }}
           >
             <Download size={15} />
-            Export PDF
+            Export HTML
           </button>
         </div>
       </div>

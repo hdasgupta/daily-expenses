@@ -4,6 +4,7 @@
  * @exports overview, queryReport, getFilters, saveFilters, getAllFilters, saveAllFilters, +4 more
  */
 
+import { buildInteractiveHtmlReport } from "../services/interactiveTableHtmlService.js";
 import { buildDashboardDetailXlsx } from "../services/dashboardExcelService.js";
 import { buildDashboard } from "../services/dashboardService.js";
 import { runDashboardReport } from "../services/dashboardReportService.js";
@@ -96,4 +97,109 @@ export async function exportReportXlsx(req, res) {
   );
   res.setHeader("Content-Disposition", `attachment; filename="${slug}-${stamp}.xlsx"`);
   res.send(Buffer.from(buffer));
+}
+
+export async function exportReportHtml(req, res) {
+  const b = req.body || {};
+  const title = String(b.title || "Dashboard Details").trim() || "Dashboard Details";
+  const subtitle = [String(b.description || "").trim(), String(b.activeFilterSummary || "").trim()]
+    .filter(Boolean)
+    .join(" · ");
+
+  const rawCols = Array.isArray(b.columns) ? b.columns : [];
+  const cols = rawCols.map((c) => {
+    const key = String(c?.key ?? c?.accessor ?? c ?? "");
+    const label = String(c?.label ?? c?.header ?? key);
+    return {
+      key,
+      label,
+      align: /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(`${key} ${label}`)
+        ? "right"
+        : "left",
+    };
+  });
+  const rows = Array.isArray(b.rows) ? b.rows : [];
+  const summaryHeaders = Array.isArray(b.summaryHeaders) ? b.summaryHeaders : [];
+  const summaryRows = Array.isArray(b.summaryRows) ? b.summaryRows : [];
+
+  const sumCols = summaryHeaders.map((h, i) => {
+    const label = typeof h === "string" ? h : String(h?.label ?? h?.key ?? `Col ${i + 1}`);
+    return {
+      key: `c${i}`,
+      label,
+      align: /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(label)
+        ? "right"
+        : "left",
+    };
+  });
+  const mappedSumRows = summaryRows.map((sr) => {
+    const obj = {};
+    const arr = Array.isArray(sr) ? sr : sumCols.map((_, idx) => sr?.[summaryHeaders[idx]?.key ?? idx]);
+    sumCols.forEach((c, i) => {
+      const cell = arr[i];
+      obj[c.key] = cell && typeof cell === "object" ? (cell.label ?? cell.value ?? "") : (cell ?? "");
+    });
+    return obj;
+  });
+
+  const bars = [];
+  const chartLabels = Array.isArray(b.chartLabels) ? b.chartLabels : [];
+  const chartSeries = Array.isArray(b.chartSeries) ? b.chartSeries : [];
+  if (chartLabels.length && chartSeries.length) {
+    chartSeries.slice(0, 2).forEach((ser) => {
+      const vals = Array.isArray(ser?.values || ser?.data) ? (ser.values || ser.data) : [];
+      bars.push({
+        title: String(ser?.name || ser?.label || "Chart Series"),
+        items: chartLabels.slice(0, 12).map((lbl, idx) => ({
+          label: String(lbl || ""),
+          value: Number(vals[idx] || 0),
+          display: Number(vals[idx] || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }),
+        })),
+      });
+    });
+  }
+
+  const sections = [];
+  if (mappedSumRows.length && sumCols.length) {
+    sections.push({
+      id: "summary",
+      label: "Summary",
+      columns: sumCols,
+      rows: mappedSumRows,
+      emptyText: "No summary rows.",
+    });
+  }
+  sections.push({
+    id: "details",
+    label: "Detail Rows",
+    columns: cols,
+    rows,
+    filterKey: cols.find((c) => /category|location|survivor|type/i.test(c.key))?.key || "",
+    filterLabel: "Filter",
+    sumKey: cols.find((c) => /amount|total|cost|spend/i.test(c.key))?.key || "",
+    emptyText: "No rows matched your filters.",
+  });
+
+  const html = buildInteractiveHtmlReport({
+    title,
+    subtitle,
+    storageKey: "dashboard-report-theme",
+    kpis: [
+      { label: "Detail Rows", value: String(rows.length) },
+      ...(mappedSumRows.length ? [{ label: "Summary Rows", value: String(mappedSumRows.length) }] : []),
+    ],
+    bars,
+    sections,
+  });
+
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60) || "dashboard-details";
+  const stamp = new Date().toISOString().slice(0, 10);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${slug}-${stamp}.html"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(html);
 }

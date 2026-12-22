@@ -16,6 +16,7 @@ import {
   unshareSelection,
 } from "../services/reportService.js";
 import { buildReportPdf } from "../services/reportPdfService.js";
+import { buildInteractiveHtmlReport } from "../services/interactiveTableHtmlService.js";
 import { sendReportEmail } from "../services/mailService.js";
 import {
   removeOneTimeReportEmailJob,
@@ -113,4 +114,76 @@ export async function getPreference(req, res) {
 
 export async function savePreference(req, res) {
   res.json(await saveUserReportPreference(req.user.id, req.body?.config ?? req.body ?? {}));
+}
+
+export async function exportHtml(req, res) {
+  const config = req.body || {};
+  const report = await buildPdfReport(config);
+  const cols = (Array.isArray(report.columns) ? report.columns : []).map((c) => ({
+    key: String(c.key ?? c),
+    label: String(c.label ?? c.key ?? c),
+    align: /amount|total|cost|qty|quantity|count|price|share|percent/i.test(String(c.key ?? c.label ?? "")) ? "right" : "left",
+  }));
+  const rawCols = (Array.isArray(report.rawColumns) ? report.rawColumns : []).map((c) => ({
+    key: String(c.key ?? c),
+    label: String(c.label ?? c.key ?? c),
+    align: /amount|total|cost|qty|quantity|count|price|share|percent/i.test(String(c.key ?? c.label ?? "")) ? "right" : "left",
+  }));
+  const rows = Array.isArray(report.rows) ? report.rows : [];
+  const rawRows = Array.isArray(report.rawRows) ? report.rawRows : [];
+  const sumKey = cols.find((c) => /total|cost|amount/i.test(c.key))?.key || "";
+  const rawSumKey = rawCols.find((c) => /total|cost|amount/i.test(c.key))?.key || "";
+  const totalVal = report.total != null
+    ? Number(report.total)
+    : sumKey
+      ? rows.reduce((acc, r) => acc + (Number(String(r[sumKey] ?? "").replace(/[₹,\s]/g, "")) || 0), 0)
+      : null;
+
+  const sections = [];
+  if (rows.length && cols.length) {
+    sections.push({
+      id: "summary",
+      label: rawRows.length && rawRows !== rows ? "Grouped Summary" : "Report Data",
+      columns: cols,
+      rows,
+      sumKey,
+      emptyText: "No report rows found.",
+    });
+  }
+  if (rawRows.length && rawCols.length && rawRows !== rows) {
+    sections.push({
+      id: "details",
+      label: "Expense Details",
+      columns: rawCols,
+      rows: rawRows,
+      filterKey: rawCols.find((c) => /category/i.test(c.key))?.key || "",
+      filterLabel: "Categories",
+      sumKey: rawSumKey,
+      emptyText: "No detailed rows found.",
+    });
+  }
+  if (!sections.length) {
+    sections.push({ id: "summary", label: "Report Data", columns: cols, rows, emptyText: "No data matched your filters." });
+  }
+
+  const kpis = [
+    { label: "Total Rows", value: String(rawRows.length || rows.length) },
+    ...(totalVal != null && Number.isFinite(totalVal)
+      ? [{ label: "Total Amount", value: `₹${totalVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }]
+      : []),
+    ...(report.periodLabel ? [{ label: "Period", value: String(report.periodLabel) }] : []),
+  ];
+
+  const html = buildInteractiveHtmlReport({
+    title: String(config.title || "Expense Report"),
+    subtitle: String(report.periodLabel || ""),
+    storageKey: "expense-report-theme",
+    kpis,
+    sections,
+  });
+
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Content-Disposition", 'attachment; filename="expense-report.html"');
+  res.setHeader("Cache-Control", "no-store");
+  res.send(html);
 }
