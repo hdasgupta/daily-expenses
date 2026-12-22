@@ -736,9 +736,22 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
 
     const nextIndex = filterSession.index + 1;
     if (nextIndex < filterSession.fields.length) {
+      // Wait for React to re-render dependent controls (e.g., Category -> Item dropdown)
+      await waitMs(120);
+      const { fields: liveFields } = collectPageFilterFields(root);
+      const prevNext = filterSession.fields[nextIndex];
+      const liveMatch =
+        liveFields.find(
+          (f) => f.labelNorm === prevNext.labelNorm && f.type === prevNext.type,
+        ) || liveFields.find((f) => f.labelNorm === prevNext.labelNorm);
+
+      const updatedFields = filterSession.fields.map((f, idx) =>
+        idx === nextIndex && liveMatch ? { ...f, ...liveMatch } : f,
+      );
+
       return {
-        reply: `${stepStatus}\n\n${promptForFilterStep(filterSession.fields, nextIndex)}`,
-        filterSession: { ...filterSession, index: nextIndex },
+        reply: `${stepStatus}\n\n${promptForFilterStep(updatedFields, nextIndex)}`,
+        filterSession: { ...filterSession, fields: updatedFields, index: nextIndex },
       };
     }
 
