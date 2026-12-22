@@ -8,6 +8,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { MessageSquare, Send, X } from "lucide-react";
 import {
   executeRajaCommand,
+  readSelectedSuggestionChips,
+  removeSelectedSuggestionChip,
   selectLiveSuggestion,
   syncAndReadSuggestions,
 } from "./rajaEngine";
@@ -41,6 +43,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const [inlineValue, setInlineValue] = useState("");
   const [liveSuggestions, setLiveSuggestions] = useState([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [selectedChips, setSelectedChips] = useState([]);
   const [messages, setMessages] = useState(() => [
     {
       id: "welcome",
@@ -60,9 +63,19 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
     const activeField = filterSession?.fields?.[filterSession.index];
     if (activeField) {
       setInlineValue(activeField.rawValue ?? "");
+      if (activeField.type === "suggestion") {
+        setSelectedChips(
+          Array.isArray(activeField.selectedItems)
+            ? activeField.selectedItems
+            : readSelectedSuggestionChips(mainContentRef, activeField.label),
+        );
+      } else {
+        setSelectedChips([]);
+      }
     } else {
       setInlineValue("");
       setLiveSuggestions([]);
+      setSelectedChips([]);
     }
   }, [filterSession]);
 
@@ -224,6 +237,11 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
               return (
                 <div className="raja-msg raja-msg-bot raja-inline-wrap">
                   <div className="raja-bubble raja-inline-filter">
+                    {field.type !== "suggestion" && field.currentValue && (
+                      <div className="raja-current-value">
+                        Current: <strong>{field.currentValue}</strong>
+                      </div>
+                    )}
                     {field.type === "checkbox" ? (
                       <div className="raja-inline-tabs">
                         {[
@@ -269,6 +287,41 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                       </select>
                     ) : field.type === "suggestion" ? (
                       <>
+                        {selectedChips.length > 0 && (
+                          <div className="raja-selected-chips">
+                            <span className="raja-suggestion-hint">Selected:</span>
+                            {selectedChips.map((chip) => (
+                              <span key={chip} className="raja-selected-chip">
+                                {chip}
+                                <button
+                                  type="button"
+                                  aria-label={`Remove ${chip}`}
+                                  disabled={busy}
+                                  onClick={async () => {
+                                    const res = await removeSelectedSuggestionChip(
+                                      mainContentRef,
+                                      field.label,
+                                      chip,
+                                    );
+                                    if (res.ok) {
+                                      setSelectedChips(
+                                        readSelectedSuggestionChips(mainContentRef, field.label),
+                                      );
+                                      const refreshed = await syncAndReadSuggestions(
+                                        mainContentRef,
+                                        field.label,
+                                        inlineValue,
+                                      );
+                                      setLiveSuggestions(refreshed);
+                                    }
+                                  }}
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         <input
                           type="text"
                           value={inlineValue}
@@ -301,6 +354,9 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                                         text: `Added "${res.label}" to ${field.label}. Pick another or tap Next.`,
                                       },
                                     ]);
+                                    setSelectedChips(
+                                      readSelectedSuggestionChips(mainContentRef, field.label),
+                                    );
                                     setInlineValue("");
                                     const refreshed = await syncAndReadSuggestions(
                                       mainContentRef,

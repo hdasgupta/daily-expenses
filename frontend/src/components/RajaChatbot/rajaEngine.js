@@ -1,7 +1,7 @@
 /**
  * @file frontend/src/components/RajaChatbot/rajaEngine.js
  * @description Text-only intent router and safe UI automation engine for Raja (navigation, role guards, form/filter filling, tab switching, scrolling, pagination, and knowledge Q&A).
- * @exports RAJA_ROUTES, canAccessRoute, executeRajaCommand, syncAndReadSuggestions, selectLiveSuggestion
+ * @exports RAJA_ROUTES, canAccessRoute, executeRajaCommand, syncAndReadSuggestions, selectLiveSuggestion, readSelectedSuggestionChips, removeSelectedSuggestionChip
  */
 
 export const RAJA_ROUTES = [
@@ -566,7 +566,23 @@ function collectPageFilterFields(root) {
     const label = getReadableFieldLabel(el);
     const labelNorm = norm(label);
     const isCheckbox = String(el.type || "").toLowerCase() === "checkbox";
-    const currentValue = isCheckbox ? (el.checked ? "On" : "Off") : formatControlCurrentValue(el);
+    const pickerEl = el.closest(".diet-ingredient-picker");
+    const selectedItems = pickerEl
+      ? [...pickerEl.querySelectorAll(".diet-ingredient-chips .diet-ingredient-chip")]
+          .map((chip) => {
+            const clone = chip.cloneNode(true);
+            clone.querySelectorAll("button").forEach((b) => b.remove());
+            return (clone.textContent || "").replace(/\s+/g, " ").trim();
+          })
+          .filter(Boolean)
+      : [];
+    const currentValue = isCheckbox
+      ? el.checked
+        ? "On"
+        : "Off"
+      : selectedItems.length
+        ? selectedItems.join(", ")
+        : formatControlCurrentValue(el);
 
     if (labelNorm.includes("location")) {
       if (!locationInfo) {
@@ -625,6 +641,7 @@ function collectPageFilterFields(root) {
       step: el.getAttribute("step") || undefined,
       options,
       suggestions,
+      selectedItems,
     });
   }
 
@@ -1026,4 +1043,36 @@ export async function selectLiveSuggestion(mainContentRef, fieldLabel, optionLab
   match.click();
   await waitMs(60);
   return { ok: true, label: (match.textContent || optionLabel).replace(/\s+/g, " ").trim() };
+}
+
+export function readSelectedSuggestionChips(mainContentRef, fieldLabel) {
+  const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
+  const el = findControlByLabel(root, fieldLabel);
+  const picker = el?.closest(".diet-ingredient-picker") || null;
+  if (!picker) return [];
+  return [...picker.querySelectorAll(".diet-ingredient-chips .diet-ingredient-chip")]
+    .map((chip) => {
+      const clone = chip.cloneNode(true);
+      clone.querySelectorAll("button").forEach((b) => b.remove());
+      return (clone.textContent || "").replace(/\s+/g, " ").trim();
+    })
+    .filter(Boolean);
+}
+
+export async function removeSelectedSuggestionChip(mainContentRef, fieldLabel, chipLabel) {
+  const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
+  const el = findControlByLabel(root, fieldLabel);
+  const picker = el?.closest(".diet-ingredient-picker") || null;
+  if (!picker) return { ok: false };
+  const wanted = norm(chipLabel);
+  const chip = [...picker.querySelectorAll(".diet-ingredient-chips .diet-ingredient-chip")].find((node) => {
+    const clone = node.cloneNode(true);
+    clone.querySelectorAll("button").forEach((b) => b.remove());
+    return norm(clone.textContent) === wanted;
+  });
+  const removeBtn = chip?.querySelector("button");
+  if (!removeBtn) return { ok: false };
+  removeBtn.click();
+  await waitMs(60);
+  return { ok: true };
 }
