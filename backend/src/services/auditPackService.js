@@ -1,9 +1,10 @@
 /**
  * @file backend/src/services/auditPackService.js
  * @description Backend business-logic service for Audit Pack Service.
- * @exports getAuditPackPreview, generateAuditPackPdf
+ * @exports getAuditPackPreview, generateAuditPackPdf, generateAuditPackHtml
  */
 
+import { buildAuditPackHtml } from "./auditPackHtmlService.js";
 import PDFDocument from "pdfkit";
 import { q } from "../db/index.js";
 import { ensureExpenseLocationSchema } from "../models/expenseModel.js";
@@ -901,6 +902,26 @@ export async function generateAuditPackPdf({ month = "", locationId = "" } = {})
   return {
     filename,
     buffer,
+    stats: {
+      ...data.summary,
+      linkedProofs,
+      linkErrors,
+    },
+  };
+}
+
+export async function generateAuditPackHtml({ month = "", locationId = "" } = {}) {
+  const data = await fetchAuditData({ month, locationId });
+  const { proofIndex, proofUrlByExpenseId, linkedProofs, linkErrors } = await resolveProofLinks(
+    data.expenses,
+    data.storageConfigured,
+  );
+  const html = buildAuditPackHtml(data, proofIndex, proofUrlByExpenseId);
+  const safeLoc = cleanLocationSlug(data.locationName);
+  const filename = `audit-pack-${data.month}${safeLoc ? `-${safeLoc}` : ""}.html`;
+  return {
+    filename,
+    html,
     stats: {
       ...data.summary,
       linkedProofs,

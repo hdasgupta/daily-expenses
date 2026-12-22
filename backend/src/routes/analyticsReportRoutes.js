@@ -40,6 +40,7 @@ export function createAnalyticsReportRouter() {
   );
   router.get("/reports/audit-pack/preview", auth, permit("report"), auditPackController.preview);
   router.get("/reports/audit-pack/download", auth, permit("report"), auditPackController.download);
+  router.get("/reports/audit-pack/download-html", auth, permit("report"), auditPackController.downloadHtml);
   router.post("/reports/email-pdf", auth, permit("report"), reportController.emailReport);
   router.post("/reports/schedule-email", auth, permit("report"), reportController.scheduleEmail);
   router.delete(

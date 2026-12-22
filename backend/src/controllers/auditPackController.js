@@ -1,10 +1,10 @@
 /**
  * @file backend/src/controllers/auditPackController.js
  * @description Express request controller for Audit Pack Controller.
- * @exports preview, download
+ * @exports preview, download, downloadHtml
  */
 
-import { generateAuditPackPdf, getAuditPackPreview } from "../services/auditPackService.js";
+import { generateAuditPackHtml, generateAuditPackPdf, getAuditPackPreview } from "../services/auditPackService.js";
 
 export async function preview(req, res) {
   const month = String(req.query.month || "").trim();
@@ -22,4 +22,14 @@ export async function download(req, res) {
   res.setHeader("Content-Length", String(buffer.length));
   res.setHeader("Cache-Control", "no-store");
   res.send(buffer);
+}
+
+export async function downloadHtml(req, res) {
+  const month = String(req.query.month || "").trim();
+  const locationId = String(req.query.locationId || "").trim();
+  const { filename, html } = await generateAuditPackHtml({ month, locationId });
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(html);
 }

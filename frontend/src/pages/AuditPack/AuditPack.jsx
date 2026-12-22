@@ -245,20 +245,20 @@ export default function AuditPack() {
     try {
       const qs = new URLSearchParams({ month });
       if (locationId) qs.set("locationId", locationId);
-      const buffer = await fetchApiArrayBuffer(`/reports/audit-pack/download?${qs.toString()}`);
-      const blob = new Blob([buffer], { type: "application/pdf" });
+      const buffer = await fetchApiArrayBuffer(`/reports/audit-pack/download-html?${qs.toString()}`);
+      const blob = new Blob([buffer], { type: "text/html;charset=utf-8" });
       const safeLoc = cleanLocationSlug(selectedLocationName);
-      const fileName = `audit-pack-${month}${safeLoc ? `-${safeLoc}` : ""}.pdf`;
+      const fileName = `audit-pack-${month}${safeLoc ? `-${safeLoc}` : ""}.html`;
       const result = await saveOrOpenBlob(blob, fileName);
       showToast(
         "success",
         result?.native
-          ? `Audit pack PDF ready to open or share for ${preview?.monthLabel || month}.`
-          : `Audit pack PDF downloaded for ${preview?.monthLabel || month}.`,
+          ? `Interactive Audit Pack HTML ready to open or share for ${preview?.monthLabel || month}.`
+          : `Interactive Audit Pack HTML downloaded for ${preview?.monthLabel || month}.`,
       );
     } catch (err) {
-      setError(err?.message || "Failed to download audit pack PDF.");
-      showToast("error", err?.message || "Failed to download audit pack PDF.");
+      setError(err?.message || "Failed to download audit pack HTML.");
+      showToast("error", err?.message || "Failed to download audit pack HTML.");
     } finally {
       setDownloading(false);
     }
@@ -323,7 +323,7 @@ export default function AuditPack() {
             disabled={loading || downloading || !preview}
             onClick={() => void handleDownload()}
           >
-            <Download size={15} /> {downloading ? "Building PDF…" : "Download Audit Pack PDF"}
+            <Download size={15} /> {downloading ? "Building PDF…" : "Download Audit Pack HTML"}
           </button>
         </div>
       </div>
