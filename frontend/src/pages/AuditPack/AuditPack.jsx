@@ -304,8 +304,8 @@ export default function AuditPack() {
         <div>
           <h1>Monthly Closing / Audit Pack</h1>
           <p>
-            Download a single unified PDF containing a clickable Table of Contents, all monthly
-            reports, and clickable proof links.
+            Download an offline interactive self-contained HTML report with tabbed sections, live
+            search & filters, Expense Details popups, print view, and proof links.
           </p>
         </div>
         <div className="form-actions">
@@ -323,7 +323,7 @@ export default function AuditPack() {
             disabled={loading || downloading || !preview}
             onClick={() => void handleDownload()}
           >
-            <Download size={15} /> {downloading ? "Building PDF…" : "Download Audit Pack HTML"}
+            <Download size={15} /> {downloading ? "Building HTML…" : "Download Audit Pack HTML"}
           </button>
         </div>
       </div>
@@ -449,10 +449,10 @@ export default function AuditPack() {
 
           <div className="card" style={{ display: "grid", gap: "0.5rem" }}>
             <strong style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-              <FileText size={16} /> Included in Audit Pack PDF
+              <FileText size={16} /> Included in Audit Pack HTML
             </strong>
             <div className="muted" style={{ fontSize: "0.86rem" }}>
-              Single unified PDF with a clickable <strong>Table of Contents</strong> covering:{" "}
+              Self-contained offline interactive HTML with <strong>tabbed navigation</strong>, live search &amp; filters, and clickable Expense Details popups covering:{" "}
               <em>Executive Summary &amp; KPIs</em>, <em>Category Spend Breakdown</em>,{" "}
               <em>Survivor-Wise Breakdown</em>, <em>Full Expense Ledger</em>,{" "}
               <em>Diet Plan Entries</em>, <em>Stock-Out Consumption Summary</em>, and{" "}
@@ -470,7 +470,7 @@ export default function AuditPack() {
                 style={{ fontSize: "0.82rem", color: "var(--warning, #d97706)" }}
               >
                 Object storage is not configured in this environment, so proof links will be shown
-                as unavailable in the PDF.
+                as unavailable in the HTML.
               </div>
             ) : null}
           </div>
