@@ -427,11 +427,13 @@ html.dark {
 .page-heading > :last-child:not(:first-child) {
   display: flex;
   flex-direction: column;
+  flex-wrap: nowrap;
   align-items: stretch;
   justify-content: flex-start;
   gap: 6px;
   flex: 0 0 auto;
   max-width: 48%;
+  margin: 0;
 }
 .page-heading > :last-child:not(:first-child) button,
 .page-heading > :last-child:not(:first-child) a {

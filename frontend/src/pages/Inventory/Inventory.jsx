@@ -1031,7 +1031,7 @@ export default function Inventory({ user }) {
             alerts.
           </p>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+        <div className="form-actions">
           <button
             type="button"
             className="secondary whatsapp-share-btn"

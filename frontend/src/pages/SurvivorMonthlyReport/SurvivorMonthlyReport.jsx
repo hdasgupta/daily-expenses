@@ -370,7 +370,7 @@ export default function SurvivorMonthlyReport() {
             Monthly expense share breakdown per survivor combined with Diet Chart meal activity.
           </p>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+        <div className="form-actions">
           <button
             type="button"
             className="secondary whatsapp-share-btn"
