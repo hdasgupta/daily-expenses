@@ -735,6 +735,98 @@ function promptForFilterStep(fields, index) {
   return `Filter ${stepNum}/${total} — ${f.label}${currentHint}`;
 }
 
+const GESTURE_ANSWERS = [
+  {
+    id: "pagination",
+    title: "Pagination Gesture",
+    keywords: [
+      "pagination", "paginate", "page change", "change page", "switch page",
+      "turn page", "next page", "previous page", "prev page", "page swipe",
+      "list swipe", "table swipe", "move page", "flip page",
+    ],
+    answer:
+      "Pagination gesture:\n• Tap and hold still for 1 second on a list or table (don't drag right away so normal scrolling keeps working).\n• Once armed, swipe left for the next page or swipe right for the previous page.",
+  },
+  {
+    id: "date",
+    title: "Date Change Gesture",
+    keywords: [
+      "date", "day", "week", "today", "yesterday", "tomorrow",
+      "jump to today", "previous day", "next day", "prev day",
+      "reset date", "switch date", "change date", "date change",
+      "double tap", "double click", "date swipe",
+    ],
+    answer:
+      "Date change gesture (Add Expenses, Marketing List, Diet Chart, Diet & Stock):\n• Swipe right on empty space to go to the previous date/week.\n• Swipe left on empty space to go to the next date/week (capped at Today on Add Expenses).\n• Double-tap (mobile) or double-click (desktop) on empty space to jump back to Today.",
+  },
+  {
+    id: "magnifier",
+    title: "Page Magnification Gesture",
+    keywords: [
+      "magnif", "magnifier", "magnifying", "lens", "zoom", "enlarge",
+      "bigger", "read small", "small text", "close up", "closeup",
+      "screen zoom", "page zoom", "zoom in", "zoom out",
+    ],
+    answer:
+      "Page magnification gesture (2.2× lens):\n• Double-tap and hold with one finger for 1 second anywhere on the screen to open the circular magnifying lens.\n• Drag your finger to move the lens across the page, and lift your finger to close it.",
+  },
+  {
+    id: "proof_zoom",
+    title: "Proof / PDF Zoom Gesture",
+    keywords: [
+      "proof", "pdf", "receipt", "bill", "pinch", "two finger", "2 finger",
+      "image zoom", "photo zoom", "document zoom",
+    ],
+    answer:
+      "Proof Viewer (PDF / image) gesture:\n• Use a two-finger pinch to zoom in or out on receipts and PDFs, or tap the Zoom In / Zoom Out toolbar buttons.",
+  },
+];
+
+function matchGestureAnswer(q) {
+  const norm = q.replace(/-/g, " ");
+  const isGestureQuery =
+    /\b(gestures?|swiping|swipes?|pinch\w*|magnif\w*|lens|zoom\w*|enlarg\w*|double\s+tap\w*|double\s+click\w*|long\s+press\w*|tap\s+and\s+hold|shortcuts?|touch)\b/.test(norm) ||
+    (/\b(how\s+(do|can|to|does)|what\s+(is|are)|which|explain|tell\s+me)\b/.test(norm) &&
+      /\b(paginat\w*|date|day|week|today|page|lens|zoom\w*|magnif\w*|proof|pdf|pinch\w*|scroll|hold|small\s+text)\b/.test(norm));
+
+  if (!isGestureQuery) return null;
+
+  let best = null;
+  let bestScore = 0;
+
+  for (const item of GESTURE_ANSWERS) {
+    let score = 0;
+    for (const kw of item.keywords) {
+      if (norm.includes(kw)) {
+        score += kw.includes(" ") ? 3 : 2;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = item;
+    }
+  }
+
+  // Tie-break: if user asks about both magnification and proof/pdf, prefer proof zoom
+  if (best && bestScore > 0) {
+    if (best.id === "magnifier" && /\b(proof|pdf|receipt|bill|pinch|two\s*finger|2\s*finger)\b/.test(q)) {
+      const proofItem = GESTURE_ANSWERS.find((g) => g.id === "proof_zoom");
+      if (proofItem) return proofItem.answer;
+    }
+    return best.answer;
+  }
+
+  // General gesture overview when asking about gestures without specifying which one
+  if (/\b(gesture|gestures|shortcuts?|touch|how\s+to\s+swipe)\b/.test(q)) {
+    return (
+      "Available gestures in Daily Expenses:\n\n" +
+      GESTURE_ANSWERS.map((g) => g.answer).join("\n\n")
+    );
+  }
+
+  return null;
+}
+
 export async function executeRajaCommand(rawInput, { user, currentPath, navigate, mainContentRef, filterSession = null }) {
   const input = String(rawInput || "").trim();
   const q = norm(input);
@@ -923,6 +1015,12 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
       reply: `${header}${promptForFilterStep(fields, 0)}`,
       filterSession: { fields, index: 0 },
     };
+  }
+
+  // 0c. Gesture Q&A (pagination, date change, magnification, proof zoom)
+  const gestureReply = matchGestureAnswer(q);
+  if (gestureReply) {
+    return { reply: gestureReply };
   }
 
   // 1. Strictly text-only refusal for voice/audio/image requests
