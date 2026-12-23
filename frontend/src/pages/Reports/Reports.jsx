@@ -1417,7 +1417,7 @@ export default function Reports({ user, navigate }) {
     // Open the dialog first so a date/time formatting issue on a mobile browser
     // cannot make the Schedule email button appear unresponsive.
     setScheduleEmailModal(true);
-    setScheduleName("Report PDF email");
+    setScheduleName("Report HTML email");
     setSelectedScheduleManagerIds([]);
 
     if (user?.role === "admin") {
@@ -1491,13 +1491,13 @@ export default function Reports({ user, navigate }) {
             ? { managerIds: selectedScheduleManagerIds }
             : {}),
         }),
-        loadingMessage: "Scheduling report PDF email…",
+        loadingMessage: "Scheduling report HTML email…",
         toast: {
           type: "success",
           message:
             user?.role === "admin" && selectedScheduleManagerIds.length
-              ? `Report PDF email scheduled for ${selectedScheduleManagerIds.length} manager(s).`
-              : "Report PDF email scheduled.",
+              ? `Report HTML email scheduled for ${selectedScheduleManagerIds.length} manager(s).`
+              : "Report HTML email scheduled.",
         },
       });
       setScheduleEmailModal(false);
@@ -1516,11 +1516,11 @@ export default function Reports({ user, navigate }) {
 
       body: JSON.stringify(config),
 
-      loadingMessage: "Generating and emailing report PDF…",
+      loadingMessage: "Generating and emailing report HTML…",
 
       toast: {
         type: "success",
-        message: "Report PDF emailed to your account email.",
+        message: "Report HTML emailed to your account email.",
       },
     });
   };
@@ -1835,7 +1835,7 @@ export default function Reports({ user, navigate }) {
                   onClick={emailReport}
                 >
                   <Mail size={16} />
-                  Email me report PDF
+                  Email me report HTML
                 </button>
 
                 <button className="secondary" type="button" onClick={openScheduleEmail}>
@@ -2421,7 +2421,7 @@ export default function Reports({ user, navigate }) {
 
       <Modal
         open={scheduleEmailModal}
-        title="Schedule report PDF email"
+        title="Schedule report HTML email"
         onClose={() => scheduleBusy || setScheduleEmailModal(false)}
         footer={
           <>
@@ -2456,7 +2456,7 @@ export default function Reports({ user, navigate }) {
               value={scheduleName}
               maxLength={150}
               onChange={(event) => setScheduleName(event.target.value)}
-              placeholder="Report PDF email"
+              placeholder="Report HTML email"
             />
           </label>
 

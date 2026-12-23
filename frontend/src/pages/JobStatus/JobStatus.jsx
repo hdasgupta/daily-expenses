@@ -292,12 +292,12 @@ function PdfContentsInfo({
 }) {
   const details = config ? describeReportConfig(config, { categoryOnly }) : null;
   const description = details
-    ? `PDF contents: report chart, summary/pivot table, and filtered raw expense data. Filters: ${details.filters}. Group by: ${details.groupBy}. Sorting: ${details.sorting}. Summarised: ${details.summarise}. Interactive dashboard controls are not included.`
-    : `PDF contains the dashboard report chart, summary/pivot table, and underlying expense data. Dashboard source: ${dashboardSource || "predefined dashboard report"}. Filters applied: ${dashboardFilters || "All categories & survivors"}. Interactive dashboard controls are not included.`;
+    ? `HTML report contents: interactive chart, summary/pivot table, and filtered raw expense data. Filters: ${details.filters}. Group by: ${details.groupBy}. Sorting: ${details.sorting}. Summarised: ${details.summarise}. Interactive dashboard controls are not included.`
+    : `Interactive HTML contains the dashboard report chart, summary/pivot table, and underlying expense data. Dashboard source: ${dashboardSource || "predefined dashboard report"}. Filters applied: ${dashboardFilters || "All categories & survivors"}. Interactive dashboard controls are not included.`;
 
   return (
     <span className="job-pdf-info">
-      <button className="job-info-icon" type="button" aria-label="About PDF contents">
+      <button className="job-info-icon" type="button" aria-label="About HTML report contents">
         <Info size={14} />
       </button>
       <span className="job-info-tooltip" role="tooltip">
@@ -809,7 +809,7 @@ export default function JobStatus({ user, navigate }) {
           <strong>Scheduled dashboard emails</strong>
 
           <span>
-            Created from Dashboard detail pages. Each job sends one PDF to its owner at the selected
+            Created from Dashboard detail pages. Each job sends one interactive HTML report to its owner at the selected
             time.
           </span>
         </div>
@@ -875,7 +875,7 @@ export default function JobStatus({ user, navigate }) {
                   </span>
 
                   <span className="job-pdf-content">
-                    <b>PDF contents:</b> Chart · summary/pivot table · raw data{" "}
+                    <b>HTML contents:</b> Interactive chart · summary/pivot table · raw data{" "}
                     <PdfContentsInfo
                       dashboardSource={`${job.report_label} — ${job.report_help || "Dashboard report"}`}
                       dashboardFilters={describeDashboardJobFilters(job.filters)}
@@ -965,7 +965,7 @@ export default function JobStatus({ user, navigate }) {
         onTouchEnd={oneTimeEmailSwipeProps.onTouchEnd}
       >
         <div className="card-title">
-          <strong>One-time report PDF emails</strong>
+          <strong>One-time report HTML emails</strong>
           <span>
             Scheduled from the Report page. Each item disappears after the email is successfully
             triggered.
@@ -998,7 +998,7 @@ export default function JobStatus({ user, navigate }) {
                 <div className="scheduled-job-head">
                   <div>
                     <strong>{job.name}</strong>
-                    <span>Report PDF email</span>
+                    <span>Report HTML email</span>
                   </div>
                   <span
                     className={`scheduled-job-status ${job.status === "failed" ? "paused" : "active"}`}
@@ -1027,7 +1027,7 @@ export default function JobStatus({ user, navigate }) {
                     <b>Timezone:</b> Asia/Kolkata
                   </span>
                   <span className="job-pdf-content">
-                    <b>PDF contents:</b> Report chart · summary/pivot table · raw data{" "}
+                    <b>HTML contents:</b> Interactive chart · summary/pivot table · raw data{" "}
                     <PdfContentsInfo config={job.config} categoryOnly />
                   </span>
                   {job.last_attempt_at ? (
