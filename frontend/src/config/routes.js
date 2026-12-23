@@ -65,8 +65,8 @@ import PriceTrend from "../pages/PriceTrend/PriceTrend";
 import OrderFrequency from "../pages/OrderFrequency/OrderFrequency";
 import RecipeFrequency from "../pages/RecipeFrequency/RecipeFrequency";
 import RecipeCostHub from "../pages/RecipeCostHub/RecipeCostHub";
-import WeeklyRecipeCost from "../pages/WeeklyRecipeCost/WeeklyRecipeCost";
-import WeeklyRecipeCostDrilldown from "../pages/WeeklyRecipeCostDrilldown/WeeklyRecipeCostDrilldown";
+import PeriodicalDietCost from "../pages/PeriodicalDietCost/PeriodicalDietCost";
+import PeriodicalDietCostDrilldown from "../pages/PeriodicalDietCostDrilldown/PeriodicalDietCostDrilldown";
 import DashboardDetail from "../pages/DashboardDetail/DashboardDetail";
 import DashboardDrilldown from "../pages/DashboardDrilldown/DashboardDrilldown";
 import Users from "../pages/Users/Users";
@@ -75,9 +75,9 @@ import MarketingList from "../pages/MarketingList/MarketingList";
 import MarketingLocations from "../pages/MarketingLocations/MarketingLocations";
 import ReminderTimes from "../pages/ReminderTimes/ReminderTimes";
 import DietChart from "../pages/DietChart/DietChart";
-import DietChartExcel from "../pages/DietChartExcel/DietChartExcel";
+import RecipeList from "../pages/RecipeList/RecipeList";
 import MarketingVsRecipe from "../pages/MarketingVsRecipe/MarketingVsRecipe";
-import SevenDayStockCoverage from "../pages/SevenDayStockCoverage/SevenDayStockCoverage";
+import StockCoverage from "../pages/StockCoverage/StockCoverage";
 import RecipeMaster from "../pages/RecipeMaster/RecipeMaster";
 import StockOutVariance from "../pages/StockOutVariance/StockOutVariance";
 import AuditPack from "../pages/AuditPack/AuditPack";
@@ -163,36 +163,36 @@ export const routes = {
     permission: "dashboard",
   },
   "/recipe-cost/daily": {
-    component: WeeklyRecipeCost,
+    component: PeriodicalDietCost,
     permission: "dashboard",
     period: "daily",
   },
   "/recipe-cost/weekly": {
-    component: WeeklyRecipeCost,
+    component: PeriodicalDietCost,
     permission: "dashboard",
     period: "weekly",
   },
   "/recipe-cost/monthly": {
-    component: WeeklyRecipeCost,
+    component: PeriodicalDietCost,
     permission: "dashboard",
     period: "monthly",
   },
   "/recipe-cost/yearly": {
-    component: WeeklyRecipeCost,
+    component: PeriodicalDietCost,
     permission: "dashboard",
     period: "yearly",
   },
   "/recipe-cost/drilldown": {
-    component: WeeklyRecipeCostDrilldown,
+    component: PeriodicalDietCostDrilldown,
     permission: "dashboard",
   },
   "/weekly-recipe-cost": {
-    component: WeeklyRecipeCost,
+    component: PeriodicalDietCost,
     permission: "dashboard",
     period: "weekly",
   },
   "/weekly-recipe-cost/drilldown": {
-    component: WeeklyRecipeCostDrilldown,
+    component: PeriodicalDietCostDrilldown,
     permission: "dashboard",
     period: "weekly",
   },
@@ -214,7 +214,7 @@ export const routes = {
   "/diet-chart": { component: DietChart, permission: "add-expense" },
   "/food-chart": { component: DietChart, permission: "add-expense" },
   "/diet-chart-excel": {
-    component: DietChartExcel,
+    component: RecipeList,
     permission: "add-expense",
     managerOrAdminOnly: true,
   },
@@ -235,7 +235,7 @@ export const routes = {
     managerOrAdminOnly: true,
   },
   "/seven-day-stock-coverage": {
-    component: SevenDayStockCoverage,
+    component: StockCoverage,
     permission: "add-expense",
     managerOrAdminOnly: true,
   },
