@@ -208,13 +208,19 @@ export function startRajaVoiceListener({
   let stopped = false;
   let isListening = false;
   let permissionDenied = false;
+  let lastActivityAt = Date.now();
   let restartTimer = null;
   let restartAt = 0;
+  let watchdogTimer = null;
   let recognition = null;
   let nrPipeline = null;
 
+  const touchActivity = () => {
+    lastActivityAt = Date.now();
+  };
+
   const scheduleRestart = (delayMs = 500) => {
-    if (stopped) return;
+    if (stopped || permissionDenied) return;
     const targetAt = Date.now() + delayMs;
     // Keep an existing longer backoff (e.g. "busy" or "network") instead of shrinking it
     if (restartTimer && targetAt < restartAt) return;
@@ -223,8 +229,47 @@ export function startRajaVoiceListener({
     restartTimer = window.setTimeout(() => {
       restartTimer = null;
       restartAt = 0;
-      if (!stopped) startOnce();
+      if (!stopped && !permissionDenied) startOnce();
     }, delayMs);
+  };
+
+  // Watchdog: recovers silently stalled SpeechRecognizer or dropped Bluetooth HFP sessions
+  const startWatchdog = () => {
+    if (watchdogTimer) return;
+    watchdogTimer = window.setInterval(() => {
+      if (stopped || permissionDenied) return;
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (restartTimer) return;
+      const idleMs = Date.now() - lastActivityAt;
+      if (idleMs > 18000) {
+        isListening = false;
+        touchActivity();
+        onStatus?.("retrying");
+        scheduleRestart(200);
+      }
+    }, 5000);
+  };
+
+  const onVisibilityChange = () => {
+    if (stopped || permissionDenied) return;
+    if (typeof document !== "undefined" && !document.hidden) {
+      if (!isListening && !restartTimer) {
+        touchActivity();
+        scheduleRestart(250);
+      }
+    }
+  };
+  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+  }
+  const stopWatchdog = () => {
+    if (watchdogTimer) {
+      window.clearInterval(watchdogTimer);
+      watchdogTimer = null;
+    }
+    if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
   };
 
   // Path 1: Native Android Speech Bridge
@@ -239,6 +284,7 @@ export function startRajaVoiceListener({
     const prevHandler = window.__onNativeVoiceEvent;
     window.__onNativeVoiceEvent = (ev) => {
       if (stopped) return;
+      touchActivity();
       const type = String(ev?.type || "");
       const value = String(ev?.value || "").trim();
       if (type === "start") {
@@ -287,11 +333,14 @@ export function startRajaVoiceListener({
       }
     };
 
+    touchActivity();
     startOnce();
+    startWatchdog();
 
     const stopNative = () => {
       stopped = true;
       isListening = false;
+      stopWatchdog();
       window.clearTimeout(restartTimer);
       try {
         nativeSpeech.stopListening();
@@ -332,11 +381,13 @@ export function startRajaVoiceListener({
 
       recognition.onstart = () => {
         isListening = true;
+        touchActivity();
         if (!stopped) onStatus?.("listening");
       };
 
       recognition.onresult = (event) => {
         if (stopped) return;
+        touchActivity();
         let interim = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
@@ -409,7 +460,9 @@ export function startRajaVoiceListener({
 
   // Start SpeechRecognition immediately so getUserMedia never delays or blocks mic access on mobile.
   // Attach the Web Audio noise-gate only when it succeeds without competing for the mic.
+  touchActivity();
   startOnce();
+  startWatchdog();
   let levelTimer = null;
   void (async () => {
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
@@ -426,6 +479,7 @@ export function startRajaVoiceListener({
   const stopWeb = () => {
     stopped = true;
     isListening = false;
+    stopWatchdog();
     window.clearTimeout(restartTimer);
     if (levelTimer) window.clearInterval(levelTimer);
     onLevel?.(0);
