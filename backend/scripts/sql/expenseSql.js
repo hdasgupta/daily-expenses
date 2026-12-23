@@ -8,10 +8,15 @@ export const expenseSql = {
   countByDate: `SELECT COUNT(*),
       COALESCE(SUM(e.total_cost), 0) AS total_amount,
       (SELECT COALESCE(SUM(total_cost), 0) FROM public.expenses WHERE expense_date=$1) AS date_total_amount
-    FROM public.expenses e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
+    FROM public.expenses e
+    JOIN public.categories c ON c.id=e.category_id
+    LEFT JOIN public.items i ON i.id=e.item_id
+    LEFT JOIN public.marketing_locations ml ON ml.id=e.location_id
     WHERE e.expense_date=$1
       AND (c.name ILIKE $2 OR COALESCE(i.name,'') ILIKE $2 OR COALESCE(e.other_item,'') ILIKE $2
-           OR COALESCE(e.comment,'') ILIKE $2)`,
+           OR COALESCE(e.comment,'') ILIKE $2 OR COALESCE(ml.name,'') ILIKE $2)
+      AND ($3::bigint IS NULL OR e.location_id=$3::bigint)
+      AND ($4::bigint IS NULL OR e.category_id=$4::bigint)`,
   listByDate: (
     sort,
     dir,
@@ -31,7 +36,9 @@ export const expenseSql = {
     WHERE e.expense_date=$1
       AND (c.name ILIKE $2 OR COALESCE(i.name,'') ILIKE $2 OR COALESCE(e.other_item,'') ILIKE $2
            OR COALESCE(e.comment,'') ILIKE $2 OR COALESCE(ml.name,'') ILIKE $2)
-    GROUP BY e.id,c.name,i.name,u.name,ml.name,cr.name ORDER BY ${sort} ${dir} LIMIT $3 OFFSET $4`,
+      AND ($3::bigint IS NULL OR e.location_id=$3::bigint)
+      AND ($4::bigint IS NULL OR e.category_id=$4::bigint)
+    GROUP BY e.id,c.name,i.name,u.name,ml.name,cr.name ORDER BY ${sort} ${dir} LIMIT $5 OFFSET $6`,
   find: `SELECT e.*, e.expense_date::text AS expense_date, c.name AS category, i.name AS item, u.name AS unit,
       ml.name AS location_name,
       cr.name AS created_by_role,

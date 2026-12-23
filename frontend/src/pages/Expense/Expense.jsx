@@ -893,6 +893,8 @@ export default function Expense({ user } = {}) {
 
   const [page, setPage] = useState(1);
   const [date, setDate] = useState(today());
+  const [filterLocationId, setFilterLocationId] = useState("");
+  const [filterCategoryId, setFilterCategoryId] = useState("");
   const [form, setForm] = useState(emptyForm());
   const [editingId, setEditingId] = useState(null);
   const [hasLinkedMarketingList, setHasLinkedMarketingList] = useState(() => {
@@ -921,6 +923,7 @@ export default function Expense({ user } = {}) {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [dateTotalAmount, setDateTotalAmount] = useState(0);
+  const [filteredTotalAmount, setFilteredTotalAmount] = useState(0);
   const expenseListRef = useRef(null);
   const triggerExpenseDateSwipe = useSwipeTransition(form.expenseDate, expenseListRef);
   const listSwipeProps = useSwipePagination({
@@ -1364,20 +1367,29 @@ export default function Expense({ user } = {}) {
   }, [date]);
 
   const initialExpensesLoadedRef = useRef(false);
-  const loadExpenses = async (requestedPage = page, requestedDate = date) => {
+  const loadExpenses = async (
+    requestedPage = page,
+    requestedDate = date,
+    requestedLocationId = filterLocationId,
+    requestedCategoryId = filterCategoryId,
+  ) => {
     if (!pagination.ready) return;
     const isSilent = initialExpensesLoadedRef.current;
 
-    const result = await api(
-      `/expenses?date=${encodeURIComponent(requestedDate)}&page=${requestedPage}&pageSize=${
-        pagination.pageSize
-      }&search=${encodeURIComponent(pagination.search)}&sortColumn=${encodeURIComponent(
-        pagination.sortColumn || "expense_date",
-      )}&sortDirection=${pagination.sortDirection}`,
-      {
-        silent: isSilent,
-      },
-    ).finally(() => {
+    const params = new URLSearchParams({
+      date: requestedDate,
+      page: String(requestedPage),
+      pageSize: String(pagination.pageSize),
+      search: pagination.search || "",
+      sortColumn: pagination.sortColumn || "expense_date",
+      sortDirection: pagination.sortDirection,
+    });
+    if (requestedLocationId) params.set("locationId", String(requestedLocationId));
+    if (requestedCategoryId) params.set("categoryId", String(requestedCategoryId));
+
+    const result = await api(`/expenses?${params.toString()}`, {
+      silent: isSilent,
+    }).finally(() => {
       initialExpensesLoadedRef.current = true;
     });
 
@@ -1388,6 +1400,11 @@ export default function Expense({ user } = {}) {
       setDateTotalAmount(Number(result.totalAmount) || 0);
     } else {
       setDateTotalAmount(nextRows.reduce((sum, row) => sum + (Number(row?.total_cost) || 0), 0));
+    }
+    if (result?.filteredTotalAmount !== undefined && result?.filteredTotalAmount !== null) {
+      setFilteredTotalAmount(Number(result.filteredTotalAmount) || 0);
+    } else {
+      setFilteredTotalAmount(nextRows.reduce((sum, row) => sum + (Number(row?.total_cost) || 0), 0));
     }
   };
 
@@ -1458,6 +1475,8 @@ export default function Expense({ user } = {}) {
     loadExpenses().catch(() => {});
   }, [
     date,
+    filterLocationId,
+    filterCategoryId,
     page,
     pagination.pageSize,
     pagination.search,
@@ -3098,10 +3117,99 @@ export default function Expense({ user } = {}) {
         </div>
       )}
 
+      <div
+        className="card"
+        style={{
+          marginBottom: "14px",
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
+          gap: "12px",
+          alignItems: "end",
+        }}
+      >
+        <label style={{ margin: 0 }}>
+          <span>Date</span>
+          <input
+            type="date"
+            max={today()}
+            value={date}
+            onChange={(e) => {
+              const nextDate = e.target.value || today();
+              setDate(nextDate);
+              updateField("expenseDate", nextDate);
+              setPage(1);
+            }}
+          />
+        </label>
+
+        <label style={{ margin: 0 }}>
+          <span>Location</span>
+          <select
+            value={filterLocationId}
+            onChange={(e) => {
+              setFilterLocationId(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All locations</option>
+            {locations.map((loc) => (
+              <option key={loc.id} value={String(loc.id)}>
+                {formatLocationOptionLabel(loc)}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ margin: 0 }}>
+          <span>Category</span>
+          <select
+            value={filterCategoryId}
+            onChange={(e) => {
+              setFilterCategoryId(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All categories</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={String(cat.id)}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div style={{ display: "flex", alignItems: "flex-end" }}>
+          <button
+            type="button"
+            className="secondary"
+            style={{ width: "100%", justifyContent: "center" }}
+            onClick={() => {
+              const todayStr = today();
+              setDate(todayStr);
+              updateField("expenseDate", todayStr);
+              setFilterLocationId("");
+              setFilterCategoryId("");
+              if (typeof pagination.setSearch === "function") {
+                pagination.setSearch("");
+              }
+              setPage(1);
+            }}
+            title="Reset date, location, category, and search filters"
+          >
+            <RotateCcw size={15} />
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
       <div className="subheading" style={{ flexWrap: "wrap" }}>
         <div>
           <h2>Expenses for {date}</h2>
-          <p>All expenses recorded for the selected date.</p>
+          <p>
+            {filterLocationId || filterCategoryId
+              ? "Filtered expenses recorded for the selected date."
+              : "All expenses recorded for the selected date."}
+          </p>
         </div>
 
         <div
@@ -3112,11 +3220,21 @@ export default function Expense({ user } = {}) {
           }}
         >
           <span style={{ display: "block", color: "var(--muted)", fontSize: "11px" }}>
-            Total expense for {formatExpenseDate(date)}
+            {filterLocationId || filterCategoryId
+              ? `Filtered total (${formatExpenseDate(date)})`
+              : `Total expense for ${formatExpenseDate(date)}`}
           </span>
           <strong style={{ display: "block", fontSize: "18px", marginTop: "4px" }}>
-            ₹{Number(dateTotalAmount || 0).toFixed(2)}
+            ₹
+            {Number(
+              filterLocationId || filterCategoryId ? filteredTotalAmount : dateTotalAmount || 0,
+            ).toFixed(2)}
           </strong>
+          {filterLocationId || filterCategoryId ? (
+            <span style={{ display: "block", color: "var(--muted)", fontSize: "11px", marginTop: "2px" }}>
+              Day total: ₹{Number(dateTotalAmount || 0).toFixed(2)}
+            </span>
+          ) : null}
         </div>
       </div>
 

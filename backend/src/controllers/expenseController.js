@@ -56,7 +56,9 @@ function today() {
 
 export async function list(req, res) {
   const date = req.query.date || today();
-  res.json(await listExpenses({ date, ...paging(req) }));
+  const locationId = req.query.locationId ? String(req.query.locationId).trim() : null;
+  const categoryId = req.query.categoryId ? String(req.query.categoryId).trim() : null;
+  res.json(await listExpenses({ date, locationId, categoryId, ...paging(req) }));
 }
 
 export async function create(req, res) {

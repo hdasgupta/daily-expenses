@@ -29,14 +29,40 @@ export async function ensureExpenseLocationSchema() {
   await expenseLocationSchemaPromise;
 }
 
-export async function listExpenses({ date, page, pageSize, search, sortColumn, sortDirection }) {
+export async function listExpenses({
+  date,
+  locationId = null,
+  categoryId = null,
+  page,
+  pageSize,
+  search,
+  sortColumn,
+  sortDirection,
+}) {
   await ensureExpenseLocationSchema();
   const sort = sortSql[sortColumn] || "e.id";
   const dir = sortDirection === "asc" ? "ASC" : "DESC";
   const like = `%${search || ""}%`;
-  const count = await q(expenseSql.countByDate, [date, like]);
+  const locId =
+    locationId !== null && locationId !== undefined && String(locationId).trim() !== ""
+      ? Number(locationId)
+      : null;
+  const catId =
+    categoryId !== null && categoryId !== undefined && String(categoryId).trim() !== ""
+      ? Number(categoryId)
+      : null;
+  const safeLocId = Number.isInteger(locId) && locId > 0 ? locId : null;
+  const safeCatId = Number.isInteger(catId) && catId > 0 ? catId : null;
+  const count = await q(expenseSql.countByDate, [date, like, safeLocId, safeCatId]);
   const offset = (page - 1) * pageSize;
-  const rows = await q(expenseSql.listByDate(sort, dir), [date, like, pageSize, offset]);
+  const rows = await q(expenseSql.listByDate(sort, dir), [
+    date,
+    like,
+    safeLocId,
+    safeCatId,
+    pageSize,
+    offset,
+  ]);
   return {
     rows: rows.rows,
     total: Number(count.rows[0].count),
