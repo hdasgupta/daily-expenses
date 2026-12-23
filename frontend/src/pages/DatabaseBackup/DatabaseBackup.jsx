@@ -220,17 +220,7 @@ export default function DatabaseBackup({ user }) {
 
   return (
     <div className="page-container">
-      <div
-        className="page-header"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 14,
-        }}
-      >
+      <div className="page-heading">
         <div>
           <h1 style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
             <Database size={22} />

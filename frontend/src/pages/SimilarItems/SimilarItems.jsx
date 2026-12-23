@@ -185,23 +185,25 @@ export default function SimilarItems() {
 
   return (
     <div className="page-stack">
-      <div className="card">
-        <div className="card-header-row">
-          <div>
-            <h2>
-              <Layers size={20} style={{ marginRight: 8, verticalAlign: "-3px" }} />
-              Similar Items
-            </h2>
-            <p className="muted" style={{ margin: "4px 0 0" }}>
-              Mark similar items across different categories so Inventory, Recipe Master, Price
-              Trend, and Order Usage treat them as the same item.
-            </p>
-          </div>
+      <div className="page-heading">
+        <div>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Layers size={22} />
+            Similar Items
+          </h1>
+          <p>
+            Mark similar items across different categories so Inventory, Recipe Master, Price
+            Trend, and Order Usage treat them as the same item.
+          </p>
+        </div>
+        <div className="form-actions">
           <button type="button" className="primary" onClick={() => openNewModal()}>
             <Plus size={16} />
             Link Similar Items
           </button>
         </div>
+      </div>
+      <div className="card">
 
         {suggestions.length > 0 ? (
           <div className="similar-suggestions-box">

@@ -736,27 +736,16 @@ export default function StockCoverage() {
           </div>
         </div>
       ) : null}
-      <section ref={filterCardRef} className="card" style={{ padding: "14px 16px" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: "12px",
-            flexWrap: "wrap",
-            marginBottom: "10px",
-          }}
-        >
-          <div>
-            <h1 style={{ margin: 0, fontSize: "1.2rem" }}>
-              Stock Coverage
-            </h1>
-            <p className="diet-muted" style={{ margin: "4px 0 0", fontSize: "0.84rem" }}>
-              Cumulative day-by-day balance · Opening + To Purchase − Planned = Closing · Allows
-              down to −2% of last bought
-            </p>
-          </div>
+      <div className="page-heading">
+        <div>
+          <h1>Stock Coverage</h1>
+          <p>
+            Cumulative day-by-day balance · Opening + To Purchase − Planned = Closing · Allows down
+            to −2% of last bought
+          </p>
         </div>
+      </div>
+      <section ref={filterCardRef} className="card" style={{ padding: "14px 16px" }}>
         <button
           type="button"
           className="sec-section-toggle"

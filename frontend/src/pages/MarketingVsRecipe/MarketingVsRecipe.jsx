@@ -965,49 +965,53 @@ export default function MarketingVsRecipe() {
           </span>
         </div>
       ) : null}
+      <div className="page-heading">
+        <div>
+          <h1>Diet &amp; Stock</h1>
+          <p>
+            Read-only next 7 days (including today) comparison of planned Diet Chart recipes and
+            Marketing List items
+          </p>
+        </div>
+        <div className="form-actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => void loadComparisonData()}
+            disabled={loading}
+            title="Refresh data"
+          >
+            <RefreshCw size={16} className={loading ? "spin" : ""} />
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => void handleDownloadHtml()}
+            disabled={loading}
+            title="Download self-contained interactive HTML"
+          >
+            <Download size={16} />
+            <span>Download HTML</span>
+          </button>
+        </div>
+      </div>
+
       <div className="card mvr-filter-card" ref={filterCardRef}>
         <div className="mvr-header-row">
-          <div>
-            <h1 className="page-title" style={{ marginBottom: 4 }}>
-              Diet & Stock
-            </h1>
-            <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
-              Read-only next 7 days (including today) comparison of planned Diet Chart recipes and
-              Marketing List items
-            </p>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => void loadComparisonData()}
-              disabled={loading}
-              title="Refresh data"
-            >
-              <RefreshCw size={16} className={loading ? "spin" : ""} />
-              <span>Refresh</span>
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => void handleDownloadHtml()}
-              disabled={loading}
-              title="Download self-contained interactive HTML"
-            >
-              <Download size={16} />
-              <span>Download HTML</span>
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setFiltersCollapsed((prev) => !prev)}
-              aria-expanded={!filtersCollapsed}
-              title={filtersCollapsed ? "Show filters" : "Hide filters"}
-            >
-              {filtersCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
-              <span>{filtersCollapsed ? "Show Filters" : "Hide Filters"}</span>
-            </button>
-          </div>
+          <span className="section-label" style={{ marginBottom: 0 }}>
+            Filters
+          </span>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setFiltersCollapsed((prev) => !prev)}
+            aria-expanded={!filtersCollapsed}
+            title={filtersCollapsed ? "Show filters" : "Hide filters"}
+          >
+            {filtersCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+            <span>{filtersCollapsed ? "Show Filters" : "Hide Filters"}</span>
+          </button>
         </div>
 
         {filtersCollapsed ? (

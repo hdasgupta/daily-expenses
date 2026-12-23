@@ -1762,22 +1762,14 @@ export default function RecipeMaster({ user }) {
 
   return (
     <main className="diet-page">
-      <div
-        className="diet-page-heading"
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "flex-start",
-          flexWrap: "wrap",
-          gap: "12px",
-        }}
-      >
-        <div style={{ flex: "1 1 auto", minWidth: 220 }}>
-          <h1 style={{ margin: 0 }}>Recipe Master</h1>
-          <p className="diet-muted" style={{ margin: "2px 0 0", fontSize: "0.9rem" }}>
+      <div className="page-heading">
+        <div>
+          <h1>Recipe Master</h1>
+          <p>
             Browse, search, and manage recipes with ingredients, cooking steps, and approximate costs.
           </p>
         </div>
+        <div className="form-actions">
         <button
           type="button"
           className="diet-secondary"
@@ -1814,6 +1806,7 @@ export default function RecipeMaster({ user }) {
           <Download size={15} />
           Download HTML
         </button>
+        </div>
       </div>
       {showFloatingFilters ? (
         <div className="recipe-sticky-filter-banner" style={{ top: `${stickyHeaderOffset}px` }}>

@@ -380,7 +380,7 @@ export default function OrderFrequency({ user }) {
           <span>{stickyFilterSummaryText}</span>
         </div>
       ) : null}
-      <div className="page-header">
+      <div className="page-heading">
         <div>
           <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <BarChart3 size={22} /> Order Usage

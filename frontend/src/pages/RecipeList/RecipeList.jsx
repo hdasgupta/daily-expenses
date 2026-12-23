@@ -604,52 +604,18 @@ export default function RecipeList() {
         </div>
       ) : null}
 
-      <div ref={filterCardRef} className="card">
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
-            marginBottom: filtersOpen ? "14px" : 0,
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((prev) => !prev)}
-            aria-expanded={filtersOpen}
-            aria-label={filtersOpen ? "Collapse filters" : "Expand filters"}
-            style={{
-              background: "none",
-              border: "none",
-              padding: 0,
-              margin: 0,
-              color: "inherit",
-              textAlign: "left",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "flex-start",
-              gap: "8px",
-              flex: "1 1 220px",
-              minWidth: 0,
-            }}
-          >
-            <span style={{ display: "inline-flex", alignItems: "center", paddingTop: "3px" }}>
-              {filtersOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-            </span>
-            <div>
-              <h1 style={{ display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
-                <FileSpreadsheet size={20} />
-                Recipe List
-              </h1>
-              <p className="muted" style={{ margin: "4px 0 0" }}>
-                {filtersOpen
-                  ? "Download an offline interactive HTML recipe list with clickable Recipe Details and Actual/Planned Stock-Out popups."
-                  : `${selectedLocationName ? `${selectedLocationName} · ` : ""}${shortStartLabel} – ${shortEndLabel}`}
-              </p>
-            </div>
-          </button>
+      <div className="page-heading">
+        <div>
+          <h1 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <FileSpreadsheet size={22} />
+            Recipe List
+          </h1>
+          <p>
+            Download an offline interactive HTML recipe list with clickable Recipe Details and
+            Actual/Planned Stock-Out popups.
+          </p>
+        </div>
+        <div className="form-actions">
           <button
             type="button"
             className="primary"
@@ -661,6 +627,29 @@ export default function RecipeList() {
             {downloading ? "Generating HTML…" : "Download HTML"}
           </button>
         </div>
+      </div>
+
+      <div ref={filterCardRef} className="card">
+        <button
+          type="button"
+          className="collapsible-form-toggle"
+          onClick={() => setFiltersOpen((prev) => !prev)}
+          aria-expanded={filtersOpen}
+          aria-label={filtersOpen ? "Collapse filters" : "Expand filters"}
+          style={{ marginBottom: filtersOpen ? "14px" : 0 }}
+        >
+          <span className="section-label" style={{ marginBottom: 0 }}>
+            Filters
+          </span>
+          <span className="collapsible-form-toggle-left">
+            {!filtersOpen ? (
+              <span className="collapsible-form-toggle-hint">
+                {`${selectedLocationName ? `${selectedLocationName} · ` : ""}${shortStartLabel} – ${shortEndLabel}`}
+              </span>
+            ) : null}
+            {filtersOpen ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+          </span>
+        </button>
 
         {filtersOpen && (
           <>

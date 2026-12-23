@@ -162,19 +162,18 @@ export default function IngredientMappings() {
       onTouchStart={swipeProps.onTouchStart}
       onTouchEnd={swipeProps.onTouchEnd}
     >
-      <div className="card">
-        <div className="card-header-row">
-          <div>
-            <h2>
-              <Link2 size={20} style={{ marginRight: 8, verticalAlign: "-3px" }} />
-              Ingredient Mapping
-            </h2>
-            <p className="muted" style={{ margin: "4px 0 0" }}>
-              Unique ingredients from Recipe Master are auto-mapped to database items. You can
-              override any mapping manually or skip ingredients that do not need tracking.
-            </p>
-          </div>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+      <div className="page-heading">
+        <div>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Link2 size={22} />
+            Ingredient Mapping
+          </h1>
+          <p>
+            Unique ingredients from Recipe Master are auto-mapped to database items. You can
+            override any mapping manually or skip ingredients that do not need tracking.
+          </p>
+        </div>
+        <div className="form-actions">
             <button
               type="button"
               className="secondary"
@@ -198,7 +197,8 @@ export default function IngredientMappings() {
               {autoMapping ? "Auto-Mapping…" : "Auto-Map Unmapped"}
             </button>
           </div>
-        </div>
+      </div>
+      <div className="card">
 
         <div className="ing-map-summary-grid">
           {[
