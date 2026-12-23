@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { MessageSquare, Send, X } from "lucide-react";
+import { MessageSquare, Send, Trash2, X } from "lucide-react";
 import {
   RAJA_ROUTES,
   canAccessRoute,
@@ -29,6 +29,69 @@ const QUICK_PROMPTS = [
   "Help",
 ];
 
+const RAJA_HISTORY_TTL_MS = 48 * 60 * 60 * 1000;
+const RAJA_HISTORY_MAX_MESSAGES = 200;
+
+function getRajaHistoryKey(user) {
+  const uid = user?.id != null ? String(user.id) : "anon";
+  return `daily-expenses:raja-chat-history:${uid}`;
+}
+
+function createWelcomeMessage() {
+  return {
+    id: "welcome",
+    role: "bot",
+    text: "Hi! I'm Raja (text-only). Tell me which page to open, filter or form to fill, section to scroll to, or page to paginate.",
+    ts: Date.now(),
+  };
+}
+
+function pruneRajaMessages(list, now = Date.now()) {
+  if (!Array.isArray(list)) return [];
+  const cutoff = now - RAJA_HISTORY_TTL_MS;
+  return list
+    .filter((m) => {
+      if (!m || typeof m.text !== "string") return false;
+      if (m.id === "welcome") return false;
+      const ts = Number(m.ts || 0);
+      return Number.isFinite(ts) && ts >= cutoff;
+    })
+    .slice(-RAJA_HISTORY_MAX_MESSAGES)
+    .map((m) => ({
+      id: String(m.id || `m-${Date.now()}`),
+      role: m.role === "user" ? "user" : "bot",
+      text: m.text,
+      ts: Number(m.ts),
+      showMinimize: Boolean(m.showMinimize),
+    }));
+}
+
+function loadRajaMessages(storageKey) {
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return [createWelcomeMessage()];
+    const parsed = JSON.parse(raw);
+    const recent = pruneRajaMessages(parsed);
+    return recent.length > 0 ? [createWelcomeMessage(), ...recent] : [createWelcomeMessage()];
+  } catch {
+    return [createWelcomeMessage()];
+  }
+}
+
+function saveRajaMessages(storageKey, list) {
+  try {
+    const recent = pruneRajaMessages(list);
+    if (recent.length === 0) {
+      window.localStorage.removeItem(storageKey);
+    } else {
+      window.localStorage.setItem(storageKey, JSON.stringify(recent));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+
 function renderPlainText(text) {
   // Keep replies strictly clean text (bold markers rendered lightly without rich media)
   return String(text || "").split("\n").map((line, i, arr) => (
@@ -48,13 +111,29 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const [liveSuggestions, setLiveSuggestions] = useState([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const [selectedChips, setSelectedChips] = useState([]);
-  const [messages, setMessages] = useState(() => [
-    {
-      id: "welcome",
-      role: "bot",
-      text: "Hi! I'm Raja (text-only). Tell me which page to open, filter or form to fill, section to scroll to, or page to paginate.",
-    },
-  ]);
+  const historyKey = getRajaHistoryKey(user);
+  const [messages, setMessages] = useState(() => loadRajaMessages(historyKey));
+
+  // Reload chat history when switching accounts
+  useEffect(() => {
+    setMessages(loadRajaMessages(historyKey));
+  }, [historyKey]);
+
+  // Persist last 48 hours of messages (excluding non-serializable pendingAction closures)
+  useEffect(() => {
+    saveRajaMessages(historyKey, messages);
+  }, [historyKey, messages]);
+
+  // Prune any messages older than 48 hours whenever chat opens
+  useEffect(() => {
+    if (!open) return;
+    setMessages((prev) => {
+      const recent = pruneRajaMessages(prev);
+      const prevNonWelcome = prev.filter((m) => m.id !== "welcome");
+      if (recent.length === prevNonWelcome.length) return prev;
+      return recent.length > 0 ? [createWelcomeMessage(), ...recent] : [createWelcomeMessage()];
+    });
+  }, [open]);
 
   const listEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -195,7 +274,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
     if (!text || busy) return;
 
     setInput("");
-    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", text }]);
+    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", text, ts: Date.now() }]);
     setBusy(true);
     try {
       const result = await executeRajaCommand(text, {
@@ -214,6 +293,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
           id: `b-${Date.now()}`,
           role: "bot",
           text: result?.reply || "Done.",
+          ts: Date.now(),
           pendingAction: result?.pendingAction || null,
           showMinimize: Boolean(result?.showMinimize),
         },
@@ -240,14 +320,14 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
     const res = await pendingAction.action();
     setMessages((prev) => [
       ...prev,
-      { id: `c-${Date.now()}`, role: "bot", text: res?.reply || "Confirmed." },
+      { id: `c-${Date.now()}`, role: "bot", text: res?.reply || "Confirmed.", ts: Date.now() },
     ]);
   };
 
   const handleCancel = (msgId) => {
     setMessages((prev) => [
       ...prev.map((m) => (m.id === msgId ? { ...m, pendingAction: null } : m)),
-      { id: `x-${Date.now()}`, role: "bot", text: "Cancelled. No changes were made." },
+      { id: `x-${Date.now()}`, role: "bot", text: "Cancelled. No changes were made.", ts: Date.now() },
     ]);
   };
 
@@ -260,14 +340,29 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
               <div className="raja-title">Raja</div>
               <div className="raja-subtitle">Text-only app assistant</div>
             </div>
-            <button
-              type="button"
-              className="raja-close-btn"
-              onClick={() => setOpen(false)}
-              aria-label="Close Raja chat"
-            >
-              <X size={16} />
-            </button>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <button
+                type="button"
+                className="raja-close-btn"
+                onClick={() => {
+                  setFilterSession(null);
+                  setMessages([createWelcomeMessage()]);
+                  saveRajaMessages(historyKey, []);
+                }}
+                title="Clear chat history"
+                aria-label="Clear Raja chat history"
+              >
+                <Trash2 size={15} />
+              </button>
+              <button
+                type="button"
+                className="raja-close-btn"
+                onClick={() => setOpen(false)}
+                aria-label="Close Raja chat"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </header>
 
           <div className="raja-messages">
