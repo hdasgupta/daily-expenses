@@ -4676,7 +4676,7 @@ export default function Expense({ user } = {}) {
                           {it.approximateCost != null && it.approximateCost !== "" ? (
                             <span>Est: ₹{Number(it.approximateCost).toFixed(2)}</span>
                           ) : null}
-                          {it.expensePrice != null && it.expensePrice !== "" ? (
+                          {items.length === 1 && it.expensePrice != null && it.expensePrice !== "" ? (
                             <span>Actual: ₹{Number(it.expensePrice).toFixed(2)}</span>
                           ) : null}
                           {it.purchaseDate ? <span>Date: {it.purchaseDate}</span> : null}
