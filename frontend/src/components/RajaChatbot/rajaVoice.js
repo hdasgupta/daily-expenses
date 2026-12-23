@@ -79,6 +79,7 @@ async function createNoiseReductionPipeline() {
   let stream = null;
   let audioCtx = null;
   let isSpeechActive = () => true;
+  let getLevel = () => 0;
 
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -154,6 +155,24 @@ async function createNoiseReductionPipeline() {
           return true;
         }
       };
+
+      getLevel = () => {
+        try {
+          if (!audioCtx || audioCtx.state !== "running") return 0;
+          analyser.getByteTimeDomainData(buffer);
+          let sumSq = 0;
+          for (let i = 0; i < buffer.length; i++) {
+            const norm = (buffer[i] - 128) / 128;
+            sumSq += norm * norm;
+          }
+          const rms = Math.sqrt(sumSq / buffer.length);
+          if (rms <= 0.001) return 0;
+          const above = Math.max(0, rms - noiseFloor);
+          return Math.min(1, above / 0.085);
+        } catch {
+          return 0;
+        }
+      };
     }
   } catch {
     // Mic pipeline unavailable — SpeechRecognition can still run on platforms that manage its own mic
@@ -162,6 +181,7 @@ async function createNoiseReductionPipeline() {
 
   return {
     isSpeechActive,
+    getLevel,
     destroy: () => {
       try {
         if (audioCtx) void audioCtx.close();
@@ -179,6 +199,8 @@ async function createNoiseReductionPipeline() {
 
 export function startRajaVoiceListener({
   onFinalTranscript,
+  onInterimTranscript,
+  onLevel,
   onStatus,
   onError,
   lang = "en-IN",
@@ -219,6 +241,11 @@ export function startRajaVoiceListener({
       const value = String(ev?.value || "").trim();
       if (type === "start") {
         onStatus?.("listening");
+      } else if (type === "level") {
+        const lvl = Number.parseFloat(value);
+        if (Number.isFinite(lvl)) onLevel?.(Math.max(0, Math.min(1, lvl)));
+      } else if (type === "interim" && value) {
+        onInterimTranscript?.(value);
       } else if (type === "processing") {
         // Android recognizer finished capturing speech and is computing final results.
         // Do not restart here; wait for "final"/"end".
@@ -264,6 +291,7 @@ export function startRajaVoiceListener({
       } catch {
         // ignore
       }
+      onLevel?.(0);
       if (window.__onNativeVoiceEvent !== prevHandler) {
         window.__onNativeVoiceEvent = prevHandler || null;
       }
@@ -287,7 +315,7 @@ export function startRajaVoiceListener({
       recognition = new SR();
       recognition.lang = lang;
       recognition.continuous = true;
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
@@ -296,14 +324,35 @@ export function startRajaVoiceListener({
 
       recognition.onresult = (event) => {
         if (stopped) return;
+        let interim = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
-          if (!result || !result.isFinal) continue;
+          if (!result) continue;
+          const text = String(result[0]?.transcript || "").trim();
+          if (!text) continue;
+          if (!result.isFinal) {
+            interim = interim ? `${interim} ${text}` : text;
+            continue;
+          }
           // Noise gate: skip low-energy ambient false triggers when Web Audio pipeline is active
           if (nrPipeline && !nrPipeline.isSpeechActive()) continue;
-          const text = String(result[0]?.transcript || "").trim();
-          if (text) onFinalTranscript?.(text);
+          onInterimTranscript?.("");
+          onFinalTranscript?.(text);
         }
+        if (interim) {
+          onInterimTranscript?.(interim);
+          if (!nrPipeline) {
+            // Fallback pulse for mobile browsers without concurrent Web Audio access
+            onLevel?.(0.55 + Math.min(0.4, interim.length * 0.015));
+          }
+        }
+      };
+
+      recognition.onspeechstart = () => {
+        if (!stopped && !nrPipeline) onLevel?.(0.5);
+      };
+      recognition.onspeechend = () => {
+        if (!stopped && !nrPipeline) onLevel?.(0);
       };
 
       recognition.onerror = (event) => {
@@ -342,15 +391,24 @@ export function startRajaVoiceListener({
   // Start SpeechRecognition immediately so getUserMedia never delays or blocks mic access on mobile.
   // Attach the Web Audio noise-gate only when it succeeds without competing for the mic.
   startOnce();
+  let levelTimer = null;
   void (async () => {
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
     if (isMobile) return; // Mobile browsers enforce exclusive mic access; browser handles built-in NS
     nrPipeline = await createNoiseReductionPipeline();
+    if (!stopped && nrPipeline && typeof nrPipeline.getLevel === "function") {
+      levelTimer = window.setInterval(() => {
+        if (stopped || !nrPipeline) return;
+        onLevel?.(nrPipeline.getLevel());
+      }, 90);
+    }
   })();
 
   return () => {
     stopped = true;
     window.clearTimeout(restartTimer);
+    if (levelTimer) window.clearInterval(levelTimer);
+    onLevel?.(0);
     try {
       if (recognition) {
         recognition.onend = null;

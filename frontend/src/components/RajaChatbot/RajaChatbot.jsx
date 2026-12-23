@@ -116,6 +116,9 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const [voiceToast, setVoiceToast] = useState("");
   const voiceAwakeUntilRef = useRef(0);
   const voiceToastTimerRef = useRef(null);
+  const voiceBtnRef = useRef(null);
+  const voiceToastRef = useRef(null);
+  const voiceLevelDecayRef = useRef(null);
   const sendMessageRef = useRef(null);
   const voiceCtxRef = useRef({ user, currentPath, navigate, mainContentRef });
   voiceCtxRef.current = { user, currentPath, navigate, mainContentRef };
@@ -353,10 +356,44 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       return undefined;
     }
 
+    const applyVoiceLevel = (level) => {
+      const clamped = Math.max(0, Math.min(1, Number(level) || 0));
+      const str = clamped.toFixed(2);
+      if (voiceBtnRef.current) {
+        voiceBtnRef.current.style.setProperty("--raja-voice-level", str);
+        voiceBtnRef.current.classList.toggle("is-speaking", clamped > 0.14);
+      }
+      if (voiceToastRef.current) {
+        voiceToastRef.current.style.setProperty("--raja-voice-level", str);
+      }
+      window.clearTimeout(voiceLevelDecayRef.current);
+      if (clamped > 0.05) {
+        voiceLevelDecayRef.current = window.setTimeout(() => {
+          if (voiceBtnRef.current) {
+            voiceBtnRef.current.style.setProperty("--raja-voice-level", "0");
+            voiceBtnRef.current.classList.remove("is-speaking");
+          }
+          if (voiceToastRef.current) {
+            voiceToastRef.current.style.setProperty("--raja-voice-level", "0");
+          }
+        }, 420);
+      }
+    };
+
     const stop = startRajaVoiceListener({
       lang: "en-IN",
       onStatus: (st) => setVoiceStatus(st),
+      onLevel: applyVoiceLevel,
+      onInterimTranscript: (interim) => {
+        if (!interim) return;
+        const text = String(interim).trim();
+        if (!text) return;
+        if (Date.now() < voiceAwakeUntilRef.current || /\b(hey|hay|hi|hello|ok|okay|a)\s+(raja|raza|rajaa|rajaah|rajah|roger|rajar|razar)\b/i.test(text)) {
+          showVoiceToast(`Hearing: "${text.slice(0, 90)}"`, 2200);
+        }
+      },
       onError: (msg) => {
+        applyVoiceLevel(0);
         setVoiceStatus("error");
         showVoiceToast(msg);
       },
@@ -429,6 +466,8 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
 
     return () => {
       stop();
+      applyVoiceLevel(0);
+      window.clearTimeout(voiceLevelDecayRef.current);
       window.clearTimeout(voiceToastTimerRef.current);
     };
   }, [voiceEnabled]);
@@ -838,14 +877,22 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       )}
 
       {!open && voiceToast ? (
-        <div className="raja-voice-toast" role="status" aria-live="polite">
-          {voiceToast}
+        <div ref={voiceToastRef} className="raja-voice-toast" role="status" aria-live="polite">
+          {voiceEnabled && (voiceStatus === "listening" || voiceStatus === "awake") && (
+            <span className="raja-voice-eq" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          )}
+          <span>{voiceToast}</span>
         </div>
       ) : null}
 
       {!open && (
         <div className="raja-fab-group">
           <button
+            ref={voiceBtnRef}
             type="button"
             className={`raja-voice-btn${voiceStatus === "awake" ? " is-awake" : voiceEnabled ? " is-on" : ""}`}
             onClick={() => {

@@ -188,9 +188,16 @@ class AndroidSpeechBridge(
 
             override fun onBeginningOfSpeech() {}
             private var rmsFloorDb = 2.0f
+            private var lastLevelEmitAt = 0L
             override fun onRmsChanged(rmsdB: Float) {
                 if (rmsdB < rmsFloorDb + 1.5f) {
                     rmsFloorDb = rmsFloorDb * 0.92f + rmsdB * 0.08f
+                }
+                val now = System.currentTimeMillis()
+                if (now - lastLevelEmitAt >= 80L) {
+                    lastLevelEmitAt = now
+                    val normalized = ((rmsdB - rmsFloorDb) / 8.0f).coerceIn(0.0f, 1.0f)
+                    emitEvent("level", String.format(java.util.Locale.US, "%.2f", normalized))
                 }
             }
             override fun onBufferReceived(buffer: ByteArray?) {}
@@ -198,6 +205,7 @@ class AndroidSpeechBridge(
             override fun onEndOfSpeech() {
                 // Do NOT emit "end" here: Android invokes onResults() or onError() afterwards.
                 // Emitting "end" early triggers a JS restart that destroys the recognizer before results arrive.
+                emitEvent("level", "0.00")
                 emitEvent("processing", "")
             }
 
@@ -214,12 +222,14 @@ class AndroidSpeechBridge(
                 }
                 // Emit only "error" so JS keeps its error-specific backoff (e.g. 1200ms for "busy",
                 // 1800ms for "network") instead of being overwritten by an immediate "end" restart.
+                emitEvent("level", "0.00")
                 emitEvent("error", code)
             }
 
             override fun onResults(results: Bundle?) {
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val best = matches?.firstOrNull()?.trim().orEmpty()
+                emitEvent("level", "0.00")
                 if (best.isNotEmpty()) {
                     emitEvent("final", best)
                 }
