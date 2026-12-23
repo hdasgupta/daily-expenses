@@ -323,7 +323,7 @@ export default function AuditPack() {
             disabled={loading || downloading || !preview}
             onClick={() => void handleDownload()}
           >
-            <Download size={15} /> {downloading ? "Building HTML…" : "Download Audit Pack HTML"}
+            <Download size={15} /> {downloading ? "Building HTML…" : "Download HTML"}
           </button>
         </div>
       </div>
