@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ChevronUp,
   ClipboardList,
+  Download,
   Filter,
   LocateFixed,
   MapPin,
@@ -20,6 +21,8 @@ import {
   Utensils,
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import { saveOrOpenBlob } from "../../lib/download";
+import { buildDietAndStockHtml } from "../../lib/dietAndStockHtml";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -882,6 +885,27 @@ export default function MarketingVsRecipe() {
     }
   };
 
+  const handleDownloadHtml = async () => {
+    try {
+      const html = buildDietAndStockHtml({
+        weekStart,
+        weekEnd,
+        locationName: selectedLocationName,
+        days,
+        dietByDate,
+        marketingItems: sortedFilteredMarketingItems,
+        stockRows: stockVsPlannedComparison.rows,
+        stockSummary: stockVsPlannedComparison.summary,
+      });
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const fileName = `diet-and-stock-${weekStart || todayKolkata()}.html`;
+      await saveOrOpenBlob(blob, fileName);
+      showToast("success", "Interactive Diet & Stock HTML downloaded");
+    } catch (err) {
+      showToast("error", err?.message || "Could not export Diet & Stock HTML");
+    }
+  };
+
   const handlePageDoubleClick = (e) => {
     if (isInteractiveTapTarget(e.target)) return;
     jumpToThisWeek();
@@ -962,6 +986,16 @@ export default function MarketingVsRecipe() {
             >
               <RefreshCw size={16} className={loading ? "spin" : ""} />
               <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void handleDownloadHtml()}
+              disabled={loading}
+              title="Download self-contained interactive HTML"
+            >
+              <Download size={16} />
+              <span>Download HTML</span>
             </button>
             <button
               type="button"

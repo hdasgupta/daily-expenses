@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  Download,
   Filter,
   GitCompareArrows,
   LocateFixed,
@@ -18,6 +19,8 @@ import {
   Search,
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import { saveOrOpenBlob } from "../../lib/download";
+import { buildPlannedVsActualHtml } from "../../lib/plannedVsActualHtml";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -418,6 +421,29 @@ export default function StockOutVariance() {
             onClick={() => void loadVariance()}
           >
             <RefreshCw size={15} /> {loading ? "Refreshing…" : "Refresh"}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={loading || !filteredRecipes.length}
+            onClick={() => {
+              try {
+                const html = buildPlannedVsActualHtml({
+                  recipes: filteredRecipes,
+                  summary: data?.summary || {},
+                  filterSummary: stickySummary || "",
+                });
+                const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+                const stamp = new Date().toISOString().slice(0, 10);
+                void saveOrOpenBlob(blob, `planned-vs-actual-${stamp}.html`);
+                showToast("success", `Exported ${filteredRecipes.length} recipe(s) to interactive HTML.`);
+              } catch (err) {
+                showToast("error", err?.message || "Failed to export Planned vs. Actual HTML.");
+              }
+            }}
+            title={`Download ${filteredRecipes.length} recipe(s) as offline interactive HTML`}
+          >
+            <Download size={15} /> Download HTML
           </button>
         </div>
       </div>
