@@ -735,6 +735,8 @@ function promptForFilterStep(fields, index) {
   return `Filter ${stepNum}/${total} — ${f.label}${currentHint}`;
 }
 
+import { answerFeatureQuestion } from "./rajaKnowledge";
+
 const GESTURE_ANSWERS = [
   {
     id: "pagination",
@@ -1023,6 +1025,12 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     return { reply: gestureReply };
   }
 
+  // 0d. Smart Feature Q&A (understands natural questions about any app feature)
+  const featureReply = answerFeatureQuestion(input, { allowFallback: false });
+  if (featureReply) {
+    return { reply: featureReply };
+  }
+
   // 1. Strictly text-only refusal for voice/audio/image requests
   if (/\b(voice|mic|microphone|speak|audio|read aloud|tts|stt|photo|camera|upload image|attach)\b/.test(q)) {
     return {
@@ -1197,9 +1205,15 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     };
   }
 
+  // 13. Fallback feature knowledge match for short phrases without question words
+  const fallbackFeatureReply = answerFeatureQuestion(input, { allowFallback: true });
+  if (fallbackFeatureReply) {
+    return { reply: fallbackFeatureReply };
+  }
+
   return {
     reply:
-      'I didn\'t quite catch that. Try typing a page name (like "Diet Chart" or "Inventory"), a filter ("Set location to Ajodhya"), "Scroll to Preview", or "Next page". Type "Help" to see all commands.',
+      'I didn\'t quite catch that. Try asking about any app feature (like "How do reminders work?" or "How to update the Android app?"), typing a page name ("Diet Chart", "Inventory"), a filter ("Set location to Ajodhya"), "Scroll to Preview", or "Next page". Type "Help" to see all commands.',
   };
 }
 
