@@ -23,6 +23,105 @@ import java.net.URL
 class AppUpdaterPlugin : Plugin() {
 
     private val updatesDirName = "daily-expenses-updates"
+    private val staleApkMaxAgeMs = 7L * 24L * 60L * 60L * 1000L
+
+    override fun load() {
+        super.load()
+        // Automatically clean up leftover temp files and outdated APKs on every app launch
+        Thread {
+            try {
+                cleanupCachedFilesInternal(keepVersion = null)
+            } catch (_: Exception) {
+                // Non-fatal startup cleanup
+            }
+        }.start()
+    }
+
+    @PluginMethod
+    fun cleanupInstalledOrOldApks(call: PluginCall) {
+        val latestVersion = call.getString("latestVersion")?.trim()?.takeIf { it.isNotEmpty() }
+        val keepNewer = call.getBoolean("keepNewer") ?: true
+        try {
+            val deletedCount = cleanupCachedFilesInternal(
+                keepVersion = if (keepNewer) latestVersion else "",
+            )
+            call.resolve(
+                JSObject().apply {
+                    put("deletedCount", deletedCount)
+                },
+            )
+        } catch (error: Exception) {
+            call.reject(error.message ?: "Unable to clean up cached APK files.", error)
+        }
+    }
+
+    private fun cleanupCachedFilesInternal(keepVersion: String?): Int {
+        val updatesDir = File(context.cacheDir, updatesDirName)
+        if (!updatesDir.exists() || !updatesDir.isDirectory) return 0
+
+        val now = System.currentTimeMillis()
+        val installedVersion = try {
+            val pm = context.packageManager
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(
+                    context.packageName,
+                    android.content.pm.PackageManager.PackageInfoFlags.of(0),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(context.packageName, 0)
+            }
+            info.versionName ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+
+        val normalizedKeep = keepVersion?.removePrefix("v")?.removePrefix("V")?.trim()
+        val shouldKeepAnyApk = !normalizedKeep.isNullOrEmpty() &&
+            compareVersionStrings(normalizedKeep, installedVersion) > 0
+
+        var deleted = 0
+        updatesDir.listFiles()?.forEach { file ->
+            if (!file.isFile) return@forEach
+            val name = file.name.lowercase()
+            if (name.endsWith(".part")) {
+                if (file.delete()) deleted += 1
+                return@forEach
+            }
+            if (!name.endsWith(".apk")) return@forEach
+
+            val isStale = (now - file.lastModified()) > staleApkMaxAgeMs
+            val matchesKeepVersion = shouldKeepAnyApk &&
+                normalizedKeep != null &&
+                file.name.contains(normalizedKeep, ignoreCase = true)
+
+            val shouldDelete = if (keepVersion == null) {
+                // On offline plugin init, delete stale APKs (>7 days) without discarding a fresh download
+                isStale
+            } else {
+                !matchesKeepVersion || isStale
+            }
+            if (shouldDelete && file.delete()) {
+                deleted += 1
+            }
+        }
+        return deleted
+    }
+
+    private fun compareVersionStrings(aRaw: String, bRaw: String): Int {
+        val a = aRaw.removePrefix("v").removePrefix("V").substringBefore("-")
+            .split(".").mapNotNull { it.toIntOrNull() }
+        val b = bRaw.removePrefix("v").removePrefix("V").substringBefore("-")
+            .split(".").mapNotNull { it.toIntOrNull() }
+        val len = maxOf(a.size, b.size)
+        for (i in 0 until len) {
+            val av = a.getOrElse(i) { 0 }
+            val bv = b.getOrElse(i) { 0 }
+            if (av > bv) return 1
+            if (av < bv) return -1
+        }
+        return 0
+    }
 
     @PluginMethod
     fun getInstalledVersion(call: PluginCall) {

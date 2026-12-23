@@ -1,7 +1,7 @@
 /**
  * @file frontend/src/lib/appUpdater.js
  * @description Checks GitHub Releases for the latest Android APK of hdasgupta/daily-expenses, downloads it via native AppUpdaterPlugin, and launches the Android package installer.
- * @exports GITHUB_REPO, isNativeAndroid, compareVersions, checkForAndroidUpdate, downloadUpdateSilently, downloadAndInstallUpdate, installCachedUpdate, triggerManualUpdateCheck
+ * @exports GITHUB_REPO, isNativeAndroid, compareVersions, checkForAndroidUpdate, downloadUpdateSilently, downloadAndInstallUpdate, installCachedUpdate, cleanupCachedApks, triggerManualUpdateCheck
  */
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
@@ -183,6 +183,18 @@ export async function installCachedUpdate(fileName) {
     throw new Error("Direct APK installation is only available in the updated Android app.");
   }
   return AppUpdater.installCachedApk({ fileName });
+}
+
+export async function cleanupCachedApks(latestVersion = "", { keepNewer = true } = {}) {
+  if (!isAppUpdaterPluginAvailable()) return { deletedCount: 0 };
+  try {
+    return await AppUpdater.cleanupInstalledOrOldApks({
+      latestVersion: String(latestVersion || ""),
+      keepNewer: Boolean(keepNewer),
+    });
+  } catch {
+    return { deletedCount: 0 };
+  }
 }
 
 export function triggerManualUpdateCheck() {

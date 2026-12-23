@@ -11,6 +11,7 @@ import { showToast } from "../../lib/api";
 import {
   MANUAL_CHECK_EVENT,
   checkForAndroidUpdate,
+  cleanupCachedApks,
   downloadAndInstallUpdate,
   downloadUpdateSilently,
   formatBytes,
@@ -33,11 +34,15 @@ export default function AppUpdatePrompt() {
     try {
       const result = await checkForAndroidUpdate();
       if (!result.updateAvailable) {
+        // Delete any previously downloaded APK now that the installed version is up to date
+        void cleanupCachedApks(result.latestVersion, { keepNewer: false });
         if (manual) {
           showToast("info", `App is up to date (v${result.currentVersion}).`);
         }
         return;
       }
+      // Clean out any older cached APKs while preserving the latest release APK if present
+      void cleanupCachedApks(result.latestVersion, { keepNewer: true });
 
       setUpdateInfo(result);
       setErrorText("");
