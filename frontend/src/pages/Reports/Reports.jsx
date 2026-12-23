@@ -36,6 +36,7 @@ import {
   RotateCcw,
   Save,
   Share2,
+  MessageSquareText,
   ShoppingCart,
   CheckCircle2,
   UserRoundX,
@@ -620,6 +621,7 @@ export default function Reports({ user, navigate }) {
 
   const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
   const [marketingItemsModalRow, setMarketingItemsModalRow] = useState(null);
+  const [commentModalRow, setCommentModalRow] = useState(null);
   const [scheduleEmailModal, setScheduleEmailModal] = usePersistedModalState(
     "scheduleEmailModal",
     false,
@@ -1379,6 +1381,7 @@ export default function Reports({ user, navigate }) {
       const parts = cols
         .filter((col) => col !== "marketing_items")
         .map((col) => {
+          if (col === "comment") return String(row[col] ?? "").trim();
           const val = renderCell ? renderCell(row, col) : row[col];
           return String(val ?? "").trim();
         })
@@ -1606,7 +1609,23 @@ export default function Reports({ user, navigate }) {
       );
     }
 
-    if (column === "comment" || column === "share") {
+    if (column === "comment") {
+      const text = String(row.comment ?? "").trim();
+      if (!text) return "—";
+      return (
+        <button
+          className="icon-button soft"
+          type="button"
+          title="View comment"
+          aria-label="View comment"
+          onClick={() => setCommentModalRow(row)}
+        >
+          <MessageSquareText size={16} />
+        </button>
+      );
+    }
+
+    if (column === "share") {
       const value = row[column];
       if (value === null || value === undefined || value === "") {
         return "—";
@@ -2580,6 +2599,52 @@ export default function Reports({ user, navigate }) {
             </div>
           );
         })() : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(commentModalRow)}
+        title="Comment"
+        onClose={() => setCommentModalRow(null)}
+        footer={
+          <button type="button" className="primary" onClick={() => setCommentModalRow(null)}>
+            Close
+          </button>
+        }
+      >
+        {commentModalRow ? (
+          <div style={{ display: "grid", gap: "10px" }}>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "6px 12px",
+                fontSize: "0.84rem",
+                opacity: 0.8,
+              }}
+            >
+              <strong>
+                {commentModalRow.item ||
+                  commentModalRow.category ||
+                  `Expense #${commentModalRow.expense_id || commentModalRow.id || ""}`}
+              </strong>
+              {commentModalRow.expense_date ? <span>{commentModalRow.expense_date}</span> : null}
+            </div>
+            <div
+              style={{
+                padding: "12px 14px",
+                borderRadius: "10px",
+                background: "rgba(23, 105, 170, 0.08)",
+                border: "1px solid var(--border, rgba(127,127,127,0.2))",
+                whiteSpace: "pre-wrap",
+                lineHeight: 1.55,
+                fontSize: "0.93rem",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {String(commentModalRow.comment || "").trim()}
+            </div>
+          </div>
+        ) : null}
       </Modal>
 
       <ProofViewer

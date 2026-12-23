@@ -6,7 +6,7 @@
 
 import { money, formatExpenseType } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, Filter, ShoppingCart } from "lucide-react";
+import { ArrowLeft, ExternalLink, Filter, MessageSquareText, ShoppingCart } from "lucide-react";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import { api } from "../../lib/api";
 import Pagination from "../../components/Pagination/Pagination";
@@ -83,6 +83,7 @@ export default function DashboardDrilldown({ navigate }) {
 
   const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
   const [marketingItemsModalRow, setMarketingItemsModalRow] = useState(null);
+  const [commentModalRow, setCommentModalRow] = useState(null);
   const [page, setPage] = useState(1);
   const pagination = usePagination("dashboard_drilldown", "expense_date", "desc");
 
@@ -383,17 +384,20 @@ export default function DashboardDrilldown({ navigate }) {
                                 : "—"}
                           </td>
 
-                          <td style={{ whiteSpace: "pre-line" }}>
-                            {row.comment
-                              ? String(row.comment)
-                                  .split(/\r?\n/)
-                                  .map((line, idx, arr) => (
-                                    <span key={idx}>
-                                      {line}
-                                      {idx < arr.length - 1 ? <br /> : null}
-                                    </span>
-                                  ))
-                              : "—"}
+                          <td>
+                            {String(row.comment || "").trim() ? (
+                              <button
+                                className="icon-button soft"
+                                type="button"
+                                title="View comment"
+                                aria-label="View comment"
+                                onClick={() => setCommentModalRow(row)}
+                              >
+                                <MessageSquareText size={15} />
+                              </button>
+                            ) : (
+                              "—"
+                            )}
                           </td>
 
                           <td>
@@ -613,6 +617,52 @@ export default function DashboardDrilldown({ navigate }) {
             </div>
           );
         })() : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(commentModalRow)}
+        title="Comment"
+        onClose={() => setCommentModalRow(null)}
+        footer={
+          <button type="button" className="primary" onClick={() => setCommentModalRow(null)}>
+            Close
+          </button>
+        }
+      >
+        {commentModalRow ? (
+          <div style={{ display: "grid", gap: "10px" }}>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "6px 12px",
+                fontSize: "0.84rem",
+                opacity: 0.8,
+              }}
+            >
+              <strong>
+                {commentModalRow.item ||
+                  commentModalRow.category ||
+                  `Expense #${commentModalRow.expense_id || commentModalRow.id || ""}`}
+              </strong>
+              {commentModalRow.expense_date ? <span>{dateValue(commentModalRow.expense_date)}</span> : null}
+            </div>
+            <div
+              style={{
+                padding: "12px 14px",
+                borderRadius: "10px",
+                background: "rgba(23, 105, 170, 0.08)",
+                border: "1px solid var(--border, rgba(127,127,127,0.2))",
+                whiteSpace: "pre-wrap",
+                lineHeight: 1.55,
+                fontSize: "0.93rem",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {String(commentModalRow.comment || "").trim()}
+            </div>
+          </div>
+        ) : null}
       </Modal>
 
       <ProofViewer

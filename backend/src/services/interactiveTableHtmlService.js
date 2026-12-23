@@ -313,6 +313,11 @@ export function buildInteractiveHtmlReport({
         var key = String((c && c.key) || "").toLowerCase();
         return /^marketing[_\\s-]*items$/.test(key);
       }
+      function isCommentCol(c) {
+        var key = String((c && c.key) || "").toLowerCase();
+        return /^comments?$/.test(key);
+      }
+      var COMMENT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h6"/></svg>';
       function colDisplayLabel(c) {
         if (isProofCol(c)) return "Proof";
         if (isMarketingCol(c)) return "Marketing";
@@ -332,6 +337,14 @@ export function buildInteractiveHtmlReport({
         return '<button type="button" class="mkt-btn" data-mkt-idx="' + rowIdx + '" data-stop="1" title="' + esc(title) + '" aria-label="View related marketing list items">' + CART_SVG + badge + "</button>";
       }
       function renderCellValue(val, c, rowIdx) {
+        if (isCommentCol(c)) {
+          var cmt = val == null ? "" : String(val).trim();
+          if (!cmt) return "—";
+          if (rowIdx != null) {
+            return '<button type="button" class="mkt-btn" data-cmt-idx="' + rowIdx + '" data-cmt-key="' + esc(c.key) + '" data-stop="1" title="View comment" aria-label="View comment">' + COMMENT_SVG + "</button>";
+          }
+          return '<span style="white-space:pre-wrap">' + esc(cmt) + "</span>";
+        }
         if (isMarketingCol(c)) {
           if (rowIdx != null) return renderMarketingBtn(val, rowIdx);
           var count = Array.isArray(val) ? val.length : 0;
@@ -599,6 +612,19 @@ export function buildInteractiveHtmlReport({
         }
       }
 
+      function openCommentModal(row, colKey) {
+        var text = String((row && (row[colKey || "comment"] ?? row.comment)) || "").trim();
+        if (!text) return;
+        var label = (row && (row.item || row.category || ("Expense #" + (row.expense_id || row.id || "")))) || "Expense";
+        document.getElementById("dmTitle").textContent = "Comment";
+        document.getElementById("dmSub").textContent = label + (row && row.expense_date ? " · " + row.expense_date : "");
+        document.getElementById("dmBody").innerHTML =
+          '<div style="padding:12px 14px;border-radius:10px;background:rgba(23,105,170,0.08);border:1px solid var(--line);white-space:pre-wrap;line-height:1.55;font-size:0.93rem;overflow-wrap:anywhere;">' +
+          esc(text) +
+          "</div>";
+        document.getElementById("detailBackdrop").classList.add("open");
+      }
+
       function openMarketingModal(row) {
         var items = Array.isArray(row && row.marketing_items) ? row.marketing_items : [];
         var label = (row && (row.item || row.category || ("Expense #" + (row.expense_id || row.id || "")))) || "Expense";
@@ -747,6 +773,12 @@ export function buildInteractiveHtmlReport({
           tbl.innerHTML = t;
 
           tbl.onclick = function (ev) {
+            var cmtBtn = ev.target.closest("[data-cmt-idx]");
+            if (cmtBtn) {
+              var cRow = filtered[Number(cmtBtn.getAttribute("data-cmt-idx"))];
+              if (cRow) openCommentModal(cRow, cmtBtn.getAttribute("data-cmt-key"));
+              return;
+            }
             var mktBtn = ev.target.closest("[data-mkt-idx]");
             if (mktBtn) {
               var mRow = filtered[Number(mktBtn.getAttribute("data-mkt-idx"))];

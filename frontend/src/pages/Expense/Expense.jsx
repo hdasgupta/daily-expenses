@@ -19,6 +19,7 @@ import {
   FileText,
   FileUp,
   LocateFixed,
+  MessageSquareText,
   Plus,
   RotateCcw,
   ShoppingCart,
@@ -947,6 +948,7 @@ export default function Expense({ user } = {}) {
   );
   const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
   const [marketingItemsModalExpense, setMarketingItemsModalExpense] = useState(null);
+  const [commentModalExpense, setCommentModalExpense] = useState(null);
   const [dedupeModalOpen, setDedupeModalOpen] = usePersistedModalState("dedupeModalOpen", false);
   const [dedupeLoading, setDedupeLoading] = useState(false);
   const [dedupeSaving, setDedupeSaving] = useState(false);
@@ -3293,19 +3295,6 @@ export default function Expense({ user } = {}) {
                 ) : null}
 
                 <span style={{ whiteSpace: "pre-line" }}>
-                  {row.comment
-                    ? String(row.comment)
-                        .split(/\r?\n/)
-                        .map((line, idx, arr) => (
-                          <span key={idx}>
-                            {line}
-                            {idx < arr.length - 1 ? <br /> : null}
-                          </span>
-                        ))
-                    : "No comment"}
-                </span>
-
-                <span style={{ whiteSpace: "pre-line" }}>
                   Shares:
                   {(Array.isArray(row.shares) ? row.shares : []).length
                     ? (Array.isArray(row.shares) ? row.shares : []).map((share, idx) => (
@@ -3356,6 +3345,18 @@ export default function Expense({ user } = {}) {
                     </span>
                   ) : null}
                 </button>
+
+                {String(row.comment || "").trim() ? (
+                  <button
+                    className="icon-button soft"
+                    type="button"
+                    title="View comment"
+                    aria-label="View comment"
+                    onClick={() => setCommentModalExpense(row)}
+                  >
+                    <MessageSquareText size={17} />
+                  </button>
+                ) : null}
 
                 <button
                   className="icon-button soft"
@@ -4690,6 +4691,59 @@ export default function Expense({ user } = {}) {
             </div>
           );
         })() : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(commentModalExpense)}
+        title="Comment"
+        onClose={() => setCommentModalExpense(null)}
+        footer={
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setCommentModalExpense(null)}
+          >
+            Close
+          </button>
+        }
+      >
+        {commentModalExpense ? (
+          <div style={{ display: "grid", gap: "10px" }}>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "6px 12px",
+                fontSize: "0.84rem",
+                opacity: 0.8,
+              }}
+            >
+              <strong>
+                {commentModalExpense.item ||
+                  commentModalExpense.other_item ||
+                  commentModalExpense.category ||
+                  `Expense #${commentModalExpense.id}`}
+              </strong>
+              {commentModalExpense.expense_date ? (
+                <span>{formatExpenseDate(commentModalExpense.expense_date)}</span>
+              ) : null}
+            </div>
+            <div
+              style={{
+                padding: "12px 14px",
+                borderRadius: "10px",
+                background: "rgba(23, 105, 170, 0.08)",
+                border: "1px solid var(--border, rgba(127,127,127,0.2))",
+                whiteSpace: "pre-wrap",
+                lineHeight: 1.55,
+                fontSize: "0.93rem",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {String(commentModalExpense.comment || "").trim()}
+            </div>
+          </div>
+        ) : null}
       </Modal>
 
       <ConfirmDialog
