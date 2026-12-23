@@ -83,6 +83,7 @@ class MainActivity : BridgeActivity() {
         speechBridge = speech
 
         webView.settings.javaScriptEnabled = true
+        webView.settings.mediaPlaybackRequiresUserGesture = false
 
         webView.addJavascriptInterface(
             vault,

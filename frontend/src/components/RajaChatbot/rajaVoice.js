@@ -520,6 +520,18 @@ function getBeepCtx() {
 }
 
 export function playWakeBeep() {
+  if (
+    typeof window !== "undefined" &&
+    window.DailyExpensesSpeech &&
+    typeof window.DailyExpensesSpeech.playBeep === "function"
+  ) {
+    try {
+      window.DailyExpensesSpeech.playBeep();
+      return;
+    } catch {
+      // Fall through to Web Audio chime
+    }
+  }
   try {
     const ctx = getBeepCtx();
     if (!ctx) return;

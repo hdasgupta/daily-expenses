@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -31,6 +32,30 @@ class AndroidSpeechBridge(
     private var btPermissionRequested = false
     private var btScoActive = false
     private var savedAudioMode: Int = AudioManager.MODE_NORMAL
+
+    @JavascriptInterface
+    fun playBeep() {
+        activity.runOnUiThread {
+            try {
+                val stream = if (btScoActive) {
+                    AudioManager.STREAM_VOICE_CALL
+                } else {
+                    AudioManager.STREAM_NOTIFICATION
+                }
+                val tone = ToneGenerator(stream, 80)
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP, 130)
+                webView.postDelayed({
+                    try {
+                        tone.release()
+                    } catch (_: Exception) {
+                        // Ignore release errors
+                    }
+                }, 260L)
+            } catch (_: Exception) {
+                // Ignore beep errors on devices without tone generator support
+            }
+        }
+    }
 
     @JavascriptInterface
     fun isAvailable(): Boolean {
