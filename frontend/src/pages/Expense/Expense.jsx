@@ -2529,15 +2529,28 @@ export default function Expense({ user } = {}) {
       onTouchEnd={handleTouchEnd}
       onDoubleClick={handleDoubleClick}
     >
-      {showFloatingDate && (form.expenseDate || form.locationId) ? (
+      {showFloatingDate &&
+      (form.expenseDate || form.locationId || filterLocationId || form.categoryId || filterCategoryId) ? (
         <div className="expense-sticky-date-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Calendar size={16} />
           <span>
             {[
               form.expenseDate ? formatLongDateWithWeekday(form.expenseDate) : null,
               (() => {
-                const loc = locations.find((l) => String(l.id) === String(form.locationId));
+                const activeLocId =
+                  hasLinkedMarketingList || editingId
+                    ? form.locationId
+                    : filterLocationId || form.locationId;
+                const loc = locations.find((l) => String(l.id) === String(activeLocId));
                 return loc?.name ? `Location: ${loc.name}` : null;
+              })(),
+              (() => {
+                const activeCatId =
+                  hasLinkedMarketingList || editingId
+                    ? form.categoryId
+                    : filterCategoryId || form.categoryId;
+                const cat = categories.find((c) => String(c.id) === String(activeCatId));
+                return cat?.name ? `Category: ${cat.name}` : null;
               })(),
             ]
               .filter(Boolean)
