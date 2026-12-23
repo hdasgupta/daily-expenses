@@ -129,3 +129,8 @@ createRoot(document.getElementById("root")).render(
     </AppErrorBoundary>
   </React.StrictMode>,
 );
+if (typeof window !== "undefined" && typeof window.__deHideSplash === "function") {
+  window.requestAnimationFrame(() => {
+    window.setTimeout(() => window.__deHideSplash(), 280);
+  });
+}
