@@ -21,6 +21,7 @@ import {
   LocateFixed,
   Plus,
   RotateCcw,
+  ShoppingCart,
   Trash2,
   UploadCloud,
   X,
@@ -945,6 +946,7 @@ export default function Expense({ user } = {}) {
     null,
   );
   const [deleteId, setDeleteId] = usePersistedModalState("deleteId", null);
+  const [marketingItemsModalExpense, setMarketingItemsModalExpense] = useState(null);
   const [dedupeModalOpen, setDedupeModalOpen] = usePersistedModalState("dedupeModalOpen", false);
   const [dedupeLoading, setDedupeLoading] = useState(false);
   const [dedupeSaving, setDedupeSaving] = useState(false);
@@ -3321,6 +3323,42 @@ export default function Expense({ user } = {}) {
               <div className="row-actions">
                 <button
                   className="icon-button soft"
+                  type="button"
+                  style={{ position: "relative" }}
+                  title={
+                    Array.isArray(row.marketing_items) && row.marketing_items.length > 0
+                      ? `View related marketing list items (${row.marketing_items.length})`
+                      : "View related marketing list items"
+                  }
+                  aria-label="View related marketing list items"
+                  onClick={() => setMarketingItemsModalExpense(row)}
+                >
+                  <ShoppingCart size={17} />
+                  {Array.isArray(row.marketing_items) && row.marketing_items.length > 0 ? (
+                    <span
+                      style={{
+                        position: "absolute",
+                        top: "-4px",
+                        right: "-4px",
+                        minWidth: "16px",
+                        height: "16px",
+                        padding: "0 4px",
+                        borderRadius: "999px",
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        lineHeight: "16px",
+                        textAlign: "center",
+                        background: "var(--primary, #1769aa)",
+                        color: "#fff",
+                      }}
+                    >
+                      {row.marketing_items.length}
+                    </span>
+                  ) : null}
+                </button>
+
+                <button
+                  className="icon-button soft"
                   title={
                     isOneWeekOldOrOlder(row.expense_date)
                       ? "Locked: 1 week old or older"
@@ -4521,6 +4559,137 @@ export default function Expense({ user } = {}) {
             </>
           ) : null}
         </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(marketingItemsModalExpense)}
+        title="Related Marketing List Items"
+        onClose={() => setMarketingItemsModalExpense(null)}
+        footer={
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setMarketingItemsModalExpense(null)}
+          >
+            Close
+          </button>
+        }
+      >
+        {marketingItemsModalExpense ? (() => {
+          const items = Array.isArray(marketingItemsModalExpense.marketing_items)
+            ? marketingItemsModalExpense.marketing_items
+            : [];
+          const expenseLabel =
+            marketingItemsModalExpense.item ||
+            marketingItemsModalExpense.other_item ||
+            marketingItemsModalExpense.category ||
+            `Expense #${marketingItemsModalExpense.id}`;
+          return (
+            <div style={{ display: "grid", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "6px 12px",
+                  fontSize: "0.85rem",
+                  padding: "10px 12px",
+                  borderRadius: "10px",
+                  background: "rgba(23, 105, 170, 0.08)",
+                  border: "1px solid var(--border, rgba(127,127,127,0.18))",
+                }}
+              >
+                <strong>{expenseLabel}</strong>
+                {marketingItemsModalExpense.expense_date ? (
+                  <span style={{ opacity: 0.8 }}>{marketingItemsModalExpense.expense_date}</span>
+                ) : null}
+                {marketingItemsModalExpense.location_name ? (
+                  <span style={{ opacity: 0.8 }}>{marketingItemsModalExpense.location_name}</span>
+                ) : null}
+                {marketingItemsModalExpense.total_cost != null ? (
+                  <strong style={{ marginLeft: "auto" }}>
+                    ₹{Number(marketingItemsModalExpense.total_cost).toFixed(2)}
+                  </strong>
+                ) : null}
+              </div>
+
+              {items.length === 0 ? (
+                <div
+                  style={{
+                    padding: "20px 14px",
+                    textAlign: "center",
+                    fontSize: "0.9rem",
+                    opacity: 0.75,
+                    border: "1px dashed var(--border, rgba(127,127,127,0.3))",
+                    borderRadius: "10px",
+                  }}
+                >
+                  No marketing list items are linked to this expense.
+                </div>
+              ) : (
+                <div style={{ display: "grid", gap: "8px" }}>
+                  {items.map((it, idx) => {
+                    const qty =
+                      it.quantity != null && it.quantity !== ""
+                        ? `${Number(it.quantity)}${it.unitName ? ` ${it.unitName}` : ""}`
+                        : "";
+                    const purchasedQty =
+                      it.purchasedQuantity != null && it.purchasedQuantity !== ""
+                        ? `${Number(it.purchasedQuantity)}${it.purchasedUnitName ? ` ${it.purchasedUnitName}` : ""}`
+                        : "";
+                    return (
+                      <div
+                        key={it.id || `${it.itemName}-${idx}`}
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: "10px",
+                          border: "1px solid var(--border, rgba(127,127,127,0.2))",
+                          display: "grid",
+                          gap: "4px",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                          <strong style={{ fontSize: "0.94rem" }}>{it.itemName || "Unnamed item"}</strong>
+                          {it.status ? (
+                            <span
+                              style={{
+                                fontSize: "0.72rem",
+                                fontWeight: 700,
+                                textTransform: "capitalize",
+                                padding: "2px 8px",
+                                borderRadius: "999px",
+                                background:
+                                  it.status === "purchased"
+                                    ? "rgba(22, 163, 74, 0.14)"
+                                    : "rgba(245, 158, 11, 0.16)",
+                                color: it.status === "purchased" ? "#15803d" : "#b45309",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {it.status}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: "0.82rem", opacity: 0.85 }}>
+                          {it.categoryName ? <span>{it.categoryName}</span> : null}
+                          {qty ? <span>Planned: {qty}</span> : null}
+                          {purchasedQty ? <span>Purchased: {purchasedQty}</span> : null}
+                          {it.approximateCost != null && it.approximateCost !== "" ? (
+                            <span>Est: ₹{Number(it.approximateCost).toFixed(2)}</span>
+                          ) : null}
+                          {it.expensePrice != null && it.expensePrice !== "" ? (
+                            <span>Actual: ₹{Number(it.expensePrice).toFixed(2)}</span>
+                          ) : null}
+                          {it.purchaseDate ? <span>Date: {it.purchaseDate}</span> : null}
+                          {it.locationName ? <span>{it.locationName}</span> : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })() : null}
       </Modal>
 
       <ConfirmDialog

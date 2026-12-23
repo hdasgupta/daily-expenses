@@ -25,7 +25,35 @@ export const expenseSql = {
       cr.name AS created_by_role,
       COALESCE(json_agg(json_build_object(
         'survivorId',s.id,'survivorName',s.full_name,'shareType',es.share_type,'amount',es.amount
-      ) ORDER BY s.full_name) FILTER (WHERE s.id IS NOT NULL),'[]') AS shares
+      ) ORDER BY s.full_name) FILTER (WHERE s.id IS NOT NULL),'[]') AS shares,
+      COALESCE(
+        (
+          SELECT json_agg(
+            json_build_object(
+              'id', m.id,
+              'itemName', m.item_name,
+              'categoryName', mc.name,
+              'quantity', m.quantity,
+              'unitName', mu.name,
+              'purchasedQuantity', m.purchased_quantity,
+              'purchasedUnitName', mpu.name,
+              'approximateCost', m.approximate_cost,
+              'expensePrice', m.expense_price,
+              'purchaseDate', m.purchase_date::text,
+              'status', m.status,
+              'locationName', ml2.name
+            )
+            ORDER BY m.id
+          )
+          FROM public.marketing_list_items m
+          LEFT JOIN public.categories mc ON mc.id = m.category_id
+          LEFT JOIN public.units mu ON mu.id = m.unit_id
+          LEFT JOIN public.units mpu ON mpu.id = m.purchased_unit_id
+          LEFT JOIN public.marketing_locations ml2 ON ml2.id = m.location_id
+          WHERE m.expense_id = e.id
+        ),
+        '[]'::json
+      ) AS marketing_items
     FROM public.expenses e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
     LEFT JOIN public.units u ON u.id=e.unit_id
     LEFT JOIN public.marketing_locations ml ON ml.id=e.location_id
@@ -44,7 +72,35 @@ export const expenseSql = {
       cr.name AS created_by_role,
       COALESCE(json_agg(json_build_object(
         'survivorId',s.id,'survivorName',s.full_name,'shareType',es.share_type,'amount',es.amount
-      ) ORDER BY s.full_name) FILTER (WHERE s.id IS NOT NULL),'[]') AS shares
+      ) ORDER BY s.full_name) FILTER (WHERE s.id IS NOT NULL),'[]') AS shares,
+      COALESCE(
+        (
+          SELECT json_agg(
+            json_build_object(
+              'id', m.id,
+              'itemName', m.item_name,
+              'categoryName', mc.name,
+              'quantity', m.quantity,
+              'unitName', mu.name,
+              'purchasedQuantity', m.purchased_quantity,
+              'purchasedUnitName', mpu.name,
+              'approximateCost', m.approximate_cost,
+              'expensePrice', m.expense_price,
+              'purchaseDate', m.purchase_date::text,
+              'status', m.status,
+              'locationName', ml2.name
+            )
+            ORDER BY m.id
+          )
+          FROM public.marketing_list_items m
+          LEFT JOIN public.categories mc ON mc.id = m.category_id
+          LEFT JOIN public.units mu ON mu.id = m.unit_id
+          LEFT JOIN public.units mpu ON mpu.id = m.purchased_unit_id
+          LEFT JOIN public.marketing_locations ml2 ON ml2.id = m.location_id
+          WHERE m.expense_id = e.id
+        ),
+        '[]'::json
+      ) AS marketing_items
     FROM public.expenses e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
     LEFT JOIN public.units u ON u.id=e.unit_id
     LEFT JOIN public.marketing_locations ml ON ml.id=e.location_id
