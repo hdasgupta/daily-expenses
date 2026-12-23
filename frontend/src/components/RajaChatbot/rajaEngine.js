@@ -339,6 +339,62 @@ function getFieldLabelText(el) {
   return norm(parts.join(" "));
 }
 
+function normalizeSpokenDate(rawValue) {
+  const raw = String(rawValue || "").trim().replace(/[.?!]+$/, "");
+  if (!raw) return raw;
+  const low = raw.toLowerCase();
+
+  const kolkataIso = (offsetDays = 0) => {
+    const d = new Date(Date.now() + offsetDays * 86400000);
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(d);
+  };
+
+  if (low === "today") return kolkataIso(0);
+  if (low === "yesterday") return kolkataIso(-1);
+  if (low === "tomorrow") return kolkataIso(1);
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+
+  // Indian DD/MM/YYYY or DD-MM-YYYY
+  const dmy = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  if (dmy) {
+    const [, dd, mm, yyyy] = dmy;
+    return `${yyyy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+  }
+
+  // Spoken dates like "24 December 2026", "24th Dec 2026", "December 24, 2026"
+  const months = {
+    jan: "01", january: "01",
+    feb: "02", february: "02",
+    mar: "03", march: "03",
+    apr: "04", april: "04",
+    may: "05",
+    jun: "06", june: "06",
+    jul: "07", july: "07",
+    aug: "08", august: "08",
+    sep: "09", sept: "09", september: "09",
+    oct: "10", october: "10",
+    nov: "11", november: "11",
+    dec: "12", december: "12",
+  };
+  const cleaned = low.replace(/(\d+)(st|nd|rd|th)\b/g, "$1").replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  const dm = cleaned.match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
+  if (dm && months[dm[2]]) {
+    return `${dm[3]}-${months[dm[2]]}-${String(dm[1]).padStart(2, "0")}`;
+  }
+  const md = cleaned.match(/^([a-z]+)\s+(\d{1,2})\s+(\d{4})$/);
+  if (md && months[md[1]]) {
+    return `${md[3]}-${months[md[1]]}-${String(md[2]).padStart(2, "0")}`;
+  }
+
+  return raw;
+}
+
 function fillFieldInDom(root, fieldHint, rawValue) {
   if (!root) return { ok: false, reason: "Page content is not ready yet." };
   const hint = norm(fieldHint);
@@ -376,9 +432,13 @@ function fillFieldInDom(root, fieldHint, rawValue) {
     return { ok: true, applied: option.textContent?.trim() || rawValue, label: fieldHint };
   }
 
-  setReactControlValue(target, rawValue);
+  const finalVal =
+    String(target.type || "").toLowerCase() === "date"
+      ? normalizeSpokenDate(rawValue)
+      : rawValue;
+  setReactControlValue(target, finalVal);
   void blinkElement(target, "input");
-  return { ok: true, applied: rawValue, label: fieldHint };
+  return { ok: true, applied: finalVal, label: fieldHint };
 }
 
 async function clickButtonOrTabInDom(root, targetText, { tabsOnly = false } = {}) {
@@ -464,7 +524,7 @@ function parseFieldAssignment(raw) {
     return { field: "search", value: searchMatch[1].trim() };
   }
   const setMatch = raw.match(
-    /^(?:set|fill|enter|type|select|choose|change|filter(?:\s+by)?)\s+([a-z0-9\s/_-]+?)\s+(?:to|as|=|:)\s*(.+)$/i,
+    /^(?:set|fill|enter|type|write|put|select|choose|change|filter(?:\s+by)?)\s+([a-z0-9\s/_-]+?)\s+(?:to|as|=|:)\s*(.+)$/i,
   );
   if (setMatch) {
     const field = setMatch[1]
