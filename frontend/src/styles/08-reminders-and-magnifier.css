@@ -148,8 +148,12 @@
 }
 
 .dashboard-drilldown-table th:nth-child(8),
-.dashboard-drilldown-table td:nth-child(8) {
-  min-width: 240px;
+.dashboard-drilldown-table td:nth-child(8),
+.dashboard-drilldown-table th:nth-child(10),
+.dashboard-drilldown-table td:nth-child(10) {
+  white-space: nowrap;
+  width: 1%;
+  text-align: center;
 }
 
 .report-drilldown-table th:nth-child(1),

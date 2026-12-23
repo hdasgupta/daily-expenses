@@ -214,6 +214,7 @@ export function buildInteractiveHtmlReport({
     .kv { background: var(--band); border-radius: 9px; padding: 8px 10px; font-size: 0.84rem; }
     .kv span { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 600; }
     .proof-link { color: var(--primary); font-weight: 600; text-decoration: underline; }
+    th.col-icon, td.col-icon { width: 1%; white-space: nowrap; text-align: center; }
     .mkt-btn {
       position: relative; display: inline-flex; align-items: center; justify-content: center;
       width: 32px; height: 32px; border: 0; border-radius: 8px;
@@ -758,14 +759,16 @@ export function buildInteractiveHtmlReport({
           var t = "<table><thead><tr>";
           cols.forEach(function (c) {
             var arrow = state.sortKey === c.key ? (state.sortDir === "asc" ? " ▲" : " ▼") : "";
-            t += '<th data-sort="' + esc(c.key) + '"' + (c.align === "right" ? ' class="num"' : "") + ">" + esc(colDisplayLabel(c)) + arrow + "</th>";
+            var thCls = (isCommentCol(c) || isMarketingCol(c)) ? ' class="col-icon"' : (c.align === "right" ? ' class="num"' : "");
+            t += '<th data-sort="' + esc(c.key) + '"' + thCls + ">" + esc(colDisplayLabel(c)) + arrow + "</th>";
           });
           t += "</tr></thead><tbody>";
           filtered.forEach(function (r, idx) {
             t += '<tr class="clickable" data-idx="' + idx + '">';
             cols.forEach(function (c) {
               var val = r[c.key];
-              t += '<td' + (c.align === "right" ? ' class="num"' : "") + ">" + renderCellValue(val, c, idx) + "</td>";
+              var tdCls = (isCommentCol(c) || isMarketingCol(c)) ? ' class="col-icon"' : (c.align === "right" ? ' class="num"' : "");
+              t += '<td' + tdCls + ">" + renderCellValue(val, c, idx) + "</td>";
             });
             t += "</tr>";
           });
