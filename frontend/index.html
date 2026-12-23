@@ -268,21 +268,94 @@
           }
         });
 
-        // Web-only startup build check: if a newer build is live, clear caches and reload seamlessly
-        (function checkLatestWebBuild() {
-          try {
-            if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
-              return;
-            }
-            if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
-              return;
-            }
-            var currentScript = document.querySelector('script[type="module"][src*="/assets/"]');
-            var currentSrc = currentScript ? (currentScript.getAttribute("src") || "") : "";
-            var currentMetaEl = document.querySelector('meta[name="app-build-version"]');
-            var currentVer = currentMetaEl ? (currentMetaEl.getAttribute("content") || "").trim() : "";
-            if (!currentSrc && (!currentVer || currentVer.indexOf("%") !== -1)) return;
+        // Web-only build check: if a newer build is live, clear caches and reload seamlessly
+        (function setupWebBuildAutoRefresh() {
+          var isReloading = false;
+          var lastCheckAt = 0;
+          var MIN_RECHECK_INTERVAL_MS = 30000;
 
+          function isSkipEnvironment() {
+            try {
+              if (
+                window.Capacitor &&
+                typeof window.Capacitor.isNativePlatform === "function" &&
+                window.Capacitor.isNativePlatform()
+              ) {
+                return true;
+              }
+              var host = window.location.hostname;
+              if (host === "localhost" || host === "127.0.0.1" || host === "") {
+                return true;
+              }
+              return false;
+            } catch (e) {
+              return true;
+            }
+          }
+
+          function triggerReloadForBuild(buildKey) {
+            if (isReloading || !buildKey) return;
+            try {
+              var guardKey = "daily-expenses:reloaded-for-build";
+              if (sessionStorage.getItem(guardKey) === buildKey) return;
+              sessionStorage.setItem(guardKey, buildKey);
+            } catch (e) {}
+
+            isReloading = true;
+            bootSteps.push("new-web-build:" + buildKey);
+
+            var reloadNow = function () {
+              var u = new URL(window.location.href);
+              u.searchParams.set("_v", String(Date.now()));
+              window.location.replace(u.toString());
+            };
+
+            var tasks = [];
+            if (window.caches && caches.keys) {
+              tasks.push(
+                caches
+                  .keys()
+                  .then(function (keys) {
+                    return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                  })
+                  .catch(function () {})
+              );
+            }
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              tasks.push(
+                navigator.serviceWorker
+                  .getRegistrations()
+                  .then(function (regs) {
+                    return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                  })
+                  .catch(function () {})
+              );
+            }
+
+            if (tasks.length) {
+              Promise.all(tasks).finally(reloadNow);
+            } else {
+              reloadNow();
+            }
+          }
+
+          function getCurrentBuildInfo() {
+            var metaEl = document.querySelector('meta[name="app-build-version"]');
+            var ver = metaEl ? (metaEl.getAttribute("content") || "").trim() : "";
+            var buildId = metaEl ? (metaEl.getAttribute("data-build-id") || "").trim() : "";
+            if (ver.indexOf("%") !== -1) ver = "";
+            if (buildId.indexOf("%") !== -1) buildId = "";
+
+            var scriptEl = document.querySelector('script[type="module"][src*="/assets/"]');
+            var src = scriptEl ? (scriptEl.getAttribute("src") || "") : "";
+            if (src) {
+              // Strip query string so _v/_retry params don't trigger false mismatches
+              src = src.split("?")[0];
+            }
+            return { ver: ver, buildId: buildId, src: src };
+          }
+
+          function fallbackCheckIndexHtml(current) {
             fetch("/?_build_check=" + Date.now(), { cache: "no-store" })
               .then(function (res) {
                 if (!res.ok) return null;
@@ -290,45 +363,86 @@
               })
               .then(function (htmlText) {
                 if (!htmlText) return;
-                var srcMatch = htmlText.match(/<script[^>]*type=["']module["'][^>]*src=["']([^"']*\/assets\/[^"']+)["']/i);
-                var verMatch = htmlText.match(/<meta[^>]*name=["']app-build-version["'][^>]*content=["']([^"']+)["']/i);
+                var srcMatch = htmlText.match(
+                  /<script[^>]*type=["']module["'][^>]*src=["']([^"']*\/assets\/[^"'?]+)/i
+                );
+                var verMatch = htmlText.match(
+                  /<meta[^>]*name=["']app-build-version["'][^>]*content=["']([^"']+)["']/i
+                );
+                var idMatch = htmlText.match(
+                  /<meta[^>]*name=["']app-build-version["'][^>]*data-build-id=["']([^"']+)["']/i
+                );
                 var remoteSrc = srcMatch ? srcMatch[1] : "";
                 var remoteVer = verMatch ? verMatch[1].trim() : "";
+                var remoteId = idMatch ? idMatch[1].trim() : "";
+                if (remoteVer.indexOf("%") !== -1) remoteVer = "";
+                if (remoteId.indexOf("%") !== -1) remoteId = "";
 
-                var hasNewSrc = Boolean(currentSrc && remoteSrc && remoteSrc !== currentSrc);
-                var hasNewVer = Boolean(
-                  currentVer &&
-                    remoteVer &&
-                    currentVer.indexOf("%") === -1 &&
-                    remoteVer.indexOf("%") === -1 &&
-                    remoteVer !== currentVer
-                );
-                if (!hasNewSrc && !hasNewVer) return;
+                var hasNewId = Boolean(current.buildId && remoteId && remoteId !== current.buildId);
+                var hasNewVer = Boolean(current.ver && remoteVer && remoteVer !== current.ver);
+                var hasNewSrc = Boolean(current.src && remoteSrc && remoteSrc !== current.src);
 
-                var buildKey = remoteVer || remoteSrc;
-                var guardKey = "daily-expenses:reloaded-for-build";
-                if (sessionStorage.getItem(guardKey) === buildKey) return;
-                sessionStorage.setItem(guardKey, buildKey);
-                bootSteps.push("new-web-build:" + buildKey);
-
-                var reloadNow = function () {
-                  var u = new URL(window.location.href);
-                  u.searchParams.set("_v", String(Date.now()));
-                  window.location.replace(u.toString());
-                };
-                if (window.caches && caches.keys) {
-                  caches
-                    .keys()
-                    .then(function (keys) {
-                      return Promise.all(keys.map(function (k) { return caches.delete(k); }));
-                    })
-                    .finally(reloadNow);
-                } else {
-                  reloadNow();
+                if (hasNewId || hasNewVer || hasNewSrc) {
+                  triggerReloadForBuild(remoteId || remoteVer || remoteSrc);
                 }
               })
               .catch(function () {});
-          } catch (e) {}
+          }
+
+          function checkLatestWebBuild(force) {
+            if (isReloading || isSkipEnvironment()) return;
+            var now = Date.now();
+            if (!force && now - lastCheckAt < MIN_RECHECK_INTERVAL_MS) return;
+            lastCheckAt = now;
+
+            var current = getCurrentBuildInfo();
+            fetch("/version.json?_build_check=" + now, { cache: "no-store" })
+              .then(function (res) {
+                if (!res.ok) return null;
+                var ct = res.headers.get("content-type") || "";
+                if (ct.indexOf("json") === -1) return null;
+                return res.json();
+              })
+              .then(function (data) {
+                if (!data || (!data.buildId && !data.version)) {
+                  fallbackCheckIndexHtml(current);
+                  return;
+                }
+                var remoteId = String(data.buildId || "").trim();
+                var remoteVer = String(data.version || "").trim();
+
+                if (current.buildId && remoteId) {
+                  if (remoteId !== current.buildId) triggerReloadForBuild(remoteId);
+                  return;
+                }
+                if (current.ver && remoteVer) {
+                  if (remoteVer !== current.ver) triggerReloadForBuild(remoteId || remoteVer);
+                  return;
+                }
+                // Older cached page without app-build-version meta: fall back to HTML script hash comparison
+                fallbackCheckIndexHtml(current);
+              })
+              .catch(function () {
+                fallbackCheckIndexHtml(current);
+              });
+          }
+
+          // Run on startup right after DOM is parsed so <script type="module" src="/assets/..."> is present
+          if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", function () {
+              checkLatestWebBuild(true);
+            });
+          } else {
+            checkLatestWebBuild(true);
+          }
+
+          // Also re-check when returning to a backgrounded tab or bfcache-restored page
+          window.addEventListener("pageshow", function (ev) {
+            if (ev && ev.persisted) checkLatestWebBuild(true);
+          });
+          document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "visible") checkLatestWebBuild(false);
+          });
         })();
 
         window.addEventListener("DOMContentLoaded", function () {

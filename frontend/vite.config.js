@@ -55,10 +55,40 @@ function readRequirementsMarkdown() {
   }
 }
 
+const APP_VERSION = resolveCommitTimestampVersion();
+const BUILD_ID = `${APP_VERSION}-${Date.now()}`;
+
+function webBuildVersionPlugin() {
+  return {
+    name: "de-web-build-version",
+    transformIndexHtml(html) {
+      return html.replace(
+        /<meta\s+name=["']app-build-version["']\s+content=["'][^"']*["']\s*\/?\s*>/i,
+        `<meta name="app-build-version" content="${APP_VERSION}" data-build-id="${BUILD_ID}" />`
+      );
+    },
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "version.json",
+        source: JSON.stringify(
+          {
+            version: APP_VERSION,
+            buildId: BUILD_ID,
+            builtAt: new Date().toISOString(),
+          },
+          null,
+          2
+        ),
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), webBuildVersionPlugin()],
   define: {
-    __APP_VERSION__: JSON.stringify(resolveCommitTimestampVersion()),
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
     __REQUIREMENTS_MD__: JSON.stringify(readRequirementsMarkdown()),
   },
   build: {
