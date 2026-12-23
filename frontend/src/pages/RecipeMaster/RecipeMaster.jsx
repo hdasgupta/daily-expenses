@@ -192,6 +192,9 @@ function RecipeDetails({
             : ""}
         </p>
         <h3>Ingredients</h3>
+        <p className="diet-muted" style={{ margin: "-6px 0 8px", fontSize: "0.84rem" }}>
+          Required items, quantities, and stock availability
+        </p>
         <div className="diet-ingredients">
           {(activeRecipe.ingredients || []).map((ingredient, i) => {
             const ingKey = String(ingredient.name || "")
@@ -233,6 +236,9 @@ function RecipeDetails({
           })}
         </div>
         <h3>Preparation</h3>
+        <p className="diet-muted" style={{ margin: "-6px 0 8px", fontSize: "0.84rem" }}>
+          Step-by-step cooking instructions and timing
+        </p>
         <ol className="diet-steps">
           {(activeRecipe.steps || []).map((step, i) => (
             <li key={i}>
@@ -245,6 +251,9 @@ function RecipeDetails({
         {activeRecipe.notes && (
           <>
             <h3>Notes</h3>
+            <p className="diet-muted" style={{ margin: "-6px 0 6px", fontSize: "0.84rem" }}>
+              Additional tips and serving notes
+            </p>
             <p>{activeRecipe.notes}</p>
           </>
         )}
@@ -1763,7 +1772,12 @@ export default function RecipeMaster({ user }) {
           gap: "12px",
         }}
       >
-        <h1 style={{ margin: 0 }}>Recipe Master</h1>
+        <div style={{ flex: "1 1 auto", minWidth: 220 }}>
+          <h1 style={{ margin: 0 }}>Recipe Master</h1>
+          <p className="diet-muted" style={{ margin: "2px 0 0", fontSize: "0.9rem" }}>
+            Browse, search, and manage recipes with ingredients, cooking steps, and approximate costs.
+          </p>
+        </div>
         <button
           type="button"
           className="diet-secondary"
