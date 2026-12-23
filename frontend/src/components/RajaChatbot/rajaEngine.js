@@ -1216,9 +1216,13 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   }
 
   // 11. Click button / preset chip directly on active page
-  const clickMatch = input.match(/^(?:click|press|tap|download|export)\s+(.+)$/i);
+  const clickMatch = input.match(/^(?:click|press|tap|download|export)(?:\s+(?:on|the|at))+\s+(.+)$/i)
+    || input.match(/^(?:click|press|tap|download|export)\s+(.+)$/i);
   if (clickMatch) {
-    const label = clickMatch[1].trim();
+    const label = clickMatch[1]
+      .replace(/^(?:on|the)\s+/i, "")
+      .replace(/\s+(?:button|btn|link|icon|chip)$/i, "")
+      .trim();
     const res = await clickButtonOrTabInDom(root, label);
     if (res.ok) {
       return { reply: `Clicked "${res.label}".` };
