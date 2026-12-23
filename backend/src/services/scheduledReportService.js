@@ -9,6 +9,7 @@ import { q } from "../db/index.js";
 import { getDashboardDefinition, runDashboardReport } from "./dashboardReportService.js";
 import { buildScheduledReportPdf } from "./scheduledReportPdfService.js";
 import { sendReportEmail } from "./mailService.js";
+import { buildScheduledReportHtml } from "./emailReportHtmlService.js";
 import { signedObjectUrl } from "./storageService.js";
 import { nowIso, toIsoDateString } from "../utils/dates.js";
 
@@ -697,7 +698,7 @@ function formatScheduledEmailSubject(job, summary) {
 
   const rangeLabel = summary?.rangeLabel || "Selected reporting period";
 
-  return "Scheduled Expense Report PDF Attached — " + reportLabel + " — " + rangeLabel;
+  return "Scheduled Expense Report (Interactive HTML) — " + reportLabel + " — " + rangeLabel;
 }
 
 function formatScheduledEmailBody(job, summary, raw) {
@@ -714,13 +715,13 @@ function formatScheduledEmailBody(job, summary, raw) {
   return `
     <p>
       Attached is the scheduled <strong>${escapeHtmlText(reportLabel)}</strong>
-      PDF for <strong>${escapeHtmlText(rangeLabel)}</strong>.
+      interactive HTML report for <strong>${escapeHtmlText(rangeLabel)}</strong>.
     </p>
     <p>
       <strong>Filters applied:</strong> ${escapeHtmlText(filterText)}
     </p>
     <p>
-      The PDF contains the report summary and visual analysis,
+      The interactive HTML attachment works offline and contains interactive charts, summary analysis,
       together with the underlying expense details and share
       information${rowCount ? ` (${rowCount} detail rows)` : ""}.
       Where available, expense proof links are included in the report.
@@ -739,7 +740,7 @@ export async function sendScheduledReportJob(job) {
   }
   const { summary, raw, generatedAt } = await buildScheduledReport(job.report_key, job.filters);
 
-  const pdf = await buildScheduledReportPdf({
+  const html = buildScheduledReportHtml({
     summary,
     raw,
     generatedAt,
@@ -749,7 +750,7 @@ export async function sendScheduledReportJob(job) {
 
   const htmlBody = formatScheduledEmailBody(job, summary, raw);
 
-  await sendReportEmail(job.owner_email, pdf, {
+  await sendReportEmail(job.owner_email, html, {
     subject,
     htmlBody,
   });

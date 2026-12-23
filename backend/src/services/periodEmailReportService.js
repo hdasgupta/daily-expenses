@@ -13,6 +13,7 @@ import {
   sendYearlyEmailReport,
 } from "./mailService.js";
 import { buildDailyEmailReportPdf } from "./dailyEmailReportPdfService.js";
+import { buildPeriodEmailHtml } from "./emailReportHtmlService.js";
 import { buildWeeklyEmailReportPdf } from "./weeklyEmailReportPdfService.js";
 import { buildMonthlyEmailReportPdf } from "./monthlyEmailReportPdfService.js";
 import { buildYearlyEmailReportPdf } from "./yearlyEmailReportPdfService.js";
@@ -301,12 +302,12 @@ export async function sendPeriodEmailReportToManagers(period) {
   const cfg = PERIOD_REPORT_CONFIG[period];
   if (!cfg) throw new Error(`Unsupported email report period: ${period}`);
   const report = await buildPeriodEmailReport(period);
-  const pdf = await cfg.buildPdf(report);
+  const html = buildPeriodEmailHtml(period, report);
   const result = await q(userSql.managers);
   const summaryRows = report[cfg.summaryKey] || [];
   const reportDate = summaryRows[summaryRows.length - 1]?.[cfg.mapper.endField] || dateMinusDays(1);
   for (const row of result.rows) {
-    await cfg.sendEmail(row.email, pdf, reportDate);
+    await cfg.sendEmail(row.email, html, reportDate);
   }
   return { recipients: result.rows.length, rows: report.dump.length };
 }

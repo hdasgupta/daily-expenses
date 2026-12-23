@@ -18,6 +18,7 @@ import {
 import { buildReportPdf } from "../services/reportPdfService.js";
 import { buildInteractiveHtmlReport } from "../services/interactiveTableHtmlService.js";
 import { sendReportEmail } from "../services/mailService.js";
+import { buildExpenseReportHtml } from "../services/emailReportHtmlService.js";
 import {
   removeOneTimeReportEmailJob,
   scheduleOneTimeReportEmail,
@@ -103,8 +104,8 @@ export async function emailReport(req, res) {
     return res.status(400).json({ error: "No report data to email." });
   }
 
-  const pdf = await buildReportPdf(report, report.pdfConfig || config);
-  await sendReportEmail(req.user.email, pdf);
+  const html = buildExpenseReportHtml(report, config);
+  await sendReportEmail(req.user.email, html);
   res.json({ ok: true, email: req.user.email });
 }
 

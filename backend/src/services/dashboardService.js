@@ -8,7 +8,7 @@ import { q } from "../db/index.js";
 import { userSql } from "../../scripts/sql/userSql.js";
 import { dashboardSql } from "../../scripts/sql/dashboardSql.js";
 import { sendDashboardEmail } from "./mailService.js";
-import { buildDashboardPdf } from "./dashboardPdfService.js";
+import { buildDashboardEmailHtml } from "./emailReportHtmlService.js";
 import { nowIso } from "../utils/dates.js";
 
 const limits = { day: 7, week: 4, month: 3, year: 2 };
@@ -54,9 +54,9 @@ export async function buildDashboard() {
 
 export async function sendDashboardToManagers() {
   const dashboard = await buildDashboard();
-  const pdf = await buildDashboardPdf(dashboard);
+  const html = buildDashboardEmailHtml(dashboard);
   const result = await q(userSql.managers);
   for (const row of result.rows)
-    await sendDashboardEmail(row.email, pdf, dashboard.generatedAt.slice(0, 10));
+    await sendDashboardEmail(row.email, html, dashboard.generatedAt.slice(0, 10));
   return { recipients: result.rows.length };
 }

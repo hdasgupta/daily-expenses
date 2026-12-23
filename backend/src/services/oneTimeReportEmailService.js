@@ -8,6 +8,7 @@ import { q } from "../db/index.js";
 import { cleanConfig, buildReportPdfData } from "./reportService.js";
 import { buildReportPdf } from "./reportPdfService.js";
 import { sendReportEmail } from "./mailService.js";
+import { buildExpenseReportHtml } from "./emailReportHtmlService.js";
 import { notifyAdminFailure } from "./adminAlertService.js";
 
 const TIMEZONE = "Asia/Kolkata";
@@ -598,11 +599,11 @@ async function executeOneTimeReportEmailJob(id) {
       throw error("No report data to email.");
     }
 
-    const pdf = await buildReportPdf(report, report.pdfConfig || job.config || {});
+    const html = buildExpenseReportHtml(report, job.config || {});
 
-    await sendReportEmail(job.owner_email, pdf, {
-      subject: `Scheduled Expense Report PDF — ${job.name}`,
-      htmlBody: `<p>Your scheduled expense report PDF <strong>${job.name}</strong> is attached.</p>`,
+    await sendReportEmail(job.owner_email, html, {
+      subject: `Scheduled Expense Report (Interactive HTML) — ${job.name}`,
+      htmlBody: `<p>Your self-contained interactive HTML expense report <strong>${job.name}</strong> is attached.</p>`,
     });
 
     const durationMs = Date.now() - startedAt;

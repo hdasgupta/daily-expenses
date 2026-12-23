@@ -739,152 +739,123 @@ export async function sendPasswordOtp(email, otp, ttlMinutes) {
   });
 }
 
-export async function sendDashboardEmail(email, pdfBuffer, reportDate) {
-  const filename = "expense-dashboard-" + reportDate + ".pdf";
+function buildReportAttachment(content, baseName, options = {}) {
+  const buf = typeof content === "string" ? Buffer.from(content, "utf8") : Buffer.from(content || "");
+  const looksLikePdf = buf.length >= 4 && buf.subarray(0, 4).toString("ascii") === "%PDF";
+  const isHtml = options.isHtml === true || typeof content === "string" || !looksLikePdf;
+  return {
+    filename: baseName + (isHtml ? ".html" : ".pdf"),
+    mimeType: isHtml ? "text/html" : "application/pdf",
+    content: buf.toString("base64"),
+  };
+}
 
+export async function sendDashboardEmail(email, reportContent, reportDate) {
+  const attachment = buildReportAttachment(reportContent, "expense-dashboard-" + reportDate);
   const text =
-    "Attached is the rehabilitation center expense dashboard for " +
+    "Attached is the interactive HTML expense dashboard for " +
     reportDate +
-    ". The PDF contains the dashboard expense overview, summary information, and visual report data.";
+    ". Open the attachment in any browser for interactive charts, searchable breakdowns, and light/dark mode (works offline).";
 
   await postEmail({
     to: email,
-    subject: "Expense Dashboard PDF Attached — Expense Overview & Summary — " + reportDate,
+    subject: "Expense Dashboard (Interactive HTML) — " + reportDate,
     htmlBody: "<p>" + text + "</p>",
     textBody: text,
-    attachments: [
-      {
-        filename,
-        mimeType: "application/pdf",
-        content: Buffer.from(pdfBuffer).toString("base64"),
-      },
-    ],
+    attachments: [attachment],
   });
 }
 
-export async function sendDailyEmailReport(email, pdfBuffer, reportDate) {
-  const filename = "expense-7-day-report-" + reportDate + ".pdf";
-
+export async function sendDailyEmailReport(email, reportContent, reportDate) {
+  const attachment = buildReportAttachment(reportContent, "expense-7-day-report-" + reportDate);
   const text =
-    "Attached is the 7-day expense report containing the daily expense chart and summary, survivor pivot chart and data, and the underlying expense details with share information and clickable proof links.";
+    "Attached is the interactive HTML 7-day expense report containing interactive charts, daily & survivor summaries, and searchable expense details with clickable proof links.";
 
   await postEmail({
     to: email,
     subject:
-      "Expense Report PDF Attached — Daily Expenses & Survivor Details — Last 7 Days — " +
+      "Expense Report (Interactive HTML) — Daily Expenses & Survivor Details — Last 7 Days — " +
       reportDate,
     htmlBody: "<p>" + text + "</p>",
     textBody: text,
-    attachments: [
-      {
-        filename,
-        mimeType: "application/pdf",
-        content: Buffer.from(pdfBuffer).toString("base64"),
-      },
-    ],
+    attachments: [attachment],
   });
 }
 
-export async function sendWeeklyEmailReport(email, pdfBuffer, reportDate) {
-  const filename = "expense-4-week-report-" + reportDate + ".pdf";
-
+export async function sendWeeklyEmailReport(email, reportContent, reportDate) {
+  const attachment = buildReportAttachment(reportContent, "expense-4-week-report-" + reportDate);
   const text =
-    "Attached is the 4-week expense report containing the weekly expense chart and summary, survivor pivot chart and data, and the underlying expense details with share information and clickable proof links.";
+    "Attached is the interactive HTML 4-week expense report containing interactive charts, weekly & survivor summaries, and searchable expense details with clickable proof links.";
 
   await postEmail({
     to: email,
     subject:
-      "Expense Report PDF Attached — Weekly Expenses & Survivor Details — Last 4 Weeks — " +
+      "Expense Report (Interactive HTML) — Weekly Expenses & Survivor Details — Last 4 Weeks — " +
       reportDate,
     htmlBody: "<p>" + text + "</p>",
     textBody: text,
-    attachments: [
-      {
-        filename,
-        mimeType: "application/pdf",
-        content: Buffer.from(pdfBuffer).toString("base64"),
-      },
-    ],
+    attachments: [attachment],
   });
 }
 
-export async function sendYearlyEmailReport(email, pdfBuffer, reportDate) {
-  const filename = "expense-2-year-report-" + reportDate + ".pdf";
-
+export async function sendYearlyEmailReport(email, reportContent, reportDate) {
+  const attachment = buildReportAttachment(reportContent, "expense-2-year-report-" + reportDate);
   const text =
-    "Attached is the 2-year expense report containing the yearly expense chart and summary, survivor pivot chart and data, and the underlying expense details with share information and clickable proof links.";
+    "Attached is the interactive HTML 2-year expense report containing interactive charts, yearly & survivor summaries, and searchable expense details with clickable proof links.";
 
   await postEmail({
     to: email,
     subject:
-      "Expense Report PDF Attached — Yearly Expenses & Survivor Details — Last 2 Years — " +
+      "Expense Report (Interactive HTML) — Yearly Expenses & Survivor Details — Last 2 Years — " +
       reportDate,
     htmlBody: "<p>" + text + "</p>",
     textBody: text,
-    attachments: [
-      {
-        filename,
-        mimeType: "application/pdf",
-        content: Buffer.from(pdfBuffer).toString("base64"),
-      },
-    ],
+    attachments: [attachment],
   });
 }
 
-export async function sendMonthlyEmailReport(email, pdfBuffer, reportDate) {
-  const filename = "expense-3-month-report-" + reportDate + ".pdf";
-
+export async function sendMonthlyEmailReport(email, reportContent, reportDate) {
+  const attachment = buildReportAttachment(reportContent, "expense-3-month-report-" + reportDate);
   const text =
-    "Attached is the 3-month expense report containing the monthly expense chart and summary, survivor pivot chart and data, and the underlying expense details with share information and clickable proof links.";
+    "Attached is the interactive HTML 3-month expense report containing interactive charts, monthly & survivor summaries, and searchable expense details with clickable proof links.";
 
   await postEmail({
     to: email,
     subject:
-      "Expense Report PDF Attached — Monthly Expenses & Survivor Details — Last 3 Months — " +
+      "Expense Report (Interactive HTML) — Monthly Expenses & Survivor Details — Last 3 Months — " +
       reportDate,
     htmlBody: "<p>" + text + "</p>",
     textBody: text,
-    attachments: [
-      {
-        filename,
-        mimeType: "application/pdf",
-        content: Buffer.from(pdfBuffer).toString("base64"),
-      },
-    ],
+    attachments: [attachment],
   });
 }
 
-export async function sendReportEmail(email, pdfBuffer, options = {}) {
+export async function sendReportEmail(email, reportContent, options = {}) {
   const reportDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: env.appTimezone,
   }).format(new Date());
 
-  const filename = "expense-report-" + reportDate + ".pdf";
+  const attachment = buildReportAttachment(reportContent, "expense-report-" + reportDate, options);
 
   const subject =
-    options.subject || "Expense Report PDF Attached — Expense Summary & Details — " + reportDate;
+    options.subject ||
+    "Expense Report (Interactive HTML) — Expense Summary & Details — " + reportDate;
 
   const htmlBody =
     options.htmlBody ||
-    "<p>Attached is your expense report PDF containing the scheduled expense summary and detailed expense information.</p>";
+    "<p>Attached is your self-contained interactive HTML expense report containing charts, summary, and searchable expense details with proof links.</p>";
 
   const textBody =
     options.textBody ||
     stripHtmlTags(htmlBody) ||
-    "Attached is your expense report PDF containing the scheduled expense summary and detailed expense information.";
+    "Attached is your self-contained interactive HTML expense report containing charts, summary, and searchable expense details with proof links.";
 
   await postEmail({
     to: email,
     subject,
     htmlBody,
     textBody,
-    attachments: [
-      {
-        filename,
-        mimeType: "application/pdf",
-        content: Buffer.from(pdfBuffer).toString("base64"),
-      },
-    ],
+    attachments: [attachment],
   });
 }
 
