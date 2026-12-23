@@ -538,13 +538,21 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const stopTempPttListener = () => {
     window.clearTimeout(pttStopTimerRef.current);
     pttStopTimerRef.current = null;
-    if (pttTempStopRef.current) {
+    const stopFn = pttTempStopRef.current;
+    pttTempStopRef.current = null;
+    if (stopFn) {
       try {
-        pttTempStopRef.current();
+        stopFn();
       } catch {
         // ignore
       }
-      pttTempStopRef.current = null;
+    }
+    if (voiceBtnRef.current) {
+      voiceBtnRef.current.style.setProperty("--raja-voice-level", "0");
+      voiceBtnRef.current.classList.remove("is-speaking");
+    }
+    if (voiceToastRef.current) {
+      voiceToastRef.current.style.setProperty("--raja-voice-level", "0");
     }
     if (!voiceEnabled) {
       setVoiceStatus("off");
@@ -567,7 +575,6 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
 
     // If hands-free mode is OFF, spin up a temporary listener just for this hold
     if (!voiceEnabled && !pttTempStopRef.current) {
-      let handled = false;
       const tempStop = startRajaVoiceListener({
         lang: "en-IN",
         onStatus: (st) => {
@@ -596,16 +603,21 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
           stopTempPttListener();
         },
         onFinalTranscript: async (transcript) => {
-          if (handled) return;
           const text = String(transcript || "").trim();
           if (!text) return;
-          handled = true;
-          pttHeldRef.current = false;
-          pttWindowUntilRef.current = 0;
           pttLastInterimRef.current = "";
           const wake = parseWakeWord(text);
           const cmd = wake.woke && wake.command ? wake.command : text;
-          stopTempPttListener();
+          // If the user is still holding the button, keep listening for follow-up utterances;
+          // otherwise close the temporary listener right after finalizing this command.
+          if (!pttHeldRef.current) {
+            pttWindowUntilRef.current = 0;
+            window.setTimeout(() => {
+              if (!pttHeldRef.current) stopTempPttListener();
+            }, 0);
+          } else {
+            pttWindowUntilRef.current = Date.now() + 15000;
+          }
           await runDirectVoiceCommand(cmd);
         },
       });
@@ -644,11 +656,17 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
 
   const handleMicPointerDown = (e) => {
     if (e.button != null && e.button !== 0) return;
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore if capture unsupported
+    }
     suppressNextMicClickRef.current = false;
     window.clearTimeout(pttHoldTimerRef.current);
+    window.clearTimeout(pttStopTimerRef.current);
     pttHoldTimerRef.current = window.setTimeout(() => {
       beginPttHold();
-    }, 260);
+    }, 150);
   };
 
   const handleMicPointerUp = () => {
@@ -1080,7 +1098,6 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
             className={`raja-voice-btn${voiceStatus === "awake" ? " is-awake" : voiceEnabled ? " is-on" : ""}`}
             onPointerDown={handleMicPointerDown}
             onPointerUp={handleMicPointerUp}
-            onPointerLeave={handleMicPointerUp}
             onPointerCancel={handleMicPointerUp}
             onContextMenu={(e) => e.preventDefault()}
             onClick={() => {
