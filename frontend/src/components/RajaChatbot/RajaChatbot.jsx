@@ -121,6 +121,13 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const voiceLevelDecayRef = useRef(null);
   const voiceReadyTimerRef = useRef(null);
   const voiceAwakeTimerRef = useRef(null);
+  const pttHoldTimerRef = useRef(null);
+  const pttStopTimerRef = useRef(null);
+  const pttHeldRef = useRef(false);
+  const pttTempStopRef = useRef(null);
+  const pttWindowUntilRef = useRef(0);
+  const pttLastInterimRef = useRef("");
+  const suppressNextMicClickRef = useRef(false);
   const sendMessageRef = useRef(null);
   const voiceCtxRef = useRef({ user, currentPath, navigate, mainContentRef });
   voiceCtxRef.current = { user, currentPath, navigate, mainContentRef };
@@ -390,7 +397,10 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
         if (!interim) return;
         const text = String(interim).trim();
         if (!text) return;
-        if (Date.now() < voiceAwakeUntilRef.current || /\b(hey|hay|hi|hello|ok|okay|a)\s+(raja|raza|rajaa|rajaah|rajah|roger|rajar|razar)\b/i.test(text)) {
+        if (pttHeldRef.current || Date.now() < pttWindowUntilRef.current) {
+          pttLastInterimRef.current = text;
+          showVoiceToast(`Hearing: "${text.slice(0, 90)}"`, 2400);
+        } else if (Date.now() < voiceAwakeUntilRef.current || /\b(hey|hay|hi|hello|ok|okay|a)\s+(raja|raza|rajaa|rajaah|rajah|roger|rajar|razar)\b/i.test(text)) {
           showVoiceToast(`Hearing: "${text.slice(0, 90)}"`, 2200);
         }
       },
@@ -402,9 +412,15 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       onFinalTranscript: async (transcript) => {
         const now = Date.now();
         const wake = parseWakeWord(transcript);
+        const inPtt = pttHeldRef.current || now < pttWindowUntilRef.current;
 
         let commandToRun = "";
-        if (wake.woke) {
+        if (inPtt) {
+          // Press-and-hold mode: execute directly WITHOUT requiring "Hey Raja"
+          pttWindowUntilRef.current = 0;
+          pttLastInterimRef.current = "";
+          commandToRun = wake.woke && wake.command ? wake.command : transcript;
+        } else if (wake.woke) {
           playWakeBeep();
           if (wake.command) {
             voiceAwakeUntilRef.current = 0;
@@ -489,6 +505,155 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       window.clearTimeout(voiceToastTimerRef.current);
     };
   }, [voiceEnabled]);
+
+  const runDirectVoiceCommand = async (rawCmd) => {
+    const commandToRun = String(rawCmd || "").trim();
+    if (!commandToRun) return;
+    showVoiceToast(`Raja heard: "${commandToRun}"`, 2500);
+    const tsUser = Date.now();
+    setMessages((prev) => [
+      ...prev,
+      { id: `vu-${tsUser}`, role: "user", text: commandToRun, ts: tsUser },
+    ]);
+    try {
+      const ctx = voiceCtxRef.current;
+      const result = await executeRajaCommand(commandToRun, {
+        user: ctx.user,
+        currentPath: ctx.currentPath,
+        navigate: ctx.navigate,
+        mainContentRef: ctx.mainContentRef,
+        filterSession: null,
+      });
+      const replyText = String(result?.reply || "Done.").replace(/\*\*/g, "");
+      setMessages((prev) => [
+        ...prev,
+        { id: `vb-${Date.now()}`, role: "bot", text: replyText, ts: Date.now() },
+      ]);
+      showVoiceToast(`Raja: ${replyText.split("\n")[0].slice(0, 110)}`, 3200);
+    } catch (err) {
+      showVoiceToast(`Raja error: ${err?.message || "Could not run command"}`, 3200);
+    }
+  };
+
+  const stopTempPttListener = () => {
+    window.clearTimeout(pttStopTimerRef.current);
+    pttStopTimerRef.current = null;
+    if (pttTempStopRef.current) {
+      try {
+        pttTempStopRef.current();
+      } catch {
+        // ignore
+      }
+      pttTempStopRef.current = null;
+    }
+    if (!voiceEnabled) {
+      setVoiceStatus("off");
+    }
+  };
+
+  const beginPttHold = () => {
+    if (!isVoiceSupported()) {
+      showVoiceToast("Speech recognition is not supported on this device.");
+      return;
+    }
+    suppressNextMicClickRef.current = true;
+    pttHeldRef.current = true;
+    pttWindowUntilRef.current = Date.now() + 15000;
+    pttLastInterimRef.current = "";
+    window.clearTimeout(pttStopTimerRef.current);
+    playWakeBeep();
+    setVoiceStatus("awake");
+    showVoiceToast("Listening… say your command & release.", 10000);
+
+    // If hands-free mode is OFF, spin up a temporary listener just for this hold
+    if (!voiceEnabled && !pttTempStopRef.current) {
+      let handled = false;
+      const tempStop = startRajaVoiceListener({
+        lang: "en-IN",
+        onStatus: (st) => {
+          if (st === "listening") setVoiceStatus("awake");
+          else if (st === "error") setVoiceStatus("error");
+        },
+        onLevel: (level) => {
+          const clamped = Math.max(0, Math.min(1, Number(level) || 0));
+          const str = clamped.toFixed(2);
+          if (voiceBtnRef.current) {
+            voiceBtnRef.current.style.setProperty("--raja-voice-level", str);
+            voiceBtnRef.current.classList.toggle("is-speaking", clamped > 0.14);
+          }
+          if (voiceToastRef.current) {
+            voiceToastRef.current.style.setProperty("--raja-voice-level", str);
+          }
+        },
+        onInterimTranscript: (interim) => {
+          const t = String(interim || "").trim();
+          if (!t) return;
+          pttLastInterimRef.current = t;
+          showVoiceToast(`Hearing: "${t.slice(0, 90)}"`, 4000);
+        },
+        onError: (msg) => {
+          showVoiceToast(msg, 3500);
+          stopTempPttListener();
+        },
+        onFinalTranscript: async (transcript) => {
+          if (handled) return;
+          const text = String(transcript || "").trim();
+          if (!text) return;
+          handled = true;
+          pttHeldRef.current = false;
+          pttWindowUntilRef.current = 0;
+          pttLastInterimRef.current = "";
+          const wake = parseWakeWord(text);
+          const cmd = wake.woke && wake.command ? wake.command : text;
+          stopTempPttListener();
+          await runDirectVoiceCommand(cmd);
+        },
+      });
+      pttTempStopRef.current = tempStop;
+    }
+  };
+
+  const endPttHold = () => {
+    window.clearTimeout(pttHoldTimerRef.current);
+    pttHoldTimerRef.current = null;
+    if (!pttHeldRef.current) return;
+    pttHeldRef.current = false;
+    // Allow 2.8 s for the recognizer to finalize what was just spoken
+    pttWindowUntilRef.current = Date.now() + 2800;
+    if (voiceEnabled) {
+      showVoiceToast("Processing command…", 2000);
+      window.setTimeout(() => {
+        if (Date.now() >= voiceAwakeUntilRef.current) {
+          setVoiceStatus((prev) => (prev === "awake" ? "listening" : prev));
+        }
+      }, 2900);
+    } else {
+      window.clearTimeout(pttStopTimerRef.current);
+      pttStopTimerRef.current = window.setTimeout(async () => {
+        const fallback = pttLastInterimRef.current;
+        pttLastInterimRef.current = "";
+        pttWindowUntilRef.current = 0;
+        stopTempPttListener();
+        if (fallback) {
+          const wake = parseWakeWord(fallback);
+          await runDirectVoiceCommand(wake.woke && wake.command ? wake.command : fallback);
+        }
+      }, 2800);
+    }
+  };
+
+  const handleMicPointerDown = (e) => {
+    if (e.button != null && e.button !== 0) return;
+    suppressNextMicClickRef.current = false;
+    window.clearTimeout(pttHoldTimerRef.current);
+    pttHoldTimerRef.current = window.setTimeout(() => {
+      beginPttHold();
+    }, 260);
+  };
+
+  const handleMicPointerUp = () => {
+    endPttHold();
+  };
 
   const handleConfirm = async (msgId, pendingAction) => {
     if (!pendingAction?.action) return;
@@ -896,7 +1061,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
 
       {!open && voiceToast ? (
         <div ref={voiceToastRef} className="raja-voice-toast" role="status" aria-live="polite">
-          {voiceEnabled && (voiceStatus === "listening" || voiceStatus === "awake") && (
+          {(voiceEnabled || voiceStatus === "awake") && (voiceStatus === "listening" || voiceStatus === "awake") && (
             <span className="raja-voice-eq" aria-hidden="true">
               <span />
               <span />
@@ -913,25 +1078,34 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
             ref={voiceBtnRef}
             type="button"
             className={`raja-voice-btn${voiceStatus === "awake" ? " is-awake" : voiceEnabled ? " is-on" : ""}`}
+            onPointerDown={handleMicPointerDown}
+            onPointerUp={handleMicPointerUp}
+            onPointerLeave={handleMicPointerUp}
+            onPointerCancel={handleMicPointerUp}
+            onContextMenu={(e) => e.preventDefault()}
             onClick={() => {
+              if (suppressNextMicClickRef.current) {
+                suppressNextMicClickRef.current = false;
+                return;
+              }
               setVoiceEnabled((prev) => {
                 const next = !prev;
                 if (next) {
                   playWakeBeep();
-                  showVoiceToast('Listening for "Hey Raja"…', 3000);
+                  showVoiceToast('Listening for "Hey Raja"… (or hold mic to speak directly)', 3500);
                 }
-                else showVoiceToast("Voice commands muted.", 2000);
+                else showVoiceToast("Voice commands muted. Hold mic to speak anytime.", 2500);
                 return next;
               });
             }}
             title={
               voiceEnabled
-                ? 'Listening for "Hey Raja" (tap to mute)'
-                : 'Enable "Hey Raja" voice commands'
+                ? 'Listening for "Hey Raja" (tap to mute, hold to speak directly)'
+                : 'Tap for "Hey Raja" mode, or press & hold to speak a command'
             }
-            aria-label={voiceEnabled ? "Disable Hey Raja voice commands" : "Enable Hey Raja voice commands"}
+            aria-label={voiceEnabled ? "Disable Hey Raja voice commands or hold to speak" : "Enable Hey Raja voice commands or hold to speak"}
           >
-            {voiceEnabled ? <Mic size={18} /> : <MicOff size={18} />}
+            {voiceEnabled || voiceStatus === "awake" ? <Mic size={18} /> : <MicOff size={18} />}
           </button>
           <button
             type="button"
