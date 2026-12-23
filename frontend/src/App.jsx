@@ -41,7 +41,7 @@ import {
 } from "./lib/accountStore";
 
 function isRouteAllowed(route, perms, role) {
-  if (!route || !perms.includes(route.permission)) return false;
+  if (!route || (!route.alwaysAllowed && !perms.includes(route.permission))) return false;
   const roleLower = String(role || "")
     .trim()
     .toLowerCase();

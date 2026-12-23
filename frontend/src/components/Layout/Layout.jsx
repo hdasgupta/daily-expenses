@@ -27,6 +27,7 @@ import {
   Download,
   BarChart3,
   BookOpen,
+  HelpCircle,
   Utensils,
   Database,
   CalendarHeart,
@@ -286,6 +287,14 @@ const navItems = [
     permission: "add-user",
     adminOnly: true,
   },
+  {
+    group: "Help",
+    path: "/faq",
+    label: "FAQ",
+    icon: HelpCircle,
+    permission: null,
+    alwaysAllowed: true,
+  },
 ];
 
 function normalizePermissions(permissions) {
@@ -367,7 +376,7 @@ export function getNavigationItems(permissions, role = "") {
 
   return navItems.filter(
     (item) =>
-      normalized.includes(item.permission) &&
+      (item.alwaysAllowed || normalized.includes(item.permission)) &&
       (!item.adminOnly || isAdmin) &&
       (!item.managerOrAdminOnly || isManagerOrAdmin),
   );

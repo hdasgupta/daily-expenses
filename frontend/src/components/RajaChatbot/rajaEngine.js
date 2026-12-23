@@ -98,6 +98,13 @@ export const RAJA_ROUTES = [
     sections: ["Monthly Closing / Audit Pack"],
   },
   {
+    path: "/faq",
+    label: "FAQ",
+    keywords: ["faq", "faqs", "frequently asked questions", "help page", "questions and answers", "q&a"],
+    permission: null,
+    alwaysAllowed: true,
+  },
+  {
     path: "/dashboard",
     label: "Dashboard",
     permission: "dashboard",

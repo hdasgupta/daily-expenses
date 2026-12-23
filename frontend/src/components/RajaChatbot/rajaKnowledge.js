@@ -86,7 +86,7 @@ function extractMeaningfulTerms(text) {
   return terms;
 }
 
-const FEATURE_KNOWLEDGE = [
+export const FEATURE_KNOWLEDGE = [
   {
     id: "overview",
     title: "Daily Expenses Overview",
