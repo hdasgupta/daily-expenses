@@ -438,7 +438,11 @@ html.dark {
 .page-heading > :last-child:not(:first-child) button,
 .page-heading > :last-child:not(:first-child) a {
   width: 100%;
+  display: inline-flex;
+  align-items: center;
   justify-content: flex-start;
+  gap: 6px;
+  flex-wrap: nowrap;
   white-space: nowrap;
   font-size: 12.5px;
   padding: 6px 10px;

@@ -2208,12 +2208,12 @@ export default function DietChart({ user } = {}) {
       onTouchEnd={handleTouchEnd}
       onDoubleClick={handleDoubleClick}
     >
-      <div className="diet-page-heading">
+      <div className="page-heading">
         <div>
           <h1>Diet Chart</h1>
           <p>Plan meals independently for each date using your reusable recipe library.</p>
         </div>
-        <div className="diet-heading-actions">
+        <div className="form-actions">
           <button
             type="button"
             className="diet-primary"
