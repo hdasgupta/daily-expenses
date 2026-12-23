@@ -36,8 +36,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { api, showToast } from "../../lib/api";
-import { downloadPdf } from "../../lib/download";
+import { api, downloadApiPostBlob, showToast } from "../../lib/api";
+import { saveOrOpenBlob } from "../../lib/download";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
 import { resolveIngredientStockStatus } from "../../lib/recipeStockStatus";
 import { formatInventoryAmount } from "../../lib/inventoryFormat";
@@ -1081,6 +1081,21 @@ export default function DietChart({ user } = {}) {
   const [resetting, setResetting] = useState(false);
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);
+  const [weeklyHtmlDownloading, setWeeklyHtmlDownloading] = useState(false);
+  async function handleDownloadWeeklyHtml() {
+    setWeeklyHtmlDownloading(true);
+    try {
+      const rawBlob = await downloadApiPostBlob("/diet-chart/weekly-html", { date, locationId });
+      const htmlBlob = new Blob([rawBlob], { type: "text/html;charset=utf-8" });
+      const fileName = `weekly-diet-chart-${weekStatus.weekStart || date}-to-${weekStatus.weekEnd || date}.html`;
+      await saveOrOpenBlob(htmlBlob, fileName);
+      showToast("success", "Weekly Diet Chart HTML downloaded.");
+    } catch (err) {
+      showToast("error", err?.message || "Failed to download weekly diet chart HTML.");
+    } finally {
+      setWeeklyHtmlDownloading(false);
+    }
+  }
   const [weekStatus, setWeekStatus] = useState({
     weekStart: "",
     weekEnd: "",
@@ -2309,19 +2324,13 @@ export default function DietChart({ user } = {}) {
                 <button
                   type="button"
                   className="diet-secondary"
-                  disabled={weekStatus.loading || loading}
-                  onClick={() =>
-                    void downloadPdf(
-                      "/diet-chart/weekly-pdf",
-                      { date, locationId },
-                      "Generating weekly diet chart PDF…",
-                    )
-                  }
-                  title={`Download Sunday–Saturday (${weekStatus.weekStart || ""} to ${weekStatus.weekEnd || ""}) Diet Chart PDF`}
+                  disabled={weekStatus.loading || loading || weeklyHtmlDownloading}
+                  onClick={() => void handleDownloadWeeklyHtml()}
+                  title={`Download Sunday–Saturday (${weekStatus.weekStart || ""} to ${weekStatus.weekEnd || ""}) Interactive Diet Chart HTML`}
                   style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                 >
                   <Download size={15} />
-                  Weekly Diet Chart PDF
+                  {weeklyHtmlDownloading ? "Generating HTML…" : "Weekly Diet Chart HTML"}
                 </button>
                 <button
                   type="button"

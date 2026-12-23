@@ -31,6 +31,7 @@ import {
   ClipboardList,
   Clock3,
   Copy,
+  Download,
   MapPin,
   PackageMinus,
   Plus,
@@ -43,6 +44,8 @@ import {
   X,
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import { saveOrOpenBlob } from "../../lib/download";
+import { buildRecipeMasterHtml } from "../../lib/recipeMasterHtml";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -1772,6 +1775,30 @@ export default function RecipeMaster({ user }) {
         >
           <RefreshCw size={15} className={refreshing ? "spin" : ""} />
           {refreshing ? "Refreshing…" : "Refresh"}
+        </button>
+        <button
+          type="button"
+          className="diet-secondary"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
+          disabled={loading || !filtered.length}
+          onClick={() => {
+            try {
+              const html = buildRecipeMasterHtml({
+                recipes: filtered,
+                filterSummary: stickyFilterSummaryText || "",
+              });
+              const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+              const stamp = new Date().toISOString().slice(0, 10);
+              void saveOrOpenBlob(blob, `recipe-master-${stamp}.html`);
+              showToast("success", `Exported ${filtered.length} recipes to interactive HTML.`);
+            } catch (err) {
+              showToast("error", err?.message || "Failed to export Recipe Master HTML.");
+            }
+          }}
+          title={`Download ${filtered.length} recipe(s) as offline interactive HTML`}
+        >
+          <Download size={15} />
+          Download HTML
         </button>
       </div>
       {showFloatingFilters ? (

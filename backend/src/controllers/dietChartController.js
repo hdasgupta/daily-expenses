@@ -1432,25 +1432,9 @@ export async function updateRecipeFeedback(req, res) {
   res.json({ ok: true, recipeId, status });
 }
 
-export async function exportDietChartRecipeHtml(req, res) {
-  const b = req.body || {};
-  const fallbackDate = todayIso();
-  const rawStart = String(b.startDate || req.query?.startDate || fallbackDate).slice(0, 10);
-  const rawEnd = String(b.endDate || req.query?.endDate || rawStart).slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(rawStart) || !/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)) {
-    return res.status(400).json({ error: "Valid startDate and endDate (YYYY-MM-DD) are required" });
-  }
-  if (rawStart > rawEnd) {
-    return res.status(400).json({ error: "startDate cannot be after endDate" });
-  }
-  const dates = enumerateDateRange(rawStart, rawEnd);
-  if (dates.length > 366) {
-    return res.status(400).json({ error: "Date range cannot exceed 366 days" });
-  }
-
-  const rawLoc = String(b.locationId ?? req.query?.locationId ?? "").trim();
-  const locationId = /^\d+$/.test(rawLoc) ? rawLoc : "";
-
+async function buildDietChartPeriodHtml({ startDate, endDate, locationId = "" }) {
+  const rawStart = startDate;
+  const rawEnd = endDate;
   const [entriesRes, locRes, holidays] = await Promise.all([
     locationId
       ? q(
@@ -1623,7 +1607,46 @@ export async function exportDietChartRecipeHtml(req, res) {
     plannedStockOutByRecipeKey,
   });
 
+  return html;
+}
+
+export async function exportDietChartRecipeHtml(req, res) {
+  const b = req.body || {};
+  const fallbackDate = todayIso();
+  const rawStart = String(b.startDate || req.query?.startDate || fallbackDate).slice(0, 10);
+  const rawEnd = String(b.endDate || req.query?.endDate || rawStart).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(rawStart) || !/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)) {
+    return res.status(400).json({ error: "Valid startDate and endDate (YYYY-MM-DD) are required" });
+  }
+  if (rawStart > rawEnd) {
+    return res.status(400).json({ error: "startDate cannot be after endDate" });
+  }
+  const dates = enumerateDateRange(rawStart, rawEnd);
+  if (dates.length > 366) {
+    return res.status(400).json({ error: "Date range cannot exceed 366 days" });
+  }
+
+  const rawLoc = String(b.locationId ?? req.query?.locationId ?? "").trim();
+  const locationId = /^\d+$/.test(rawLoc) ? rawLoc : "";
+
+  const html = await buildDietChartPeriodHtml({ startDate: rawStart, endDate: rawEnd, locationId });
   const fileName = `diet-chart-recipes-${rawStart}-to-${rawEnd}.html`;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(html);
+}
+
+export async function exportWeeklyDietChartHtml(req, res) {
+  const b = req.body || {};
+  const rawDate = String(b.date || req.query?.date || todayIso()).slice(0, 10);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayIso();
+  const rawLoc = String(b.locationId ?? req.query?.locationId ?? "").trim();
+  const locationId = /^\d+$/.test(rawLoc) ? rawLoc : "";
+
+  const { weekStart, weekEnd } = getSundayToSaturdayBounds(date);
+  const html = await buildDietChartPeriodHtml({ startDate: weekStart, endDate: weekEnd, locationId });
+  const fileName = `weekly-diet-chart-${weekStart}-to-${weekEnd}.html`;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
   res.setHeader("Cache-Control", "no-store");

@@ -33,6 +33,7 @@ export function createDietChartRouter() {
   router.get("/diet-chart/week-status", auth, dietChartController.getDietChartWeekStatus);
   router.post("/diet-chart/auto-add-week", auth, dietChartController.autoAddWeeklyDietChartRecipes);
   router.post("/diet-chart/weekly-pdf", auth, dietChartController.exportWeeklyDietChartPdf);
+  router.post("/diet-chart/weekly-html", auth, dietChartController.exportWeeklyDietChartHtml);
   router.post(
     "/diet-chart/recipes-excel",
     auth,
@@ -54,6 +55,7 @@ export function createDietChartRouter() {
   router.get("/food-chart/week-status", auth, dietChartController.getDietChartWeekStatus);
   router.post("/food-chart/auto-add-week", auth, dietChartController.autoAddWeeklyDietChartRecipes);
   router.post("/food-chart/weekly-pdf", auth, dietChartController.exportWeeklyDietChartPdf);
+  router.post("/food-chart/weekly-html", auth, dietChartController.exportWeeklyDietChartHtml);
   router.post(
     "/food-chart/recipes-excel",
     auth,
