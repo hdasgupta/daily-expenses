@@ -143,7 +143,7 @@ async function createNoiseReductionPipeline() {
           if (rms < noiseFloor * 1.4) {
             noiseFloor = noiseFloor * 0.92 + rms * 0.08;
           }
-          const threshold = Math.max(0.012, noiseFloor * 1.65);
+          const threshold = Math.max(0.01, noiseFloor * 1.5);
           if (rms >= threshold) {
             lastSpeechAt = Date.now();
             return true;
@@ -185,13 +185,20 @@ export function startRajaVoiceListener({
 }) {
   let stopped = false;
   let restartTimer = null;
+  let restartAt = 0;
   let recognition = null;
   let nrPipeline = null;
 
   const scheduleRestart = (delayMs = 500) => {
     if (stopped) return;
+    const targetAt = Date.now() + delayMs;
+    // Keep an existing longer backoff (e.g. "busy" or "network") instead of shrinking it
+    if (restartTimer && targetAt < restartAt) return;
     window.clearTimeout(restartTimer);
+    restartAt = targetAt;
     restartTimer = window.setTimeout(() => {
+      restartTimer = null;
+      restartAt = 0;
       if (!stopped) startOnce();
     }, delayMs);
   };
@@ -233,7 +240,8 @@ export function startRajaVoiceListener({
         }
         scheduleRestart(value === "network" ? 1800 : 500);
       } else if (type === "end") {
-        scheduleRestart(450);
+        // Give Android's audio service a clean beat to release the mic before restarting
+        scheduleRestart(600);
       }
     };
 
@@ -304,6 +312,16 @@ export function startRajaVoiceListener({
           onError?.("Microphone permission denied.");
           onStatus?.("error");
           stopped = true;
+          return;
+        }
+        if (errCode === "network") {
+          onStatus?.("retrying");
+          scheduleRestart(1800);
+          return;
+        }
+        if (errCode === "audio-capture") {
+          onStatus?.("retrying");
+          scheduleRestart(1200);
           return;
         }
         if (errCode !== "no-speech" && errCode !== "aborted") {

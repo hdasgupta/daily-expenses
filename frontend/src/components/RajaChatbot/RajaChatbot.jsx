@@ -412,6 +412,14 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
             ...prev,
             { id: `vb-${Date.now()}`, role: "bot", text: replyText, ts: Date.now() },
           ]);
+          // Keep an 8-second follow-up window so a second command works with OR without repeating "Hey Raja"
+          voiceAwakeUntilRef.current = Date.now() + 8000;
+          setVoiceStatus("awake");
+          window.setTimeout(() => {
+            if (Date.now() >= voiceAwakeUntilRef.current) {
+              setVoiceStatus((prev) => (prev === "awake" ? "listening" : prev));
+            }
+          }, 8200);
           showVoiceToast(`Raja: ${replyText.split("\n")[0].slice(0, 110)}`, 4500);
         } catch (err) {
           showVoiceToast(`Raja error: ${err?.message || "Could not run command"}`, 4000);

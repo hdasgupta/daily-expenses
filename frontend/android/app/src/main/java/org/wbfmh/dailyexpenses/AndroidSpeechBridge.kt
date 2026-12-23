@@ -2,8 +2,12 @@ package org.wbfmh.dailyexpenses
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -24,6 +28,9 @@ class AndroidSpeechBridge(
 
     private var speechRecognizer: SpeechRecognizer? = null
     private var pendingLang: String? = null
+    private var btPermissionRequested = false
+    private var btScoActive = false
+    private var savedAudioMode: Int = AudioManager.MODE_NORMAL
 
     @JavascriptInterface
     fun isAvailable(): Boolean {
@@ -38,19 +45,42 @@ class AndroidSpeechBridge(
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    private fun hasBluetoothPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            ContextCompat.checkSelfPermission(
+                activity,
+                Manifest.permission.BLUETOOTH_CONNECT,
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
     @JavascriptInterface
     fun startListening(lang: String?) {
         val targetLang = if (lang.isNullOrBlank()) "en-IN" else lang.trim()
         activity.runOnUiThread {
+            val missing = mutableListOf<String>()
             if (!hasPermission()) {
+                missing.add(Manifest.permission.RECORD_AUDIO)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                !hasBluetoothPermission() &&
+                !btPermissionRequested
+            ) {
+                btPermissionRequested = true
+                missing.add(Manifest.permission.BLUETOOTH_CONNECT)
+            }
+            if (missing.isNotEmpty()) {
                 pendingLang = targetLang
                 ActivityCompat.requestPermissions(
                     activity,
-                    arrayOf(Manifest.permission.RECORD_AUDIO),
+                    missing.toTypedArray(),
                     REQUEST_RECORD_AUDIO,
                 )
                 return@runOnUiThread
             }
+            enableBluetoothHeadsetMic()
             beginRecognition(targetLang)
         }
     }
@@ -63,6 +93,7 @@ class AndroidSpeechBridge(
             } catch (_: Exception) {
                 // Ignore stop errors
             }
+            releaseBluetoothHeadsetMic()
         }
     }
 
@@ -70,14 +101,72 @@ class AndroidSpeechBridge(
         if (requestCode != REQUEST_RECORD_AUDIO) return false
         val lang = pendingLang ?: "en-IN"
         pendingLang = null
-        val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-        if (granted) {
-            activity.runOnUiThread { beginRecognition(lang) }
+        // Check actual RECORD_AUDIO permission state so speech still works even if BLUETOOTH_CONNECT is declined
+        if (hasPermission()) {
+            activity.runOnUiThread {
+                enableBluetoothHeadsetMic()
+                beginRecognition(lang)
+            }
         } else {
             emitEvent("error", "not-allowed")
             emitEvent("end", "")
         }
         return true
+    }
+
+    private fun enableBluetoothHeadsetMic() {
+        if (btScoActive) return
+        val audioManager = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (!hasBluetoothPermission()) return
+                val btDevice = audioManager.availableCommunicationDevices.firstOrNull { dev ->
+                    dev.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                        dev.type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                } ?: return
+                savedAudioMode = audioManager.mode
+                audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+                val ok = audioManager.setCommunicationDevice(btDevice)
+                if (ok) {
+                    btScoActive = true
+                } else {
+                    audioManager.mode = savedAudioMode
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                if (!audioManager.isBluetoothScoAvailableOffCall) return
+                savedAudioMode = audioManager.mode
+                audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+                @Suppress("DEPRECATION")
+                audioManager.startBluetoothSco()
+                @Suppress("DEPRECATION")
+                audioManager.isBluetoothScoOn = true
+                btScoActive = true
+            }
+        } catch (_: Exception) {
+            // Fall back silently to phone mic if Bluetooth routing fails
+            btScoActive = false
+        }
+    }
+
+    private fun releaseBluetoothHeadsetMic() {
+        if (!btScoActive) return
+        val audioManager = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        btScoActive = false
+        if (audioManager == null) return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice()
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.isBluetoothScoOn = false
+                @Suppress("DEPRECATION")
+                audioManager.stopBluetoothSco()
+            }
+            audioManager.mode = savedAudioMode
+        } catch (_: Exception) {
+            // Ignore cleanup errors
+        }
     }
 
     private fun beginRecognition(lang: String) {
@@ -123,8 +212,9 @@ class AndroidSpeechBridge(
                     SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "busy"
                     else -> "speech-error"
                 }
+                // Emit only "error" so JS keeps its error-specific backoff (e.g. 1200ms for "busy",
+                // 1800ms for "network") instead of being overwritten by an immediate "end" restart.
                 emitEvent("error", code)
-                emitEvent("end", "")
             }
 
             override fun onResults(results: Bundle?) {
@@ -192,6 +282,7 @@ class AndroidSpeechBridge(
     fun destroy() {
         activity.runOnUiThread {
             destroyRecognizer()
+            releaseBluetoothHeadsetMic()
         }
     }
 }
