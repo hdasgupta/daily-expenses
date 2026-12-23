@@ -1243,12 +1243,19 @@ export default function Expense({ user } = {}) {
     if (isValidCoordinates(locBundle?.coords)) {
       setCurrentCoords(locBundle.coords);
     }
-    if (locBundle?.bestLocation) {
-      defaultLocationIdRef.current = String(locBundle.bestLocation.id);
+    const initialBest = locBundle?.bestLocation || (locList.length ? locList[0] : null);
+    if (initialBest) {
+      const bestId = String(initialBest.id);
+      defaultLocationIdRef.current = bestId;
+      if (!userChoseLocationRef.current) {
+        setFilterLocationId(bestId);
+      }
       setForm((current) => {
         if (current.locationId || userChoseLocationRef.current) return current;
-        setAutoLocationHint(describeAutoMatchReason(locBundle.bestLocation));
-        return { ...current, locationId: String(locBundle.bestLocation.id) };
+        if (locBundle?.bestLocation) {
+          setAutoLocationHint(describeAutoMatchReason(locBundle.bestLocation));
+        }
+        return { ...current, locationId: bestId };
       });
     }
 
@@ -1262,11 +1269,13 @@ export default function Expense({ user } = {}) {
           if (Array.isArray(refreshed?.locations) && refreshed.locations.length) {
             setLocations(refreshed.locations);
             if (refreshed.bestLocation) {
-              defaultLocationIdRef.current = String(refreshed.bestLocation.id);
+              const bestId = String(refreshed.bestLocation.id);
+              defaultLocationIdRef.current = bestId;
               if (!userChoseLocationRef.current) {
+                setFilterLocationId(bestId);
                 setForm((current) => ({
                   ...current,
-                  locationId: String(refreshed.bestLocation.id),
+                  locationId: bestId,
                 }));
                 setAutoLocationHint(describeAutoMatchReason(refreshed.bestLocation));
               }
@@ -1275,12 +1284,14 @@ export default function Expense({ user } = {}) {
         } catch {
           const localRefined = pickBestLocation(locList, liveCoords);
           if (localRefined.bestLocation) {
+            const bestId = String(localRefined.bestLocation.id);
             setLocations(localRefined.locations);
-            defaultLocationIdRef.current = String(localRefined.bestLocation.id);
+            defaultLocationIdRef.current = bestId;
             if (!userChoseLocationRef.current) {
+              setFilterLocationId(bestId);
               setForm((current) => ({
                 ...current,
-                locationId: String(localRefined.bestLocation.id),
+                locationId: bestId,
               }));
               setAutoLocationHint(describeAutoMatchReason(localRefined.bestLocation));
             }
@@ -2709,9 +2720,9 @@ export default function Expense({ user } = {}) {
                   }
                 }}
               >
-                <option value="">
-                  {hasLinkedMarketingList || editingId ? "Choose location (optional)" : "All locations"}
-                </option>
+                {hasLinkedMarketingList || editingId ? (
+                  <option value="">Choose location (optional)</option>
+                ) : null}
                 {locations.map((loc) => (
                   <option key={loc.id} value={loc.id}>
                     {formatLocationOptionLabel(loc)}
@@ -2760,14 +2771,15 @@ export default function Expense({ user } = {}) {
                   className="secondary"
                   onClick={() => {
                     const todayStr = today();
+                    const defaultLocId =
+                      defaultLocationIdRef.current || (locations.length ? String(locations[0].id) : "");
                     setDate(todayStr);
                     updateField("expenseDate", todayStr);
-                    updateField("locationId", "");
+                    updateField("locationId", defaultLocId);
                     updateField("categoryId", "");
-                    setFilterLocationId("");
+                    setFilterLocationId(defaultLocId);
                     setFilterCategoryId("");
                     userChoseLocationRef.current = false;
-                    setAutoLocationHint("");
                     if (typeof pagination.setSearch === "function") {
                       pagination.setSearch("");
                     }
