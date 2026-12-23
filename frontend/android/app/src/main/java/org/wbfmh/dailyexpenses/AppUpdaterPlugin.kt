@@ -57,7 +57,22 @@ class AppUpdaterPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun downloadApkSilently(call: PluginCall) {
+        val expectedSize = call.getDouble("expectedSize")?.toLong() ?: 0L
+        downloadApkInternal(call, expectedSize = expectedSize, autoLaunchInstaller = false)
+    }
+
+    @PluginMethod
     fun downloadAndInstallApk(call: PluginCall) {
+        val expectedSize = call.getDouble("expectedSize")?.toLong() ?: 0L
+        downloadApkInternal(call, expectedSize = expectedSize, autoLaunchInstaller = true)
+    }
+
+    private fun downloadApkInternal(
+        call: PluginCall,
+        expectedSize: Long,
+        autoLaunchInstaller: Boolean,
+    ) {
         val urlString = call.getString("url")?.trim()
         val rawFileName = call.getString("fileName") ?: "daily-expenses-update.apk"
         val fileName = sanitizeApkFileName(rawFileName)
@@ -76,6 +91,29 @@ class AppUpdaterPlugin : Plugin() {
                     return@Thread
                 }
 
+                val targetFile = File(updatesDir, fileName)
+                // Reuse already-downloaded APK if it matches the expected release size
+                val hasValidCache = targetFile.exists() &&
+                    targetFile.isFile &&
+                    targetFile.length() > 0L &&
+                    (expectedSize <= 0L || targetFile.length() == expectedSize)
+
+                if (hasValidCache) {
+                    if (autoLaunchInstaller) {
+                        launchApkInstaller(targetFile, fileName, call)
+                    } else {
+                        call.resolve(
+                            JSObject().apply {
+                                put("status", "ready")
+                                put("fileName", fileName)
+                                put("cached", true)
+                                put("size", targetFile.length())
+                            },
+                        )
+                    }
+                    return@Thread
+                }
+
                 // Clear older cached APKs before downloading the latest one
                 updatesDir.listFiles()?.forEach { oldFile ->
                     if (oldFile.isFile && oldFile.name != fileName) {
@@ -83,7 +121,6 @@ class AppUpdaterPlugin : Plugin() {
                     }
                 }
 
-                val targetFile = File(updatesDir, fileName)
                 val tempFile = File(updatesDir, "$fileName.part")
                 if (tempFile.exists()) tempFile.delete()
 
@@ -172,9 +209,20 @@ class AppUpdaterPlugin : Plugin() {
                     tempFile.delete()
                 }
 
-                launchApkInstaller(targetFile, fileName, call)
+                if (autoLaunchInstaller) {
+                    launchApkInstaller(targetFile, fileName, call)
+                } else {
+                    call.resolve(
+                        JSObject().apply {
+                            put("status", "ready")
+                            put("fileName", fileName)
+                            put("cached", false)
+                            put("size", targetFile.length())
+                        },
+                    )
+                }
             } catch (error: Exception) {
-                call.reject(error.message ?: "Failed to download and install APK update.", error)
+                call.reject(error.message ?: "Failed to download APK update.", error)
             } finally {
                 connection?.disconnect()
             }

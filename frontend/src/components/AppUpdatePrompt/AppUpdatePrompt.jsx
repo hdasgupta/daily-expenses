@@ -1,10 +1,10 @@
 /**
  * @file frontend/src/components/AppUpdatePrompt/AppUpdatePrompt.jsx
- * @description Checks GitHub releases for a newer Android APK on startup (and manually via event), shows download progress, and automatically launches the Android package installer after downloading.
+ * @description Silently checks GitHub releases and pre-downloads the latest Android APK in the background, then shows a one-tap Install Now prompt once ready.
  * @exports AppUpdatePrompt
  */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import Modal from "../Modal/Modal";
 import { showToast } from "../../lib/api";
@@ -12,8 +12,10 @@ import {
   MANUAL_CHECK_EVENT,
   checkForAndroidUpdate,
   downloadAndInstallUpdate,
+  downloadUpdateSilently,
   formatBytes,
   installCachedUpdate,
+  isAppUpdaterPluginAvailable,
   isNativeAndroid,
 } from "../../lib/appUpdater";
 
@@ -21,20 +23,53 @@ export default function AppUpdatePrompt() {
   const [updateInfo, setUpdateInfo] = useState(null);
   const [open, setOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [readyFileName, setReadyFileName] = useState("");
   const [progress, setProgress] = useState({ percent: -1, receivedBytes: 0, totalBytes: 0 });
-  const [permissionRequiredFile, setPermissionRequiredFile] = useState("");
+  const [permissionRequired, setPermissionRequired] = useState(false);
   const [errorText, setErrorText] = useState("");
+  const silentStartedRef = useRef(false);
 
   const runCheck = useCallback(async ({ manual = false } = {}) => {
     try {
       const result = await checkForAndroidUpdate();
-      if (result.updateAvailable) {
-        setUpdateInfo(result);
-        setPermissionRequiredFile("");
-        setErrorText("");
+      if (!result.updateAvailable) {
+        if (manual) {
+          showToast("info", `App is up to date (v${result.currentVersion}).`);
+        }
+        return;
+      }
+
+      setUpdateInfo(result);
+      setErrorText("");
+      setPermissionRequired(false);
+
+      // On native Android with the updater plugin, silently pre-download in the background
+      if (isAppUpdaterPluginAvailable()) {
+        if (silentStartedRef.current) {
+          if (manual) setOpen(true);
+          return;
+        }
+        silentStartedRef.current = true;
+        setDownloading(true);
+        setProgress({ percent: 0, receivedBytes: 0, totalBytes: result.apkSize || 0 });
+        if (manual) setOpen(true);
+
+        try {
+          const dl = await downloadUpdateSilently(result, (p) => setProgress(p));
+          if (dl?.status === "ready") {
+            setReadyFileName(dl.fileName || result.apkName);
+            setOpen(true);
+          }
+        } catch (dlErr) {
+          silentStartedRef.current = false;
+          if (manual) {
+            setErrorText(dlErr?.message || "Failed to download the update.");
+          }
+        } finally {
+          setDownloading(false);
+        }
+      } else {
         setOpen(true);
-      } else if (manual) {
-        showToast("info", `App is up to date (v${result.currentVersion}).`);
       }
     } catch (err) {
       if (manual) {
@@ -44,7 +79,7 @@ export default function AppUpdatePrompt() {
   }, []);
 
   useEffect(() => {
-    // Auto-check shortly after startup on native Android only
+    // Auto-check and silently pre-download shortly after startup on native Android only
     if (!isNativeAndroid()) return undefined;
     const timer = window.setTimeout(() => {
       void runCheck({ manual: false });
@@ -60,6 +95,26 @@ export default function AppUpdatePrompt() {
     return () => window.removeEventListener(MANUAL_CHECK_EVENT, onManualCheck);
   }, [runCheck]);
 
+  const handleInstallReady = async () => {
+    if (!readyFileName) return;
+    setErrorText("");
+    try {
+      const result = await installCachedUpdate(readyFileName);
+      if (result?.status === "permission_required") {
+        setPermissionRequired(true);
+        showToast(
+          "info",
+          'Enable "Install unknown apps" for Daily Expenses, then tap Install Now.',
+        );
+      } else {
+        setPermissionRequired(false);
+        showToast("success", "Opening Android installer…");
+      }
+    } catch (err) {
+      setErrorText(err?.message || "Unable to open the downloaded APK.");
+    }
+  };
+
   const handleDownloadAndInstall = async () => {
     if (!updateInfo) return;
     setErrorText("");
@@ -68,13 +123,15 @@ export default function AppUpdatePrompt() {
     try {
       const result = await downloadAndInstallUpdate(updateInfo, (p) => setProgress(p));
       if (result?.status === "permission_required") {
-        setPermissionRequiredFile(result.fileName || updateInfo.apkName);
+        setReadyFileName(result.fileName || updateInfo.apkName);
+        setPermissionRequired(true);
         showToast(
           "info",
           'Allow "Install unknown apps" for Daily Expenses, then tap Install Now.',
         );
       } else if (result?.status === "installer_launched") {
-        showToast("success", "Update downloaded. Opening installer…");
+        setReadyFileName(result.fileName || updateInfo.apkName);
+        showToast("success", "Opening installer…");
       } else if (result?.status === "opened_in_browser") {
         showToast("info", "Opening APK download link in browser.");
         setOpen(false);
@@ -86,41 +143,25 @@ export default function AppUpdatePrompt() {
     }
   };
 
-  const handleRetryInstall = async () => {
-    if (!permissionRequiredFile) return;
-    setErrorText("");
-    try {
-      const result = await installCachedUpdate(permissionRequiredFile);
-      if (result?.status === "permission_required") {
-        showToast(
-          "info",
-          'Please enable "Install unknown apps" for Daily Expenses in Settings first.',
-        );
-      } else {
-        setPermissionRequiredFile("");
-        showToast("success", "Opening Android installer…");
-      }
-    } catch (err) {
-      setErrorText(err?.message || "Unable to open the downloaded APK.");
-    }
-  };
-
   if (!open || !updateInfo) return null;
 
   const sizeText = formatBytes(updateInfo.apkSize);
   const pct = progress.percent >= 0 ? progress.percent : null;
+  const isReady = Boolean(readyFileName) && !downloading;
 
   return (
     <Modal
       open={open}
-      title="App Update Available"
+      title={isReady ? "Update Ready to Install" : "App Update Available"}
       onClose={() => {
         if (!downloading) setOpen(false);
       }}
     >
       <div className="form-stack" style={{ gap: "12px" }}>
         <p style={{ margin: 0 }}>
-          A newer version of <strong>Daily Expenses</strong> is available on GitHub:
+          {isReady
+            ? "The latest Daily Expenses APK has already been downloaded in the background:"
+            : "A newer version of Daily Expenses is available on GitHub:"}
         </p>
         <div className="card" style={{ padding: "10px 12px" }}>
           <div style={{ fontWeight: 700 }}>{updateInfo.releaseName}</div>
@@ -134,7 +175,7 @@ export default function AppUpdatePrompt() {
         {downloading ? (
           <div>
             <div style={{ fontSize: "0.88rem", marginBottom: "6px" }}>
-              Downloading update{pct !== null ? ` (${pct}%)` : "…"}
+              Downloading in background{pct !== null ? ` (${pct}%)` : "…"}
               {progress.receivedBytes > 0 ? ` · ${formatBytes(progress.receivedBytes)}` : ""}
               {progress.totalBytes > 0 ? ` / ${formatBytes(progress.totalBytes)}` : ""}
             </div>
@@ -159,7 +200,7 @@ export default function AppUpdatePrompt() {
           </div>
         ) : null}
 
-        {permissionRequiredFile ? (
+        {permissionRequired ? (
           <div className="notice">
             Enable <strong>Install unknown apps</strong> for Daily Expenses in Android Settings,
             then come back and tap <strong>Install Now</strong>.
@@ -177,8 +218,8 @@ export default function AppUpdatePrompt() {
           >
             Later
           </button>
-          {permissionRequiredFile ? (
-            <button type="button" className="primary" onClick={() => void handleRetryInstall()}>
+          {isReady ? (
+            <button type="button" className="primary" onClick={() => void handleInstallReady()}>
               <RefreshCw size={15} />
               <span>Install Now</span>
             </button>

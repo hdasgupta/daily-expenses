@@ -1,7 +1,7 @@
 /**
  * @file frontend/src/lib/appUpdater.js
  * @description Checks GitHub Releases for the latest Android APK of hdasgupta/daily-expenses, downloads it via native AppUpdaterPlugin, and launches the Android package installer.
- * @exports GITHUB_REPO, isNativeAndroid, compareVersions, checkForAndroidUpdate, downloadAndInstallUpdate, installCachedUpdate, triggerManualUpdateCheck
+ * @exports GITHUB_REPO, isNativeAndroid, compareVersions, checkForAndroidUpdate, downloadUpdateSilently, downloadAndInstallUpdate, installCachedUpdate, triggerManualUpdateCheck
  */
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
@@ -113,6 +113,36 @@ export async function checkForAndroidUpdate() {
   };
 }
 
+export async function downloadUpdateSilently(updateInfo, onProgress) {
+  if (!updateInfo?.apkUrl || !isAppUpdaterPluginAvailable()) {
+    return null;
+  }
+
+  let handle = null;
+  try {
+    if (typeof onProgress === "function") {
+      handle = await AppUpdater.addListener("downloadProgress", (event) => {
+        onProgress({
+          receivedBytes: Number(event?.receivedBytes || 0),
+          totalBytes: Number(event?.totalBytes || 0),
+          percent: Number(event?.percent ?? -1),
+        });
+      });
+    }
+
+    const result = await AppUpdater.downloadApkSilently({
+      url: updateInfo.apkUrl,
+      fileName: updateInfo.apkName || `daily-expenses-${updateInfo.latestVersion}.apk`,
+      expectedSize: Number(updateInfo.apkSize || 0),
+    });
+    return result || { status: "ready", fileName: updateInfo.apkName };
+  } finally {
+    if (handle && typeof handle.remove === "function") {
+      await handle.remove().catch(() => {});
+    }
+  }
+}
+
 export async function downloadAndInstallUpdate(updateInfo, onProgress) {
   if (!updateInfo?.apkUrl) {
     throw new Error("No APK download link found in the latest GitHub release.");
@@ -138,6 +168,7 @@ export async function downloadAndInstallUpdate(updateInfo, onProgress) {
     const result = await AppUpdater.downloadAndInstallApk({
       url: updateInfo.apkUrl,
       fileName: updateInfo.apkName || `daily-expenses-${updateInfo.latestVersion}.apk`,
+      expectedSize: Number(updateInfo.apkSize || 0),
     });
     return result || { status: "installer_launched", fileName: updateInfo.apkName };
   } finally {
