@@ -14,6 +14,7 @@ import { createMasterDataRouter } from "./masterDataRoutes.js";
 import { createExpenseRouter } from "./expenseRoutes.js";
 import { createAnalyticsReportRouter } from "./analyticsReportRoutes.js";
 import { createDatabaseBackupRouter } from "./databaseBackupRoutes.js";
+import { createRajaRouter } from "./rajaRoutes.js";
 import { createSwaggerRouter } from "./swaggerRoutes.js";
 
 export function createRouter(maxUploadBytes) {
@@ -33,6 +34,7 @@ export function createRouter(maxUploadBytes) {
   router.use(createExpenseRouter(upload));
   router.use(createAnalyticsReportRouter());
   router.use(createDatabaseBackupRouter());
+  router.use(createRajaRouter());
   router.use(createSwaggerRouter(router));
 
   return router;

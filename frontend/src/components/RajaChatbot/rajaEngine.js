@@ -750,6 +750,7 @@ function promptForFilterStep(fields, index) {
 }
 
 import { answerFeatureQuestion } from "./rajaKnowledge";
+import { api } from "../../lib/api";
 import { blinkElement } from "./rajaVoice";
 
 const GESTURE_ANSWERS = [
@@ -1256,6 +1257,12 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     return { reply: fallbackFeatureReply };
   }
 
+  // 14. Optional Gemini AI intent interpreter (resolves natural phrasing & noisy speech typos)
+  const aiResult = await tryInterpretWithAi(input, { user, currentPath, navigate, root });
+  if (aiResult) {
+    return aiResult;
+  }
+
   return {
     reply:
       'I didn\'t quite catch that. Try asking about any app feature (like "How do reminders work?" or "How to update the Android app?"), typing a page name ("Diet Chart", "Inventory"), a filter ("Set location to Ajodhya"), "Scroll to Preview", or "Next page". Type "Help" to see all commands.',
@@ -1458,4 +1465,96 @@ export async function clearAllPageFilters(mainContentRef) {
     return { ok: true, reply: "All filters are already cleared." };
   }
   return { ok: true, reply: `Cleared ${clearedCount} filter${clearedCount === 1 ? "" : "s"} on this page.` };
+}
+
+function collectVisibleUiContext(root) {
+  const buttons = [];
+  const fields = [];
+  const seenBtn = new Set();
+  const seenField = new Set();
+
+  if (root && typeof root.querySelectorAll === "function") {
+    for (const el of root.querySelectorAll("button, [role='button'], [role='tab']")) {
+      if (el.disabled || el.closest(".raja-widget")) continue;
+      if (el.offsetParent === null) continue;
+      const text = String(el.textContent || el.getAttribute("aria-label") || el.getAttribute("title") || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!text || text.length > 60) continue;
+      const key = text.toLowerCase();
+      if (seenBtn.has(key)) continue;
+      seenBtn.add(key);
+      buttons.push(text);
+      if (buttons.length >= 35) break;
+    }
+
+    for (const el of root.querySelectorAll("input, select, textarea")) {
+      const type = String(el.type || "").toLowerCase();
+      if (el.disabled || ["hidden", "file", "submit", "button"].includes(type)) continue;
+      if (el.closest(".raja-widget") || el.offsetParent === null) continue;
+      const label = getReadableFieldLabel(el);
+      if (!label || label.length > 60) continue;
+      const key = label.toLowerCase();
+      if (seenField.has(key)) continue;
+      seenField.add(key);
+      fields.push(label);
+      if (fields.length >= 25) break;
+    }
+  }
+
+  return { buttons, fields };
+}
+
+async function tryInterpretWithAi(command, { user, currentPath, navigate, root }) {
+  try {
+    const allowedRoutes = RAJA_ROUTES.filter((r) => canAccessRoute(user, r)).map((r) => ({
+      path: r.path,
+      label: r.label,
+    }));
+    const { buttons, fields } = collectVisibleUiContext(root);
+    const resp = await api("/raja/interpret", {
+      method: "POST",
+      body: JSON.stringify({
+        command,
+        currentPath,
+        routes: allowedRoutes,
+        buttons,
+        fields,
+      }),
+    });
+    const action = resp?.action;
+    if (!action || typeof action !== "object") return null;
+
+    if (action.type === "open_nav" || action.type === "close_nav") {
+      const toggleBtn = document.querySelector(".drawer-toggle");
+      const drawer = document.querySelector(".navigation-drawer");
+      if (!toggleBtn) return null;
+      const isOpen = Boolean(drawer && drawer.classList.contains("open"));
+      if (action.type === "open_nav" && isOpen) return { reply: "The navigation pane is already open." };
+      if (action.type === "close_nav" && !isOpen) return { reply: "The navigation pane is already closed." };
+      await blinkElement(toggleBtn, "button");
+      toggleBtn.click();
+      return { reply: action.type === "open_nav" ? "Opened the navigation pane." : "Closed the navigation pane." };
+    }
+    if (action.type === "navigate" && action.path) {
+      const target = RAJA_ROUTES.find((r) => r.path === action.path);
+      if (!target || !canAccessRoute(user, target)) return null;
+      navigate(target.path);
+      return { reply: `Opened **${target.label}** (${target.path}).` };
+    }
+    if (action.type === "change_input" && action.field && action.value) {
+      const res = fillFieldInDom(root, action.field, action.value);
+      return res.ok ? { reply: `Set "${res.label}" to "${res.applied}".` } : { reply: res.reason };
+    }
+    if (action.type === "click_button" && action.label) {
+      const res = await clickButtonOrTabInDom(root, action.label);
+      return res.ok ? { reply: `Clicked "${res.label}".` } : null;
+    }
+    if (action.type === "answer" && action.reply) {
+      return { reply: action.reply };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
