@@ -128,6 +128,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const pttWindowUntilRef = useRef(0);
   const pttLastInterimRef = useRef("");
   const suppressNextMicClickRef = useRef(false);
+  const [voiceInterimText, setVoiceInterimText] = useState("");
   const sendMessageRef = useRef(null);
   const voiceCtxRef = useRef({ user, currentPath, navigate, mainContentRef });
   voiceCtxRef.current = { user, currentPath, navigate, mainContentRef };
@@ -394,15 +395,14 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       onStatus: (st) => setVoiceStatus(st),
       onLevel: applyVoiceLevel,
       onInterimTranscript: (interim) => {
-        if (!interim) return;
-        const text = String(interim).trim();
+        const text = String(interim || "").trim();
+        setVoiceInterimText(text);
         if (!text) return;
         if (pttHeldRef.current || Date.now() < pttWindowUntilRef.current) {
           pttLastInterimRef.current = text;
-          showVoiceToast(`Hearing: "${text.slice(0, 90)}"`, 2400);
-        } else if (Date.now() < voiceAwakeUntilRef.current || /\b(hey|hay|hi|hello|ok|okay|a)\s+(raja|raza|rajaa|rajaah|rajah|roger|rajar|razar)\b/i.test(text)) {
-          showVoiceToast(`Hearing: "${text.slice(0, 90)}"`, 2200);
         }
+        // Always show live speech being heard on screen
+        showVoiceToast(`Listening: "${text.slice(0, 120)}"`, 2800);
       },
       onError: (msg) => {
         applyVoiceLevel(0);
@@ -442,10 +442,13 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
           setVoiceStatus("listening");
           commandToRun = transcript;
         } else {
+          setVoiceInterimText("");
+          showVoiceToast(`Heard: "${String(transcript || "").trim().slice(0, 120)}"`, 2600);
           return;
         }
 
         if (!commandToRun) return;
+        setVoiceInterimText("");
         window.clearTimeout(voiceReadyTimerRef.current);
         window.clearTimeout(voiceAwakeTimerRef.current);
         showVoiceToast(`Raja heard: "${commandToRun}"`, 2500);
@@ -554,6 +557,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
     if (voiceToastRef.current) {
       voiceToastRef.current.style.setProperty("--raja-voice-level", "0");
     }
+    setVoiceInterimText("");
     if (!voiceEnabled) {
       setVoiceStatus("off");
     }
@@ -594,9 +598,10 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
         },
         onInterimTranscript: (interim) => {
           const t = String(interim || "").trim();
+          setVoiceInterimText(t);
           if (!t) return;
           pttLastInterimRef.current = t;
-          showVoiceToast(`Hearing: "${t.slice(0, 90)}"`, 4000);
+          showVoiceToast(`Listening: "${t.slice(0, 120)}"`, 4000);
         },
         onError: (msg) => {
           showVoiceToast(msg, 3500);
@@ -1086,7 +1091,10 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
               <span />
             </span>
           )}
-          <span>{voiceToast}</span>
+          <span>
+            {voiceToast}
+            {voiceInterimText ? <span className="raja-voice-cursor" aria-hidden="true" /> : null}
+          </span>
         </div>
       ) : null}
 

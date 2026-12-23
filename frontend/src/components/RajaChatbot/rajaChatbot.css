@@ -523,3 +523,18 @@
   position: relative;
   z-index: 5;
 }
+
+.raja-voice-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: -0.15em;
+  background: #fbbf24;
+  animation: rajaCursorBlink 0.75s step-end infinite;
+}
+
+@keyframes rajaCursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
