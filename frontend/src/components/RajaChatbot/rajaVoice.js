@@ -206,6 +206,8 @@ export function startRajaVoiceListener({
   lang = "en-IN",
 }) {
   let stopped = false;
+  let isListening = false;
+  let permissionDenied = false;
   let restartTimer = null;
   let restartAt = 0;
   let recognition = null;
@@ -240,6 +242,7 @@ export function startRajaVoiceListener({
       const type = String(ev?.type || "");
       const value = String(ev?.value || "").trim();
       if (type === "start") {
+        isListening = true;
         onStatus?.("listening");
       } else if (type === "level") {
         const lvl = Number.parseFloat(value);
@@ -252,7 +255,9 @@ export function startRajaVoiceListener({
       } else if (type === "final" && value) {
         onFinalTranscript?.(value);
       } else if (type === "error") {
+        isListening = false;
         if (value === "not-allowed") {
+          permissionDenied = true;
           onError?.("Microphone permission denied.");
           onStatus?.("error");
           stopped = true;
@@ -267,6 +272,7 @@ export function startRajaVoiceListener({
         }
         scheduleRestart(value === "network" ? 1800 : 500);
       } else if (type === "end") {
+        isListening = false;
         // Give Android's audio service a clean beat to release the mic before restarting
         scheduleRestart(600);
       }
@@ -283,8 +289,9 @@ export function startRajaVoiceListener({
 
     startOnce();
 
-    return () => {
+    const stopNative = () => {
       stopped = true;
+      isListening = false;
       window.clearTimeout(restartTimer);
       try {
         nativeSpeech.stopListening();
@@ -296,6 +303,11 @@ export function startRajaVoiceListener({
         window.__onNativeVoiceEvent = prevHandler || null;
       }
     };
+    stopNative.ensureListening = () => {
+      if (stopped || permissionDenied || isListening) return;
+      scheduleRestart(220);
+    };
+    return stopNative;
   }
 
   // Path 2: Web Speech API + Web Audio noise reduction
@@ -319,6 +331,7 @@ export function startRajaVoiceListener({
       recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
+        isListening = true;
         if (!stopped) onStatus?.("listening");
       };
 
@@ -358,10 +371,15 @@ export function startRajaVoiceListener({
       recognition.onerror = (event) => {
         const errCode = String(event?.error || "");
         if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+          isListening = false;
+          permissionDenied = true;
           onError?.("Microphone permission denied.");
           onStatus?.("error");
           stopped = true;
           return;
+        }
+        if (errCode !== "no-speech") {
+          isListening = false;
         }
         if (errCode === "network") {
           onStatus?.("retrying");
@@ -379,6 +397,7 @@ export function startRajaVoiceListener({
       };
 
       recognition.onend = () => {
+        isListening = false;
         if (!stopped) scheduleRestart(400);
       };
 
@@ -404,8 +423,9 @@ export function startRajaVoiceListener({
     }
   })();
 
-  return () => {
+  const stopWeb = () => {
     stopped = true;
+    isListening = false;
     window.clearTimeout(restartTimer);
     if (levelTimer) window.clearInterval(levelTimer);
     onLevel?.(0);
@@ -423,4 +443,9 @@ export function startRajaVoiceListener({
       nrPipeline = null;
     }
   };
+  stopWeb.ensureListening = () => {
+    if (stopped || permissionDenied || isListening) return;
+    scheduleRestart(220);
+  };
+  return stopWeb;
 }

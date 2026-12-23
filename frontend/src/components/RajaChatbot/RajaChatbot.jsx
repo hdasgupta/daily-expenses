@@ -119,6 +119,8 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const voiceBtnRef = useRef(null);
   const voiceToastRef = useRef(null);
   const voiceLevelDecayRef = useRef(null);
+  const voiceReadyTimerRef = useRef(null);
+  const voiceAwakeTimerRef = useRef(null);
   const sendMessageRef = useRef(null);
   const voiceCtxRef = useRef({ user, currentPath, navigate, mainContentRef });
   voiceCtxRef.current = { user, currentPath, navigate, mainContentRef };
@@ -427,6 +429,8 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
         }
 
         if (!commandToRun) return;
+        window.clearTimeout(voiceReadyTimerRef.current);
+        window.clearTimeout(voiceAwakeTimerRef.current);
         showVoiceToast(`Raja heard: "${commandToRun}"`, 2500);
 
         // Execute silently WITHOUT opening the chat panel
@@ -449,17 +453,28 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
             ...prev,
             { id: `vb-${Date.now()}`, role: "bot", text: replyText, ts: Date.now() },
           ]);
-          // Keep an 8-second follow-up window so a second command works with OR without repeating "Hey Raja"
+          showVoiceToast(`Raja: ${replyText.split("\n")[0].slice(0, 110)}`, 2800);
+        } catch (err) {
+          showVoiceToast(`Raja error: ${err?.message || "Could not run command"}`, 2800);
+        } finally {
+          // Immediately re-arm the mic and keep an 8-second awake window for the next command
+          if (typeof stop.ensureListening === "function") {
+            stop.ensureListening();
+          }
           voiceAwakeUntilRef.current = Date.now() + 8000;
           setVoiceStatus("awake");
-          window.setTimeout(() => {
+          window.clearTimeout(voiceReadyTimerRef.current);
+          voiceReadyTimerRef.current = window.setTimeout(() => {
+            if (Date.now() < voiceAwakeUntilRef.current) {
+              showVoiceToast("Ready — listening for your next command…", 5000);
+            }
+          }, 2600);
+          window.clearTimeout(voiceAwakeTimerRef.current);
+          voiceAwakeTimerRef.current = window.setTimeout(() => {
             if (Date.now() >= voiceAwakeUntilRef.current) {
               setVoiceStatus((prev) => (prev === "awake" ? "listening" : prev));
             }
           }, 8200);
-          showVoiceToast(`Raja: ${replyText.split("\n")[0].slice(0, 110)}`, 4500);
-        } catch (err) {
-          showVoiceToast(`Raja error: ${err?.message || "Could not run command"}`, 4000);
         }
       },
     });
@@ -468,6 +483,8 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       stop();
       applyVoiceLevel(0);
       window.clearTimeout(voiceLevelDecayRef.current);
+      window.clearTimeout(voiceReadyTimerRef.current);
+      window.clearTimeout(voiceAwakeTimerRef.current);
       window.clearTimeout(voiceToastTimerRef.current);
     };
   }, [voiceEnabled]);
