@@ -222,6 +222,7 @@ function reportRow(row) {
     expense_amount: row.report_amount == null ? null : Number(row.report_amount),
     comment: row.comment,
     proof_key: row.proof_key,
+    marketing_items: Array.isArray(row.marketing_items) ? row.marketing_items : [],
   };
 }
 
@@ -324,6 +325,7 @@ export async function runReport(input) {
           "expense_amount",
           "comment",
           "proof_url",
+          "marketing_items",
         ],
         rows,
         total: grandTotal,
@@ -354,6 +356,7 @@ export async function runReport(input) {
         "expense_amount",
         "comment",
         "proof_url",
+          "marketing_items",
       ],
       rows,
       total: calculateDetailTotal(rows),
@@ -411,6 +414,7 @@ export async function runReport(input) {
         "expense_amount",
         "comment",
         "proof_url",
+          "marketing_items",
       ],
       groupBy: config.groupBy,
       groups,

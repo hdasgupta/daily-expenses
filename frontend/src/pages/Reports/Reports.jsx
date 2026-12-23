@@ -36,6 +36,7 @@ import {
   RotateCcw,
   Save,
   Share2,
+  ShoppingCart,
   CheckCircle2,
   UserRoundX,
   Trash2,
@@ -618,6 +619,7 @@ export default function Reports({ user, navigate }) {
   const [showChart, setShowChart] = useState(true);
 
   const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
+  const [marketingItemsModalRow, setMarketingItemsModalRow] = useState(null);
   const [scheduleEmailModal, setScheduleEmailModal] = usePersistedModalState(
     "scheduleEmailModal",
     false,
@@ -1375,6 +1377,7 @@ export default function Reports({ user, navigate }) {
     const rowsToPrint = result.rows.slice(0, maxRows);
     rowsToPrint.forEach((row, idx) => {
       const parts = cols
+        .filter((col) => col !== "marketing_items")
         .map((col) => {
           const val = renderCell ? renderCell(row, col) : row[col];
           return String(val ?? "").trim();
@@ -1540,6 +1543,47 @@ export default function Reports({ user, navigate }) {
   );
 
   const renderCell = (row, column) => {
+    if (column === "marketing_items") {
+      const items = Array.isArray(row.marketing_items) ? row.marketing_items : [];
+      return (
+        <button
+          className="icon-button soft"
+          type="button"
+          style={{ position: "relative" }}
+          title={
+            items.length > 0
+              ? `View related marketing list items (${items.length})`
+              : "View related marketing list items"
+          }
+          aria-label="View related marketing list items"
+          onClick={() => setMarketingItemsModalRow(row)}
+        >
+          <ShoppingCart size={16} />
+          {items.length > 0 ? (
+            <span
+              style={{
+                position: "absolute",
+                top: "-4px",
+                right: "-4px",
+                minWidth: "16px",
+                height: "16px",
+                padding: "0 4px",
+                borderRadius: "999px",
+                fontSize: "10px",
+                fontWeight: 700,
+                lineHeight: "16px",
+                textAlign: "center",
+                background: "var(--primary, #1769aa)",
+                color: "#fff",
+              }}
+            >
+              {items.length}
+            </span>
+          ) : null}
+        </button>
+      );
+    }
+
     if (column === "proof_url") {
       return row.proof_url ? (
         <button
@@ -2409,6 +2453,133 @@ export default function Reports({ user, navigate }) {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(marketingItemsModalRow)}
+        title="Related Marketing List Items"
+        onClose={() => setMarketingItemsModalRow(null)}
+        footer={
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setMarketingItemsModalRow(null)}
+          >
+            Close
+          </button>
+        }
+      >
+        {marketingItemsModalRow ? (() => {
+          const items = Array.isArray(marketingItemsModalRow.marketing_items)
+            ? marketingItemsModalRow.marketing_items
+            : [];
+          const expenseLabel =
+            marketingItemsModalRow.item ||
+            marketingItemsModalRow.category ||
+            `Expense #${marketingItemsModalRow.expense_id || marketingItemsModalRow.id || ""}`;
+          return (
+            <div style={{ display: "grid", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "6px 12px",
+                  fontSize: "0.85rem",
+                  padding: "10px 12px",
+                  borderRadius: "10px",
+                  background: "rgba(23, 105, 170, 0.08)",
+                  border: "1px solid var(--border, rgba(127,127,127,0.18))",
+                }}
+              >
+                <strong>{expenseLabel}</strong>
+                {marketingItemsModalRow.expense_date ? (
+                  <span style={{ opacity: 0.8 }}>{marketingItemsModalRow.expense_date}</span>
+                ) : null}
+                {marketingItemsModalRow.expense_amount != null ? (
+                  <strong style={{ marginLeft: "auto" }}>
+                    ₹{Number(marketingItemsModalRow.expense_amount).toFixed(2)}
+                  </strong>
+                ) : null}
+              </div>
+
+              {items.length === 0 ? (
+                <div
+                  style={{
+                    padding: "20px 14px",
+                    textAlign: "center",
+                    fontSize: "0.9rem",
+                    opacity: 0.75,
+                    border: "1px dashed var(--border, rgba(127,127,127,0.3))",
+                    borderRadius: "10px",
+                  }}
+                >
+                  No marketing list items are linked to this expense.
+                </div>
+              ) : (
+                <div style={{ display: "grid", gap: "8px" }}>
+                  {items.map((it, idx) => {
+                    const qty =
+                      it.quantity != null && it.quantity !== ""
+                        ? `${Number(it.quantity)}${it.unitName ? ` ${it.unitName}` : ""}`
+                        : "";
+                    const purchasedQty =
+                      it.purchasedQuantity != null && it.purchasedQuantity !== ""
+                        ? `${Number(it.purchasedQuantity)}${it.purchasedUnitName ? ` ${it.purchasedUnitName}` : ""}`
+                        : "";
+                    return (
+                      <div
+                        key={it.id || `${it.itemName}-${idx}`}
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: "10px",
+                          border: "1px solid var(--border, rgba(127,127,127,0.2))",
+                          display: "grid",
+                          gap: "4px",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                          <strong style={{ fontSize: "0.94rem" }}>{it.itemName || "Unnamed item"}</strong>
+                          {it.status ? (
+                            <span
+                              style={{
+                                fontSize: "0.72rem",
+                                fontWeight: 700,
+                                textTransform: "capitalize",
+                                padding: "2px 8px",
+                                borderRadius: "999px",
+                                background:
+                                  it.status === "purchased"
+                                    ? "rgba(22, 163, 74, 0.14)"
+                                    : "rgba(245, 158, 11, 0.16)",
+                                color: it.status === "purchased" ? "#15803d" : "#b45309",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {it.status}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: "0.82rem", opacity: 0.85 }}>
+                          {it.categoryName ? <span>{it.categoryName}</span> : null}
+                          {qty ? <span>Planned: {qty}</span> : null}
+                          {purchasedQty ? <span>Purchased: {purchasedQty}</span> : null}
+                          {it.approximateCost != null && it.approximateCost !== "" ? (
+                            <span>Est: ₹{Number(it.approximateCost).toFixed(2)}</span>
+                          ) : null}
+                          {items.length === 1 && it.expensePrice != null && it.expensePrice !== "" ? (
+                            <span>Actual: ₹{Number(it.expensePrice).toFixed(2)}</span>
+                          ) : null}
+                          {it.purchaseDate ? <span>Date: {it.purchaseDate}</span> : null}
+                          {it.locationName ? <span>{it.locationName}</span> : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })() : null}
       </Modal>
 
       <ProofViewer

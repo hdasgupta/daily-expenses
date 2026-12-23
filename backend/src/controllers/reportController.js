@@ -125,7 +125,7 @@ export async function exportHtml(req, res) {
     label: String(c.label ?? c.key ?? c),
     align: /amount|total|cost|qty|quantity|count|price|share|percent/i.test(String(c.key ?? c.label ?? "")) ? "right" : "left",
   }));
-  const rawCols = (Array.isArray(report.rawColumns) ? report.rawColumns : []).map((c) => ({
+  const rawCols = (Array.isArray(report.rawColumns) ? report.rawColumns : []).filter((c) => String(c.key ?? c) !== "marketing_items").map((c) => ({
     key: String(c.key ?? c),
     label: String(c.label ?? c.key ?? c),
     align: /amount|total|cost|qty|quantity|count|price|share|percent/i.test(String(c.key ?? c.label ?? "")) ? "right" : "left",
