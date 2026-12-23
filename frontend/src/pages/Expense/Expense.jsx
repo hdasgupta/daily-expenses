@@ -1307,6 +1307,10 @@ export default function Expense({ user } = {}) {
         userChoseLocationRef.current = false;
         defaultLocationIdRef.current = String(best.id);
         updateField("locationId", String(best.id));
+        if (!hasLinkedMarketingList && !editingId) {
+          setFilterLocationId(String(best.id));
+          setPage(1);
+        }
         setAutoLocationHint(describeAutoMatchReason(best));
       }
     } catch {
@@ -1314,6 +1318,10 @@ export default function Expense({ user } = {}) {
       if (fallback?.bestLocation) {
         setLocations(fallback.locations);
         updateField("locationId", String(fallback.bestLocation.id));
+        if (!hasLinkedMarketingList && !editingId) {
+          setFilterLocationId(String(fallback.bestLocation.id));
+          setPage(1);
+        }
         setAutoLocationHint(describeAutoMatchReason(fallback.bestLocation));
       }
     } finally {
@@ -2561,7 +2569,6 @@ export default function Expense({ user } = {}) {
         ) : null}
       </div>
 
-      {hasLinkedMarketingList || editingId ? (
       <form ref={formCardRef} className="card form-stack" onSubmit={submit}>
         <button
           type="button"
@@ -2570,7 +2577,11 @@ export default function Expense({ user } = {}) {
           onClick={() => setFormCollapsed((v) => !v)}
         >
           <span className="section-label" style={{ marginBottom: 0 }}>
-            {editingId ? "Edit expense details" : "Expense details"}
+            {editingId
+              ? "Edit expense details"
+              : hasLinkedMarketingList
+                ? "Expense details"
+                : "Filter / Expense details"}
           </span>
           <span className="collapsible-form-toggle-left">
             {formCollapsed && form.expenseDate ? (
@@ -2594,6 +2605,7 @@ export default function Expense({ user } = {}) {
                 onChange={(e) => {
                   setDate(e.target.value);
                   updateField("expenseDate", e.target.value);
+                  setPage(1);
                 }}
                 required
               />
@@ -2681,12 +2693,14 @@ export default function Expense({ user } = {}) {
                 </button>
               </span>
               <select
-                value={form.locationId}
+                value={hasLinkedMarketingList || editingId ? form.locationId : filterLocationId}
                 onChange={(e) => {
                   const val = e.target.value;
                   userChoseLocationRef.current = Boolean(val);
                   setAutoLocationHint("");
                   updateField("locationId", val);
+                  setFilterLocationId(val);
+                  setPage(1);
                   if (val) {
                     void recordLocationSelection(val, {
                       coords: currentCoords,
@@ -2695,7 +2709,9 @@ export default function Expense({ user } = {}) {
                   }
                 }}
               >
-                <option value="">Choose location (optional)</option>
+                <option value="">
+                  {hasLinkedMarketingList || editingId ? "Choose location (optional)" : "All locations"}
+                </option>
                 {locations.map((loc) => (
                   <option key={loc.id} value={loc.id}>
                     {formatLocationOptionLabel(loc)}
@@ -2711,18 +2727,23 @@ export default function Expense({ user } = {}) {
 
             <label>
               <span>
-                Category <RequiredStar />
+                Category {hasLinkedMarketingList || editingId ? <RequiredStar /> : null}
               </span>
               <select
-                value={form.categoryId}
-                required
+                value={hasLinkedMarketingList || editingId ? form.categoryId : filterCategoryId}
+                required={hasLinkedMarketingList || Boolean(editingId)}
                 onChange={(e) => {
-                  updateField("categoryId", e.target.value);
+                  const val = e.target.value;
+                  updateField("categoryId", val);
                   updateField("itemId", TOTAL_ITEM);
                   updateField("otherItem", "");
+                  setFilterCategoryId(val);
+                  setPage(1);
                 }}
               >
-                <option value="">Select category</option>
+                <option value="">
+                  {hasLinkedMarketingList || editingId ? "Select category" : "All categories"}
+                </option>
 
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
@@ -2732,6 +2753,36 @@ export default function Expense({ user } = {}) {
               </select>
             </label>
 
+            {!(hasLinkedMarketingList || editingId) ? (
+              <div className="form-actions" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    const todayStr = today();
+                    setDate(todayStr);
+                    updateField("expenseDate", todayStr);
+                    updateField("locationId", "");
+                    updateField("categoryId", "");
+                    setFilterLocationId("");
+                    setFilterCategoryId("");
+                    userChoseLocationRef.current = false;
+                    setAutoLocationHint("");
+                    if (typeof pagination.setSearch === "function") {
+                      pagination.setSearch("");
+                    }
+                    setPage(1);
+                  }}
+                  title="Reset date, location, category, and search filters"
+                >
+                  <RotateCcw size={15} />
+                  <span>Reset</span>
+                </button>
+              </div>
+            ) : null}
+
+            {hasLinkedMarketingList || editingId ? (
+              <>
             <label>
               Item
               <select
@@ -3094,113 +3145,37 @@ export default function Expense({ user } = {}) {
                 or removing expenses is disabled.
               </div>
             )}
+              </>
+            ) : (
+              <div
+                className="notice"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                }}
+              >
+                <span>
+                  No linked <strong>Marketing List</strong> item found. Open{" "}
+                  <strong>Marketing List</strong> and mark an item as purchased to add an expense.
+                </span>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    window.history.pushState({}, "", "/marketing-list");
+                    window.dispatchEvent(new PopStateEvent("popstate"));
+                  }}
+                >
+                  Go to Marketing List
+                </button>
+              </div>
+            )}
           </>
         ) : null}
       </form>
-      ) : (
-        <div className="card">
-          <div className="notice" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
-            <span>
-              No linked <strong>Marketing List</strong> item found. Open <strong>Marketing List</strong> and mark an item as purchased to add an expense.
-            </span>
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                window.history.pushState({}, "", "/marketing-list");
-                window.dispatchEvent(new PopStateEvent("popstate"));
-              }}
-            >
-              Go to Marketing List
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div
-        className="card"
-        style={{
-          marginBottom: "14px",
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
-          gap: "12px",
-          alignItems: "end",
-        }}
-      >
-        <label style={{ margin: 0 }}>
-          <span>Date</span>
-          <input
-            type="date"
-            max={today()}
-            value={date}
-            onChange={(e) => {
-              const nextDate = e.target.value || today();
-              setDate(nextDate);
-              updateField("expenseDate", nextDate);
-              setPage(1);
-            }}
-          />
-        </label>
-
-        <label style={{ margin: 0 }}>
-          <span>Location</span>
-          <select
-            value={filterLocationId}
-            onChange={(e) => {
-              setFilterLocationId(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">All locations</option>
-            {locations.map((loc) => (
-              <option key={loc.id} value={String(loc.id)}>
-                {formatLocationOptionLabel(loc)}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label style={{ margin: 0 }}>
-          <span>Category</span>
-          <select
-            value={filterCategoryId}
-            onChange={(e) => {
-              setFilterCategoryId(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">All categories</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={String(cat.id)}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div style={{ display: "flex", alignItems: "flex-end" }}>
-          <button
-            type="button"
-            className="secondary"
-            style={{ width: "100%", justifyContent: "center" }}
-            onClick={() => {
-              const todayStr = today();
-              setDate(todayStr);
-              updateField("expenseDate", todayStr);
-              setFilterLocationId("");
-              setFilterCategoryId("");
-              if (typeof pagination.setSearch === "function") {
-                pagination.setSearch("");
-              }
-              setPage(1);
-            }}
-            title="Reset date, location, category, and search filters"
-          >
-            <RotateCcw size={15} />
-            <span>Reset</span>
-          </button>
-        </div>
-      </div>
 
       <div className="subheading" style={{ flexWrap: "wrap" }}>
         <div>
