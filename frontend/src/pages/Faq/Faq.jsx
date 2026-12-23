@@ -1,47 +1,329 @@
 /**
  * @file frontend/src/pages/Faq/Faq.jsx
- * @description Searchable Frequently Asked Questions page grounded in the app's feature knowledge base.
+ * @description Searchable static Question & Answer FAQ page for Daily Expenses.
  */
 
 import React, { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, ChevronsDownUp, Search, X } from "lucide-react";
-import { FEATURE_KNOWLEDGE } from "../../components/RajaChatbot/rajaKnowledge";
-
-const CATEGORY_MAP = {
-  overview: "Getting Started",
-  auth_rbac: "Admin & System",
-  add_expenses: "Expenses & Stock",
-  marketing_list: "Expenses & Stock",
-  locations_gps: "Expenses & Stock",
-  inventory_stock: "Expenses & Stock",
-  diet_chart: "Diet & Recipes",
-  recipe_master_list: "Diet & Recipes",
-  diet_vs_stock: "Diet & Recipes",
-  ingredient_mappings: "Diet & Recipes",
-  reports_analytics: "Reports & Audit",
-  audit_pack: "Reports & Audit",
-  html_exports: "Reports & Audit",
-  reminders_notifications: "Reminders & Updates",
-  android_updater: "Reminders & Updates",
-  web_auto_refresh: "Reminders & Updates",
-  scheduled_jobs_email: "Admin & System",
-  backup_restore: "Admin & System",
-  swagger_api: "Admin & System",
-  timezone: "Admin & System",
-  ui_layout_theme: "Gestures & UI",
-  gestures: "Gestures & UI",
-  raja_help: "Getting Started",
-};
 
 const CATEGORY_ORDER = [
   "All",
   "Getting Started",
-  "Expenses & Stock",
+  "Expenses & Proofs",
+  "Marketing & Inventory",
   "Diet & Recipes",
   "Reports & Audit",
   "Reminders & Updates",
   "Gestures & UI",
+  "Raja Assistant",
   "Admin & System",
+];
+
+const FAQ_ITEMS = [
+  // Getting Started
+  {
+    id: "gs-1",
+    category: "Getting Started",
+    question: "What is Daily Expenses used for?",
+    answer:
+      "Daily Expenses (West Bengal Forum for Mental Health) helps track daily expenses, allocate costs across survivors, manage marketing lists and inventory, plan diet charts and recipes, generate interactive HTML/Excel reports, send reminders, and manage backups across web and Android.",
+  },
+  {
+    id: "gs-2",
+    category: "Getting Started",
+    question: "Which timezone do all dates, reminders, and versions follow?",
+    answer:
+      "All dates, reminder schedules, daily cutoffs, and app version numbers (`YYYY.MM.DD.HH.mm`) follow **Asia/Kolkata (IST)**.",
+  },
+  {
+    id: "gs-3",
+    category: "Getting Started",
+    question: "How do I switch accounts or see which role I have?",
+    answer:
+      "Open the account menu in the top-right header to switch between saved accounts, check your role (**Admin**, **Manager**, or **Staff**), or manually check for Android app updates.",
+  },
+
+  // Expenses & Proofs
+  {
+    id: "exp-1",
+    category: "Expenses & Proofs",
+    question: "Why is the full Add Expenses form hidden when I open the page?",
+    answer:
+      "The top filter card (**Date of expense**, **Location**, **Category**, and **Reset**) is always visible so you can filter existing entries immediately. The full entry form (**Item** through **Submit**) appears once a Marketing List item is linked or when you edit an existing expense.",
+  },
+  {
+    id: "exp-2",
+    category: "Expenses & Proofs",
+    question: "How is the Location dropdown selected automatically?",
+    answer:
+      "The app uses your device's GPS proximity and past selection history via **Auto GPS** to pick the nearest location automatically. There is no blank \"All locations\" option on Add Expenses, and clicking **Reset** restores today's date and the GPS-nearest location.",
+  },
+  {
+    id: "exp-3",
+    category: "Expenses & Proofs",
+    question: "How do I see the marketing list items linked to an expense?",
+    answer:
+      "Tap the **Shopping Cart** icon button beside any expense row (also available in **Reports**, **Dashboard Drilldown**, and their interactive HTML exports). A popup shows the expense summary and every linked marketing item with planned/purchased quantity, status, and estimated cost.",
+  },
+  {
+    id: "exp-4",
+    category: "Expenses & Proofs",
+    question: "Why doesn't the popup show an 'Actual' price for each marketing list item?",
+    answer:
+      "When **more than one** marketing list item is purchased under a single combined expense, per-item **Actual** price is hidden so the combined bill total isn't misleadingly repeated on each item. The combined total stays visible in the popup header.",
+  },
+  {
+    id: "exp-5",
+    category: "Expenses & Proofs",
+    question: "Where did the expense comment go on Add Expenses, Reports, and Drilldown?",
+    answer:
+      "To keep rows compact, comments are shown inside a closeable popup. Tap the **Comment** icon button beside an entry to read the full note.",
+  },
+  {
+    id: "exp-6",
+    category: "Expenses & Proofs",
+    question: "Why are the icon buttons beside each expense shown in three rows?",
+    answer:
+      "Stacking the row action buttons into three compact rows frees up horizontal space on mobile screens so the expense title, amount, and shares stay easy to read.",
+  },
+  {
+    id: "exp-7",
+    category: "Expenses & Proofs",
+    question: "What do Check Anomalies, Dedup Proofs, and Unlinked Proofs do?",
+    answer:
+      "• **Check Anomalies** flags unusual or inconsistent expense entries for review.\n• **Dedup Proofs** detects duplicate uploaded proof PDFs.\n• **Unlinked Proofs** finds uploaded proof files not attached to any expense and lets Admins review or clean them up.",
+  },
+  {
+    id: "exp-8",
+    category: "Expenses & Proofs",
+    question: "Can I edit or delete expenses that are older than one week?",
+    answer:
+      "No. Entries that are **1 week old or older** are locked from editing, deleting, or proof uploads to protect historical records.",
+  },
+
+  // Marketing & Inventory
+  {
+    id: "mkt-1",
+    category: "Marketing & Inventory",
+    question: "Why are Marketing List entry fields hidden for older dates?",
+    answer:
+      "For dates **day before yesterday or older**, the new-entry fields (**Known item**, **Item name**, **Quantity**, **Unit**, **Original price**, and **Add to marketing list**) are hidden automatically unless you are editing an existing item.",
+  },
+  {
+    id: "mkt-2",
+    category: "Marketing & Inventory",
+    question: "How do I turn a Marketing List item into an expense?",
+    answer:
+      "Mark the item (or multiple items) as **purchased** on the Marketing List page to link them directly into the Add Expenses entry form.",
+  },
+  {
+    id: "inv-1",
+    category: "Marketing & Inventory",
+    question: "Why can't I add Stock In manually in Inventory?",
+    answer:
+      "Manual Stock In entry controls were intentionally removed to keep inventory aligned with purchases. You can record **Stock Out** manually and view past Stock In records in the **Stock In history** tab.",
+  },
+  {
+    id: "inv-2",
+    category: "Marketing & Inventory",
+    question: "What does the Stock Coverage page show?",
+    answer:
+      "Stock Coverage estimates how long your current on-hand inventory will last compared against planned meal and recipe consumption.",
+  },
+  {
+    id: "inv-3",
+    category: "Marketing & Inventory",
+    question: "What are Low Stock Alerts and pinned items?",
+    answer:
+      "Pinned inventory items whose quantity drops to or below their reorder level trigger a **Low Stock** reminder showing **Out** (zero stock) or **Low** status badges.",
+  },
+
+  // Diet & Recipes
+  {
+    id: "diet-1",
+    category: "Diet & Recipes",
+    question: "How many recipes are included in Recipe Master?",
+    answer:
+      "Recipe Master includes **1,862 recipes**. Tap any recipe to inspect its **Ingredients**, **Preparation**, and **Notes** in clean popups.",
+  },
+  {
+    id: "diet-2",
+    category: "Diet & Recipes",
+    question: "What is the difference between Recipe Master, Recipe List, and Diet Chart?",
+    answer:
+      "• **Diet Chart** plans daily meals by location and date.\n• **Recipe Master** is the searchable catalog of all 1,862 recipes.\n• **Recipe List** (`/diet-chart-excel`) exports planned recipes for periods like *This Week*, *Next Week*, *This Month*, or *Last 30 Days* as Excel or HTML.",
+  },
+  {
+    id: "diet-3",
+    category: "Diet & Recipes",
+    question: "How do I export Diet & Stock (Marketing vs. Recipe) for offline viewing?",
+    answer:
+      "Click **Download HTML** on the Diet & Stock page to generate a self-contained, interactive offline HTML report with built-in search and filters.",
+  },
+  {
+    id: "diet-4",
+    category: "Diet & Recipes",
+    question: "What are Ingredient Mappings, Recipe Categories, and Similar Items?",
+    answer:
+      "• **Ingredient Mappings** links marketing/inventory item names to recipe ingredients.\n• **Recipe Categories** (formerly *Categories for Recipes*) organizes recipes into categories.\n• **Similar Items** identifies near-duplicate item names so reporting stays accurate.",
+  },
+
+  // Reports & Audit
+  {
+    id: "rep-1",
+    category: "Reports & Audit",
+    question: "How do I view survivor share amounts and percentages in Reports or Drilldown?",
+    answer:
+      "Tap the **Users** icon button (with the survivor count badge) in the **Share** column. A closeable popup displays a **Survivor | Amount | %** table, plus a **Total** row when multiple shares exist. This works in **Reports**, **Dashboard Drilldown**, and both interactive HTML exports.",
+  },
+  {
+    id: "rep-2",
+    category: "Reports & Audit",
+    question: "How do interactive HTML report downloads work?",
+    answer:
+      "Downloaded HTML reports (for **Reports**, **Dashboard Details**, **Diet & Stock**, and **Audit Pack**) are single self-contained files that work offline in any browser with live search, column sorting, filters, charts, Light/Dark mode, and clickable popups for **Shares**, **Comments**, and **Marketing Items**.",
+  },
+  {
+    id: "rep-3",
+    category: "Reports & Audit",
+    question: "Where do I download the Audit Pack?",
+    answer:
+      "Open **Audit Pack** and click **Download HTML** (renamed from *Download Audit Pack HTML*) to export expenses, proof references, and anomaly checks.",
+  },
+  {
+    id: "rep-4",
+    category: "Reports & Audit",
+    question: "What does Periodical Diet Cost show?",
+    answer:
+      "Periodical Diet Cost tracks total and daily diet spending over a selected date range, with drilldowns into specific days, meals, and ingredients.",
+  },
+
+  // Reminders & Updates
+  {
+    id: "rem-1",
+    category: "Reminders & Updates",
+    question: "What does the Reminder popup check for?",
+    answer:
+      "It checks every 60 seconds for 4 sections: **Stock Out** (missing today's meals), **Marketing** (pending purchases), **Low Stock** (pinned items marked `Out` or `Low`), and **No Recipes** (unplanned dates in the next 7 days).",
+  },
+  {
+    id: "rem-2",
+    category: "Reminders & Updates",
+    question: "How do I get Reminder pushed notifications on Android or Web?",
+    answer:
+      "On Android, reminders push automatically through the native notification channel once notification permission is granted. On Web (or Android 13+ before granting), tap **Enable alerts** in the Reminder popup footer. Notifications are deduplicated so the same reminder won't spam you.",
+  },
+  {
+    id: "rem-3",
+    category: "Reminders & Updates",
+    question: "Where can I change reminder trigger times?",
+    answer:
+      "Go to **Metadata → Reminder Times** to edit the scheduled time for each reminder type.",
+  },
+  {
+    id: "upd-1",
+    category: "Reminders & Updates",
+    question: "How does Android app auto-updating work?",
+    answer:
+      "On startup, the Android app checks GitHub Releases (`hdasgupta/daily-expenses`), **silently pre-downloads** any newer APK in the background, and displays a one-tap **Install Now** prompt when ready. Stale APKs and `.part` files are automatically cleaned up after updating.",
+  },
+  {
+    id: "upd-2",
+    category: "Reminders & Updates",
+    question: "Can I see what changed in an Android update before installing?",
+    answer:
+      "Yes. The update dialog fetches all GitHub commit comments between your installed version and the new release and lists them under **What's changed** (falling back to release notes if compare data isn't available).",
+  },
+  {
+    id: "upd-3",
+    category: "Reminders & Updates",
+    question: "Why does the Android updater ask me to tap 'Install Now' instead of installing silently?",
+    answer:
+      "Standard non-rooted Android devices block completely unattended silent APK installs for security. Pre-downloading in the background makes updating a single tap once the file is ready.",
+  },
+  {
+    id: "upd-4",
+    category: "Reminders & Updates",
+    question: "How does the web app refresh when a new build is deployed?",
+    answer:
+      "On startup, when returning to a backgrounded tab, or on bfcache restore, the web app checks `/version.json` with `cache: \"no-store\"`. If a newer build ID is live, it clears caches and reloads seamlessly with a loop guard.",
+  },
+
+  // Gestures & UI
+  {
+    id: "ges-1",
+    category: "Gestures & UI",
+    question: "What is the pagination gesture?",
+    answer:
+      "Tap and hold still for **1 second** on a list or table (so normal scrolling isn't interrupted). Once armed, swipe **left** for the next page or **right** for the previous page.",
+  },
+  {
+    id: "ges-2",
+    category: "Gestures & UI",
+    question: "What is the date change gesture?",
+    answer:
+      "On **Add Expenses**, **Marketing List**, **Diet Chart**, and **Diet & Stock**, swipe **right** on empty space for the previous date/week, swipe **left** for the next date/week (capped at Today on Add Expenses), or **double-tap** (mobile) / **double-click** (desktop) empty space to jump back to Today.",
+  },
+  {
+    id: "ges-3",
+    category: "Gestures & UI",
+    question: "What is the page magnification gesture?",
+    answer:
+      "Double-tap and hold with one finger for **1 second** anywhere on screen to open a **2.2× circular magnifying lens**. Drag your finger to pan across small text, and lift to close.",
+  },
+  {
+    id: "ges-4",
+    category: "Gestures & UI",
+    question: "How do I zoom in on receipt proofs or PDFs?",
+    answer:
+      "Inside the Proof Viewer, use a **two-finger pinch** to zoom in or out, or tap the **Zoom In / Zoom Out** toolbar buttons.",
+  },
+  {
+    id: "ui-1",
+    category: "Gestures & UI",
+    question: "Why are page header buttons stacked vertically on the right?",
+    answer:
+      "All authenticated pages use a standardized, non-collapsible two-column header: title and subtitle on the left, action buttons stacked vertically on the right with no text/icon wrapping, keeping mobile screens tidy and unclipped.",
+  },
+
+  // Raja Assistant
+  {
+    id: "raja-1",
+    category: "Raja Assistant",
+    question: "What can I ask Raja to do?",
+    answer:
+      "Raja is a text-only assistant that can:\n• Answer questions about any app feature or gesture.\n• Open pages (e.g., *\"Open Diet Chart\"*, *\"Open FAQ\"*, *\"List pages\"*).\n• Walk through page filters (**\"Open filter\"**), summarize your selections, and show the page's original **Submit** button.\n• Scroll sections, paginate (*\"Next page\"*, *\"Page 2\"*), and trigger safe actions like *\"Download Excel\"*.",
+  },
+  {
+    id: "raja-2",
+    category: "Raja Assistant",
+    question: "How long is my chat history with Raja saved?",
+    answer:
+      "Raja saves up to **200 messages** per account for **48 hours** in browser/app storage. Older messages are automatically pruned, and you can clear the chat anytime using the **Trash** icon in Raja's header.",
+  },
+
+  // Admin & System
+  {
+    id: "adm-1",
+    category: "Admin & System",
+    question: "How do Backup, Restore, and Clean Database stay protected?",
+    answer:
+      "Only **Admins** can access **Backup & Restore**, and destructive operations (like restore or clean database) require entering your **4-digit Admin Reset PIN**. Raja never runs destructive database actions directly.",
+  },
+  {
+    id: "adm-2",
+    category: "Admin & System",
+    question: "Where can I monitor automated email reports and scheduled jobs?",
+    answer:
+      "Open the **Job Status** page to inspect scheduled run history, successes, and failures. Automated email reports are delivered as interactive **HTML emails** instead of legacy PDF attachments.",
+  },
+  {
+    id: "adm-3",
+    category: "Admin & System",
+    question: "Where is the API documentation (Swagger UI)?",
+    answer:
+      "Swagger UI is hosted at https://daily-expenses-8pbr.vercel.app/api/docs (OpenAPI JSON at `/api/openapi.json`).",
+  },
 ];
 
 function renderInlineFormatted(text, keyPrefix) {
@@ -131,26 +413,17 @@ function renderAnswer(answer, id) {
 export default function Faq() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [openIds, setOpenIds] = useState(() => new Set(["overview", "gestures", "reminders_notifications"]));
-
-  const items = useMemo(
-    () =>
-      FEATURE_KNOWLEDGE.map((item) => ({
-        ...item,
-        category: CATEGORY_MAP[item.id] || "Getting Started",
-      })),
-    [],
-  );
+  const [openIds, setOpenIds] = useState(() => new Set(["gs-1", "exp-3", "rem-2", "ges-1"]));
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return items.filter((item) => {
+    return FAQ_ITEMS.filter((item) => {
       if (selectedCategory !== "All" && item.category !== selectedCategory) return false;
       if (!q) return true;
-      const hay = `${item.title} ${item.category} ${(item.keywords || []).join(" ")} ${item.answer}`.toLowerCase();
+      const hay = `${item.question} ${item.category} ${item.answer}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [items, search, selectedCategory]);
+  }, [search, selectedCategory]);
 
   const allVisibleOpen =
     filteredItems.length > 0 && filteredItems.every((item) => openIds.has(item.id));
@@ -177,7 +450,9 @@ export default function Faq() {
       <div className="page-heading">
         <div>
           <h1>FAQ</h1>
-          <p className="subtitle">Quick answers about Daily Expenses features, workflows, and gestures.</p>
+          <p className="subtitle">
+            {FAQ_ITEMS.length} common questions and answers about Daily Expenses.
+          </p>
         </div>
         <div className="page-heading-actions">
           <button type="button" className="secondary" onClick={toggleExpandAll}>
@@ -202,7 +477,7 @@ export default function Faq() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search FAQ (e.g., reminders, gestures, APK update, stock out)..."
+            placeholder="Search questions (e.g., share percentage, APK update, gestures, stock out)..."
             aria-label="Search FAQ"
             style={{
               width: "100%",
@@ -257,7 +532,7 @@ export default function Faq() {
       {filteredItems.length === 0 ? (
         <section className="card" style={{ padding: "24px", textAlign: "center" }}>
           <p style={{ margin: 0, opacity: 0.75 }}>
-            No matching FAQ topics found for &ldquo;{search}&rdquo;. Try another keyword or ask <strong>Raja</strong> using the chat button.
+            No matching questions found for &ldquo;{search}&rdquo;. Try another keyword or ask <strong>Raja</strong> in the chat.
           </p>
         </section>
       ) : (
@@ -292,12 +567,14 @@ export default function Faq() {
                         textTransform: "uppercase",
                         letterSpacing: "0.04em",
                         color: "var(--primary, #1769aa)",
-                        marginBottom: "2px",
+                        marginBottom: "3px",
                       }}
                     >
                       {item.category}
                     </div>
-                    <div style={{ fontSize: "0.98rem", fontWeight: 700 }}>{item.title}</div>
+                    <div style={{ fontSize: "0.96rem", fontWeight: 700, lineHeight: 1.35 }}>
+                      Q: {item.question}
+                    </div>
                   </div>
                   <span style={{ flexShrink: 0, opacity: 0.75, display: "inline-flex" }}>
                     {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -306,9 +583,8 @@ export default function Faq() {
                 {isOpen ? (
                   <div
                     style={{
-                      padding: "0 16px 16px",
+                      padding: "12px 16px 16px",
                       borderTop: "1px solid var(--border, rgba(127,127,127,0.18))",
-                      paddingTop: "12px",
                     }}
                   >
                     {renderAnswer(item.answer, item.id)}
