@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1769aa" />
+    <meta name="app-build-version" content="%VITE_APP_VERSION%" />
     <link rel="icon" type="image/png" sizes="32x32" href="/logo.png" />
     <title>Daily Expenses WBFFMH</title>
     <script>
@@ -266,6 +267,69 @@
             showFallbackCard(msg);
           }
         });
+
+        // Web-only startup build check: if a newer build is live, clear caches and reload seamlessly
+        (function checkLatestWebBuild() {
+          try {
+            if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
+              return;
+            }
+            if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+              return;
+            }
+            var currentScript = document.querySelector('script[type="module"][src*="/assets/"]');
+            var currentSrc = currentScript ? (currentScript.getAttribute("src") || "") : "";
+            var currentMetaEl = document.querySelector('meta[name="app-build-version"]');
+            var currentVer = currentMetaEl ? (currentMetaEl.getAttribute("content") || "").trim() : "";
+            if (!currentSrc && (!currentVer || currentVer.indexOf("%") !== -1)) return;
+
+            fetch("/?_build_check=" + Date.now(), { cache: "no-store" })
+              .then(function (res) {
+                if (!res.ok) return null;
+                return res.text();
+              })
+              .then(function (htmlText) {
+                if (!htmlText) return;
+                var srcMatch = htmlText.match(/<script[^>]*type=["']module["'][^>]*src=["']([^"']*\/assets\/[^"']+)["']/i);
+                var verMatch = htmlText.match(/<meta[^>]*name=["']app-build-version["'][^>]*content=["']([^"']+)["']/i);
+                var remoteSrc = srcMatch ? srcMatch[1] : "";
+                var remoteVer = verMatch ? verMatch[1].trim() : "";
+
+                var hasNewSrc = Boolean(currentSrc && remoteSrc && remoteSrc !== currentSrc);
+                var hasNewVer = Boolean(
+                  currentVer &&
+                    remoteVer &&
+                    currentVer.indexOf("%") === -1 &&
+                    remoteVer.indexOf("%") === -1 &&
+                    remoteVer !== currentVer
+                );
+                if (!hasNewSrc && !hasNewVer) return;
+
+                var buildKey = remoteVer || remoteSrc;
+                var guardKey = "daily-expenses:reloaded-for-build";
+                if (sessionStorage.getItem(guardKey) === buildKey) return;
+                sessionStorage.setItem(guardKey, buildKey);
+                bootSteps.push("new-web-build:" + buildKey);
+
+                var reloadNow = function () {
+                  var u = new URL(window.location.href);
+                  u.searchParams.set("_v", String(Date.now()));
+                  window.location.replace(u.toString());
+                };
+                if (window.caches && caches.keys) {
+                  caches
+                    .keys()
+                    .then(function (keys) {
+                      return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                    })
+                    .finally(reloadNow);
+                } else {
+                  reloadNow();
+                }
+              })
+              .catch(function () {});
+          } catch (e) {}
+        })();
 
         window.addEventListener("DOMContentLoaded", function () {
           bootSteps.push("dom-ready");
