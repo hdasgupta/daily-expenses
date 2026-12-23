@@ -1029,6 +1029,32 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     };
   }
 
+  // 0b2. Navigation pane open/close ("Hey Raja open", "open navigation pane", "open menu", etc.)
+  const wantsOpenNav =
+    /^open$/.test(q) ||
+    /^(?:open|show)\s+(?:the\s+)?(?:nav|navigation|navigation\s+pane|nav\s+pane|navigation\s+drawer|drawer|menu|sidebar|side\s+bar)$/.test(q);
+  const wantsCloseNav =
+    /^(?:close|hide)\s+(?:the\s+)?(?:nav|navigation|navigation\s+pane|nav\s+pane|navigation\s+drawer|drawer|menu|sidebar|side\s+bar)$/.test(q);
+  if (wantsOpenNav || wantsCloseNav) {
+    const toggleBtn = document.querySelector(".drawer-toggle");
+    const drawer = document.querySelector(".navigation-drawer");
+    if (!toggleBtn) {
+      return { reply: "I couldn't find the navigation menu button on this screen." };
+    }
+    const isOpen = Boolean(drawer && drawer.classList.contains("open"));
+    if (wantsOpenNav && isOpen) {
+      return { reply: "The navigation pane is already open." };
+    }
+    if (wantsCloseNav && !isOpen) {
+      return { reply: "The navigation pane is already closed." };
+    }
+    await blinkElement(toggleBtn, "button");
+    toggleBtn.click();
+    return {
+      reply: wantsOpenNav ? "Opened the navigation pane." : "Closed the navigation pane.",
+    };
+  }
+
   // 0c. Gesture Q&A (pagination, date change, magnification, proof zoom)
   const gestureReply = matchGestureAnswer(q);
   if (gestureReply) {
