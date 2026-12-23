@@ -214,6 +214,36 @@ export function buildInteractiveHtmlReport({
     .kv { background: var(--band); border-radius: 9px; padding: 8px 10px; font-size: 0.84rem; }
     .kv span { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 600; }
     .proof-link { color: var(--primary); font-weight: 600; text-decoration: underline; }
+    .mkt-btn {
+      position: relative; display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border: 0; border-radius: 8px;
+      background: rgba(23, 105, 170, 0.12); color: var(--primary); cursor: pointer;
+    }
+    html.dark .mkt-btn { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+    .mkt-badge {
+      position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+      background: var(--primary); color: #fff;
+    }
+    .mkt-summary {
+      display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.85rem;
+      padding: 10px 12px; border-radius: 10px; margin-bottom: 12px;
+      background: rgba(23, 105, 170, 0.08); border: 1px solid var(--line);
+    }
+    .mkt-empty {
+      padding: 18px 12px; text-align: center; font-size: 0.9rem; color: var(--muted);
+      border: 1px dashed var(--line); border-radius: 10px;
+    }
+    .mkt-list { display: grid; gap: 8px; }
+    .mkt-card { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); display: grid; gap: 4px; }
+    .mkt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mkt-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; color: var(--muted); }
+    .mkt-status {
+      font-size: 0.72rem; font-weight: 700; text-transform: capitalize;
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+      background: rgba(245, 158, 11, 0.16); color: #b45309;
+    }
+    .mkt-status.purchased { background: rgba(22, 163, 74, 0.14); color: #15803d; }
     @media print {
       body { background: #fff; padding: 0; }
       .toolbar, .tabs, .filters, .modal-backdrop, .chart-toggle, .chart-tip { display: none !important; }
@@ -279,13 +309,34 @@ export function buildInteractiveHtmlReport({
         var lbl = String((c && c.label) || "").toLowerCase();
         return /proof[_\\s-]*url|^proof$/.test(key) || /proof[_\\s-]*url|^proof$/.test(lbl);
       }
+      function isMarketingCol(c) {
+        var key = String((c && c.key) || "").toLowerCase();
+        return /^marketing[_\\s-]*items$/.test(key);
+      }
       function colDisplayLabel(c) {
-        return isProofCol(c) ? "Proof" : String((c && c.label) || (c && c.key) || "");
+        if (isProofCol(c)) return "Proof";
+        if (isMarketingCol(c)) return "Marketing";
+        return String((c && c.label) || (c && c.key) || "");
       }
       function isHttpUrl(v) {
         var s = String(v || "").trim().toLowerCase(); return s.indexOf("https://") === 0 || s.indexOf("http://") === 0;
       }
-      function renderCellValue(val, c) {
+      var CART_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>';
+      function renderMarketingBtn(val, rowIdx) {
+        var items = Array.isArray(val) ? val : [];
+        var count = items.length;
+        var title = count > 0
+          ? "View related marketing list items (" + count + ")"
+          : "View related marketing list items";
+        var badge = count > 0 ? '<span class="mkt-badge">' + count + "</span>" : "";
+        return '<button type="button" class="mkt-btn" data-mkt-idx="' + rowIdx + '" data-stop="1" title="' + esc(title) + '" aria-label="View related marketing list items">' + CART_SVG + badge + "</button>";
+      }
+      function renderCellValue(val, c, rowIdx) {
+        if (isMarketingCol(c)) {
+          if (rowIdx != null) return renderMarketingBtn(val, rowIdx);
+          var count = Array.isArray(val) ? val.length : 0;
+          return count > 0 ? esc(count + " linked item" + (count === 1 ? "" : "s")) : "No linked items";
+        }
         if (val == null || val === "") return "—";
         var s = String(val).trim();
         if (isProofCol(c) && isHttpUrl(s)) {
@@ -548,6 +599,47 @@ export function buildInteractiveHtmlReport({
         }
       }
 
+      function openMarketingModal(row) {
+        var items = Array.isArray(row && row.marketing_items) ? row.marketing_items : [];
+        var label = (row && (row.item || row.category || ("Expense #" + (row.expense_id || row.id || "")))) || "Expense";
+        document.getElementById("dmTitle").textContent = "Related Marketing List Items";
+        document.getElementById("dmSub").textContent = data.title || "";
+        var amt = row && row.expense_amount != null ? row.expense_amount : (row && row.total_cost != null ? row.total_cost : null);
+        var html = '<div class="mkt-summary"><strong>' + esc(label) + "</strong>";
+        if (row && row.expense_date) html += '<span style="opacity:0.8">' + esc(row.expense_date) + "</span>";
+        if (row && row.location_name) html += '<span style="opacity:0.8">' + esc(row.location_name) + "</span>";
+        if (amt != null && !isNaN(Number(amt))) html += '<strong style="margin-left:auto">&#8377;' + Number(amt).toFixed(2) + "</strong>";
+        html += "</div>";
+
+        if (items.length === 0) {
+          html += '<div class="mkt-empty">No marketing list items are linked to this expense.</div>';
+        } else {
+          html += '<div class="mkt-list">';
+          for (var i = 0; i < items.length; i++) {
+            var it = items[i] || {};
+            var qty = it.quantity != null && it.quantity !== "" ? Number(it.quantity) + (it.unitName ? " " + it.unitName : "") : "";
+            var pQty = it.purchasedQuantity != null && it.purchasedQuantity !== "" ? Number(it.purchasedQuantity) + (it.purchasedUnitName ? " " + it.purchasedUnitName : "") : "";
+            html += '<div class="mkt-card"><div class="mkt-head"><strong>' + esc(it.itemName || "Unnamed item") + "</strong>";
+            if (it.status) {
+              var stCls = String(it.status).toLowerCase() === "purchased" ? " purchased" : "";
+              html += '<span class="mkt-status' + stCls + '">' + esc(it.status) + "</span>";
+            }
+            html += '</div><div class="mkt-meta">';
+            if (it.categoryName) html += "<span>" + esc(it.categoryName) + "</span>";
+            if (qty) html += "<span>Planned: " + esc(qty) + "</span>";
+            if (pQty) html += "<span>Purchased: " + esc(pQty) + "</span>";
+            if (it.approximateCost != null && it.approximateCost !== "") html += "<span>Est: &#8377;" + Number(it.approximateCost).toFixed(2) + "</span>";
+            if (items.length === 1 && it.expensePrice != null && it.expensePrice !== "") html += "<span>Actual: &#8377;" + Number(it.expensePrice).toFixed(2) + "</span>";
+            if (it.purchaseDate) html += "<span>Date: " + esc(it.purchaseDate) + "</span>";
+            if (it.locationName) html += "<span>" + esc(it.locationName) + "</span>";
+            html += "</div></div>";
+          }
+          html += "</div>";
+        }
+        document.getElementById("dmBody").innerHTML = html;
+        document.getElementById("detailBackdrop").classList.add("open");
+      }
+
       function openDetail(row, cols) {
         var firstVal = cols.length ? (row[cols[0].key] ?? "Details") : "Details";
         document.getElementById("dmTitle").textContent = String(firstVal || "Details");
@@ -647,7 +739,7 @@ export function buildInteractiveHtmlReport({
             t += '<tr class="clickable" data-idx="' + idx + '">';
             cols.forEach(function (c) {
               var val = r[c.key];
-              t += '<td' + (c.align === "right" ? ' class="num"' : "") + ">" + renderCellValue(val, c) + "</td>";
+              t += '<td' + (c.align === "right" ? ' class="num"' : "") + ">" + renderCellValue(val, c, idx) + "</td>";
             });
             t += "</tr>";
           });
@@ -655,6 +747,12 @@ export function buildInteractiveHtmlReport({
           tbl.innerHTML = t;
 
           tbl.onclick = function (ev) {
+            var mktBtn = ev.target.closest("[data-mkt-idx]");
+            if (mktBtn) {
+              var mRow = filtered[Number(mktBtn.getAttribute("data-mkt-idx"))];
+              if (mRow) openMarketingModal(mRow);
+              return;
+            }
             if (ev.target.closest("[data-stop]")) return;
             var th = ev.target.closest("[data-sort]");
             if (th) {

@@ -236,7 +236,7 @@ export async function exportReportHtml(req, res) {
             const key = String(c?.key || c?.field || c?.accessor || c?.label || "");
             return { key, label: String(c?.label || c?.header || key) };
           })
-          .filter((c) => c.key && c.key !== "proof_key" && c.key !== "proofKey" && c.key !== "has_proof" && c.key !== "proof_url")
+          .filter((c) => c.key && c.key !== "proof_key" && c.key !== "proofKey" && c.key !== "has_proof" && c.key !== "proof_url" && c.key !== "marketing_items")
           .map((c) => ({
             ...c,
             align: /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(`${c.key} ${c.label}`)
@@ -244,7 +244,7 @@ export async function exportReportHtml(req, res) {
               : "left",
           }));
 
-        rawExpenseCols = [...baseRawCols, { key: "proof_url", label: "Proof", align: "left" }];
+        rawExpenseCols = [...baseRawCols, { key: "proof_url", label: "Proof", align: "left" }, { key: "marketing_items", label: "Marketing", align: "left" }];
         rawExpenseRows = dRows.map((r) => {
           const copy = { ...r };
           const pk = String(r?.proof_key || r?.proofKey || "").trim();
