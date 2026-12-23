@@ -351,3 +351,97 @@
   color: var(--muted);
   white-space: nowrap;
 }
+
+/* Wake-word voice controls & blink highlights */
+.raja-fab-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.raja-voice-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(23, 105, 170, 0.28));
+  background: var(--card, #ffffff);
+  color: var(--primary, #1769aa);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(16, 42, 67, 0.16);
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.raja-voice-btn.is-on {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+
+.raja-voice-btn.is-awake {
+  background: #d97706;
+  color: #ffffff;
+  border-color: #d97706;
+  animation: rajaVoicePulse 1s ease-in-out infinite;
+}
+
+.raja-voice-toast {
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(16, 42, 67, 0.94);
+  color: #ffffff;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+  margin-bottom: 8px;
+  align-self: flex-end;
+  pointer-events: auto;
+}
+
+@keyframes rajaVoicePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55); transform: scale(1); }
+  50% { box-shadow: 0 0 0 10px rgba(217, 119, 6, 0); transform: scale(1.06); }
+}
+
+@keyframes rajaInputBlink {
+  0%, 100% {
+    outline: 3px solid rgba(23, 105, 170, 0.2);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 0 rgba(23, 105, 170, 0);
+  }
+  50% {
+    outline: 3px solid #f59e0b;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.32);
+  }
+}
+
+.raja-blink-input {
+  animation: rajaInputBlink 0.6s ease-in-out 3 !important;
+  position: relative;
+  z-index: 5;
+}
+
+@keyframes rajaButtonBlink {
+  0%, 100% {
+    outline: 3px solid rgba(15, 118, 110, 0.25);
+    outline-offset: 2px;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0);
+  }
+  50% {
+    outline: 3px solid #0f766e;
+    outline-offset: 3px;
+    transform: scale(1.06);
+    box-shadow: 0 0 0 10px rgba(15, 118, 110, 0.34);
+  }
+}
+
+.raja-blink-button {
+  animation: rajaButtonBlink 0.32s ease-in-out 2 !important;
+  position: relative;
+  z-index: 5;
+}

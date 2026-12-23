@@ -372,14 +372,16 @@ function fillFieldInDom(root, fieldHint, rawValue) {
       return { ok: false, reason: `Option "${rawValue}" wasn't found in "${fieldHint}".` };
     }
     setReactControlValue(target, option.value);
+    void blinkElement(target, "input");
     return { ok: true, applied: option.textContent?.trim() || rawValue, label: fieldHint };
   }
 
   setReactControlValue(target, rawValue);
+  void blinkElement(target, "input");
   return { ok: true, applied: rawValue, label: fieldHint };
 }
 
-function clickButtonOrTabInDom(root, targetText, { tabsOnly = false } = {}) {
+async function clickButtonOrTabInDom(root, targetText, { tabsOnly = false } = {}) {
   if (!root) return { ok: false };
   const wanted = norm(targetText);
   const selector = tabsOnly
@@ -391,7 +393,7 @@ function clickButtonOrTabInDom(root, targetText, { tabsOnly = false } = {}) {
   const exact = candidates.find((el) => norm(el.textContent) === wanted);
   const match = exact || candidates.find((el) => norm(el.textContent).includes(wanted));
   if (!match) return { ok: false };
-  match.scrollIntoView({ behavior: "smooth", block: "center" });
+  await blinkElement(match, "button");
   match.click();
   return { ok: true, label: match.textContent?.trim() || targetText };
 }
@@ -418,14 +420,14 @@ function scrollToSectionInDom(root, headingText) {
   return { ok: true, label: target.textContent?.trim() || headingText };
 }
 
-function paginateInDom(root, action, pageNum = null) {
+async function paginateInDom(root, action, pageNum = null) {
   if (!root) return { ok: false, reason: "No page content loaded." };
   const buttons = [...root.querySelectorAll("button")].filter((el) => el.offsetParent !== null);
 
   if (action === "goto" && pageNum != null) {
     const match = buttons.find((el) => norm(el.textContent) === String(pageNum));
     if (match && !match.disabled) {
-      match.scrollIntoView({ behavior: "smooth", block: "center" });
+      await blinkElement(match, "button");
       match.click();
       return { ok: true, text: `Moved to page ${pageNum}.` };
     }
@@ -450,7 +452,7 @@ function paginateInDom(root, action, pageNum = null) {
   if (match.disabled) {
     return { ok: false, reason: `Already at the ${action === "next" || action === "last" ? "last" : "first"} page.` };
   }
-  match.scrollIntoView({ behavior: "smooth", block: "center" });
+  await blinkElement(match, "button");
   match.click();
   return { ok: true, text: `Switched to the ${action} page.` };
 }
@@ -743,6 +745,7 @@ function promptForFilterStep(fields, index) {
 }
 
 import { answerFeatureQuestion } from "./rajaKnowledge";
+import { blinkElement } from "./rajaVoice";
 
 const GESTURE_ANSWERS = [
   {
@@ -897,7 +900,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
       }
       stepStatus = `Turned "${currentField.label}" ${targetState ? "On" : "Off"}.`;
     } else if (currentField.type === "tabs") {
-      const clicked = clickButtonOrTabInDom(root, input, { tabsOnly: true });
+      const clicked = await clickButtonOrTabInDom(root, input, { tabsOnly: true });
       if (!clicked.ok) {
         return {
           reply: `Tab "${input}" wasn't found.\n${promptForFilterStep(filterSession.fields, filterSession.index)}`,
@@ -1039,7 +1042,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   }
 
   // 1. Strictly text-only refusal for voice/audio/image requests
-  if (/\b(voice|mic|microphone|speak|audio|read aloud|tts|stt|photo|camera|upload image|attach)\b/.test(q)) {
+  if (/\b(photo|camera|upload image|attach)\b/.test(q)) {
     return {
       reply:
         "I'm a text-only assistant. Please type your request and I'll open pages, fill filters, scroll sections, or paginate for you.",
@@ -1097,23 +1100,23 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   // 6. Pagination commands
   const gotoMatch = q.match(/^(?:go to\s+)?page\s+(\d+)$/);
   if (gotoMatch) {
-    const res = paginateInDom(root, "goto", Number(gotoMatch[1]));
+    const res = await paginateInDom(root, "goto", Number(gotoMatch[1]));
     return { reply: res.ok ? res.text : res.reason };
   }
   if (/\b(next page|go next)\b/.test(q)) {
-    const res = paginateInDom(root, "next");
+    const res = await paginateInDom(root, "next");
     return { reply: res.ok ? res.text : res.reason };
   }
   if (/\b(prev page|previous page|go back page)\b/.test(q)) {
-    const res = paginateInDom(root, "prev");
+    const res = await paginateInDom(root, "prev");
     return { reply: res.ok ? res.text : res.reason };
   }
   if (/\b(first page)\b/.test(q)) {
-    const res = paginateInDom(root, "first");
+    const res = await paginateInDom(root, "first");
     return { reply: res.ok ? res.text : res.reason };
   }
   if (/\b(last page)\b/.test(q)) {
-    const res = paginateInDom(root, "last");
+    const res = await paginateInDom(root, "last");
     return { reply: res.ok ? res.text : res.reason };
   }
 
@@ -1154,10 +1157,10 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
       q.includes("last 30") ? "Last 30 Days" :
       q.includes("this week") ? "This Week" : null;
     if (presetHit) {
-      clickButtonOrTabInDom(freshRoot, presetHit);
+      await clickButtonOrTabInDom(freshRoot, presetHit);
       await waitMs(180);
     }
-    const clicked = clickButtonOrTabInDom(freshRoot, "Download Excel");
+    const clicked = await clickButtonOrTabInDom(freshRoot, "Download Excel");
     return {
       reply: clicked.ok
         ? `Opened Recipe List${presetHit ? ` (${presetHit})` : ""} and started downloading the Excel file.`
@@ -1180,7 +1183,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   const tabMatch = input.match(/^(?:switch to|open tab|go to tab|tab)\s+(.+)$/i);
   if (tabMatch) {
     const label = tabMatch[1].replace(/\s+tab$/i, "").trim();
-    const res = clickButtonOrTabInDom(root, label, { tabsOnly: true });
+    const res = await clickButtonOrTabInDom(root, label, { tabsOnly: true });
     return {
       reply: res.ok ? `Switched to the "${res.label}" tab.` : `I couldn't find a "${label}" tab on this page.`,
     };
@@ -1190,13 +1193,13 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   const clickMatch = input.match(/^(?:click|press|tap|download|export)\s+(.+)$/i);
   if (clickMatch) {
     const label = clickMatch[1].trim();
-    const res = clickButtonOrTabInDom(root, label);
+    const res = await clickButtonOrTabInDom(root, label);
     if (res.ok) {
       return { reply: `Clicked "${res.label}".` };
     }
   }
   if (/^(this week|next week|this month|last 30 days|refresh preview|download excel|download pdf)$/.test(q)) {
-    const res = clickButtonOrTabInDom(root, q);
+    const res = await clickButtonOrTabInDom(root, q);
     if (res.ok) return { reply: `Clicked "${res.label}".` };
   }
 
@@ -1378,6 +1381,7 @@ export async function clearAllPageFilters(mainContentRef) {
   });
 
   if (clearBtn) {
+    await blinkElement(clearBtn, "button");
     clearBtn.click();
     await waitMs(80);
     return { ok: true, reply: "Cleared all filters on this page." };

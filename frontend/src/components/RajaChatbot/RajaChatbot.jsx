@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { MessageSquare, Send, Trash2, X } from "lucide-react";
+import { MessageSquare, Mic, MicOff, Send, Trash2, X } from "lucide-react";
 import {
   RAJA_ROUTES,
   canAccessRoute,
@@ -17,6 +17,7 @@ import {
   selectLiveSuggestion,
   syncAndReadSuggestions,
 } from "./rajaEngine";
+import { isVoiceSupported, parseWakeWord, startRajaVoiceListener } from "./rajaVoice";
 import "./rajaChatbot.css";
 
 const QUICK_PROMPTS = [
@@ -104,6 +105,18 @@ function renderPlainText(text) {
 
 export default function RajaChatbot({ user, currentPath, navigate, mainContentRef }) {
   const [open, setOpen] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(() => {
+    try {
+      return window.localStorage.getItem("daily-expenses:raja-voice-enabled") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [voiceStatus, setVoiceStatus] = useState("off");
+  const [voiceToast, setVoiceToast] = useState("");
+  const voiceAwakeUntilRef = useRef(0);
+  const voiceToastTimerRef = useRef(null);
+  const sendMessageRef = useRef(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [filterSession, setFilterSession] = useState(null);
@@ -311,6 +324,103 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       setBusy(false);
     }
   };
+
+  sendMessageRef.current = sendMessage;
+
+  const showVoiceToast = (msg, durationMs = 4200) => {
+    setVoiceToast(String(msg || ""));
+    window.clearTimeout(voiceToastTimerRef.current);
+    voiceToastTimerRef.current = window.setTimeout(() => setVoiceToast(""), durationMs);
+  };
+
+  useEffect(() => {
+    try {
+      if (voiceEnabled) window.localStorage.setItem("daily-expenses:raja-voice-enabled", "1");
+      else window.localStorage.removeItem("daily-expenses:raja-voice-enabled");
+    } catch {
+      // ignore storage errors
+    }
+    if (!voiceEnabled) {
+      setVoiceStatus("off");
+      voiceAwakeUntilRef.current = 0;
+      return undefined;
+    }
+    if (!isVoiceSupported()) {
+      setVoiceStatus("error");
+      showVoiceToast("Speech recognition is not supported on this device.");
+      return undefined;
+    }
+
+    const stop = startRajaVoiceListener({
+      lang: "en-IN",
+      onStatus: (st) => setVoiceStatus(st),
+      onError: (msg) => {
+        setVoiceStatus("error");
+        showVoiceToast(msg);
+      },
+      onFinalTranscript: async (transcript) => {
+        const now = Date.now();
+        const wake = parseWakeWord(transcript);
+
+        let commandToRun = "";
+        if (wake.woke) {
+          if (wake.command) {
+            voiceAwakeUntilRef.current = 0;
+            commandToRun = wake.command;
+          } else {
+            // Bare "Hey Raja" -> listen for the command for the next 8 seconds without opening chat
+            voiceAwakeUntilRef.current = now + 8000;
+            setVoiceStatus("awake");
+            showVoiceToast('Listening… say your command (no need to open chat).', 7500);
+            window.setTimeout(() => {
+              if (Date.now() >= voiceAwakeUntilRef.current) {
+                setVoiceStatus((prev) => (prev === "awake" ? "listening" : prev));
+              }
+            }, 8200);
+            return;
+          }
+        } else if (now < voiceAwakeUntilRef.current) {
+          voiceAwakeUntilRef.current = 0;
+          setVoiceStatus("listening");
+          commandToRun = transcript;
+        } else {
+          return;
+        }
+
+        if (!commandToRun) return;
+        showVoiceToast(`Raja heard: "${commandToRun}"`, 2500);
+
+        // Execute silently WITHOUT opening the chat panel
+        const tsUser = Date.now();
+        setMessages((prev) => [
+          ...prev,
+          { id: `vu-${tsUser}`, role: "user", text: commandToRun, ts: tsUser },
+        ]);
+        try {
+          const result = await executeRajaCommand(commandToRun, {
+            user,
+            currentPath,
+            navigate,
+            mainContentRef,
+            filterSession: null,
+          });
+          const replyText = String(result?.reply || "Done.").replace(/\*\*/g, "");
+          setMessages((prev) => [
+            ...prev,
+            { id: `vb-${Date.now()}`, role: "bot", text: replyText, ts: Date.now() },
+          ]);
+          showVoiceToast(`Raja: ${replyText.split("\n")[0].slice(0, 110)}`, 4500);
+        } catch (err) {
+          showVoiceToast(`Raja error: ${err?.message || "Could not run command"}`, 4000);
+        }
+      },
+    });
+
+    return () => {
+      stop();
+      window.clearTimeout(voiceToastTimerRef.current);
+    };
+  }, [voiceEnabled, user, currentPath, navigate, mainContentRef]);
 
   const handleConfirm = async (msgId, pendingAction) => {
     if (!pendingAction?.action) return;
@@ -716,16 +826,37 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
         </section>
       )}
 
+      {!open && voiceToast ? (
+        <div className="raja-voice-toast" role="status" aria-live="polite">
+          {voiceToast}
+        </div>
+      ) : null}
+
       {!open && (
-        <button
-          type="button"
-          className="raja-fab"
-          onClick={() => setOpen(true)}
-          aria-label="Open Raja text-only assistant"
-        >
-          <MessageSquare size={18} />
-          <span>Raja</span>
-        </button>
+        <div className="raja-fab-group">
+          <button
+            type="button"
+            className={`raja-voice-btn${voiceStatus === "awake" ? " is-awake" : voiceEnabled ? " is-on" : ""}`}
+            onClick={() => setVoiceEnabled((v) => !v)}
+            title={
+              voiceEnabled
+                ? 'Listening for "Hey Raja" (tap to mute)'
+                : 'Enable "Hey Raja" voice commands'
+            }
+            aria-label={voiceEnabled ? "Disable Hey Raja voice commands" : "Enable Hey Raja voice commands"}
+          >
+            {voiceEnabled ? <Mic size={18} /> : <MicOff size={18} />}
+          </button>
+          <button
+            type="button"
+            className="raja-fab"
+            onClick={() => setOpen(true)}
+            aria-label="Open Raja assistant"
+          >
+            <MessageSquare size={18} />
+            <span>Raja</span>
+          </button>
+        </div>
       )}
     </div>
   );

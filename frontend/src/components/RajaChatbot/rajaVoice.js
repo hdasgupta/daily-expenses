@@ -1,0 +1,327 @@
+/**
+ * @file frontend/src/components/RajaChatbot/rajaVoice.js
+ * @description Wake-word ("Hey Raja") speech recognition with Web Audio noise reduction and DOM blink helpers.
+ */
+
+const WAKE_WORD_REGEX =
+  /\b(?:hey|hay|hi|hello|ok|okay)\s+(?:raja|raza|rajaa|rajaah|rajah|roger)\b[\s,.:;-]*(.*)$/i;
+
+export function parseWakeWord(transcript) {
+  const raw = String(transcript || "").trim();
+  if (!raw) return { woke: false, command: "" };
+  const m = raw.match(WAKE_WORD_REGEX);
+  if (!m) return { woke: false, command: "" };
+  return {
+    woke: true,
+    command: String(m[1] || "").trim(),
+  };
+}
+
+export function isVoiceSupported() {
+  if (typeof window === "undefined") return false;
+  if (window.DailyExpensesSpeech && typeof window.DailyExpensesSpeech.isAvailable === "function") {
+    try {
+      return Boolean(window.DailyExpensesSpeech.isAvailable());
+    } catch {
+      return false;
+    }
+  }
+  return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+
+export function blinkElement(el, kind = "input") {
+  if (!el || typeof el.classList === "undefined") {
+    return Promise.resolve();
+  }
+  const className = kind === "button" ? "raja-blink-button" : "raja-blink-input";
+  try {
+    el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+  } catch {
+    // ignore
+  }
+  // Restart animation cleanly if already present
+  el.classList.remove(className);
+  // eslint-disable-next-line no-unused-expressions
+  el.offsetWidth;
+  el.classList.add(className);
+
+  const waitBeforeActionMs = kind === "button" ? 650 : 0;
+  const clearAfterMs = kind === "button" ? 1100 : 1900;
+
+  window.setTimeout(() => {
+    try {
+      el.classList.remove(className);
+    } catch {
+      // ignore
+    }
+  }, clearAfterMs);
+
+  if (waitBeforeActionMs > 0) {
+    return new Promise((resolve) => window.setTimeout(resolve, waitBeforeActionMs));
+  }
+  return Promise.resolve();
+}
+
+/**
+ * Opens a noise-suppressed audio stream (echo cancellation, noise suppression, auto gain control)
+ * and attaches a speech-band biquad filter (120Hz high-pass -> 3800Hz low-pass) to reduce background
+ * fan/rumble/hiss and monitor ambient RMS energy as a speech gate.
+ */
+async function createNoiseReductionPipeline() {
+  if (
+    typeof navigator === "undefined" ||
+    !navigator.mediaDevices ||
+    typeof navigator.mediaDevices.getUserMedia !== "function"
+  ) {
+    return null;
+  }
+
+  let stream = null;
+  let audioCtx = null;
+  let isSpeechActive = () => true;
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+      },
+      video: false,
+    });
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      audioCtx = new AudioCtx();
+      const source = audioCtx.createMediaStreamSource(stream);
+
+      const highPass = audioCtx.createBiquadFilter();
+      highPass.type = "highpass";
+      highPass.frequency.value = 120;
+      highPass.Q.value = 0.707;
+
+      const lowPass = audioCtx.createBiquadFilter();
+      lowPass.type = "lowpass";
+      lowPass.frequency.value = 3800;
+      lowPass.Q.value = 0.707;
+
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.8;
+
+      source.connect(highPass);
+      highPass.connect(lowPass);
+      lowPass.connect(analyser);
+
+      const buffer = new Uint8Array(analyser.frequencyBinCount);
+      let noiseFloor = 0.012;
+      let lastSpeechAt = Date.now();
+
+      isSpeechActive = () => {
+        try {
+          analyser.getByteTimeDomainData(buffer);
+          let sumSq = 0;
+          for (let i = 0; i < buffer.length; i++) {
+            const norm = (buffer[i] - 128) / 128;
+            sumSq += norm * norm;
+          }
+          const rms = Math.sqrt(sumSq / buffer.length);
+          // Adapt ambient noise floor slowly when quiet
+          if (rms < noiseFloor * 1.4) {
+            noiseFloor = noiseFloor * 0.92 + rms * 0.08;
+          }
+          const threshold = Math.max(0.015, noiseFloor * 1.85);
+          if (rms >= threshold) {
+            lastSpeechAt = Date.now();
+            return true;
+          }
+          // Allow brief grace window after speech drops
+          return Date.now() - lastSpeechAt < 1800;
+        } catch {
+          return true;
+        }
+      };
+    }
+  } catch {
+    // Mic pipeline unavailable — SpeechRecognition can still run on platforms that manage its own mic
+    return null;
+  }
+
+  return {
+    isSpeechActive,
+    destroy: () => {
+      try {
+        if (audioCtx) void audioCtx.close();
+      } catch {
+        // ignore
+      }
+      try {
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+      } catch {
+        // ignore
+      }
+    },
+  };
+}
+
+export function startRajaVoiceListener({
+  onFinalTranscript,
+  onStatus,
+  onError,
+  lang = "en-IN",
+}) {
+  let stopped = false;
+  let restartTimer = null;
+  let recognition = null;
+  let nrPipeline = null;
+
+  const scheduleRestart = (delayMs = 500) => {
+    if (stopped) return;
+    window.clearTimeout(restartTimer);
+    restartTimer = window.setTimeout(() => {
+      if (!stopped) startOnce();
+    }, delayMs);
+  };
+
+  // Path 1: Native Android Speech Bridge
+  const nativeSpeech =
+    typeof window !== "undefined" &&
+    window.DailyExpensesSpeech &&
+    typeof window.DailyExpensesSpeech.startListening === "function"
+      ? window.DailyExpensesSpeech
+      : null;
+
+  if (nativeSpeech) {
+    const prevHandler = window.__onNativeVoiceEvent;
+    window.__onNativeVoiceEvent = (ev) => {
+      if (stopped) return;
+      const type = String(ev?.type || "");
+      const value = String(ev?.value || "").trim();
+      if (type === "start") {
+        onStatus?.("listening");
+      } else if (type === "final" && value) {
+        onFinalTranscript?.(value);
+      } else if (type === "error") {
+        if (value === "not-allowed") {
+          onError?.("Microphone permission denied.");
+          onStatus?.("error");
+          stopped = true;
+          return;
+        }
+        if (value !== "no-speech") {
+          onStatus?.("retrying");
+        }
+        scheduleRestart(value === "network" ? 1800 : 450);
+      } else if (type === "end") {
+        scheduleRestart(350);
+      }
+    };
+
+    const startOnce = () => {
+      if (stopped) return;
+      try {
+        nativeSpeech.startListening(lang);
+      } catch {
+        scheduleRestart(1200);
+      }
+    };
+
+    startOnce();
+
+    return () => {
+      stopped = true;
+      window.clearTimeout(restartTimer);
+      try {
+        nativeSpeech.stopListening();
+      } catch {
+        // ignore
+      }
+      if (window.__onNativeVoiceEvent !== prevHandler) {
+        window.__onNativeVoiceEvent = prevHandler || null;
+      }
+    };
+  }
+
+  // Path 2: Web Speech API + Web Audio noise reduction
+  const SR =
+    typeof window !== "undefined"
+      ? window.SpeechRecognition || window.webkitSpeechRecognition
+      : null;
+
+  if (!SR) {
+    onError?.("Speech recognition is not supported in this browser.");
+    return () => {};
+  }
+
+  const startOnce = () => {
+    if (stopped) return;
+    try {
+      recognition = new SR();
+      recognition.lang = lang;
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        if (!stopped) onStatus?.("listening");
+      };
+
+      recognition.onresult = (event) => {
+        if (stopped) return;
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          if (!result || !result.isFinal) continue;
+          // Noise gate: skip low-energy ambient false triggers when Web Audio pipeline is active
+          if (nrPipeline && !nrPipeline.isSpeechActive()) continue;
+          const text = String(result[0]?.transcript || "").trim();
+          if (text) onFinalTranscript?.(text);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        const errCode = String(event?.error || "");
+        if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+          onError?.("Microphone permission denied.");
+          onStatus?.("error");
+          stopped = true;
+          return;
+        }
+        if (errCode !== "no-speech" && errCode !== "aborted") {
+          onStatus?.("retrying");
+        }
+      };
+
+      recognition.onend = () => {
+        if (!stopped) scheduleRestart(400);
+      };
+
+      recognition.start();
+    } catch {
+      scheduleRestart(1200);
+    }
+  };
+
+  void (async () => {
+    nrPipeline = await createNoiseReductionPipeline();
+    if (!stopped) startOnce();
+  })();
+
+  return () => {
+    stopped = true;
+    window.clearTimeout(restartTimer);
+    try {
+      if (recognition) {
+        recognition.onend = null;
+        recognition.stop();
+      }
+    } catch {
+      // ignore
+    }
+    recognition = null;
+    if (nrPipeline) {
+      nrPipeline.destroy();
+      nrPipeline = null;
+    }
+  };
+}
