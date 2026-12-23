@@ -282,16 +282,18 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                     <button
                       type="button"
                       className="primary raja-confirm-btn"
+                      disabled={busy}
                       onClick={() => void handleConfirm(msg.id, msg.pendingAction)}
                     >
-                      Confirm
+                      {msg.pendingAction.confirmLabel || "Confirm"}
                     </button>
                     <button
                       type="button"
                       className="secondary raja-confirm-btn"
+                      disabled={busy}
                       onClick={() => handleCancel(msg.id)}
                     >
-                      Cancel
+                      {msg.pendingAction.cancelLabel || "Cancel"}
                     </button>
                   </div>
                 )}

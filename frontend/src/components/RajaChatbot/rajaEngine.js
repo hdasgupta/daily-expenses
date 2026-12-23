@@ -676,6 +676,57 @@ export function collectPageFilterFields(root) {
   return { locationInfo, fields };
 }
 
+function findActiveFormSubmitButton(root) {
+  if (!root) return null;
+  const ignorePattern = /^(cancel|reset|clear|close|back|skip|delete|remove|edit|hide|show|filters?|next|prev|previous|today|auto gps)/i;
+  const candidates = [
+    ...root.querySelectorAll('form button[type="submit"], form input[type="submit"], form button.primary'),
+  ].filter((el) => el.offsetParent !== null && !el.closest(".raja-widget"));
+
+  for (const el of candidates) {
+    const raw =
+      el.tagName.toLowerCase() === "input"
+        ? el.value
+        : el.textContent || el.getAttribute("aria-label") || "";
+    const label = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!label || ignorePattern.test(label)) continue;
+    return { el, label, disabled: Boolean(el.disabled) };
+  }
+
+  // Fallback for non-<form> filter bars with an explicit Apply / Refresh Preview / Generate button
+  const fallbackLabels = ["Refresh Preview", "Apply Filters", "Generate", "Submit", "Save"];
+  const allButtons = [...root.querySelectorAll("button")].filter(
+    (el) => el.offsetParent !== null && !el.closest(".raja-widget"),
+  );
+  for (const wanted of fallbackLabels) {
+    const match = allButtons.find((el) => norm(el.textContent) === norm(wanted));
+    if (match) {
+      const label = String(match.textContent || wanted).replace(/\s+/g, " ").trim();
+      return { el: match, label, disabled: Boolean(match.disabled) };
+    }
+  }
+  return null;
+}
+
+function summarizeCurrentPageFields(root) {
+  const { locationInfo, fields } = collectPageFilterFields(root);
+  const lines = [];
+  if (locationInfo?.value) {
+    lines.push(`• Location: ${locationInfo.value}`);
+  }
+  for (const f of fields || []) {
+    const val = String(f.currentValue || "").trim();
+    if (!val) continue;
+    let displayVal = val;
+    if (f.type === "select" && Array.isArray(f.options)) {
+      const opt = f.options.find((o) => String(o.value) === val || norm(o.label) === norm(val));
+      if (opt?.label) displayVal = opt.label;
+    }
+    lines.push(`• ${f.label}: ${displayVal}`);
+  }
+  return lines.length ? lines.join("\n") : "• No values entered yet";
+}
+
 function promptForFilterStep(fields, index) {
   const f = fields[index];
   const stepNum = index + 1;
@@ -802,13 +853,48 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
       };
     }
 
-    // All filters finished — click Refresh/Apply button if present
-    const refreshed =
-      clickButtonOrTabInDom(root, "Refresh Preview").ok ||
-      clickButtonOrTabInDom(root, "Apply Filters").ok ||
-      clickButtonOrTabInDom(root, "Apply").ok;
+    // All inputs finished — summarize entered values and offer the original form's submit button
+    const summaryText = summarizeCurrentPageFields(root);
+    const submitInfo = findActiveFormSubmitButton(root);
+
+    if (submitInfo && !submitInfo.disabled) {
+      return {
+        reply: `${stepStatus}\n\nSummary:\n${summaryText}\n\nReady to submit?`,
+        filterSession: null,
+        showMinimize: true,
+        pendingAction: {
+          confirmLabel: submitInfo.label,
+          cancelLabel: "Cancel",
+          action: async () => {
+            if (!submitInfo.el || !submitInfo.el.isConnected) {
+              const retryBtn = findActiveFormSubmitButton(
+                mainContentRef?.current || document.querySelector(".main-content") || document.body,
+              );
+              if (!retryBtn || retryBtn.disabled) {
+                return { reply: `Couldn't click "${submitInfo.label}" right now. Please submit directly on the form.` };
+              }
+              retryBtn.el.click();
+              await waitMs(120);
+              return { reply: `Submitted using "${retryBtn.label}".` };
+            }
+            submitInfo.el.click();
+            await waitMs(120);
+            return { reply: `Submitted using "${submitInfo.label}".` };
+          },
+        },
+      };
+    }
+
+    if (submitInfo && submitInfo.disabled) {
+      return {
+        reply: `${stepStatus}\n\nSummary:\n${summaryText}\n\n"${submitInfo.label}" is currently disabled. Please complete any remaining required field on the form.`,
+        filterSession: null,
+        showMinimize: true,
+      };
+    }
+
     return {
-      reply: `${stepStatus}\nAll filters updated${refreshed ? " and preview refreshed" : ""}.`,
+      reply: `${stepStatus}\n\nSummary:\n${summaryText}\n\nAll fields updated.`,
       filterSession: null,
       showMinimize: true,
     };
