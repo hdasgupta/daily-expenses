@@ -144,7 +144,9 @@
 
 .dashboard-drilldown-table th:nth-child(7),
 .dashboard-drilldown-table td:nth-child(7) {
-  min-width: 210px;
+  white-space: nowrap;
+  width: 1%;
+  text-align: center;
 }
 
 .dashboard-drilldown-table th:nth-child(8),

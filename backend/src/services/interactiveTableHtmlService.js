@@ -318,6 +318,24 @@ export function buildInteractiveHtmlReport({
         var key = String((c && c.key) || "").toLowerCase();
         return /^comments?$/.test(key);
       }
+      function isShareCol(c) {
+        var key = String((c && c.key) || "").toLowerCase();
+        return /^shares?$/.test(key);
+      }
+      var USERS_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+      function parseShareEntries(row, colKey) {
+        if (row && row.share_price != null && !isNaN(Number(row.share_price))) {
+          return [{ name: row.survivor || "Survivor", amount: Number(row.share_price) }];
+        }
+        var raw = String((row && (row[colKey || "share"] != null ? row[colKey || "share"] : row.share)) || "").trim();
+        if (!raw) return [];
+        var lines = raw.replace(/,\\s*(?=[^,\\n]+:\\s*₹)/g, "\\n").split(/\\r?\\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        return lines.map(function (line) {
+          var m = line.match(/^(.+?):\\s*₹?\\s*([\\d.,]+)$/);
+          if (m) return { name: m[1].trim(), amount: Number(m[2].replace(/,/g, "")) };
+          return { name: line, amount: null };
+        });
+      }
       var COMMENT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h6"/></svg>';
       function colDisplayLabel(c) {
         if (isProofCol(c)) return "Proof";
@@ -338,6 +356,16 @@ export function buildInteractiveHtmlReport({
         return '<button type="button" class="mkt-btn" data-mkt-idx="' + rowIdx + '" data-stop="1" title="' + esc(title) + '" aria-label="View related marketing list items">' + CART_SVG + badge + "</button>";
       }
       function renderCellValue(val, c, rowIdx) {
+        if (isShareCol(c)) {
+          var rawSh = val == null ? "" : String(val).trim();
+          if (!rawSh) return "—";
+          if (rowIdx != null) {
+            var shCount = rawSh.replace(/,\\s*(?=[^,\\n]+:\\s*₹)/g, "\\n").split(/\\r?\\n/).filter(function (l) { return l.trim(); }).length;
+            var badge = shCount > 0 ? '<span class="mkt-badge">' + shCount + "</span>" : "";
+            return '<button type="button" class="mkt-btn" data-shr-idx="' + rowIdx + '" data-shr-key="' + esc(c.key) + '" data-stop="1" title="View shares (' + shCount + ')" aria-label="View shares">' + USERS_SVG + badge + "</button>";
+          }
+          return esc(rawSh);
+        }
         if (isCommentCol(c)) {
           var cmt = val == null ? "" : String(val).trim();
           if (!cmt) return "—";
@@ -613,6 +641,31 @@ export function buildInteractiveHtmlReport({
         }
       }
 
+      function openShareModal(row, colKey) {
+        var entries = parseShareEntries(row, colKey);
+        if (!entries.length) return;
+        var label = (row && (row.item || row.category || ("Expense #" + (row.expense_id || row.id || "")))) || "Expense";
+        document.getElementById("dmTitle").textContent = "Expense Shares";
+        document.getElementById("dmSub").textContent = label + (row && row.expense_date ? " · " + row.expense_date : "");
+        var total = 0;
+        var allNum = true;
+        var rowsHtml = "";
+        for (var i = 0; i < entries.length; i++) {
+          var e = entries[i];
+          var isNum = e.amount != null && isFinite(e.amount);
+          if (isNum) total += e.amount;
+          else allNum = false;
+          rowsHtml += "<tr><td>" + esc(e.name) + '</td><td class="num">' + (isNum ? "&#8377;" + e.amount.toFixed(2) : "—") + "</td></tr>";
+        }
+        var footHtml = entries.length > 1 && allNum
+          ? '<tfoot><tr><th>Total</th><th class="num">&#8377;' + total.toFixed(2) + "</th></tr></tfoot>"
+          : "";
+        document.getElementById("dmBody").innerHTML =
+          '<div class="table-wrap"><table><thead><tr><th>Survivor</th><th class="num">Share</th></tr></thead><tbody>' +
+          rowsHtml + "</tbody>" + footHtml + "</table></div>";
+        document.getElementById("detailBackdrop").classList.add("open");
+      }
+
       function openCommentModal(row, colKey) {
         var text = String((row && (row[colKey || "comment"] ?? row.comment)) || "").trim();
         if (!text) return;
@@ -759,7 +812,7 @@ export function buildInteractiveHtmlReport({
           var t = "<table><thead><tr>";
           cols.forEach(function (c) {
             var arrow = state.sortKey === c.key ? (state.sortDir === "asc" ? " ▲" : " ▼") : "";
-            var thCls = (isCommentCol(c) || isMarketingCol(c)) ? ' class="col-icon"' : (c.align === "right" ? ' class="num"' : "");
+            var thCls = (isCommentCol(c) || isMarketingCol(c) || isShareCol(c)) ? ' class="col-icon"' : (c.align === "right" ? ' class="num"' : "");
             t += '<th data-sort="' + esc(c.key) + '"' + thCls + ">" + esc(colDisplayLabel(c)) + arrow + "</th>";
           });
           t += "</tr></thead><tbody>";
@@ -767,7 +820,7 @@ export function buildInteractiveHtmlReport({
             t += '<tr class="clickable" data-idx="' + idx + '">';
             cols.forEach(function (c) {
               var val = r[c.key];
-              var tdCls = (isCommentCol(c) || isMarketingCol(c)) ? ' class="col-icon"' : (c.align === "right" ? ' class="num"' : "");
+              var tdCls = (isCommentCol(c) || isMarketingCol(c) || isShareCol(c)) ? ' class="col-icon"' : (c.align === "right" ? ' class="num"' : "");
               t += '<td' + tdCls + ">" + renderCellValue(val, c, idx) + "</td>";
             });
             t += "</tr>";
@@ -776,6 +829,12 @@ export function buildInteractiveHtmlReport({
           tbl.innerHTML = t;
 
           tbl.onclick = function (ev) {
+            var shrBtn = ev.target.closest("[data-shr-idx]");
+            if (shrBtn) {
+              var sRow = filtered[Number(shrBtn.getAttribute("data-shr-idx"))];
+              if (sRow) openShareModal(sRow, shrBtn.getAttribute("data-shr-key"));
+              return;
+            }
             var cmtBtn = ev.target.closest("[data-cmt-idx]");
             if (cmtBtn) {
               var cRow = filtered[Number(cmtBtn.getAttribute("data-cmt-idx"))];

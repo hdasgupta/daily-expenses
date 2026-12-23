@@ -38,6 +38,7 @@ import {
   Share2,
   MessageSquareText,
   ShoppingCart,
+  Users,
   CheckCircle2,
   UserRoundX,
   Trash2,
@@ -622,6 +623,7 @@ export default function Reports({ user, navigate }) {
   const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
   const [marketingItemsModalRow, setMarketingItemsModalRow] = useState(null);
   const [commentModalRow, setCommentModalRow] = useState(null);
+  const [shareModalRow, setShareModalRow] = useState(null);
   const [scheduleEmailModal, setScheduleEmailModal] = usePersistedModalState(
     "scheduleEmailModal",
     false,
@@ -1381,7 +1383,7 @@ export default function Reports({ user, navigate }) {
       const parts = cols
         .filter((col) => col !== "marketing_items")
         .map((col) => {
-          if (col === "comment") return String(row[col] ?? "").trim();
+          if (col === "comment" || col === "share") return String(row[col] ?? "").trim();
           const val = renderCell ? renderCell(row, col) : row[col];
           return String(val ?? "").trim();
         })
@@ -1626,26 +1628,44 @@ export default function Reports({ user, navigate }) {
     }
 
     if (column === "share") {
-      const value = row[column];
-      if (value === null || value === undefined || value === "") {
-        return "—";
-      }
-      const lines =
-        column === "share"
-          ? String(value)
-              .replace(/,\s*(?=[^,\n]+:\s*₹)/g, "\n")
-              .split(/\r?\n/)
-              .filter(Boolean)
-          : String(value).split(/\r?\n/);
+      const value = String(row.share ?? "").trim();
+      if (!value) return "—";
+      const count = value
+        .replace(/,\s*(?=[^,\n]+:\s*₹)/g, "\n")
+        .split(/\r?\n/)
+        .filter((l) => l.trim()).length;
       return (
-        <span style={{ whiteSpace: "pre-line" }}>
-          {lines.map((line, idx, arr) => (
-            <span key={idx}>
-              {line}
-              {idx < arr.length - 1 ? <br /> : null}
+        <button
+          className="icon-button soft"
+          type="button"
+          style={{ position: "relative" }}
+          title={count > 0 ? `View shares (${count})` : "View shares"}
+          aria-label="View shares"
+          onClick={() => setShareModalRow(row)}
+        >
+          <Users size={16} />
+          {count > 0 ? (
+            <span
+              style={{
+                position: "absolute",
+                top: "-4px",
+                right: "-4px",
+                minWidth: "16px",
+                height: "16px",
+                padding: "0 4px",
+                borderRadius: "999px",
+                fontSize: "10px",
+                fontWeight: 700,
+                lineHeight: "16px",
+                textAlign: "center",
+                background: "var(--primary, #1769aa)",
+                color: "#fff",
+              }}
+            >
+              {count}
             </span>
-          ))}
-        </span>
+          ) : null}
+        </button>
       );
     }
 
@@ -2645,6 +2665,84 @@ export default function Reports({ user, navigate }) {
             </div>
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(shareModalRow)}
+        title="Expense Shares"
+        onClose={() => setShareModalRow(null)}
+        footer={
+          <button type="button" className="primary" onClick={() => setShareModalRow(null)}>
+            Close
+          </button>
+        }
+      >
+        {shareModalRow ? (() => {
+          const raw = String(shareModalRow.share ?? "").trim();
+          const lines = raw
+            ? raw
+                .replace(/,\s*(?=[^,\n]+:\s*₹)/g, "\n")
+                .split(/\r?\n/)
+                .map((l) => l.trim())
+                .filter(Boolean)
+            : [];
+          const entries = lines.map((line) => {
+            const m = line.match(/^(.+?):\s*₹?\s*([\d.,]+)$/);
+            if (m) {
+              return { name: m[1].trim(), amount: Number(m[2].replace(/,/g, "")), raw: line };
+            }
+            return { name: line, amount: null, raw: line };
+          });
+          const total = entries.reduce((sum, e) => sum + (Number.isFinite(e.amount) ? e.amount : 0), 0);
+          return (
+            <div style={{ display: "grid", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "6px 12px",
+                  fontSize: "0.84rem",
+                  opacity: 0.85,
+                }}
+              >
+                <strong>
+                  {shareModalRow.item ||
+                    shareModalRow.category ||
+                    `Expense #${shareModalRow.expense_id || shareModalRow.id || ""}`}
+                </strong>
+                {shareModalRow.expense_date ? <span>{shareModalRow.expense_date}</span> : null}
+              </div>
+              <div className="table-scroll">
+                <table className="data-table" style={{ width: "100%" }}>
+                  <thead>
+                    <tr>
+                      <th>Survivor</th>
+                      <th className="number-cell">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entries.map((e, idx) => (
+                      <tr key={`${e.name}-${idx}`}>
+                        <td>{e.name}</td>
+                        <td className="number-cell">
+                          {Number.isFinite(e.amount) ? `₹${e.amount.toFixed(2)}` : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  {entries.length > 1 && entries.every((e) => Number.isFinite(e.amount)) ? (
+                    <tfoot>
+                      <tr>
+                        <th>Total</th>
+                        <th className="number-cell">₹{total.toFixed(2)}</th>
+                      </tr>
+                    </tfoot>
+                  ) : null}
+                </table>
+              </div>
+            </div>
+          );
+        })() : null}
       </Modal>
 
       <ProofViewer

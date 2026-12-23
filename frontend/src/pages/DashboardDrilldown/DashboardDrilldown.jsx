@@ -6,7 +6,7 @@
 
 import { money, formatExpenseType } from "../../lib/formatters.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, Filter, MessageSquareText, ShoppingCart } from "lucide-react";
+import { ArrowLeft, ExternalLink, Filter, MessageSquareText, ShoppingCart, Users } from "lucide-react";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import { api } from "../../lib/api";
 import Pagination from "../../components/Pagination/Pagination";
@@ -84,6 +84,7 @@ export default function DashboardDrilldown({ navigate }) {
   const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
   const [marketingItemsModalRow, setMarketingItemsModalRow] = useState(null);
   const [commentModalRow, setCommentModalRow] = useState(null);
+  const [shareModalRow, setShareModalRow] = useState(null);
   const [page, setPage] = useState(1);
   const pagination = usePagination("dashboard_drilldown", "expense_date", "desc");
 
@@ -368,20 +369,51 @@ export default function DashboardDrilldown({ navigate }) {
                             {money(row.expense_amount ?? row.total_cost)}
                           </td>
 
-                          <td className="number-cell" style={{ whiteSpace: "pre-line" }}>
-                            {row.share_price != null
-                              ? money(row.share_price)
-                              : row.share
-                                ? String(row.share)
-                                    .replace(/,\s*(?=[^,\n]+:\s*₹)/g, "\n")
-                                    .split(/\r?\n/)
-                                    .map((line, idx, arr) => (
-                                      <span key={idx}>
-                                        {line}
-                                        {idx < arr.length - 1 ? <br /> : null}
-                                      </span>
-                                    ))
-                                : "—"}
+                          <td style={{ textAlign: "center" }}>
+                            {(() => {
+                              const hasShare = row.share_price != null || Boolean(String(row.share ?? "").trim());
+                              if (!hasShare) return "—";
+                              const count =
+                                row.share_price != null
+                                  ? 1
+                                  : String(row.share ?? "")
+                                      .replace(/,\s*(?=[^,\n]+:\s*₹)/g, "\n")
+                                      .split(/\r?\n/)
+                                      .filter((l) => l.trim()).length;
+                              return (
+                                <button
+                                  className="icon-button soft"
+                                  type="button"
+                                  style={{ position: "relative" }}
+                                  title={count > 0 ? `View shares (${count})` : "View shares"}
+                                  aria-label="View shares"
+                                  onClick={() => setShareModalRow(row)}
+                                >
+                                  <Users size={15} />
+                                  {count > 0 ? (
+                                    <span
+                                      style={{
+                                        position: "absolute",
+                                        top: "-4px",
+                                        right: "-4px",
+                                        minWidth: "16px",
+                                        height: "16px",
+                                        padding: "0 4px",
+                                        borderRadius: "999px",
+                                        fontSize: "10px",
+                                        fontWeight: 700,
+                                        lineHeight: "16px",
+                                        textAlign: "center",
+                                        background: "var(--primary, #1769aa)",
+                                        color: "#fff",
+                                      }}
+                                    >
+                                      {count}
+                                    </span>
+                                  ) : null}
+                                </button>
+                              );
+                            })()}
                           </td>
 
                           <td>
@@ -663,6 +695,94 @@ export default function DashboardDrilldown({ navigate }) {
             </div>
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(shareModalRow)}
+        title="Expense Shares"
+        onClose={() => setShareModalRow(null)}
+        footer={
+          <button type="button" className="primary" onClick={() => setShareModalRow(null)}>
+            Close
+          </button>
+        }
+      >
+        {shareModalRow ? (() => {
+          let entries = [];
+          if (shareModalRow.share_price != null) {
+            entries = [
+              {
+                name: shareModalRow.survivor || "Survivor",
+                amount: Number(shareModalRow.share_price),
+              },
+            ];
+          } else {
+            const raw = String(shareModalRow.share ?? "").trim();
+            const lines = raw
+              ? raw
+                  .replace(/,\s*(?=[^,\n]+:\s*₹)/g, "\n")
+                  .split(/\r?\n/)
+                  .map((l) => l.trim())
+                  .filter(Boolean)
+              : [];
+            entries = lines.map((line) => {
+              const m = line.match(/^(.+?):\s*₹?\s*([\d.,]+)$/);
+              if (m) {
+                return { name: m[1].trim(), amount: Number(m[2].replace(/,/g, "")) };
+              }
+              return { name: line, amount: null };
+            });
+          }
+          const total = entries.reduce((sum, e) => sum + (Number.isFinite(e.amount) ? e.amount : 0), 0);
+          return (
+            <div style={{ display: "grid", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "6px 12px",
+                  fontSize: "0.84rem",
+                  opacity: 0.85,
+                }}
+              >
+                <strong>
+                  {shareModalRow.item ||
+                    shareModalRow.category ||
+                    `Expense #${shareModalRow.expense_id || shareModalRow.id || ""}`}
+                </strong>
+                {shareModalRow.expense_date ? <span>{dateValue(shareModalRow.expense_date)}</span> : null}
+              </div>
+              <div className="table-scroll">
+                <table className="data-table" style={{ width: "100%" }}>
+                  <thead>
+                    <tr>
+                      <th>Survivor</th>
+                      <th className="number-cell">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entries.map((e, idx) => (
+                      <tr key={`${e.name}-${idx}`}>
+                        <td>{e.name}</td>
+                        <td className="number-cell">
+                          {Number.isFinite(e.amount) ? money(e.amount) : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  {entries.length > 1 && entries.every((e) => Number.isFinite(e.amount)) ? (
+                    <tfoot>
+                      <tr>
+                        <th>Total</th>
+                        <th className="number-cell">{money(total)}</th>
+                      </tr>
+                    </tfoot>
+                  ) : null}
+                </table>
+              </div>
+            </div>
+          );
+        })() : null}
       </Modal>
 
       <ProofViewer
