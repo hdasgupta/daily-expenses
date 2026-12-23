@@ -4,7 +4,7 @@
  */
 
 const WAKE_WORD_REGEX =
-  /\b(?:hey|hay|hi|hello|ok|okay)\s+(?:raja|raza|rajaa|rajaah|rajah|roger)\b[\s,.:;-]*(.*)$/i;
+  /\b(?:hey|hay|hi|hello|ok|okay|a)\s+(?:raja|raza|rajaa|rajaah|rajah|roger|rajar|razar)\b[\s,.:;-]*(.*)$/i;
 
 export function parseWakeWord(transcript) {
   const raw = String(transcript || "").trim();
@@ -114,12 +114,20 @@ async function createNoiseReductionPipeline() {
       highPass.connect(lowPass);
       lowPass.connect(analyser);
 
+      // Resume suspended AudioContext so analyser does not read permanent silence (all 128s)
+      if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+        void audioCtx.resume().catch(() => {});
+      }
+
       const buffer = new Uint8Array(analyser.frequencyBinCount);
-      let noiseFloor = 0.012;
+      let noiseFloor = 0.008;
       let lastSpeechAt = Date.now();
+      let hasLiveSignal = false;
 
       isSpeechActive = () => {
         try {
+          // Never drop transcripts if AudioContext is suspended or blocked
+          if (!audioCtx || audioCtx.state !== "running") return true;
           analyser.getByteTimeDomainData(buffer);
           let sumSq = 0;
           for (let i = 0; i < buffer.length; i++) {
@@ -127,17 +135,21 @@ async function createNoiseReductionPipeline() {
             sumSq += norm * norm;
           }
           const rms = Math.sqrt(sumSq / buffer.length);
+          // If analyser returns flat digital silence, fail open so speech is never dropped
+          if (rms > 0.0005) hasLiveSignal = true;
+          if (!hasLiveSignal) return true;
+
           // Adapt ambient noise floor slowly when quiet
           if (rms < noiseFloor * 1.4) {
             noiseFloor = noiseFloor * 0.92 + rms * 0.08;
           }
-          const threshold = Math.max(0.015, noiseFloor * 1.85);
+          const threshold = Math.max(0.012, noiseFloor * 1.65);
           if (rms >= threshold) {
             lastSpeechAt = Date.now();
             return true;
           }
           // Allow brief grace window after speech drops
-          return Date.now() - lastSpeechAt < 1800;
+          return Date.now() - lastSpeechAt < 2500;
         } catch {
           return true;
         }
@@ -200,6 +212,9 @@ export function startRajaVoiceListener({
       const value = String(ev?.value || "").trim();
       if (type === "start") {
         onStatus?.("listening");
+      } else if (type === "processing") {
+        // Android recognizer finished capturing speech and is computing final results.
+        // Do not restart here; wait for "final"/"end".
       } else if (type === "final" && value) {
         onFinalTranscript?.(value);
       } else if (type === "error") {
@@ -209,12 +224,16 @@ export function startRajaVoiceListener({
           stopped = true;
           return;
         }
+        if (value === "busy") {
+          scheduleRestart(1200);
+          return;
+        }
         if (value !== "no-speech") {
           onStatus?.("retrying");
         }
-        scheduleRestart(value === "network" ? 1800 : 450);
+        scheduleRestart(value === "network" ? 1800 : 500);
       } else if (type === "end") {
-        scheduleRestart(350);
+        scheduleRestart(450);
       }
     };
 
@@ -302,9 +321,13 @@ export function startRajaVoiceListener({
     }
   };
 
+  // Start SpeechRecognition immediately so getUserMedia never delays or blocks mic access on mobile.
+  // Attach the Web Audio noise-gate only when it succeeds without competing for the mic.
+  startOnce();
   void (async () => {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+    if (isMobile) return; // Mobile browsers enforce exclusive mic access; browser handles built-in NS
     nrPipeline = await createNoiseReductionPipeline();
-    if (!stopped) startOnce();
   })();
 
   return () => {

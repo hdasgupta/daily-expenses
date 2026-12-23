@@ -117,6 +117,8 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
   const voiceAwakeUntilRef = useRef(0);
   const voiceToastTimerRef = useRef(null);
   const sendMessageRef = useRef(null);
+  const voiceCtxRef = useRef({ user, currentPath, navigate, mainContentRef });
+  voiceCtxRef.current = { user, currentPath, navigate, mainContentRef };
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [filterSession, setFilterSession] = useState(null);
@@ -397,11 +399,12 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
           { id: `vu-${tsUser}`, role: "user", text: commandToRun, ts: tsUser },
         ]);
         try {
+          const ctx = voiceCtxRef.current;
           const result = await executeRajaCommand(commandToRun, {
-            user,
-            currentPath,
-            navigate,
-            mainContentRef,
+            user: ctx.user,
+            currentPath: ctx.currentPath,
+            navigate: ctx.navigate,
+            mainContentRef: ctx.mainContentRef,
             filterSession: null,
           });
           const replyText = String(result?.reply || "Done.").replace(/\*\*/g, "");
@@ -420,7 +423,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
       stop();
       window.clearTimeout(voiceToastTimerRef.current);
     };
-  }, [voiceEnabled, user, currentPath, navigate, mainContentRef]);
+  }, [voiceEnabled]);
 
   const handleConfirm = async (msgId, pendingAction) => {
     if (!pendingAction?.action) return;
@@ -837,7 +840,14 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
           <button
             type="button"
             className={`raja-voice-btn${voiceStatus === "awake" ? " is-awake" : voiceEnabled ? " is-on" : ""}`}
-            onClick={() => setVoiceEnabled((v) => !v)}
+            onClick={() => {
+              setVoiceEnabled((prev) => {
+                const next = !prev;
+                if (next) showVoiceToast('Listening for "Hey Raja"…', 3000);
+                else showVoiceToast("Voice commands muted.", 2000);
+                return next;
+              });
+            }}
             title={
               voiceEnabled
                 ? 'Listening for "Hey Raja" (tap to mute)'

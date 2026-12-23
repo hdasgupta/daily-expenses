@@ -107,7 +107,9 @@ class AndroidSpeechBridge(
             override fun onBufferReceived(buffer: ByteArray?) {}
 
             override fun onEndOfSpeech() {
-                emitEvent("end", "")
+                // Do NOT emit "end" here: Android invokes onResults() or onError() afterwards.
+                // Emitting "end" early triggers a JS restart that destroys the recognizer before results arrive.
+                emitEvent("processing", "")
             }
 
             override fun onError(error: Int) {
@@ -118,6 +120,7 @@ class AndroidSpeechBridge(
                     SpeechRecognizer.ERROR_NETWORK,
                     SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network"
                     SpeechRecognizer.ERROR_AUDIO -> "audio-capture"
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "busy"
                     else -> "speech-error"
                 }
                 emitEvent("error", code)
