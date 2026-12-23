@@ -2686,14 +2686,25 @@ export default function Reports({ user, navigate }) {
                 .map((l) => l.trim())
                 .filter(Boolean)
             : [];
+          const rowTotalCost = Number(shareModalRow.total_cost ?? shareModalRow.expense_amount ?? 0);
           const entries = lines.map((line) => {
-            const m = line.match(/^(.+?):\s*₹?\s*([\d.,]+)$/);
+            const m = line.match(/^(.+?):\s*₹?\s*([\d.,]+)(?:\s*\(([\d.,]+)\s*%\))?\s*$/);
             if (m) {
-              return { name: m[1].trim(), amount: Number(m[2].replace(/,/g, "")), raw: line };
+              const amount = Number(m[2].replace(/,/g, ""));
+              const pct =
+                m[3] != null && m[3] !== ""
+                  ? Number(m[3].replace(/,/g, ""))
+                  : Number.isFinite(amount) && rowTotalCost > 0
+                    ? (amount / rowTotalCost) * 100
+                    : null;
+              return { name: m[1].trim(), amount, pct };
             }
-            return { name: line, amount: null, raw: line };
+            return { name: line, amount: null, pct: null };
           });
           const total = entries.reduce((sum, e) => sum + (Number.isFinite(e.amount) ? e.amount : 0), 0);
+          const totalPct = entries.reduce((sum, e) => sum + (Number.isFinite(e.pct) ? e.pct : 0), 0);
+          const allAmt = entries.every((e) => Number.isFinite(e.amount));
+          const allPct = entries.every((e) => Number.isFinite(e.pct));
           return (
             <div style={{ display: "grid", gap: "12px" }}>
               <div
@@ -2717,7 +2728,8 @@ export default function Reports({ user, navigate }) {
                   <thead>
                     <tr>
                       <th>Survivor</th>
-                      <th className="number-cell">Share</th>
+                      <th className="number-cell">Amount</th>
+                      <th className="number-cell">%</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2727,14 +2739,18 @@ export default function Reports({ user, navigate }) {
                         <td className="number-cell">
                           {Number.isFinite(e.amount) ? `₹${e.amount.toFixed(2)}` : "—"}
                         </td>
+                        <td className="number-cell">
+                          {Number.isFinite(e.pct) ? `${e.pct.toFixed(2)}%` : "—"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
-                  {entries.length > 1 && entries.every((e) => Number.isFinite(e.amount)) ? (
+                  {entries.length > 1 && allAmt ? (
                     <tfoot>
                       <tr>
                         <th>Total</th>
                         <th className="number-cell">₹{total.toFixed(2)}</th>
+                        <th className="number-cell">{allPct ? `${totalPct.toFixed(2)}%` : "—"}</th>
                       </tr>
                     </tfoot>
                   ) : null}
