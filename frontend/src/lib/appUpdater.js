@@ -73,6 +73,42 @@ export function formatBytes(bytes) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+
+export async function fetchCommitsBetweenVersions(currentVersion, latestTag) {
+  const baseVer = String(currentVersion || "").trim().replace(/^v/i, "");
+  const headTag = String(latestTag || "").trim();
+  if (!baseVer || !headTag) return [];
+  const baseTag = `v${baseVer}`;
+  if (baseTag.toLowerCase() === headTag.toLowerCase()) return [];
+
+  try {
+    const compareUrl = `https://api.github.com/repos/${GITHUB_REPO}/compare/${encodeURIComponent(baseTag)}...${encodeURIComponent(headTag)}`;
+    const res = await fetch(compareUrl, {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const rawCommits = Array.isArray(data?.commits) ? data.commits : [];
+    return rawCommits
+      .slice()
+      .reverse()
+      .map((c) => {
+        const fullMessage = String(c?.commit?.message || "").trim();
+        const message = fullMessage.split(/\r?\n/)[0].trim();
+        return {
+          sha: String(c?.sha || "").slice(0, 7),
+          message,
+          date: String(c?.commit?.author?.date || ""),
+          author: String(c?.commit?.author?.name || c?.author?.login || ""),
+        };
+      })
+      .filter((c) => Boolean(c.message));
+  } catch {
+    return [];
+  }
+}
+
 export async function checkForAndroidUpdate() {
   const currentVersion = await getInstalledAppVersion();
   const response = await fetch(GITHUB_LATEST_RELEASE_URL, {
@@ -98,6 +134,10 @@ export async function checkForAndroidUpdate() {
     Boolean(apkAsset?.browser_download_url) &&
     compareVersions(latestVersion, currentVersion) > 0;
 
+  const changes = updateAvailable
+    ? await fetchCommitsBetweenVersions(currentVersion, tagName)
+    : [];
+
   return {
     updateAvailable,
     currentVersion,
@@ -107,6 +147,7 @@ export async function checkForAndroidUpdate() {
     releaseUrl: String(release?.html_url || `https://github.com/${GITHUB_REPO}/releases/latest`),
     publishedAt: String(release?.published_at || ""),
     notes: String(release?.body || "").trim(),
+    changes,
     apkUrl: apkAsset ? String(apkAsset.browser_download_url || "") : "",
     apkName: apkAsset ? String(apkAsset.name || `daily-expenses-${latestVersion}.apk`) : "",
     apkSize: apkAsset ? Number(apkAsset.size || 0) : 0,

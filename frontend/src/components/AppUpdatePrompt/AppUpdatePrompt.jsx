@@ -177,6 +177,60 @@ export default function AppUpdatePrompt() {
           </div>
         </div>
 
+        {(Array.isArray(updateInfo.changes) && updateInfo.changes.length > 0) || updateInfo.notes ? (
+          <div
+            className="card"
+            style={{
+              padding: "10px 12px",
+              maxHeight: "200px",
+              overflowY: "auto",
+              display: "grid",
+              gap: "8px",
+            }}
+          >
+            <div style={{ fontWeight: 700, fontSize: "0.86rem" }}>
+              What&apos;s changed
+              {Array.isArray(updateInfo.changes) && updateInfo.changes.length > 0
+                ? ` (${updateInfo.changes.length} commit${updateInfo.changes.length === 1 ? "" : "s"})`
+                : ""}
+            </div>
+            {Array.isArray(updateInfo.changes) && updateInfo.changes.length > 0 ? (
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: "18px",
+                  display: "grid",
+                  gap: "6px",
+                  fontSize: "0.84rem",
+                  lineHeight: 1.4,
+                }}
+              >
+                {updateInfo.changes.map((c, idx) => (
+                  <li key={c.sha || idx}>
+                    <span>{c.message}</span>
+                    {c.sha ? (
+                      <span className="muted" style={{ fontSize: "0.75rem", marginLeft: "6px" }}>
+                        ({c.sha})
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div
+                style={{
+                  fontSize: "0.84rem",
+                  whiteSpace: "pre-wrap",
+                  lineHeight: 1.45,
+                  opacity: 0.9,
+                }}
+              >
+                {updateInfo.notes}
+              </div>
+            )}
+          </div>
+        ) : null}
+
         {downloading ? (
           <div>
             <div style={{ fontSize: "0.88rem", marginBottom: "6px" }}>
