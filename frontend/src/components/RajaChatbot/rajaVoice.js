@@ -503,3 +503,40 @@ export function startRajaVoiceListener({
   };
   return stopWeb;
 }
+
+let sharedBeepCtx = null;
+
+function getBeepCtx() {
+  if (typeof window === "undefined") return null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedBeepCtx || sharedBeepCtx.state === "closed") {
+    sharedBeepCtx = new AudioCtx();
+  }
+  if (sharedBeepCtx.state === "suspended" && typeof sharedBeepCtx.resume === "function") {
+    void sharedBeepCtx.resume().catch(() => {});
+  }
+  return sharedBeepCtx;
+}
+
+export function playWakeBeep() {
+  try {
+    const ctx = getBeepCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.setValueAtTime(1174.66, now + 0.065);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  } catch {
+    // Ignore audio errors on restricted devices
+  }
+}

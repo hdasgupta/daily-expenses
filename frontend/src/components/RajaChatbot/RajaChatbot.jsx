@@ -17,7 +17,7 @@ import {
   selectLiveSuggestion,
   syncAndReadSuggestions,
 } from "./rajaEngine";
-import { isVoiceSupported, parseWakeWord, startRajaVoiceListener } from "./rajaVoice";
+import { isVoiceSupported, parseWakeWord, playWakeBeep, startRajaVoiceListener } from "./rajaVoice";
 import "./rajaChatbot.css";
 
 const QUICK_PROMPTS = [
@@ -405,6 +405,7 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
 
         let commandToRun = "";
         if (wake.woke) {
+          playWakeBeep();
           if (wake.command) {
             voiceAwakeUntilRef.current = 0;
             commandToRun = wake.command;
@@ -915,7 +916,10 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
             onClick={() => {
               setVoiceEnabled((prev) => {
                 const next = !prev;
-                if (next) showVoiceToast('Listening for "Hey Raja"…', 3000);
+                if (next) {
+                  playWakeBeep();
+                  showVoiceToast('Listening for "Hey Raja"…', 3000);
+                }
                 else showVoiceToast("Voice commands muted.", 2000);
                 return next;
               });

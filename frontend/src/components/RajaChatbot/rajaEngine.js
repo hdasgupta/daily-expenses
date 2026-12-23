@@ -467,7 +467,12 @@ function parseFieldAssignment(raw) {
     /^(?:set|fill|enter|type|select|choose|change|filter(?:\s+by)?)\s+([a-z0-9\s/_-]+?)\s+(?:to|as|=|:)\s*(.+)$/i,
   );
   if (setMatch) {
-    return { field: setMatch[1].trim(), value: setMatch[2].trim() };
+    const field = setMatch[1]
+      .replace(/^(?:the|input|field)\s+/i, "")
+      .replace(/\s+(?:input|field|value)$/i, "")
+      .trim();
+    const value = setMatch[2].replace(/[.?!]+$/, "").trim();
+    if (field && value) return { field, value };
   }
   return null;
 }
