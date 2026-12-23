@@ -7,6 +7,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Bell,
   Calendar,
   CalendarX2,
   Check,
@@ -19,6 +20,14 @@ import Modal from "../Modal/Modal";
 import { api } from "../../lib/api";
 import { fetchLocationsWithGps } from "../../lib/locationTracker";
 import { normalizePermissions } from "../../lib/permissions";
+import {
+  buildReminderNotification,
+  buildReminderTitle,
+  clearReminderNotification,
+  getReminderNotificationPermission,
+  requestReminderNotificationPermission,
+  sendReminderNotification,
+} from "../../lib/reminderNotifier";
 
 function buildReminderSignature(data) {
   const mealSig = (data?.missingMeals || [])
@@ -114,9 +123,23 @@ export default function ReminderModal({ user, navigate }) {
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
   const isAdmin = roleLower === "admin";
   const [stockOutReminder, setStockOutReminder] = useState(null);
+  const [notifPerm, setNotifPerm] = useState("unsupported");
   const stockOutReminderDismissedSigRef = useRef("");
+  const lastNotifiedSigRef = useRef("");
   const openReminderRef = useRef(null);
   openReminderRef.current = stockOutReminder;
+
+  useEffect(() => {
+    let active = true;
+    getReminderNotificationPermission()
+      .then((perm) => {
+        if (active) setNotifPerm(perm);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -164,9 +187,40 @@ export default function ReminderModal({ user, navigate }) {
         if (sig && sig !== stockOutReminderDismissedSigRef.current) {
           setStockOutReminder(filteredRes);
         }
+        const notifKey = getDailyReadKey("sors_last_notified_sig", user, filteredRes?.today);
+        let storedSig = lastNotifiedSigRef.current;
+        if (notifKey && !storedSig) {
+          try {
+            storedSig = window.localStorage.getItem(notifKey) || "";
+          } catch {
+            storedSig = "";
+          }
+        }
+        if (sig && sig !== storedSig) {
+          const payload = buildReminderNotification(filteredRes);
+          if (payload) {
+            const sent = await sendReminderNotification({
+              title: payload.title,
+              body: payload.body,
+              tag: `reminder-${filteredRes?.today || "today"}-${locId || "default"}`,
+            });
+            if (sent?.shown) {
+              lastNotifiedSigRef.current = sig;
+              if (notifKey) {
+                try {
+                  window.localStorage.setItem(notifKey, sig);
+                } catch {
+                  // ignore storage errors
+                }
+              }
+            }
+          }
+        }
       } else {
         stockOutReminderDismissedSigRef.current = "";
+        lastNotifiedSigRef.current = "";
         setStockOutReminder(null);
+        void clearReminderNotification(`reminder-${res?.today || "today"}-${locId || "default"}`);
       }
     };
 
@@ -256,24 +310,34 @@ export default function ReminderModal({ user, navigate }) {
     }
   };
 
-  const activeCategoryCount =
-    (hasMissingMeals ? 1 : 0) +
-    (hasMarketingPending ? 1 : 0) +
-    (hasPinnedLowStock ? 1 : 0) +
-    (hasNoRecipe ? 1 : 0);
+  const title = buildReminderTitle(stockOutReminder);
 
-  const title =
-    activeCategoryCount > 1
-      ? hasMissingMeals && hasMarketingPending && !hasPinnedLowStock && !hasNoRecipe
-        ? "Stock Out & Marketing"
-        : "Reminders"
-      : hasMarketingPending
-        ? "Marketing Pending"
-        : hasPinnedLowStock
-          ? "Low Stock Alert"
-          : hasNoRecipe
-            ? "No Recipes"
-            : "Stock Out Pending";
+  const handleEnableNotifications = async () => {
+    const nextPerm = await requestReminderNotificationPermission();
+    setNotifPerm(nextPerm);
+    if (nextPerm === "granted" && stockOutReminder) {
+      const payload = buildReminderNotification(stockOutReminder);
+      if (payload) {
+        const sig = buildReminderSignature(stockOutReminder);
+        const sent = await sendReminderNotification({
+          title: payload.title,
+          body: payload.body,
+          tag: `reminder-${stockOutReminder?.today || "today"}-default`,
+        });
+        if (sent?.shown) {
+          lastNotifiedSigRef.current = sig;
+          const notifKey = getDailyReadKey("sors_last_notified_sig", user, stockOutReminder?.today);
+          if (notifKey) {
+            try {
+              window.localStorage.setItem(notifKey, sig);
+            } catch {
+              // ignore storage errors
+            }
+          }
+        }
+      }
+    }
+  };
 
   return (
     <Modal
@@ -281,9 +345,22 @@ export default function ReminderModal({ user, navigate }) {
       title={title}
       onClose={dismiss}
       footer={
-        <button type="button" className="primary sorm-close-btn" onClick={dismiss}>
-          Got it
-        </button>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end", width: "100%" }}>
+          {notifPerm === "default" ? (
+            <button
+              type="button"
+              className="secondary"
+              style={{ display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" }}
+              onClick={handleEnableNotifications}
+            >
+              <Bell size={14} />
+              <span>Enable alerts</span>
+            </button>
+          ) : null}
+          <button type="button" className="primary sorm-close-btn" onClick={dismiss}>
+            Got it
+          </button>
+        </div>
       }
     >
       {stockOutReminder ? (
