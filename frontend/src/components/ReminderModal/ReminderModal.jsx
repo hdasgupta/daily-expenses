@@ -265,15 +265,15 @@ export default function ReminderModal({ user, navigate }) {
   const title =
     activeCategoryCount > 1
       ? hasMissingMeals && hasMarketingPending && !hasPinnedLowStock && !hasNoRecipe
-        ? "Today's Stock Out & Marketing Reminder"
-        : "Today's Reminders"
+        ? "Stock Out & Marketing"
+        : "Reminders"
       : hasMarketingPending
-        ? "Today's Unpurchased Marketing List Reminder"
+        ? "Marketing Pending"
         : hasPinnedLowStock
-          ? "Pinned Low & Out of Stock Reminder"
+          ? "Low Stock Alert"
           : hasNoRecipe
-            ? "No Recipes Planned Reminder"
-            : "Today's Diet Chart Stock Out Reminder";
+            ? "No Recipes"
+            : "Stock Out Pending";
 
   return (
     <Modal
@@ -309,8 +309,8 @@ export default function ReminderModal({ user, navigate }) {
                     <UtensilsCrossed size={15} />
                   </span>
                   <div>
-                    <h3>Diet Chart Stock Out Pending</h3>
-                    <p>Planned recipes missing today&apos;s stock-out entry</p>
+                    <h3>Stock Out</h3>
+                    <p>Missing today&apos;s entries</p>
                   </div>
                 </div>
                 <div className="sorm-section-actions">
@@ -345,7 +345,7 @@ export default function ReminderModal({ user, navigate }) {
                         ))}
                       </div>
                     ) : (
-                      <p className="sorm-empty-note">No recipes or stock-out data recorded yet</p>
+                      <p className="sorm-empty-note">No entries yet</p>
                     )}
                   </div>
                 ))}
@@ -361,9 +361,9 @@ export default function ReminderModal({ user, navigate }) {
                     <ShoppingCart size={15} />
                   </span>
                   <div>
-                    <h3>Unpurchased Marketing List</h3>
+                    <h3>Marketing</h3>
                     <p>
-                      Today&apos;s items still pending purchase
+                      Pending purchase
                       {stockOutReminder.marketingReminder?.reminderTimeLabel
                         ? ` · From ${stockOutReminder.marketingReminder.reminderTimeLabel}`
                         : ""}
@@ -410,9 +410,9 @@ export default function ReminderModal({ user, navigate }) {
                     <AlertTriangle size={15} />
                   </span>
                   <div>
-                    <h3>Pinned Low &amp; Out of Stock</h3>
+                    <h3>Low Stock</h3>
                     <p>
-                      Priority inventory items needing restock
+                      Needs restock
                       {stockOutReminder.pinnedLowStockReminder?.reminderTimeLabel
                         ? ` · From ${stockOutReminder.pinnedLowStockReminder.reminderTimeLabel}`
                         : ""}
@@ -450,7 +450,7 @@ export default function ReminderModal({ user, navigate }) {
                         </span>
                       </div>
                       <span className={`sorm-status-pill ${isOut ? "is-out" : "is-low"}`}>
-                        {isOut ? "Out of Stock" : "Low Stock"}
+                        {isOut ? "Out" : "Low"}
                       </span>
                     </div>
                   );
@@ -478,9 +478,9 @@ export default function ReminderModal({ user, navigate }) {
                     <CalendarX2 size={15} />
                   </span>
                   <div>
-                    <h3>No Recipes Planned (Next 7 Days)</h3>
+                    <h3>No Recipes</h3>
                     <p>
-                      Days within the next 1 week with no Diet Chart recipes
+                      Next 7 days
                       {stockOutReminder.noRecipeReminder?.reminderTimeLabel
                         ? ` · From ${stockOutReminder.noRecipeReminder.reminderTimeLabel}`
                         : ""}
@@ -525,8 +525,7 @@ export default function ReminderModal({ user, navigate }) {
           <div className="sorm-hint-footer">
             <Clock size={13} />
             <span>
-              Customize reminder times per location under <strong>Metadata → Reminder Times</strong>
-              .
+              Edit times: <strong>Metadata → Reminder Times</strong>
             </span>
           </div>
         </div>
