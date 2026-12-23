@@ -355,6 +355,15 @@
 .expense-card .list-main span {
   line-height: 1.45;
 }
+.expense-card .row-actions {
+  display: grid;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: 6px;
+  align-content: start;
+  justify-items: center;
+  flex-shrink: 0;
+}
 
 .password-field {
   display: flex;
