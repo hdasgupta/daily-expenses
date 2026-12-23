@@ -15,6 +15,8 @@ import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoA
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
 import { APP_VERSION } from "../../lib/appVersion";
 import RequirementsModal from "../RequirementsModal/RequirementsModal";
+import AppUpdatePrompt from "../AppUpdatePrompt/AppUpdatePrompt";
+import { triggerManualUpdateCheck } from "../../lib/appUpdater";
 import RajaChatbot from "../RajaChatbot/RajaChatbot";
 
 import {
@@ -22,6 +24,7 @@ import {
   ChevronRight,
   ClipboardList,
   Clock,
+  Download,
   BarChart3,
   BookOpen,
   Utensils,
@@ -735,6 +738,18 @@ export default function Layout({
                     type="button"
                     onClick={() => {
                       setAccountMenuOpen(false);
+                      triggerManualUpdateCheck();
+                    }}
+                  >
+                    <Download size={16} />
+                    Check for app update
+                  </button>
+
+                  <button
+                    className="account-menu-action"
+                    type="button"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
                       addAccount?.();
                     }}
                   >
@@ -963,6 +978,7 @@ export default function Layout({
         {children}
       </main>
 
+      <AppUpdatePrompt />
       <RequirementsModal open={requirementsOpen} onClose={() => setRequirementsOpen(false)} />
       <RajaChatbot
         user={user}

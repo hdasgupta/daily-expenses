@@ -1,0 +1,161 @@
+/**
+ * @file frontend/src/lib/appUpdater.js
+ * @description Checks GitHub Releases for the latest Android APK of hdasgupta/daily-expenses, downloads it via native AppUpdaterPlugin, and launches the Android package installer.
+ * @exports GITHUB_REPO, isNativeAndroid, compareVersions, checkForAndroidUpdate, downloadAndInstallUpdate, installCachedUpdate, triggerManualUpdateCheck
+ */
+
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import { APP_VERSION } from "./appVersion";
+
+export const GITHUB_REPO = "hdasgupta/daily-expenses";
+const GITHUB_LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+const MANUAL_CHECK_EVENT = "daily-expenses:check-app-update";
+
+const AppUpdater = registerPlugin("AppUpdater");
+
+export function isNativeAndroid() {
+  try {
+    return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  } catch {
+    return false;
+  }
+}
+
+export function isAppUpdaterPluginAvailable() {
+  try {
+    return isNativeAndroid() && Capacitor.isPluginAvailable("AppUpdater");
+  } catch {
+    return false;
+  }
+}
+
+function normalizeVersionParts(value) {
+  const cleaned = String(value || "")
+    .trim()
+    .replace(/^v/i, "")
+    .split("-")[0];
+  if (!cleaned) return [];
+  return cleaned
+    .split(".")
+    .map((part) => Number.parseInt(part, 10))
+    .filter((n) => Number.isFinite(n));
+}
+
+export function compareVersions(remoteVersion, localVersion) {
+  const a = normalizeVersionParts(remoteVersion);
+  const b = normalizeVersionParts(localVersion);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i += 1) {
+    const av = a[i] ?? 0;
+    const bv = b[i] ?? 0;
+    if (av > bv) return 1;
+    if (av < bv) return -1;
+  }
+  return 0;
+}
+
+export async function getInstalledAppVersion() {
+  if (isAppUpdaterPluginAvailable()) {
+    try {
+      const info = await AppUpdater.getInstalledVersion();
+      if (info?.versionName) return String(info.versionName);
+    } catch {
+      // Fallback to bundled APP_VERSION
+    }
+  }
+  return String(APP_VERSION || "0.0.0");
+}
+
+export function formatBytes(bytes) {
+  const n = Number(bytes);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export async function checkForAndroidUpdate() {
+  const currentVersion = await getInstalledAppVersion();
+  const response = await fetch(GITHUB_LATEST_RELEASE_URL, {
+    headers: {
+      Accept: "application/vnd.github+json",
+    },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Could not check GitHub releases (HTTP ${response.status}).`);
+  }
+
+  const release = await response.json();
+  const tagName = String(release?.tag_name || "").trim();
+  const latestVersion = tagName.replace(/^v/i, "");
+  const assets = Array.isArray(release?.assets) ? release.assets : [];
+  const apkAsset =
+    assets.find((a) => String(a?.name || "").toLowerCase().endsWith(".apk")) || null;
+
+  const updateAvailable =
+    Boolean(latestVersion) &&
+    Boolean(apkAsset?.browser_download_url) &&
+    compareVersions(latestVersion, currentVersion) > 0;
+
+  return {
+    updateAvailable,
+    currentVersion,
+    latestVersion: latestVersion || tagName || "unknown",
+    tagName,
+    releaseName: String(release?.name || tagName || "Latest Release"),
+    releaseUrl: String(release?.html_url || `https://github.com/${GITHUB_REPO}/releases/latest`),
+    publishedAt: String(release?.published_at || ""),
+    notes: String(release?.body || "").trim(),
+    apkUrl: apkAsset ? String(apkAsset.browser_download_url || "") : "",
+    apkName: apkAsset ? String(apkAsset.name || `daily-expenses-${latestVersion}.apk`) : "",
+    apkSize: apkAsset ? Number(apkAsset.size || 0) : 0,
+  };
+}
+
+export async function downloadAndInstallUpdate(updateInfo, onProgress) {
+  if (!updateInfo?.apkUrl) {
+    throw new Error("No APK download link found in the latest GitHub release.");
+  }
+
+  if (!isAppUpdaterPluginAvailable()) {
+    window.open(updateInfo.apkUrl, "_blank", "noopener,noreferrer");
+    return { status: "opened_in_browser", fileName: updateInfo.apkName };
+  }
+
+  let handle = null;
+  try {
+    if (typeof onProgress === "function") {
+      handle = await AppUpdater.addListener("downloadProgress", (event) => {
+        onProgress({
+          receivedBytes: Number(event?.receivedBytes || 0),
+          totalBytes: Number(event?.totalBytes || 0),
+          percent: Number(event?.percent ?? -1),
+        });
+      });
+    }
+
+    const result = await AppUpdater.downloadAndInstallApk({
+      url: updateInfo.apkUrl,
+      fileName: updateInfo.apkName || `daily-expenses-${updateInfo.latestVersion}.apk`,
+    });
+    return result || { status: "installer_launched", fileName: updateInfo.apkName };
+  } finally {
+    if (handle && typeof handle.remove === "function") {
+      await handle.remove().catch(() => {});
+    }
+  }
+}
+
+export async function installCachedUpdate(fileName) {
+  if (!isAppUpdaterPluginAvailable()) {
+    throw new Error("Direct APK installation is only available in the updated Android app.");
+  }
+  return AppUpdater.installCachedApk({ fileName });
+}
+
+export function triggerManualUpdateCheck() {
+  window.dispatchEvent(new CustomEvent(MANUAL_CHECK_EVENT));
+}
+
+export { MANUAL_CHECK_EVENT };
