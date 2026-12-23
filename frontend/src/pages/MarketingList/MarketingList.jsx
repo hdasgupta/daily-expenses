@@ -1118,6 +1118,11 @@ export default function MarketingList({ user, navigate }) {
   const [savingPurchaseIssues, setSavingPurchaseIssues] = useState(false);
   const [purchaseIssuesError, setPurchaseIssuesError] = useState("");
   const isTodaySelected = String(form.purchaseDate || "").slice(0, 10) === todayKolkata();
+  const isDayBeforeYesterdayOrOlder = (() => {
+    const selected = String(form.purchaseDate || "").slice(0, 10);
+    return Boolean(selected) && selected <= shiftIsoDate(todayKolkata(), -2);
+  })();
+  const hideItemDetailsFields = isDayBeforeYesterdayOrOlder && !editing;
   const showingAllUnpurchased = isTodaySelected && showAllUnpurchased;
 
   useEffect(() => {
@@ -2672,6 +2677,8 @@ export default function MarketingList({ user, navigate }) {
                 </button>
               </div>
             </div>
+            {!hideItemDetailsFields ? (
+              <>
             <label>
               Known item
               <select
@@ -2755,6 +2762,8 @@ export default function MarketingList({ user, navigate }) {
               />
               {autoCostHint && <small className="location-auto-hint">{autoCostHint}</small>}
             </label>
+              </>
+            ) : null}
             <div className="marketing-list-form-actions">
               {(() => {
                 const missingFields = [
@@ -2770,6 +2779,7 @@ export default function MarketingList({ user, navigate }) {
                   : missingFields.length > 0
                     ? `Required: ${missingFields.join(", ")}`
                     : undefined;
+                if (hideItemDetailsFields) return null;
                 return (
                   <button className="primary" type="submit" disabled={disabled} title={title}>
                     {editing ? "Save changes" : "Add to marketing list"}
