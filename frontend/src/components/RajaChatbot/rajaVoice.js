@@ -3,11 +3,40 @@
  * @description Wake-word ("Hey Raja") speech recognition with Web Audio noise reduction and DOM blink helpers.
  */
 
+export function normalizeIndianEnglish(text) {
+  let s = String(text || "").trim();
+  if (!s) return "";
+  s = s
+    .replace(/\b(?:eh|ae|ei|ey|a)\s+(raja|raza|rajaa|rajaah|rajah|roger|rajar|razar)\b/gi, "hey raja")
+    .replace(/\b(?:clickon|klickon|clicon)\b/gi, "click on")
+    .replace(/\b(?:klick|clic|cleek|clik)\b/gi, "click")
+    .replace(/\b(?:opan|upen|opn)\b/gi, "open")
+    .replace(/\b(?:selact|silect|salect)\b/gi, "select")
+    .replace(/\b(?:filtar|filder|fitter)\b/gi, "filter")
+    .replace(/\baddfilter\b/gi, "add filter")
+    .replace(/\b(?:riport|reportz)\b/gi, "reports")
+    // Common Indian-English STT for "write <label> to <text>" -> "right <label> to <text>"
+    .replace(/^(?:right|rite)\s+(.+\s+to\s+.+)$/i, "write $1")
+    .replace(/\s+/g, " ")
+    .trim();
+  return s;
+}
+
+function pickBestAlternative(result) {
+  if (!result || !result.length) return "";
+  const hintRe = /\b(raja|raza|rajah|roger|open|click|select|write|change|filter|report|diet|inventory|expense|dashboard)\b/i;
+  for (let j = 0; j < result.length; j++) {
+    const t = String(result[j]?.transcript || "").trim();
+    if (t && hintRe.test(t)) return t;
+  }
+  return String(result[0]?.transcript || "").trim();
+}
+
 const WAKE_WORD_REGEX =
   /\b(?:hey|hay|hi|hello|ok|okay|a)\s+(?:raja|raza|rajaa|rajaah|rajah|roger|rajar|razar)\b[\s,.:;-]*(.*)$/i;
 
 export function parseWakeWord(transcript) {
-  const raw = String(transcript || "").trim();
+  const raw = normalizeIndianEnglish(transcript);
   if (!raw) return { woke: false, command: "" };
   const m = raw.match(WAKE_WORD_REGEX);
   if (!m) return { woke: false, command: "" };
@@ -377,7 +406,7 @@ export function startRajaVoiceListener({
       recognition.lang = lang;
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
+      recognition.maxAlternatives = 3;
 
       recognition.onstart = () => {
         isListening = true;
@@ -392,7 +421,7 @@ export function startRajaVoiceListener({
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
           if (!result) continue;
-          const text = String(result[0]?.transcript || "").trim();
+          const text = normalizeIndianEnglish(pickBestAlternative(result));
           if (!text) continue;
           if (!result.isFinal) {
             interim = interim ? `${interim} ${text}` : text;

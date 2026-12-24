@@ -339,6 +339,121 @@ function getFieldLabelText(el) {
   return norm(parts.join(" "));
 }
 
+function getEffectiveZIndex(el) {
+  let node = el;
+  let maxZ = 0;
+  while (node && node !== document.body && node !== document.documentElement) {
+    try {
+      const style = window.getComputedStyle(node);
+      const z = Number.parseInt(style.zIndex, 10);
+      if (Number.isFinite(z) && z > maxZ) maxZ = z;
+    } catch {
+      // ignore
+    }
+    node = node.parentElement;
+  }
+  return maxZ;
+}
+
+function getTopmostVisiblePopup() {
+  if (typeof document === "undefined") return null;
+  const dialogs = [...document.querySelectorAll('[role="dialog"], .modal, .modal-content, .modal-card')].filter((el) => {
+    if (!el || el.closest?.(".raja-widget")) return false;
+    if (el.offsetParent === null && (!el.getClientRects || el.getClientRects().length === 0)) return false;
+    return true;
+  });
+  if (!dialogs.length) return null;
+
+  // Prefer the visible popup with the highest effective z-index; tie-break by DOM order (last-mounted wins)
+  let top = dialogs[dialogs.length - 1];
+  let topZ = getEffectiveZIndex(top);
+  for (let i = dialogs.length - 1; i >= 0; i--) {
+    const z = getEffectiveZIndex(dialogs[i]);
+    if (z > topZ) {
+      topZ = z;
+      top = dialogs[i];
+    }
+  }
+  return top;
+}
+
+function getPrioritizedScopes(root) {
+  const scopes = [];
+  const topPopup = getTopmostVisiblePopup();
+  if (topPopup) scopes.push(topPopup);
+  if (root && !scopes.includes(root)) scopes.push(root);
+  if (typeof document !== "undefined" && document.body && !scopes.includes(document.body)) {
+    scopes.push(document.body);
+  }
+  return scopes;
+}
+
+async function openDropdownInDom(root, labelHint) {
+  const wanted = norm(
+    String(labelHint || "")
+      .replace(/\b(?:drop\s*down|dropdown|select|menu|list|box|field)\b/gi, "")
+      .trim(),
+  );
+  if (!wanted) return { ok: false };
+
+  const scopes = getPrioritizedScopes(root);
+  const selector = 'select, [role="combobox"], [aria-haspopup="listbox"], button.dropdown-toggle';
+
+  for (const scope of scopes) {
+    let controls = [];
+    try {
+      controls = [...scope.querySelectorAll(selector)].filter((el) => {
+        if (!el || el.disabled || el.closest?.(".raja-widget")) return false;
+        return el.offsetParent !== null || (typeof el.getClientRects === "function" && el.getClientRects().length > 0);
+      });
+    } catch {
+      continue;
+    }
+
+    const exact = controls.find((el) => {
+      const lbl = el.tagName.toLowerCase() === "select" ? getFieldLabelText(el) : norm(getClickableLabel(el));
+      return lbl === wanted;
+    });
+    const match =
+      exact ||
+      controls.find((el) => {
+        const lbl = el.tagName.toLowerCase() === "select" ? getFieldLabelText(el) : norm(getClickableLabel(el));
+        return lbl && (lbl.includes(wanted) || (wanted.length >= 4 && wanted.includes(lbl)));
+      });
+
+    if (match) {
+      await blinkElement(match, "input");
+      try {
+        match.focus?.();
+      } catch {
+        // ignore
+      }
+      if (match.tagName.toLowerCase() === "select") {
+        // Modern Chromium / Android WebView supports native showPicker()
+        if (typeof match.showPicker === "function") {
+          try {
+            match.showPicker();
+          } catch {
+            match.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+            match.click();
+          }
+        } else {
+          match.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+          match.click();
+        }
+      } else {
+        match.click();
+      }
+      const readable = match.tagName.toLowerCase() === "select"
+        ? getReadableFieldLabel(match) || labelHint
+        : getClickableLabel(match) || labelHint;
+      return { ok: true, label: readable };
+    }
+  }
+
+  return { ok: false };
+}
+
 function normalizeSpokenDate(rawValue) {
   const raw = String(rawValue || "").trim().replace(/[.?!]+$/, "");
   if (!raw) return raw;
@@ -396,23 +511,28 @@ function normalizeSpokenDate(rawValue) {
 }
 
 function fillFieldInDom(root, fieldHint, rawValue) {
-  if (!root) return { ok: false, reason: "Page content is not ready yet." };
+  const scopes = getPrioritizedScopes(root);
+  if (!scopes.length) return { ok: false, reason: "Page content is not ready yet." };
   const hint = norm(fieldHint);
-  const controls = [...root.querySelectorAll("input, select, textarea")].filter((el) => {
-    const type = String(el.type || "").toLowerCase();
-    return !el.disabled && el.offsetParent !== null && !["hidden", "file", "submit", "button"].includes(type);
-  });
 
-  let target = controls.find((el) => {
-    const lbl = getFieldLabelText(el);
-    return hint && lbl.includes(hint);
-  });
-
-  if (!target && hint.includes("search")) {
-    target = controls.find((el) => el.type === "search" || norm(el.placeholder).includes("search"));
-  }
-  if (!target && hint.includes("location")) {
-    target = controls.find((el) => el.tagName.toLowerCase() === "select" && getFieldLabelText(el).includes("location"));
+  let target = null;
+  for (const scope of scopes) {
+    const controls = [...scope.querySelectorAll("input, select, textarea")].filter((el) => {
+      const type = String(el.type || "").toLowerCase();
+      if (el.disabled || el.closest?.(".raja-widget") || ["hidden", "file", "submit", "button"].includes(type)) return false;
+      return el.offsetParent !== null || (typeof el.getClientRects === "function" && el.getClientRects().length > 0);
+    });
+    target = controls.find((el) => {
+      const lbl = getFieldLabelText(el);
+      return hint && lbl.includes(hint);
+    });
+    if (!target && hint.includes("search")) {
+      target = controls.find((el) => el.type === "search" || norm(el.placeholder).includes("search"));
+    }
+    if (!target && hint.includes("location")) {
+      target = controls.find((el) => el.tagName.toLowerCase() === "select" && getFieldLabelText(el).includes("location"));
+    }
+    if (target) break;
   }
 
   if (!target) {
@@ -495,16 +615,8 @@ async function clickButtonOrTabInDom(root, targetText, { tabsOnly = false } = {}
     ? '[role="tab"], .tab-btn, .inventory-tab-btn, .inventory-subtab-btn, .cov-tab, .diet-tab, .report-tab, .dashboard-tab'
     : 'button, [role="tab"], [role="button"], a';
 
-  // Prefer buttons inside any open modal/dialog first, then active page content, then full document
-  const scopes = [];
-  if (typeof document !== "undefined") {
-    const dialogs = [...document.querySelectorAll('[role="dialog"], .modal, .modal-content, .modal-card')];
-    for (const d of dialogs) scopes.push(d);
-  }
-  if (root) scopes.push(root);
-  if (typeof document !== "undefined" && document.body && !scopes.includes(document.body)) {
-    scopes.push(document.body);
-  }
+  // Strictly prioritize the topmost visible popup, then active page content, then full document
+  const scopes = getPrioritizedScopes(root);
 
   let best = null;
   let bestScore = 0;
@@ -891,7 +1003,7 @@ function promptForFilterStep(fields, index) {
 
 import { answerFeatureQuestion } from "./rajaKnowledge";
 import { api } from "../../lib/api";
-import { blinkElement } from "./rajaVoice";
+import { blinkElement, normalizeIndianEnglish } from "./rajaVoice";
 
 const GESTURE_ANSWERS = [
   {
@@ -986,7 +1098,7 @@ function matchGestureAnswer(q) {
 }
 
 export async function executeRajaCommand(rawInput, { user, currentPath, navigate, mainContentRef, filterSession = null }) {
-  const input = String(rawInput || "").trim();
+  const input = normalizeIndianEnglish(rawInput);
   const q = norm(input);
   const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
 
@@ -1379,6 +1491,20 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   if (/^(this week|next week|this month|last 30 days|refresh preview|download excel|download pdf)$/.test(q)) {
     const res = await clickButtonOrTabInDom(root, q);
     if (res.ok) return { reply: `Clicked "${res.label}".` };
+  }
+
+  // 11b. Open a dropdown (<select> / combobox) on the topmost visible popup or active page
+  const openDropdownMatch = input.match(/^open\s+(?:the\s+)?(.+?)(?:\s+(?:drop\s*down|dropdown|select|list))?$/i);
+  if (openDropdownMatch) {
+    const rawTarget = openDropdownMatch[1].replace(/[.?!]+$/g, "").trim();
+    const wantsExplicitDropdown = /\b(?:drop\s*down|dropdown|select)\b/i.test(input);
+    const matchingRoute = !wantsExplicitDropdown ? findBestRoute(rawTarget) : null;
+    if (!matchingRoute) {
+      const ddRes = await openDropdownInDom(root, rawTarget);
+      if (ddRes.ok) {
+        return { reply: `Opened "${ddRes.label}" dropdown.` };
+      }
+    }
   }
 
   // 12. Navigate to matching route (with strict role check)

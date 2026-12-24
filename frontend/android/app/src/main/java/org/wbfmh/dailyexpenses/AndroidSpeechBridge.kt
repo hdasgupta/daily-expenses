@@ -253,10 +253,15 @@ class AndroidSpeechBridge(
 
             override fun onResults(results: Bundle?) {
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                val best = matches?.firstOrNull()?.trim().orEmpty()
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    .orEmpty()
+                val preferred = matches.firstOrNull { m ->
+                    Regex("\\b(raja|raza|rajah|roger|open|click|select|write|change|filter|report|diet|inventory)\\b", RegexOption.IGNORE_CASE).containsMatchIn(m)
+                } ?: matches.firstOrNull().orEmpty()
                 emitEvent("level", "0.00")
-                if (best.isNotEmpty()) {
-                    emitEvent("final", best)
+                if (preferred.isNotEmpty()) {
+                    emitEvent("final", preferred)
                 }
                 emitEvent("end", "")
             }
@@ -277,7 +282,9 @@ class AndroidSpeechBridge(
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
+            putExtra("android.speech.extra.EXTRA_ADDITIONAL_LANGUAGES", arrayOf("en-IN", "en-GB", "en-US"))
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1000L)
