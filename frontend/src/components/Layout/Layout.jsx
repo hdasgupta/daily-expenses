@@ -725,6 +725,7 @@ export default function Layout({
   }, [path]);
 
   const toggleGroup = (groupName) => {
+    if (!collapsibleEnabled) return;
     setCollapsedGroups((prev) => {
       const next = { ...prev, [groupName]: !prev[groupName] };
       try {

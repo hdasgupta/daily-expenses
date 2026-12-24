@@ -4,6 +4,7 @@
  * @exports RequirementsModal
  */
 
+import { isCollapsibilityEnabled } from "../../hooks/useCollapsiblePreference";
 import React, { useEffect, useMemo, useState } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import {
@@ -495,6 +496,13 @@ export default function RequirementsModal({ open, onClose }) {
       return "";
     }
   });
+  const [globalCollapsible, setGlobalCollapsible] = useState(isCollapsibilityEnabled);
+  useEffect(() => {
+    const sync = () => setGlobalCollapsible(isCollapsibilityEnabled());
+    window.addEventListener("ui:collapsible-changed", sync);
+    return () => window.removeEventListener("ui:collapsible-changed", sync);
+  }, []);
+
   const [collapsedIds, setCollapsedIds] = useState(() => {
     try {
       const raw = window.localStorage.getItem("ui:requirements_modal_collapsed");
@@ -563,6 +571,7 @@ export default function RequirementsModal({ open, onClose }) {
   };
 
   const toggleSection = (id) => {
+    if (!globalCollapsible) return;
     setCollapsedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -623,8 +632,8 @@ export default function RequirementsModal({ open, onClose }) {
         <article className="requirements-md">
           {!isSearching
             ? renderBlocks(tree.introBlocks, "intro", {
-                collapsedIds,
-                onToggle: toggleSection,
+                collapsedIds: globalCollapsible ? collapsedIds : new Set(),
+                onToggle: globalCollapsible ? toggleSection : () => {},
               })
             : null}
 
@@ -632,8 +641,8 @@ export default function RequirementsModal({ open, onClose }) {
             <CollapsibleNode
               key={sec.id}
               node={sec}
-              collapsedIds={collapsedIds}
-              onToggle={toggleSection}
+              collapsedIds={globalCollapsible ? collapsedIds : new Set()}
+              onToggle={globalCollapsible ? toggleSection : () => {}}
             />
           ))}
         </article>

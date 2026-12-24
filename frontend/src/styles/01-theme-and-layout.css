@@ -1114,18 +1114,29 @@ html.no-animations [data-reveal-wait-scroll="true"] {
   color: #ffffff;
 }
 
-/* Global non-collapsible mode */
+/* Global non-collapsible mode (sections, navigation pane tree, and popup trees) */
 html.no-collapsible .collapsible-chevron,
 html.no-collapsible .auto-collapsible-chevron,
+html.no-collapsible .drawer-chevron,
 html.no-collapsible .drawer-group-chevron,
-html.no-collapsible .drawer-subgroup-chevron {
+html.no-collapsible .drawer-subgroup-chevron,
+html.no-collapsible .requirements-bullet-chevron,
+html.no-collapsible .requirements-chevron,
+html.no-collapsible .requirements-section-toggle svg,
+html.no-collapsible .requirements-subsection-toggle svg,
+html.no-collapsible .requirements-subsubsection-toggle svg {
   display: none !important;
 }
 
 html.no-collapsible .collapsible-form-toggle,
 html.no-collapsible [data-auto-collapsible-header="true"],
-html.no-collapsible .drawer-group-toggle,
-html.no-collapsible .drawer-subgroup-toggle {
+html.no-collapsible .drawer-section-toggle,
+html.no-collapsible .drawer-subsection-toggle,
+html.no-collapsible .drawer-folder-row,
+html.no-collapsible .requirements-section-toggle,
+html.no-collapsible .requirements-subsection-toggle,
+html.no-collapsible .requirements-subsubsection-toggle,
+html.no-collapsible .requirements-bullet-toggle {
   cursor: default !important;
   pointer-events: none !important;
 }
