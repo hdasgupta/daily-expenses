@@ -412,6 +412,38 @@ function resolveOrganizationLogoUrl(rawUrl) {
   return `/${cleaned.replace(/^\.?\//, "")}`;
 }
 
+const THEME_GROUPS = [
+  {
+    mode: "light",
+    label: "Light",
+    options: [
+      { id: "light-sky", name: "Sky Blue", dark: false, holiday: false, swatch: "linear-gradient(135deg, #eef7ff 45%, #1769aa 55%)" },
+      { id: "light-sage", name: "Sage Mint", dark: false, holiday: false, swatch: "linear-gradient(135deg, #f1f7f3 45%, #166534 55%)" },
+      { id: "light-sand", name: "Warm Sand", dark: false, holiday: false, swatch: "linear-gradient(135deg, #faf5ec 45%, #9a4a12 55%)" },
+    ],
+  },
+  {
+    mode: "dark",
+    label: "Dark",
+    options: [
+      { id: "dark-ocean", name: "Deep Ocean", dark: true, holiday: false, swatch: "linear-gradient(135deg, #081723 45%, #5db0e9 55%)" },
+      { id: "dark-slate", name: "Midnight Slate", dark: true, holiday: false, swatch: "linear-gradient(135deg, #0f172a 45%, #60a5fa 55%)" },
+      { id: "dark-forest", name: "Charcoal Forest", dark: true, holiday: false, swatch: "linear-gradient(135deg, #0b1712 45%, #4ade80 55%)" },
+    ],
+  },
+  {
+    mode: "holiday",
+    label: "Holiday",
+    options: [
+      { id: "holiday-crimson", name: "Crimson Festive", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fff3f4 45%, #9f1d32 55%)" },
+      { id: "holiday-marigold", name: "Royal Marigold", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fff9ed 45%, #a84c0b 55%)" },
+      { id: "holiday-night", name: "Holiday Night", dark: true, holiday: true, swatch: "linear-gradient(135deg, #1c0e14 45%, #fb7185 55%)" },
+    ],
+  },
+];
+
+const ALL_THEMES = THEME_GROUPS.flatMap((g) => g.options);
+
 export default function Layout({
   user,
   path,
@@ -457,7 +489,17 @@ export default function Layout({
     resolveOrganizationLogoUrl(import.meta.env.VITE_ORGANIZATION_LOGO_URL),
   );
 
-  const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
+  const [themeId, setThemeId] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem("ui:theme_preset");
+      if (saved && ALL_THEMES.some((t) => t.id === saved)) return saved;
+      return window.localStorage.getItem("theme") === "dark" ? "dark-ocean" : "light-sky";
+    } catch {
+      return "light-sky";
+    }
+  });
+  const activeTheme = ALL_THEMES.find((t) => t.id === themeId) || ALL_THEMES[0];
+  const dark = activeTheme.dark;
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [animationsEnabled, setAnimationsEnabled] = useState(() => {
@@ -476,10 +518,17 @@ export default function Layout({
   });
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-
-    localStorage.setItem("theme", dark ? "dark" : "light");
-  }, [dark]);
+    const preset = ALL_THEMES.find((t) => t.id === themeId) || ALL_THEMES[0];
+    document.documentElement.dataset.theme = preset.id;
+    document.documentElement.classList.toggle("dark", preset.dark);
+    document.documentElement.classList.toggle("holiday-theme", preset.holiday);
+    try {
+      window.localStorage.setItem("ui:theme_preset", preset.id);
+      window.localStorage.setItem("theme", preset.dark ? "dark" : "light");
+    } catch {
+      // ignore storage errors
+    }
+  }, [themeId]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("no-animations", !animationsEnabled);
@@ -1077,30 +1126,39 @@ export default function Layout({
         }
       >
         <div className="settings-modal-list">
-          <div className="settings-row">
+          <div className="settings-row settings-theme-section">
             <div className="settings-row-info">
               <strong>Theme</strong>
-              <span>Switch between light and dark appearance.</span>
+              <span>Choose a high-contrast Light, Dark, or Holiday theme.</span>
             </div>
-            <div className="settings-segmented" role="group" aria-label="Theme">
-              <button
-                type="button"
-                className={!dark ? "active" : ""}
-                onClick={() => setDark(false)}
-                aria-pressed={!dark}
-              >
-                <Sun size={15} />
-                <span>Light</span>
-              </button>
-              <button
-                type="button"
-                className={dark ? "active" : ""}
-                onClick={() => setDark(true)}
-                aria-pressed={dark}
-              >
-                <Moon size={15} />
-                <span>Dark</span>
-              </button>
+            <div className="settings-theme-groups" role="radiogroup" aria-label="Theme preset">
+              {THEME_GROUPS.map((group) => (
+                <div key={group.mode} className="settings-theme-group">
+                  <span className="settings-theme-group-label">{group.label}</span>
+                  <div className="settings-theme-grid">
+                    {group.options.map((opt) => {
+                      const active = themeId === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={`settings-theme-chip${active ? " active" : ""}`}
+                          onClick={() => setThemeId(opt.id)}
+                        >
+                          <span
+                            className="settings-theme-swatch"
+                            style={{ background: opt.swatch }}
+                            aria-hidden="true"
+                          />
+                          <span>{opt.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 

@@ -11,6 +11,14 @@ if (typeof window !== "undefined") {
     if (window.localStorage.getItem("ui:collapsible_enabled") === "false") {
       document.documentElement.classList.add("no-collapsible");
     }
+    const savedPreset = window.localStorage.getItem("ui:theme_preset");
+    if (savedPreset) {
+      document.documentElement.dataset.theme = savedPreset;
+      const isDark = savedPreset.startsWith("dark-") || savedPreset === "holiday-night";
+      const isHoliday = savedPreset.startsWith("holiday-");
+      document.documentElement.classList.toggle("dark", isDark);
+      document.documentElement.classList.toggle("holiday-theme", isHoliday);
+    }
   } catch {
     // ignore storage errors
   }

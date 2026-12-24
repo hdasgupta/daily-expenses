@@ -1162,3 +1162,199 @@ html.no-collapsible .auto-section-collapsed > *,
 html.no-collapsible .auto-collapsible-collapsed > * {
   display: revert !important;
 }
+
+/* Named Theme Presets across Light, Dark, and Holiday modes (WCAG-verified contrast) */
+html[data-theme="light-sky"] {
+  --bg: #eef7ff;
+  --bg-deep: #e3f0fb;
+  --card: #ffffff;
+  --text: #19344d;
+  --muted: #4e6a82;
+  --line: #d6e4ef;
+  --primary: #1769aa;
+  --primary-deep: #0e4f84;
+  --soft: #eef6fc;
+  --soft-strong: #e1f0fb;
+  --btn-text: #ffffff;
+}
+
+html[data-theme="light-sage"] {
+  --bg: #f1f7f3;
+  --bg-deep: #e2eee6;
+  --card: #ffffff;
+  --text: #163325;
+  --muted: #446253;
+  --line: #cfe0d5;
+  --primary: #166534;
+  --primary-deep: #114c27;
+  --soft: #eaf4ee;
+  --soft-strong: #d8ebdf;
+  --btn-text: #ffffff;
+}
+
+html[data-theme="light-sand"] {
+  --bg: #faf5ec;
+  --bg-deep: #efe6d6;
+  --card: #fffdf8;
+  --text: #2e2215;
+  --muted: #5f4e3a;
+  --line: #e2d5bf;
+  --primary: #9a4a12;
+  --primary-deep: #78380b;
+  --soft: #f5ede0;
+  --soft-strong: #ebdec8;
+  --btn-text: #ffffff;
+}
+
+html[data-theme="dark-ocean"] {
+  --bg: #081723;
+  --bg-deep: #0d2130;
+  --card: #102635;
+  --text: #e7f4fb;
+  --muted: #a9bdca;
+  --line: #294556;
+  --primary: #5db0e9;
+  --primary-deep: #2b79b0;
+  --soft: #173a4e;
+  --soft-strong: #1d465d;
+  --btn-text: #071926;
+}
+
+html[data-theme="dark-slate"] {
+  --bg: #0f172a;
+  --bg-deep: #131e36;
+  --card: #182235;
+  --text: #f1f5f9;
+  --muted: #a8b5c7;
+  --line: #31415a;
+  --primary: #60a5fa;
+  --primary-deep: #3b82f6;
+  --soft: #1e2d45;
+  --soft-strong: #263956;
+  --btn-text: #0a1628;
+}
+
+html[data-theme="dark-forest"] {
+  --bg: #0b1712;
+  --bg-deep: #10211a;
+  --card: #13261e;
+  --text: #e7f6ee;
+  --muted: #9fb9aa;
+  --line: #284639;
+  --primary: #4ade80;
+  --primary-deep: #22c55e;
+  --soft: #193428;
+  --soft-strong: #214536;
+  --btn-text: #072114;
+}
+
+html[data-theme="holiday-crimson"] {
+  --bg: #fff3f4;
+  --bg-deep: #fce4e6;
+  --card: #fffdfd;
+  --text: #3a1016;
+  --muted: #6e3a42;
+  --line: #ecc8cd;
+  --primary: #9f1d32;
+  --primary-deep: #7a1424;
+  --soft: #fdedef;
+  --soft-strong: #f9d9dd;
+  --btn-text: #ffffff;
+}
+
+html[data-theme="holiday-marigold"] {
+  --bg: #fff9ed;
+  --bg-deep: #faeed5;
+  --card: #fffef9;
+  --text: #362008;
+  --muted: #6e4e2a;
+  --line: #e9d6b3;
+  --primary: #a84c0b;
+  --primary-deep: #823907;
+  --soft: #fdf2dc;
+  --soft-strong: #f8e4be;
+  --btn-text: #ffffff;
+}
+
+html[data-theme="holiday-night"] {
+  --bg: #1c0e14;
+  --bg-deep: #25131b;
+  --card: #29151e;
+  --text: #fdf2f5;
+  --muted: #d5aab6;
+  --line: #4d2938;
+  --primary: #fb7185;
+  --primary-deep: #e11d48;
+  --soft: #381d29;
+  --soft-strong: #462533;
+  --btn-text: #250910;
+}
+
+html[data-theme] .primary,
+html[data-theme] .settings-segmented button.active,
+html[data-theme] .settings-theme-chip.active {
+  color: var(--btn-text, #ffffff);
+}
+
+.settings-theme-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-theme-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.settings-theme-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-theme-group-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.settings-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  gap: 8px;
+}
+
+.settings-theme-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line, rgba(16, 42, 67, 0.16));
+  background: var(--card, #ffffff);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.settings-theme-chip.active {
+  background: var(--primary);
+  border-color: var(--primary-deep, var(--primary));
+  color: var(--btn-text, #ffffff);
+}
+
+.settings-theme-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(0, 0, 0, 0.16);
+}
