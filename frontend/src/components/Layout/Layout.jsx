@@ -528,6 +528,43 @@ export default function Layout({
       return true;
     }
   });
+  const roleLower = String(user?.role || "").trim().toLowerCase();
+  const isAdminOrManager = roleLower === "admin" || roleLower === "manager";
+  const pageViewStorageKey = `ui:minimal_pages:${user?.id || "anon"}`;
+  const [minimalPages, setMinimalPages] = useState(() => {
+    try {
+      return window.localStorage.getItem(pageViewStorageKey) === "true";
+    } catch {
+      return false;
+    }
+  });
+  const isMinimalPagesActive = isAdminOrManager && minimalPages;
+
+  useEffect(() => {
+    try {
+      setMinimalPages(window.localStorage.getItem(pageViewStorageKey) === "true");
+    } catch {
+      setMinimalPages(false);
+    }
+  }, [pageViewStorageKey]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("minimal-pages", isMinimalPagesActive);
+    try {
+      if (isAdminOrManager) {
+        window.localStorage.setItem(pageViewStorageKey, minimalPages ? "true" : "false");
+      }
+    } catch {
+      // ignore storage errors
+    }
+    try {
+      window.dispatchEvent(
+        new CustomEvent("ui:page-view-changed", { detail: { minimal: isMinimalPagesActive } }),
+      );
+    } catch {
+      // ignore
+    }
+  }, [isMinimalPagesActive, isAdminOrManager, minimalPages, pageViewStorageKey]);
 
   useEffect(() => {
     const onHolidayThemeChanged = (e) => {
@@ -730,7 +767,17 @@ export default function Layout({
     };
   }, [open, animationsEnabled]);
 
-  const navigationItems = getNavigationItems(user?.permissions, user?.role);
+  const navigationItems = isMinimalPagesActive
+    ? getNavigationItems(["add-expense"], "editor")
+    : getNavigationItems(user?.permissions, user?.role);
+
+  useEffect(() => {
+    if (!isMinimalPagesActive) return;
+    const allowedPaths = new Set(navigationItems.map((it) => it.path));
+    if (path && !allowedPaths.has(path)) {
+      navigate?.("/marketing-list");
+    }
+  }, [isMinimalPagesActive, path]);
 
   const isNavItemActive = (item) =>
     path === item.path ||
@@ -941,7 +988,7 @@ export default function Layout({
               ) : null}
             </div>
 
-            <span className="role-pill">{user?.role || ""}</span>
+            <span className="role-pill">{user?.role || ""}{isMinimalPagesActive ? " · Minimal" : ""}</span>
 
             <button
               className="header-button"
@@ -1278,6 +1325,39 @@ export default function Layout({
               </button>
             </div>
           </div>
+
+          {isAdminOrManager ? (
+            <div className="settings-row">
+              <div className="settings-row-info">
+                <strong>Page View</strong>
+                <span>
+                  {isMinimalPagesActive
+                    ? "Showing minimal editor-like pages. Switch to All pages to restore normal view."
+                    : "Switch between minimal editor-like pages or all pages for your role."}
+                </span>
+              </div>
+              <div className="settings-segmented" role="group" aria-label="Page View">
+                <button
+                  type="button"
+                  className={isMinimalPagesActive ? "active" : ""}
+                  onClick={() => setMinimalPages(true)}
+                  aria-pressed={isMinimalPagesActive}
+                >
+                  <Minimize2 size={15} />
+                  <span>Minimal pages</span>
+                </button>
+                <button
+                  type="button"
+                  className={!isMinimalPagesActive ? "active" : ""}
+                  onClick={() => setMinimalPages(false)}
+                  aria-pressed={!isMinimalPagesActive}
+                >
+                  <Maximize2 size={15} />
+                  <span>All pages</span>
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
       </Modal>
 
