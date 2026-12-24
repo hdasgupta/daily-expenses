@@ -48,7 +48,7 @@ function defaultAllowedForRole(item, role) {
 
 export default function PageAccess() {
   const configurablePages = useMemo(
-    () => navItems.filter((item) => !item.adminOnly && !item.guestOnly),
+    () => navItems.filter((item) => !item.adminOnly),
     [],
   );
 
@@ -78,6 +78,7 @@ export default function PageAccess() {
   }, [loadRules]);
 
   const isEffectiveAllowed = useCallback((item, role, rulesObj) => {
+    if (item.guestOnly && role !== "guest") return false;
     const map = rulesObj?.[role];
     if (map && Object.prototype.hasOwnProperty.call(map, item.path)) {
       return Boolean(map[item.path]);
@@ -86,6 +87,7 @@ export default function PageAccess() {
   }, []);
 
   const toggleCell = (item, role) => {
+    if (item.guestOnly && role !== "guest") return;
     setDraftRules((prev) => {
       const current = isEffectiveAllowed(item, role, prev);
       const next = {
@@ -106,6 +108,10 @@ export default function PageAccess() {
         guest: { ...(prev.guest || {}) },
       };
       for (const item of configurablePages) {
+        if (item.guestOnly && role !== "guest") {
+          next[role][item.path] = false;
+          continue;
+        }
         next[role][item.path] = allowed;
       }
       return next;
@@ -262,20 +268,30 @@ export default function PageAccess() {
                       {items.map((item) => (
                         <tr key={item.path}>
                           <td>
-                            <div className="page-access-page-name">{item.label}</div>
+                            <div className="page-access-page-name">
+                              {item.label}
+                              {item.guestOnly ? (
+                                <span className="page-access-guest-pill">Guest only</span>
+                              ) : null}
+                            </div>
                             <div className="page-access-page-path">
                               {item.subGroup ? `${item.subGroup} · ` : ""}
                               {item.path}
                             </div>
                           </td>
                           {MANAGED_ROLES.map((role) => {
+                            const lockedOff = Boolean(item.guestOnly && role !== "guest");
                             const checked = isEffectiveAllowed(item, role, draftRules);
                             return (
                               <td key={role} className="page-access-check-cell">
-                                <label className="page-access-checkbox-label">
+                                <label
+                                  className={`page-access-checkbox-label${lockedOff ? " is-locked" : ""}`}
+                                  title={lockedOff ? "Guest only" : undefined}
+                                >
                                   <input
                                     type="checkbox"
                                     checked={checked}
+                                    disabled={lockedOff}
                                     onChange={() => toggleCell(item, role)}
                                     aria-label={`${item.label} visible to ${ROLE_LABELS[role]}`}
                                   />

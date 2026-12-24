@@ -230,3 +230,24 @@
   text-align: center;
   padding: 18px;
 }
+
+.page-access-guest-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+  vertical-align: middle;
+}
+
+.page-access-checkbox-label.is-locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-access-checkbox-label.is-locked input[type="checkbox"] {
+  cursor: not-allowed;
+}
