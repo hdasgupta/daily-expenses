@@ -1,3 +1,4 @@
+import { isGesturesEnabled } from "./useGesturesPreference";
 /**
  * @file frontend/src/hooks/useSwipePagination.js
  * @description Custom React hook for Use Swipe Pagination.
@@ -25,6 +26,7 @@ export function startLongPressSwipe({
   onStep,
   stopPropagationOnSwipe = false,
 }) {
+  if (!isGesturesEnabled()) return;
   const cleanup = () => {
     const cur = stateRef.current;
     if (!cur) return;

@@ -10,6 +10,8 @@ import { useAutoCollapsibleSections } from "../../hooks/useAutoCollapsibleSectio
 import { useSectionReveal } from "../../hooks/useSectionReveal";
 import { useHolidayHighlights } from "../../hooks/useHolidayHighlights";
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
+import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
+import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
 import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoAnimatePlugins";
 
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
@@ -521,6 +523,14 @@ export default function Layout({
       return true;
     }
   });
+  const [paginationEnabled, setPaginationEnabledState] = useState(() => isPaginationEnabled());
+  useEffect(() => {
+    applyPaginationEnabled(paginationEnabled);
+  }, [paginationEnabled]);
+  const [gesturesEnabled, setGesturesEnabledState] = useState(() => isGesturesEnabled());
+  useEffect(() => {
+    applyGesturesEnabled(gesturesEnabled);
+  }, [gesturesEnabled]);
   const [collapsibleEnabled, setCollapsibleEnabled] = useState(() => {
     try {
       return window.localStorage.getItem("ui:collapsible_enabled") !== "false";
@@ -1322,6 +1332,60 @@ export default function Layout({
               >
                 <Maximize2 size={15} />
                 <span>Non-collapsible</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div className="settings-row-info">
+              <strong>Gestures</strong>
+              <span>Enable or pause swipe, long-press pagination, pinch zoom, and magnifier gestures.</span>
+            </div>
+            <div className="settings-segmented" role="group" aria-label="Gestures">
+              <button
+                type="button"
+                className={gesturesEnabled ? "active" : ""}
+                onClick={() => setGesturesEnabledState(true)}
+                aria-pressed={gesturesEnabled}
+              >
+                <PlayCircle size={15} />
+                <span>Active</span>
+              </button>
+              <button
+                type="button"
+                className={!gesturesEnabled ? "active" : ""}
+                onClick={() => setGesturesEnabledState(false)}
+                aria-pressed={!gesturesEnabled}
+              >
+                <PauseCircle size={15} />
+                <span>Paused</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div className="settings-row-info">
+              <strong>Pagination</strong>
+              <span>Paginate lists or show all items at once without pagination.</span>
+            </div>
+            <div className="settings-segmented" role="group" aria-label="Pagination">
+              <button
+                type="button"
+                className={paginationEnabled ? "active" : ""}
+                onClick={() => setPaginationEnabledState(true)}
+                aria-pressed={paginationEnabled}
+              >
+                <Minimize2 size={15} />
+                <span>Paginated</span>
+              </button>
+              <button
+                type="button"
+                className={!paginationEnabled ? "active" : ""}
+                onClick={() => setPaginationEnabledState(false)}
+                aria-pressed={!paginationEnabled}
+              >
+                <Maximize2 size={15} />
+                <span>Show all</span>
               </button>
             </div>
           </div>

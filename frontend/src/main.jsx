@@ -11,6 +11,12 @@ if (typeof window !== "undefined") {
     if (window.localStorage.getItem("ui:collapsible_enabled") === "false") {
       document.documentElement.classList.add("no-collapsible");
     }
+    if (window.localStorage.getItem("ui:gestures_enabled") === "false") {
+      document.documentElement.classList.add("gestures-paused");
+    }
+    if (window.localStorage.getItem("ui:pagination_enabled") === "false") {
+      document.documentElement.classList.add("no-pagination");
+    }
     const savedBase = window.localStorage.getItem("ui:theme_preset");
     const validBase =
       savedBase && (savedBase.startsWith("light-") || savedBase.startsWith("dark-"))

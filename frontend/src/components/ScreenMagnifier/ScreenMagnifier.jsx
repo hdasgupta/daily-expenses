@@ -1,3 +1,4 @@
+import { GESTURES_CHANGED_EVENT, isGesturesEnabled } from "../../hooks/useGesturesPreference";
 /**
  * @file frontend/src/components/ScreenMagnifier/ScreenMagnifier.jsx
  * @description Shared React UI component for Screen Magnifier.
@@ -164,6 +165,10 @@ export default function ScreenMagnifier() {
     };
 
     const onTouchStart = (e) => {
+      if (!isGesturesEnabled()) {
+        deactivate();
+        return;
+      }
       lastTouchTimeRef.current = Date.now();
       if (e.touches.length !== 1) {
         deactivate();
@@ -349,6 +354,10 @@ export default function ScreenMagnifier() {
     };
 
     document.addEventListener("click", onCaptureClick, true);
+    const onGesturesChanged = (ev) => {
+      if (ev?.detail?.enabled === false) deactivate();
+    };
+    window.addEventListener(GESTURES_CHANGED_EVENT, onGesturesChanged);
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchmove", onTouchMove, { passive: false });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
@@ -362,6 +371,7 @@ export default function ScreenMagnifier() {
       clearPendingTap();
       clearHoldTimer();
       document.removeEventListener("click", onCaptureClick, true);
+      window.removeEventListener(GESTURES_CHANGED_EVENT, onGesturesChanged);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);

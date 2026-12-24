@@ -6,6 +6,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { usePaginationEnabled } from "../../hooks/usePaginationPreference";
 
 export default function Pagination({
   page,
@@ -24,7 +25,10 @@ export default function Pagination({
   midCount = 3,
   resetKey,
 }) {
-  const pages = Math.max(1, Math.ceil((Number(total) || 0) / Math.max(1, Number(pageSize) || 10)));
+  const paginationEnabled = usePaginationEnabled();
+  const pages = paginationEnabled
+    ? Math.max(1, Math.ceil((Number(total) || 0) / Math.max(1, Number(pageSize) || 10)))
+    : 1;
   const current = Math.min(Math.max(1, Number(page) || 1), pages);
   const [pageDraft, setPageDraft] = useState(String(current));
   const [searchDraft, setSearchDraft] = useState(search || "");
@@ -33,6 +37,12 @@ export default function Pagination({
   useEffect(() => {
     setPageDraft(String(current));
   }, [current, resetKey]);
+
+  useEffect(() => {
+    if (!paginationEnabled && (Number(page) || 1) !== 1 && typeof setPage === "function") {
+      setPage(1);
+    }
+  }, [paginationEnabled, page, setPage]);
 
   useEffect(() => {
     setSearchDraft(search || "");
@@ -140,6 +150,8 @@ export default function Pagination({
 
   return (
     <div className="pagination">
+      {paginationEnabled ? (
+        <>
       <div className="pagination-pages-row">
         <button
           type="button"
@@ -242,6 +254,8 @@ export default function Pagination({
           </select>
         </label>
       </div>
+        </>
+      ) : null}
 
       {sortOptions.length ? (
         <div className="pagination-sort-row">

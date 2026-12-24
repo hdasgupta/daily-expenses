@@ -1,3 +1,4 @@
+import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
 /**
  * @file frontend/src/pages/MarketingList/MarketingList.jsx
  * @description React page component for Marketing List.
@@ -2329,6 +2330,7 @@ export default function MarketingList({ user, navigate }) {
   }, [formCollapsed]);
 
   const handleTouchStart = (e) => {
+    if (!isGesturesEnabled()) return;
     if (
       e.touches.length !== 1 ||
       Boolean(pendingRemoval) ||

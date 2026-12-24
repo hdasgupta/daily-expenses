@@ -1,3 +1,4 @@
+import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
 /**
  * @file frontend/src/pages/DietChart/DietChart.jsx
  * @description React page component for Diet Chart.
@@ -2125,6 +2126,7 @@ export default function DietChart({ user } = {}) {
   }, [entries, recipesMap, dietChartStockOuts]);
 
   const handleTouchStart = (e) => {
+    if (!isGesturesEnabled()) return;
     if (
       e.touches.length !== 1 ||
       adding ||

@@ -1,3 +1,4 @@
+import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
 /**
  * @file frontend/src/pages/Expense/Expense.jsx
  * @description React page component for Expense.
@@ -1065,6 +1066,7 @@ export default function Expense({ user } = {}) {
   }, [formCollapsed]);
 
   const handleTouchStart = (e) => {
+    if (!isGesturesEnabled()) return;
     if (
       e.touches.length !== 1 ||
       Boolean(proofExpense) ||

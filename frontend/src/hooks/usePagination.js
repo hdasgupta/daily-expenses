@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { ALL_ITEMS_PAGE_SIZE, usePaginationEnabled } from "./usePaginationPreference";
 
 const defaultState = { pageSize: 10, search: "", sortColumn: null, sortDirection: "asc" };
 
@@ -51,6 +52,7 @@ export function usePagination(module, defaultSort = null, defaultDirection = "as
     };
   });
   const [ready, setReady] = useState(false);
+  const paginationEnabled = usePaginationEnabled();
 
   useEffect(() => {
     let active = true;
@@ -141,5 +143,6 @@ export function usePagination(module, defaultSort = null, defaultDirection = "as
     return () => clearTimeout(timer);
   }, [module, ready, state]);
 
-  return { ...state, setPageSize, setSearch, setSort, ready };
+  const effectivePageSize = paginationEnabled ? state.pageSize : ALL_ITEMS_PAGE_SIZE;
+  return { ...state, pageSize: effectivePageSize, savedPageSize: state.pageSize, paginationEnabled, setPageSize, setSearch, setSort, ready };
 }
