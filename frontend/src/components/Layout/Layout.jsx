@@ -19,6 +19,7 @@ import RequirementsModal from "../RequirementsModal/RequirementsModal";
 import AppUpdatePrompt from "../AppUpdatePrompt/AppUpdatePrompt";
 import { triggerManualUpdateCheck } from "../../lib/appUpdater";
 import RajaChatbot from "../RajaChatbot/RajaChatbot";
+import ThemedDatePicker from "../ThemedDatePicker/ThemedDatePicker";
 
 import {
   ChevronDown,
@@ -1281,6 +1282,7 @@ export default function Layout({
       </Modal>
 
       <RequirementsModal open={requirementsOpen} onClose={() => setRequirementsOpen(false)} />
+      <ThemedDatePicker />
       <RajaChatbot
         user={user}
         currentPath={path}

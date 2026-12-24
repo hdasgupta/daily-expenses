@@ -1,0 +1,229 @@
+.tdp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.56);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.tdp-dialog {
+  width: min(332px, calc(100vw - 32px));
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.36);
+}
+
+.tdp-header {
+  padding: 18px 22px 16px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+  color: var(--btn-text, #ffffff);
+}
+
+.tdp-year-btn {
+  display: inline-block;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.84;
+  font-size: 0.96rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tdp-year-btn.is-active,
+.tdp-year-btn:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.tdp-header-date {
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.tdp-body {
+  padding: 14px 16px 8px;
+}
+
+.tdp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.tdp-nav-btn {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tdp-nav-btn:hover {
+  background: var(--soft);
+}
+
+.tdp-month-label {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.98rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tdp-month-label:hover {
+  background: var(--soft);
+}
+
+.tdp-weekdays,
+.tdp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.tdp-weekdays {
+  margin-bottom: 6px;
+}
+
+.tdp-weekdays span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 4px 0;
+}
+
+.tdp-weekdays span.is-sunday {
+  color: var(--danger, #dc2626);
+}
+
+.tdp-cell-empty {
+  height: 38px;
+}
+
+.tdp-day {
+  width: 38px;
+  height: 38px;
+  margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tdp-day:hover:not(:disabled):not(.is-selected) {
+  background: var(--soft);
+}
+
+.tdp-day.is-sunday:not(.is-selected):not(:disabled) {
+  color: var(--danger, #dc2626);
+}
+
+.tdp-day.is-today:not(.is-selected) {
+  border-color: var(--primary);
+  font-weight: 700;
+}
+
+.tdp-day.is-selected {
+  background: var(--primary);
+  color: var(--btn-text, #ffffff);
+  font-weight: 700;
+  border-color: var(--primary);
+}
+
+.tdp-day:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
+.tdp-year-grid {
+  max-height: 274px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tdp-year-item {
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tdp-year-item:hover {
+  background: var(--soft);
+}
+
+.tdp-year-item.is-selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--btn-text, #ffffff);
+}
+
+.tdp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 14px;
+}
+
+.tdp-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tdp-action-btn {
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.tdp-action-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.tdp-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
