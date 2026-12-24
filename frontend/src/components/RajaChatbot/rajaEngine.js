@@ -1262,8 +1262,15 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     };
   }
 
-  // 0b. Start one-by-one filter wizard on the opened page
+  // 0b. Open "Filter" dropdown inside topmost popup if open; otherwise start one-by-one filter wizard
   if (/^(open|show|fill|set|start)?\s*filters?$/.test(q)) {
+    const topPopup = getTopmostVisiblePopup();
+    if (topPopup && /^(open|show)\s+filters?$/.test(q)) {
+      const ddRes = await openDropdownInDom(topPopup, "filter");
+      if (ddRes.ok) {
+        return { reply: `Opened "${ddRes.label}" dropdown.` };
+      }
+    }
     expandCollapsedFiltersIfAny(root);
     await waitMs(120);
     const { locationInfo, fields } = collectPageFilterFields(root);
