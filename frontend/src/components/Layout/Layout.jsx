@@ -18,7 +18,7 @@ const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 30
 import { APP_VERSION } from "../../lib/appVersion";
 import Modal from "../Modal/Modal";
 import RequirementsModal from "../RequirementsModal/RequirementsModal";
-import AppUpdatePrompt from "../AppUpdatePrompt/AppUpdatePrompt";
+import AppUpdatePrompt, { APK_DOWNLOAD_PROGRESS_EVENT } from "../AppUpdatePrompt/AppUpdatePrompt";
 import { triggerManualUpdateCheck } from "../../lib/appUpdater";
 import RajaChatbot from "../RajaChatbot/RajaChatbot";
 import ThemedDatePicker from "../ThemedDatePicker/ThemedDatePicker";
@@ -461,6 +461,28 @@ export default function Layout({
   const headerRef = useRef(null);
   const mainContentRef = useRef(null);
   const [drawerTop, setDrawerTop] = useState(105);
+  const [apkDownload, setApkDownload] = useState({
+    downloading: false,
+    percent: -1,
+    receivedBytes: 0,
+    totalBytes: 0,
+    version: "",
+  });
+
+  useEffect(() => {
+    const onApkProgress = (e) => {
+      const d = e?.detail || {};
+      setApkDownload({
+        downloading: Boolean(d.downloading),
+        percent: Number.isFinite(Number(d.percent)) ? Number(d.percent) : -1,
+        receivedBytes: Number(d.receivedBytes || 0),
+        totalBytes: Number(d.totalBytes || 0),
+        version: String(d.version || ""),
+      });
+    };
+    window.addEventListener(APK_DOWNLOAD_PROGRESS_EVENT, onApkProgress);
+    return () => window.removeEventListener(APK_DOWNLOAD_PROGRESS_EVENT, onApkProgress);
+  }, []);
   useAutoCollapsibleSections(mainContentRef, path);
   useSectionReveal(mainContentRef, path);
   useHolidayHighlights(mainContentRef, path);
@@ -1052,6 +1074,38 @@ export default function Layout({
             <span>Daily Expenses</span>
           </div>
         </div>
+        {apkDownload.downloading ? (
+          <div
+            className="header-apk-progress"
+            role="progressbar"
+            aria-label={
+              apkDownload.version
+                ? `Downloading app update v${apkDownload.version}`
+                : "Downloading app update"
+            }
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={
+              apkDownload.percent >= 0
+                ? Math.min(100, Math.max(0, Math.round(apkDownload.percent)))
+                : undefined
+            }
+            title={
+              apkDownload.percent >= 0
+                ? `Downloading update${apkDownload.version ? ` v${apkDownload.version}` : ""} (${Math.round(apkDownload.percent)}%)`
+                : `Downloading update${apkDownload.version ? ` v${apkDownload.version}` : ""}…`
+            }
+          >
+            <div
+              className={`header-apk-progress-fill${apkDownload.percent < 0 ? " is-indeterminate" : ""}`}
+              style={
+                apkDownload.percent >= 0
+                  ? { width: `${Math.min(100, Math.max(0, apkDownload.percent))}%` }
+                  : undefined
+              }
+            />
+          </div>
+        ) : null}
       </header>
 
       <button

@@ -20,6 +20,8 @@ import {
   isNativeAndroid,
 } from "../../lib/appUpdater";
 
+export const APK_DOWNLOAD_PROGRESS_EVENT = "daily-expenses:apk-download-progress";
+
 export default function AppUpdatePrompt() {
   const [updateInfo, setUpdateInfo] = useState(null);
   const [open, setOpen] = useState(false);
@@ -29,6 +31,24 @@ export default function AppUpdatePrompt() {
   const [permissionRequired, setPermissionRequired] = useState(false);
   const [errorText, setErrorText] = useState("");
   const silentStartedRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      window.dispatchEvent(
+        new CustomEvent(APK_DOWNLOAD_PROGRESS_EVENT, {
+          detail: {
+            downloading,
+            percent: Number(progress?.percent ?? -1),
+            receivedBytes: Number(progress?.receivedBytes || 0),
+            totalBytes: Number(progress?.totalBytes || 0),
+            version: updateInfo?.latestVersion || "",
+          },
+        }),
+      );
+    } catch {
+      // ignore
+    }
+  }, [downloading, progress, updateInfo]);
 
   const runCheck = useCallback(async ({ manual = false } = {}) => {
     try {
