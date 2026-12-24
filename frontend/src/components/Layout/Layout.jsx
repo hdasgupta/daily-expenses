@@ -426,8 +426,8 @@ const BASE_THEME_GROUPS = [
     mode: "dark",
     label: "Dark",
     options: [
-      { id: "dark-ocean", name: "Deep Ocean", dark: true, holiday: false, swatch: "linear-gradient(135deg, #081723 45%, #5db0e9 55%)" },
-      { id: "dark-slate", name: "Midnight Slate", dark: true, holiday: false, swatch: "linear-gradient(135deg, #0f172a 45%, #60a5fa 55%)" },
+      { id: "dark-ocean", name: "Deep Ocean", dark: true, holiday: false, swatch: "linear-gradient(135deg, #052026 45%, #22d3ee 55%)" },
+      { id: "dark-slate", name: "Midnight Slate", dark: true, holiday: false, swatch: "linear-gradient(135deg, #111322 45%, #a78bfa 55%)" },
       { id: "dark-forest", name: "Charcoal Forest", dark: true, holiday: false, swatch: "linear-gradient(135deg, #0b1712 45%, #4ade80 55%)" },
     ],
   },

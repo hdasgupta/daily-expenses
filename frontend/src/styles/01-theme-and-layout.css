@@ -1237,46 +1237,46 @@ html[data-theme="dark-ocean"],
 html.dark[data-theme="dark-ocean"],
 html.holiday-theme[data-theme="dark-ocean"],
 html.dark.holiday-theme[data-theme="dark-ocean"] {
-  background: linear-gradient(145deg, #07131d, #081723 65%);
-  --bg: #081723;
-  --bg-deep: #0d2130;
-  --card: #102635;
-  --text: #e7f4fb;
-  --muted: #a9bdca;
-  --line: #294556;
-  --primary: #5db0e9;
-  --primary-deep: #2b79b0;
-  --soft: #173a4e;
-  --soft-strong: #1d465d;
-  --btn-text: #071926;
-  --aero-header-sheen: linear-gradient(180deg, rgba(16, 38, 53, 0.90) 0%, rgba(8, 23, 35, 0.84) 100%);
-  --aero-border: rgba(93, 176, 233, 0.22);
+  background: linear-gradient(145deg, #03161b, #092c34 65%);
+  --bg: #052026;
+  --bg-deep: #092c34;
+  --card: #0c353f;
+  --text: #e6fbff;
+  --muted: #9dd0d8;
+  --line: #1e5764;
+  --primary: #22d3ee;
+  --primary-deep: #0891b2;
+  --soft: #10424e;
+  --soft-strong: #175463;
+  --btn-text: #041d22;
+  --aero-header-sheen: linear-gradient(180deg, rgba(12, 53, 63, 0.92) 0%, rgba(5, 32, 38, 0.86) 100%);
+  --aero-border: rgba(34, 211, 238, 0.24);
   --aero-highlight: rgba(255, 255, 255, 0.14);
-  --bg-ambient-glow: radial-gradient(640px circle at 14% 12%, rgba(56, 189, 248, 0.16), transparent 62%), radial-gradient(560px circle at 86% 20%, rgba(52, 211, 153, 0.12), transparent 60%), radial-gradient(700px circle at 50% 92%, rgba(93, 176, 233, 0.14), transparent 64%);
-  --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%237dd3fc' stroke-opacity='0.09' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.068'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.058'/></g><circle cx='36' cy='36' r='2.1' fill='%2366c595' fill-opacity='0.16'/><circle cx='0' cy='0' r='1.6' fill='%235db0e9' fill-opacity='0.144'/><circle cx='72' cy='0' r='1.6' fill='%235db0e9' fill-opacity='0.144'/><circle cx='0' cy='72' r='1.6' fill='%235db0e9' fill-opacity='0.144'/><circle cx='72' cy='72' r='1.6' fill='%235db0e9' fill-opacity='0.144'/></svg>");
+  --bg-ambient-glow: radial-gradient(640px circle at 14% 12%, rgba(34, 211, 238, 0.18), transparent 62%), radial-gradient(560px circle at 86% 20%, rgba(45, 212, 191, 0.14), transparent 60%), radial-gradient(700px circle at 50% 92%, rgba(8, 145, 178, 0.16), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%2322d3ee' stroke-opacity='0.095' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.071'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.062'/></g><circle cx='36' cy='36' r='2.1' fill='%232dd4bf' fill-opacity='0.16'/><circle cx='0' cy='0' r='1.6' fill='%2306b6d4' fill-opacity='0.144'/><circle cx='72' cy='0' r='1.6' fill='%2306b6d4' fill-opacity='0.144'/><circle cx='0' cy='72' r='1.6' fill='%2306b6d4' fill-opacity='0.144'/><circle cx='72' cy='72' r='1.6' fill='%2306b6d4' fill-opacity='0.144'/></svg>");
 }
 
 html[data-theme="dark-slate"],
 html.dark[data-theme="dark-slate"],
 html.holiday-theme[data-theme="dark-slate"],
 html.dark.holiday-theme[data-theme="dark-slate"] {
-  background: linear-gradient(145deg, #0b1120, #0f172a 65%);
-  --bg: #0f172a;
-  --bg-deep: #131e36;
-  --card: #182235;
-  --text: #f1f5f9;
-  --muted: #a8b5c7;
-  --line: #31415a;
-  --primary: #60a5fa;
-  --primary-deep: #3b82f6;
-  --soft: #1e2d45;
-  --soft-strong: #263956;
-  --btn-text: #0a1628;
-  --aero-header-sheen: linear-gradient(180deg, rgba(24, 34, 53, 0.92) 0%, rgba(15, 23, 42, 0.86) 100%);
-  --aero-border: rgba(96, 165, 250, 0.22);
+  background: linear-gradient(145deg, #0c0d19, #171a2f 65%);
+  --bg: #111322;
+  --bg-deep: #171a2f;
+  --card: #1d213a;
+  --text: #f1f3ff;
+  --muted: #b0b7d6;
+  --line: #343b61;
+  --primary: #a78bfa;
+  --primary-deep: #7c3aed;
+  --soft: #252a4a;
+  --soft-strong: #30365e;
+  --btn-text: #140a2b;
+  --aero-header-sheen: linear-gradient(180deg, rgba(29, 33, 58, 0.92) 0%, rgba(17, 19, 34, 0.86) 100%);
+  --aero-border: rgba(167, 139, 250, 0.24);
   --aero-highlight: rgba(255, 255, 255, 0.12);
-  --bg-ambient-glow: radial-gradient(640px circle at 14% 12%, rgba(96, 165, 250, 0.16), transparent 62%), radial-gradient(560px circle at 86% 20%, rgba(129, 140, 248, 0.12), transparent 60%), radial-gradient(700px circle at 50% 92%, rgba(59, 130, 246, 0.13), transparent 64%);
-  --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%2393c5fd' stroke-opacity='0.085' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.064'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.055'/></g><circle cx='36' cy='36' r='2.1' fill='%2360a5fa' fill-opacity='0.15'/><circle cx='0' cy='0' r='1.6' fill='%23818cf8' fill-opacity='0.135'/><circle cx='72' cy='0' r='1.6' fill='%23818cf8' fill-opacity='0.135'/><circle cx='0' cy='72' r='1.6' fill='%23818cf8' fill-opacity='0.135'/><circle cx='72' cy='72' r='1.6' fill='%23818cf8' fill-opacity='0.135'/></svg>");
+  --bg-ambient-glow: radial-gradient(640px circle at 14% 12%, rgba(167, 139, 250, 0.18), transparent 62%), radial-gradient(560px circle at 86% 20%, rgba(129, 140, 248, 0.14), transparent 60%), radial-gradient(700px circle at 50% 92%, rgba(124, 58, 237, 0.14), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%23a78bfa' stroke-opacity='0.09' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.068'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.058'/></g><circle cx='36' cy='36' r='2.1' fill='%23818cf8' fill-opacity='0.15'/><circle cx='0' cy='0' r='1.6' fill='%23c4b5fd' fill-opacity='0.135'/><circle cx='72' cy='0' r='1.6' fill='%23c4b5fd' fill-opacity='0.135'/><circle cx='0' cy='72' r='1.6' fill='%23c4b5fd' fill-opacity='0.135'/><circle cx='72' cy='72' r='1.6' fill='%23c4b5fd' fill-opacity='0.135'/></svg>");
 }
 
 html[data-theme="dark-forest"],
