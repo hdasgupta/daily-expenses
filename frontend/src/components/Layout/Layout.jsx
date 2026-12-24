@@ -51,6 +51,8 @@ import {
   Package,
   Plus,
   RefreshCw,
+  Minimize2,
+  Maximize2,
   PauseCircle,
   PlayCircle,
   Scale,
@@ -465,6 +467,13 @@ export default function Layout({
       return true;
     }
   });
+  const [collapsibleEnabled, setCollapsibleEnabled] = useState(() => {
+    try {
+      return window.localStorage.getItem("ui:collapsible_enabled") !== "false";
+    } catch {
+      return true;
+    }
+  });
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -508,6 +517,20 @@ export default function Layout({
       // ignore
     }
   }, [animationsEnabled]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("no-collapsible", !collapsibleEnabled);
+    try {
+      window.localStorage.setItem("ui:collapsible_enabled", collapsibleEnabled ? "true" : "false");
+    } catch {
+      // ignore storage errors
+    }
+    try {
+      window.dispatchEvent(new CustomEvent("ui:collapsible-changed", { detail: { enabled: collapsibleEnabled } }));
+    } catch {
+      // ignore
+    }
+  }, [collapsibleEnabled]);
 
   useEffect(() => {
     setOpen(false);
@@ -914,7 +937,7 @@ export default function Layout({
 
         <div className="drawer-tree-root">
           {groupedNavigation.map((groupEntry) => {
-            const isCollapsed = Boolean(collapsedGroups[groupEntry.group]);
+            const isCollapsed = collapsibleEnabled && Boolean(collapsedGroups[groupEntry.group]);
             return (
               <div key={groupEntry.group} className="drawer-group">
                 <button
@@ -968,7 +991,7 @@ export default function Layout({
                           })}
                           {Array.from(subGroupMap.entries()).map(([subName, subItems]) => {
                             const subKey = `${groupEntry.group}:${subName}`;
-                            const isSubCollapsed = Boolean(collapsedGroups[subKey]);
+                            const isSubCollapsed = collapsibleEnabled && Boolean(collapsedGroups[subKey]);
                             return (
                               <div key={subKey} className="drawer-subgroup">
                                 <button
@@ -1103,6 +1126,33 @@ export default function Layout({
               >
                 <PauseCircle size={15} />
                 <span>Stop</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div className="settings-row-info">
+              <strong>Collapsibility</strong>
+              <span>Allow or disable collapsing sections and menus across the app.</span>
+            </div>
+            <div className="settings-segmented" role="group" aria-label="Collapsibility">
+              <button
+                type="button"
+                className={collapsibleEnabled ? "active" : ""}
+                onClick={() => setCollapsibleEnabled(true)}
+                aria-pressed={collapsibleEnabled}
+              >
+                <Minimize2 size={15} />
+                <span>Collapsible</span>
+              </button>
+              <button
+                type="button"
+                className={!collapsibleEnabled ? "active" : ""}
+                onClick={() => setCollapsibleEnabled(false)}
+                aria-pressed={!collapsibleEnabled}
+              >
+                <Maximize2 size={15} />
+                <span>Non-collapsible</span>
               </button>
             </div>
           </div>

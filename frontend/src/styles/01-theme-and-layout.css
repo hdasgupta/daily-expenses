@@ -1113,3 +1113,24 @@ html.no-animations [data-reveal-wait-scroll="true"] {
   background: var(--primary, #1769aa);
   color: #ffffff;
 }
+
+/* Global non-collapsible mode */
+html.no-collapsible .collapsible-chevron,
+html.no-collapsible .auto-collapsible-chevron,
+html.no-collapsible .drawer-group-chevron,
+html.no-collapsible .drawer-subgroup-chevron {
+  display: none !important;
+}
+
+html.no-collapsible .collapsible-form-toggle,
+html.no-collapsible [data-auto-collapsible-header="true"],
+html.no-collapsible .drawer-group-toggle,
+html.no-collapsible .drawer-subgroup-toggle {
+  cursor: default !important;
+  pointer-events: none !important;
+}
+
+html.no-collapsible .auto-section-collapsed > *,
+html.no-collapsible .auto-collapsible-collapsed > * {
+  display: revert !important;
+}

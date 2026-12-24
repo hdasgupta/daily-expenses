@@ -7,6 +7,7 @@
 import { useEffect } from "react";
 import autoAnimate from "@formkit/auto-animate";
 import { isAnimationsEnabled } from "../lib/autoAnimatePlugins";
+import { isCollapsibilityEnabled } from "./useCollapsiblePreference";
 import { getCollapsiblePref, setCollapsiblePref } from "./useCollapsiblePreference";
 
 const SECTION_SELECTOR = [
@@ -157,7 +158,46 @@ export function useAutoCollapsibleSections(mainRef, path) {
     };
     window.addEventListener("ui:animations-changed", syncAutoAnimateState);
 
+    const syncCollapsibilityState = () => {
+      if (!isCollapsibilityEnabled()) {
+        root.querySelectorAll(".auto-section-collapsed, .auto-collapsible-collapsed").forEach((el) => {
+          el.classList.remove("auto-section-collapsed", "auto-collapsible-collapsed");
+        });
+        root.querySelectorAll("[aria-expanded='false']").forEach((el) => {
+          if (el.closest(".raja-widget") || el.closest(".drawer-tree-root")) return;
+          if (el.classList.contains("collapsible-form-toggle") || el.dataset?.autoCollapsibleHeader === "true") {
+            el.setAttribute("aria-expanded", "true");
+          }
+        });
+        root.querySelectorAll(".auto-collapsible-body, .collapsible-form-body").forEach((body) => {
+          body.style.display = "";
+          body.hidden = false;
+        });
+        root.querySelectorAll("[data-auto-collapsed='true']").forEach((el) => {
+          delete el.dataset.autoCollapsed;
+          el.hidden = false;
+          if (el.style.display === "none") el.style.display = "";
+        });
+      }
+    };
+    window.addEventListener("ui:collapsible-changed", syncCollapsibilityState);
+    syncCollapsibilityState();
+
+    const guardCollapsibleClick = (e) => {
+      if (isCollapsibilityEnabled()) return;
+      const hit = e.target?.closest?.(".collapsible-form-toggle, [data-auto-collapsible-header='true']");
+      if (hit && !hit.closest(".raja-widget")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    root.addEventListener("click", guardCollapsibleClick, true);
+
     const enhance = () => {
+      if (!isCollapsibilityEnabled()) {
+        syncCollapsibilityState();
+        return;
+      }
       root.querySelectorAll(".collapsible-form-toggle").forEach((toggle) => {
         if (toggle.parentElement && !toggle.closest(SKIP_CONTAINER_SELECTOR)) {
           attachAutoAnimate(toggle.parentElement);
@@ -326,6 +366,8 @@ export function useAutoCollapsibleSections(mainRef, path) {
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener("ui:animations-changed", syncAutoAnimateState);
+      root.removeEventListener("click", guardCollapsibleClick, true);
+      window.removeEventListener("ui:collapsible-changed", syncCollapsibilityState);
       observer.disconnect();
       root.removeEventListener("click", onClick);
       root.removeEventListener("keydown", onKeyDown);

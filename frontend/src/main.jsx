@@ -8,6 +8,9 @@ if (typeof window !== "undefined") {
     if (window.localStorage.getItem("ui:animations_enabled") === "false") {
       document.documentElement.classList.add("no-animations");
     }
+    if (window.localStorage.getItem("ui:collapsible_enabled") === "false") {
+      document.documentElement.classList.add("no-collapsible");
+    }
   } catch {
     // ignore storage errors
   }

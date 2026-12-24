@@ -82,6 +82,21 @@ function persistPatch(accountId, patch) {
   }, 350);
 }
 
+export function isCollapsibilityEnabled() {
+  if (typeof document === "undefined") return true;
+  return !document.documentElement.classList.contains("no-collapsible");
+}
+
+function useGlobalCollapsibility() {
+  const [enabled, setEnabled] = useState(isCollapsibilityEnabled);
+  useEffect(() => {
+    const sync = () => setEnabled(isCollapsibilityEnabled());
+    window.addEventListener("ui:collapsible-changed", sync);
+    return () => window.removeEventListener("ui:collapsible-changed", sync);
+  }, []);
+  return enabled;
+}
+
 export function useCollapsibleState(key, defaultValue = false) {
   const accountId = getActiveAccountId();
   const [value, setValue] = useState(() => {
@@ -118,7 +133,15 @@ export function useCollapsibleState(key, defaultValue = false) {
     [accountId, key],
   );
 
-  return [value, setPersisted];
+  const globalEnabled = useGlobalCollapsibility();
+  const safeSet = useCallback(
+    (nextOrUpdater) => {
+      if (!isCollapsibilityEnabled()) return;
+      setPersisted(nextOrUpdater);
+    },
+    [setPersisted],
+  );
+  return [globalEnabled ? value : false, safeSet];
 }
 
 export function useCollapsibleMap(mapKey) {
@@ -152,7 +175,15 @@ export function useCollapsibleMap(mapKey) {
     [accountId, mapKey],
   );
 
-  return [mapState, toggleKey];
+  const globalEnabled = useGlobalCollapsibility();
+  const safeSetMap = useCallback(
+    (...args) => {
+      if (!isCollapsibilityEnabled()) return;
+      toggleKey(...args);
+    },
+    [toggleKey],
+  );
+  return [globalEnabled ? mapState : {}, safeSetMap];
 }
 
 export function getCollapsiblePref(key, defaultValue = false) {
