@@ -11,14 +11,45 @@ if (typeof window !== "undefined") {
     if (window.localStorage.getItem("ui:collapsible_enabled") === "false") {
       document.documentElement.classList.add("no-collapsible");
     }
-    const savedPreset = window.localStorage.getItem("ui:theme_preset");
-    if (savedPreset) {
-      document.documentElement.dataset.theme = savedPreset;
-      const isDark = savedPreset.startsWith("dark-") || savedPreset === "holiday-night";
-      const isHoliday = savedPreset.startsWith("holiday-");
-      document.documentElement.classList.toggle("dark", isDark);
-      document.documentElement.classList.toggle("holiday-theme", isHoliday);
+    const savedBase = window.localStorage.getItem("ui:theme_preset");
+    const validBase =
+      savedBase && (savedBase.startsWith("light-") || savedBase.startsWith("dark-"))
+        ? savedBase
+        : window.localStorage.getItem("theme") === "dark"
+          ? "dark-ocean"
+          : "light-sky";
+    const savedHoliday = window.localStorage.getItem("ui:holiday_theme_preset");
+    const validHoliday =
+      savedHoliday && savedHoliday.startsWith("holiday-") ? savedHoliday : "holiday-crimson";
+    const now = new Date();
+    const kolkataWeekday = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Kolkata",
+      weekday: "short",
+    }).format(now);
+    const kolkataDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+    let isCachedHoliday = false;
+    try {
+      const cachedRaw = window.localStorage.getItem("daily-expenses:holidays-cache");
+      const cached = cachedRaw ? JSON.parse(cachedRaw) : [];
+      if (Array.isArray(cached)) {
+        isCachedHoliday = cached.some((h) => String(h?.holidayDate || "").slice(0, 10) === kolkataDate);
+      }
+    } catch {
+      // ignore cache parse errors
     }
+    const isHolidayToday = kolkataWeekday === "Sun" || isCachedHoliday;
+    const appliedPreset = isHolidayToday ? validHoliday : validBase;
+    document.documentElement.dataset.theme = appliedPreset;
+    document.documentElement.classList.toggle("holiday-theme", isHolidayToday);
+    document.documentElement.classList.toggle(
+      "dark",
+      appliedPreset.startsWith("dark-") || appliedPreset === "holiday-night",
+    );
   } catch {
     // ignore storage errors
   }

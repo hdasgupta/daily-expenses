@@ -9,7 +9,7 @@ import autoAnimate from "@formkit/auto-animate";
 import { useAutoCollapsibleSections } from "../../hooks/useAutoCollapsibleSections";
 import { useSectionReveal } from "../../hooks/useSectionReveal";
 import { useHolidayHighlights } from "../../hooks/useHolidayHighlights";
-import { useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
+import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoAnimatePlugins";
 
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
@@ -412,7 +412,7 @@ function resolveOrganizationLogoUrl(rawUrl) {
   return `/${cleaned.replace(/^\.?\//, "")}`;
 }
 
-const THEME_GROUPS = [
+const BASE_THEME_GROUPS = [
   {
     mode: "light",
     label: "Light",
@@ -431,18 +431,15 @@ const THEME_GROUPS = [
       { id: "dark-forest", name: "Charcoal Forest", dark: true, holiday: false, swatch: "linear-gradient(135deg, #0b1712 45%, #4ade80 55%)" },
     ],
   },
-  {
-    mode: "holiday",
-    label: "Holiday",
-    options: [
-      { id: "holiday-crimson", name: "Crimson Festive", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fff3f4 45%, #9f1d32 55%)" },
-      { id: "holiday-marigold", name: "Royal Marigold", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fff9ed 45%, #a84c0b 55%)" },
-      { id: "holiday-night", name: "Holiday Night", dark: true, holiday: true, swatch: "linear-gradient(135deg, #1c0e14 45%, #fb7185 55%)" },
-    ],
-  },
 ];
 
-const ALL_THEMES = THEME_GROUPS.flatMap((g) => g.options);
+const BASE_THEMES = BASE_THEME_GROUPS.flatMap((g) => g.options);
+
+const HOLIDAY_THEME_OPTIONS = [
+  { id: "holiday-crimson", name: "Crimson Festive", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fff3f4 45%, #9f1d32 55%)" },
+  { id: "holiday-marigold", name: "Royal Marigold", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fff9ed 45%, #a84c0b 55%)" },
+  { id: "holiday-night", name: "Holiday Night", dark: true, holiday: true, swatch: "linear-gradient(135deg, #1c0e14 45%, #fb7185 55%)" },
+];
 
 export default function Layout({
   user,
@@ -492,14 +489,28 @@ export default function Layout({
   const [themeId, setThemeId] = useState(() => {
     try {
       const saved = window.localStorage.getItem("ui:theme_preset");
-      if (saved && ALL_THEMES.some((t) => t.id === saved)) return saved;
+      if (saved && BASE_THEMES.some((t) => t.id === saved)) return saved;
       return window.localStorage.getItem("theme") === "dark" ? "dark-ocean" : "light-sky";
     } catch {
       return "light-sky";
     }
   });
-  const activeTheme = ALL_THEMES.find((t) => t.id === themeId) || ALL_THEMES[0];
-  const dark = activeTheme.dark;
+  const [holidayThemeId, setHolidayThemeId] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem("ui:holiday_theme_preset");
+      if (saved && HOLIDAY_THEME_OPTIONS.some((t) => t.id === saved)) return saved;
+      return "holiday-crimson";
+    } catch {
+      return "holiday-crimson";
+    }
+  });
+  const [holidayActive, setHolidayActive] = useState(() =>
+    typeof document !== "undefined" && document.documentElement.classList.contains("holiday-theme"),
+  );
+  const activeBaseTheme = BASE_THEMES.find((t) => t.id === themeId) || BASE_THEMES[0];
+  const activeHolidayTheme =
+    HOLIDAY_THEME_OPTIONS.find((t) => t.id === holidayThemeId) || HOLIDAY_THEME_OPTIONS[0];
+  const appliedTheme = holidayActive ? activeHolidayTheme : activeBaseTheme;
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [animationsEnabled, setAnimationsEnabled] = useState(() => {
@@ -518,17 +529,30 @@ export default function Layout({
   });
 
   useEffect(() => {
-    const preset = ALL_THEMES.find((t) => t.id === themeId) || ALL_THEMES[0];
-    document.documentElement.dataset.theme = preset.id;
-    document.documentElement.classList.toggle("dark", preset.dark);
-    document.documentElement.classList.toggle("holiday-theme", preset.holiday);
+    const onHolidayThemeChanged = (e) => {
+      const next =
+        typeof e?.detail?.active === "boolean"
+          ? e.detail.active
+          : document.documentElement.classList.contains("holiday-theme");
+      setHolidayActive(next);
+    };
+    window.addEventListener(HOLIDAY_THEME_CHANGED_EVENT, onHolidayThemeChanged);
+    return () => {
+      window.removeEventListener(HOLIDAY_THEME_CHANGED_EVENT, onHolidayThemeChanged);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = appliedTheme.id;
+    document.documentElement.classList.toggle("dark", appliedTheme.dark);
     try {
-      window.localStorage.setItem("ui:theme_preset", preset.id);
-      window.localStorage.setItem("theme", preset.dark ? "dark" : "light");
+      window.localStorage.setItem("ui:theme_preset", activeBaseTheme.id);
+      window.localStorage.setItem("ui:holiday_theme_preset", activeHolidayTheme.id);
+      window.localStorage.setItem("theme", activeBaseTheme.dark ? "dark" : "light");
     } catch {
       // ignore storage errors
     }
-  }, [themeId]);
+  }, [appliedTheme, activeBaseTheme, activeHolidayTheme]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("no-animations", !animationsEnabled);
@@ -1128,11 +1152,11 @@ export default function Layout({
         <div className="settings-modal-list">
           <div className="settings-row settings-theme-section">
             <div className="settings-row-info">
-              <strong>Theme</strong>
-              <span>Choose a high-contrast Light, Dark, or Holiday theme.</span>
+              <strong>Everyday Theme</strong>
+              <span>Choose one high-contrast Light or Dark theme for regular days.</span>
             </div>
-            <div className="settings-theme-groups" role="radiogroup" aria-label="Theme preset">
-              {THEME_GROUPS.map((group) => (
+            <div className="settings-theme-groups" role="radiogroup" aria-label="Everyday theme">
+              {BASE_THEME_GROUPS.map((group) => (
                 <div key={group.mode} className="settings-theme-group">
                   <span className="settings-theme-group-label">{group.label}</span>
                   <div className="settings-theme-grid">
@@ -1159,6 +1183,39 @@ export default function Layout({
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          <div className="settings-row settings-theme-section">
+            <div className="settings-row-info">
+              <strong>Holiday &amp; Sunday Theme</strong>
+              <span>
+                {holidayActive
+                  ? "Active today — applied automatically on Sundays and holidays."
+                  : "Applies automatically on Sundays and holidays only."}
+              </span>
+            </div>
+            <div className="settings-theme-grid" role="radiogroup" aria-label="Holiday and Sunday theme">
+              {HOLIDAY_THEME_OPTIONS.map((opt) => {
+                const active = holidayThemeId === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`settings-theme-chip${active ? " active" : ""}`}
+                    onClick={() => setHolidayThemeId(opt.id)}
+                  >
+                    <span
+                      className="settings-theme-swatch"
+                      style={{ background: opt.swatch }}
+                      aria-hidden="true"
+                    />
+                    <span>{opt.name}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
