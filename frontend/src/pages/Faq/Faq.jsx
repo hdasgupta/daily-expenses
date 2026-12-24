@@ -3,7 +3,8 @@
  * @description Searchable static Question & Answer FAQ page for Daily Expenses.
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { isCollapsibilityEnabled } from "../../hooks/useCollapsiblePreference";
 import { ChevronDown, ChevronUp, ChevronsDownUp, Search, X } from "lucide-react";
 
 const CATEGORY_ORDER = [
@@ -450,6 +451,19 @@ export default function Faq() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [openIds, setOpenIds] = useState(() => new Set(["gs-1", "exp-3", "rem-2", "ges-1"]));
+  const [collapsibleEnabled, setCollapsibleEnabled] = useState(() => isCollapsibilityEnabled());
+
+  useEffect(() => {
+    const onChanged = (e) => {
+      const next =
+        typeof e?.detail?.enabled === "boolean" ? e.detail.enabled : isCollapsibilityEnabled();
+      setCollapsibleEnabled(next);
+    };
+    window.addEventListener("ui:collapsible-changed", onChanged);
+    return () => {
+      window.removeEventListener("ui:collapsible-changed", onChanged);
+    };
+  }, []);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -465,6 +479,7 @@ export default function Faq() {
     filteredItems.length > 0 && filteredItems.every((item) => openIds.has(item.id));
 
   const toggleItem = (id) => {
+    if (!collapsibleEnabled) return;
     setOpenIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -474,6 +489,7 @@ export default function Faq() {
   };
 
   const toggleExpandAll = () => {
+    if (!collapsibleEnabled) return;
     if (allVisibleOpen) {
       setOpenIds(new Set());
     } else {
@@ -575,7 +591,7 @@ export default function Faq() {
       ) : (
         <div style={{ display: "grid", gap: "10px" }}>
           {filteredItems.map((item) => {
-            const isOpen = openIds.has(item.id);
+            const isOpen = !collapsibleEnabled || openIds.has(item.id);
             return (
               <article key={item.id} className="card" style={{ padding: 0, overflow: "hidden" }}>
                 <button
@@ -593,7 +609,7 @@ export default function Faq() {
                     border: "none",
                     color: "inherit",
                     textAlign: "left",
-                    cursor: "pointer",
+                    cursor: collapsibleEnabled ? "pointer" : "default",
                   }}
                 >
                   <div style={{ minWidth: 0 }}>
@@ -613,9 +629,14 @@ export default function Faq() {
                       Q: {item.question}
                     </div>
                   </div>
-                  <span style={{ flexShrink: 0, opacity: 0.75, display: "inline-flex" }}>
-                    {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                  </span>
+                  {collapsibleEnabled ? (
+                    <span
+                      className="collapsible-chevron"
+                      style={{ flexShrink: 0, opacity: 0.75, display: "inline-flex" }}
+                    >
+                      {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                    </span>
+                  ) : null}
                 </button>
                 {isOpen ? (
                   <div
