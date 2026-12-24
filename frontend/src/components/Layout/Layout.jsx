@@ -546,6 +546,20 @@ export default function Layout({
       return true;
     }
   });
+  const [rajaVisible, setRajaVisible] = useState(() => {
+    try {
+      return window.localStorage.getItem("ui:raja_visible") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("ui:raja_visible", rajaVisible ? "true" : "false");
+    } catch {
+      // ignore storage errors
+    }
+  }, [rajaVisible]);
   const [paginationEnabled, setPaginationEnabledState] = useState(() => isPaginationEnabled());
   useEffect(() => {
     applyPaginationEnabled(paginationEnabled);
@@ -1445,6 +1459,33 @@ export default function Layout({
             </div>
           </div>
 
+          <div className="settings-row">
+            <div className="settings-row-info">
+              <strong>Raja Chatbot</strong>
+              <span>Show or hide the floating Raja assistant button.</span>
+            </div>
+            <div className="settings-segmented" role="group" aria-label="Raja Chatbot">
+              <button
+                type="button"
+                className={rajaVisible ? "active" : ""}
+                onClick={() => setRajaVisible(true)}
+                aria-pressed={rajaVisible}
+              >
+                <PlayCircle size={15} />
+                <span>Show</span>
+              </button>
+              <button
+                type="button"
+                className={!rajaVisible ? "active" : ""}
+                onClick={() => setRajaVisible(false)}
+                aria-pressed={!rajaVisible}
+              >
+                <PauseCircle size={15} />
+                <span>Hide</span>
+              </button>
+            </div>
+          </div>
+
           {isAdminOrManager ? (
             <div className="settings-row">
               <div className="settings-row-info">
@@ -1482,12 +1523,14 @@ export default function Layout({
 
       <RequirementsModal open={requirementsOpen} onClose={() => setRequirementsOpen(false)} />
       <ThemedDatePicker />
-      <RajaChatbot
-        user={user}
-        currentPath={path}
-        navigate={navigate}
-        mainContentRef={mainContentRef}
-      />
+      {rajaVisible ? (
+        <RajaChatbot
+          user={user}
+          currentPath={path}
+          navigate={navigate}
+          mainContentRef={mainContentRef}
+        />
+      ) : null}
     </div>
   );
 }
