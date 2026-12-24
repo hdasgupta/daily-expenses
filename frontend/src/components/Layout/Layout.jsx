@@ -988,7 +988,7 @@ export default function Layout({
               ) : null}
             </div>
 
-            <span className="role-pill">{user?.role || ""}{isMinimalPagesActive ? " · Minimal" : ""}</span>
+            <span className="role-pill">{user?.role || ""}</span>
 
             <button
               className="header-button"
