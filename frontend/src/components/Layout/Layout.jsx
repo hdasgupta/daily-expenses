@@ -834,6 +834,20 @@ export default function Layout({
     (item.path === "/report" && path.startsWith("/report")) ||
     (item.path === "/ingredient-frequency" && path === "/recipe-frequency");
 
+  const activeNavItem = navItems.find((item) => isNavItemActive(item));
+  const currentPageName =
+    activeNavItem?.label ||
+    (() => {
+      const clean = String(path || "").split("?")[0].replace(/^\/+|\/+$/g, "");
+      if (!clean) return "";
+      const last = clean.split("/").pop() || "";
+      return last
+        .split("-")
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
+    })();
+
   const groupedNavigation = [];
   const groupLookup = new Map();
   for (const item of navigationItems) {
@@ -1086,7 +1100,9 @@ export default function Layout({
               {import.meta.env.VITE_ORGANIZATION_NAME || "West Bengal Forum for Mental Health"}
             </strong>
 
-            <span>Daily Expenses</span>
+            <span>
+              {currentPageName ? `Daily Expenses · ${currentPageName}` : "Daily Expenses"}
+            </span>
           </div>
         </div>
         {apkDownload.downloading ? (
