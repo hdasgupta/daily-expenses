@@ -2872,6 +2872,7 @@ export default function Expense({ user } = {}) {
                     min="0"
                     step="0.0001"
                     readOnly={isMarketingLocked}
+                    disabled={isMarketingLocked}
                     value={form.quantity}
                     onChange={(e) => {
                       if (isMarketingLocked) return;
