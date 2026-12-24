@@ -1501,3 +1501,59 @@ button:active:not(:disabled),
   filter: brightness(0.94);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent);
 }
+
+/* Theme-aware native date/time/month pickers & form controls */
+html {
+  color-scheme: light;
+  accent-color: var(--primary);
+}
+
+html.dark,
+html.dark[data-theme],
+html[data-theme="dark-ocean"],
+html[data-theme="dark-slate"],
+html[data-theme="dark-forest"],
+html[data-theme="holiday-night"] {
+  color-scheme: dark;
+}
+
+input[type="date"],
+input[type="month"],
+input[type="week"],
+input[type="time"],
+input[type="datetime-local"] {
+  color-scheme: inherit;
+  accent-color: var(--primary);
+  color: var(--text);
+  background-color: var(--card);
+  border-color: var(--line);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator,
+input[type="week"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 2px;
+  opacity: 0.82;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="month"]::-webkit-calendar-picker-indicator:hover,
+input[type="week"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+html.dark input[type="date"]::-webkit-calendar-picker-indicator,
+html.dark input[type="month"]::-webkit-calendar-picker-indicator,
+html.dark input[type="week"]::-webkit-calendar-picker-indicator,
+html.dark input[type="time"]::-webkit-calendar-picker-indicator,
+html.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.92) sepia(0.08) saturate(1.1);
+}
