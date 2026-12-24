@@ -1306,46 +1306,46 @@ html[data-theme="holiday-crimson"],
 html.dark[data-theme="holiday-crimson"],
 html.holiday-theme[data-theme="holiday-crimson"],
 html.dark.holiday-theme[data-theme="holiday-crimson"] {
-  background: linear-gradient(145deg, #fff3f4, #ffe8eb 65%);
-  --bg: #fff3f4;
-  --bg-deep: #fce4e6;
-  --card: #fffdfd;
-  --text: #3a1016;
-  --muted: #6e3a42;
-  --line: #ecc8cd;
-  --primary: #9f1d32;
-  --primary-deep: #7a1424;
-  --soft: #fdedef;
-  --soft-strong: #f9d9dd;
+  background: linear-gradient(145deg, #ffe6ea, #ffd4dc 65%);
+  --bg: #ffe6ea;
+  --bg-deep: #fccad3;
+  --card: #fff9fa;
+  --text: #430d19;
+  --muted: #78293a;
+  --line: #ebb2be;
+  --primary: #b91c3a;
+  --primary-deep: #881337;
+  --soft: #fddbe1;
+  --soft-strong: #f9c0cb;
   --btn-text: #ffffff;
-  --aero-header-sheen: linear-gradient(180deg, rgba(255, 253, 253, 0.90) 0%, rgba(252, 228, 230, 0.82) 100%);
-  --aero-border: rgba(159, 29, 50, 0.18);
+  --aero-header-sheen: linear-gradient(180deg, rgba(255, 249, 250, 0.92) 0%, rgba(253, 219, 225, 0.85) 100%);
+  --aero-border: rgba(185, 28, 58, 0.22);
   --aero-highlight: rgba(255, 255, 255, 0.82);
-  --bg-ambient-glow: radial-gradient(620px circle at 12% 10%, rgba(244, 63, 94, 0.14), transparent 62%), radial-gradient(540px circle at 88% 18%, rgba(225, 29, 72, 0.10), transparent 60%), radial-gradient(680px circle at 52% 92%, rgba(159, 29, 50, 0.11), transparent 64%);
-  --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%23be2d44' stroke-opacity='0.075' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.056'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.049'/></g><circle cx='36' cy='36' r='2.1' fill='%23be2d44' fill-opacity='0.13'/><circle cx='0' cy='0' r='1.6' fill='%23e11d48' fill-opacity='0.117'/><circle cx='72' cy='0' r='1.6' fill='%23e11d48' fill-opacity='0.117'/><circle cx='0' cy='72' r='1.6' fill='%23e11d48' fill-opacity='0.117'/><circle cx='72' cy='72' r='1.6' fill='%23e11d48' fill-opacity='0.117'/></svg>");
+  --bg-ambient-glow: radial-gradient(620px circle at 12% 10%, rgba(225, 29, 72, 0.18), transparent 62%), radial-gradient(540px circle at 88% 18%, rgba(190, 18, 60, 0.13), transparent 60%), radial-gradient(680px circle at 52% 92%, rgba(136, 19, 55, 0.12), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%23b91c3a' stroke-opacity='0.09' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.068'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.058'/></g><circle cx='36' cy='36' r='2.1' fill='%23e11d48' fill-opacity='0.15'/><circle cx='0' cy='0' r='1.6' fill='%23be123c' fill-opacity='0.135'/><circle cx='72' cy='0' r='1.6' fill='%23be123c' fill-opacity='0.135'/><circle cx='0' cy='72' r='1.6' fill='%23be123c' fill-opacity='0.135'/><circle cx='72' cy='72' r='1.6' fill='%23be123c' fill-opacity='0.135'/></svg>");
 }
 
 html[data-theme="holiday-marigold"],
 html.dark[data-theme="holiday-marigold"],
 html.holiday-theme[data-theme="holiday-marigold"],
 html.dark.holiday-theme[data-theme="holiday-marigold"] {
-  background: linear-gradient(145deg, #fff9ed, #faeed5 65%);
-  --bg: #fff9ed;
-  --bg-deep: #faeed5;
-  --card: #fffef9;
-  --text: #362008;
-  --muted: #6e4e2a;
-  --line: #e9d6b3;
-  --primary: #a84c0b;
-  --primary-deep: #823907;
-  --soft: #fdf2dc;
-  --soft-strong: #f8e4be;
+  background: linear-gradient(145deg, #fef0c7, #fce096 65%);
+  --bg: #fef0c7;
+  --bg-deep: #fbe19d;
+  --card: #fffbf0;
+  --text: #3b1d02;
+  --muted: #6e4214;
+  --line: #e8c87d;
+  --primary: #b45309;
+  --primary-deep: #7c2d12;
+  --soft: #fce6b2;
+  --soft-strong: #f7d685;
   --btn-text: #ffffff;
-  --aero-header-sheen: linear-gradient(180deg, rgba(255, 254, 249, 0.90) 0%, rgba(250, 238, 213, 0.84) 100%);
-  --aero-border: rgba(168, 76, 11, 0.18);
+  --aero-header-sheen: linear-gradient(180deg, rgba(255, 251, 240, 0.92) 0%, rgba(252, 230, 178, 0.86) 100%);
+  --aero-border: rgba(180, 83, 9, 0.24);
   --aero-highlight: rgba(255, 255, 255, 0.82);
-  --bg-ambient-glow: radial-gradient(620px circle at 12% 10%, rgba(245, 158, 11, 0.16), transparent 62%), radial-gradient(540px circle at 88% 18%, rgba(217, 119, 6, 0.12), transparent 60%), radial-gradient(680px circle at 52% 92%, rgba(168, 76, 11, 0.10), transparent 64%);
-  --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%23a84c0b' stroke-opacity='0.075' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.056'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.049'/></g><circle cx='36' cy='36' r='2.1' fill='%23d97706' fill-opacity='0.13'/><circle cx='0' cy='0' r='1.6' fill='%23f59e0b' fill-opacity='0.117'/><circle cx='72' cy='0' r='1.6' fill='%23f59e0b' fill-opacity='0.117'/><circle cx='0' cy='72' r='1.6' fill='%23f59e0b' fill-opacity='0.117'/><circle cx='72' cy='72' r='1.6' fill='%23f59e0b' fill-opacity='0.117'/></svg>");
+  --bg-ambient-glow: radial-gradient(620px circle at 12% 10%, rgba(245, 158, 11, 0.22), transparent 62%), radial-gradient(540px circle at 88% 18%, rgba(217, 119, 6, 0.16), transparent 60%), radial-gradient(680px circle at 52% 92%, rgba(180, 83, 9, 0.13), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%23b45309' stroke-opacity='0.095' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.071'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.062'/></g><circle cx='36' cy='36' r='2.1' fill='%23d97706' fill-opacity='0.16'/><circle cx='0' cy='0' r='1.6' fill='%23f59e0b' fill-opacity='0.144'/><circle cx='72' cy='0' r='1.6' fill='%23f59e0b' fill-opacity='0.144'/><circle cx='0' cy='72' r='1.6' fill='%23f59e0b' fill-opacity='0.144'/><circle cx='72' cy='72' r='1.6' fill='%23f59e0b' fill-opacity='0.144'/></svg>");
 }
 
 html[data-theme="holiday-night"],
@@ -1588,4 +1588,40 @@ html.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   100% {
     transform: translateX(300%);
   }
+}
+
+/* Theme-aware overrides for holiday highlights so Marigold & Holiday Night don't get painted crimson */
+html[data-theme^="holiday-"] .holiday-section {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--card) 92%, var(--primary) 8%),
+    color-mix(in srgb, var(--soft) 86%, var(--primary) 14%)
+  ) !important;
+  border-color: color-mix(in srgb, var(--primary) 34%, transparent) !important;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+html[data-theme^="holiday-"] input[type="date"].holiday-date-input {
+  border-color: var(--primary) !important;
+  background: var(--soft) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme^="holiday-"] table tbody tr.holiday-table-row > td,
+html[data-theme^="holiday-"] table tbody tr.holiday-table-row > th,
+html[data-theme^="holiday-"] table tbody td.holiday-table-col,
+html[data-theme^="holiday-"] table tbody th.holiday-table-col {
+  background: color-mix(in srgb, var(--primary) 11%, transparent) !important;
+}
+
+html[data-theme^="holiday-"] table tbody tr.holiday-table-row > td:first-child,
+html[data-theme^="holiday-"] table tbody tr.holiday-table-row > th:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+html[data-theme^="holiday-"] table thead th.holiday-table-col,
+html[data-theme^="holiday-"] table thead td.holiday-table-col {
+  background: color-mix(in srgb, var(--primary) 20%, transparent) !important;
+  color: var(--text) !important;
+  border-bottom: 2px solid var(--primary) !important;
 }

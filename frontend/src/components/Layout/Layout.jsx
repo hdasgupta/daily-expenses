@@ -439,8 +439,8 @@ const BASE_THEME_GROUPS = [
 const BASE_THEMES = BASE_THEME_GROUPS.flatMap((g) => g.options);
 
 const HOLIDAY_THEME_OPTIONS = [
-  { id: "holiday-crimson", name: "Crimson Festive", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fff3f4 45%, #9f1d32 55%)" },
-  { id: "holiday-marigold", name: "Royal Marigold", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fff9ed 45%, #a84c0b 55%)" },
+  { id: "holiday-crimson", name: "Crimson Festive", dark: false, holiday: true, swatch: "linear-gradient(135deg, #ffe6ea 45%, #b91c3a 55%)" },
+  { id: "holiday-marigold", name: "Royal Marigold", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fef0c7 45%, #b45309 55%)" },
   { id: "holiday-night", name: "Holiday Night", dark: true, holiday: true, swatch: "linear-gradient(135deg, #1c0e14 45%, #fb7185 55%)" },
 ];
 
