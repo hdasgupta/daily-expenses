@@ -1,33 +1,26 @@
 /**
  * @file frontend/src/components/RajaChatbot/RajaChatbot.jsx
- * @description Floating text-only interactive chatbot UI for Raja that drives navigation, form/filter filling, tab switching, scrolling, pagination, and exports.
+ * @description Floating read-only Q&A chatbot UI for Raja that answers questions about Daily Expenses without running app events.
  * @exports RajaChatbot
  */
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { MessageSquare, Send, Trash2, X } from "lucide-react";
-import {
-  RAJA_ROUTES,
-  canAccessRoute,
-  clearAllPageFilters,
-  collectPageFilterFields,
-  executeRajaCommand,
-  readSelectedSuggestionChips,
-  removeSelectedSuggestionChip,
-  selectLiveSuggestion,
-  syncAndReadSuggestions,
-} from "./rajaEngine";
+import React, { useEffect, useRef, useState } from "react";
+import { Info, MessageSquare, Send, Trash2, X } from "lucide-react";
+import { api } from "../../lib/api";
+import { answerFeatureQuestion } from "./rajaKnowledge";
 import "./rajaChatbot.css";
 
 const QUICK_PROMPTS = [
-  "Open Diet Chart",
-  "Open filter",
-  "This month recipe excel",
-  "Scroll to top",
-  "Next page",
-  "List pages",
-  "Help",
+  "What can this app do?",
+  "How do Everyday & Holiday themes work?",
+  "How do I stop animations?",
+  "What does Non-collapsible mode do?",
+  "How do reminders work?",
+  "How do I export reports?",
 ];
+
+const ACTION_REQUEST_RE =
+  /^(open|go to|navigate|take me to|scroll|next page|prev page|previous page|page \d+|click|press|submit|save|delete|remove|clear|download|export|fill|set |turn on|turn off|switch to)\b/i;
 
 const RAJA_HISTORY_TTL_MS = 48 * 60 * 60 * 1000;
 const RAJA_HISTORY_MAX_MESSAGES = 200;
@@ -41,7 +34,7 @@ function createWelcomeMessage() {
   return {
     id: "welcome",
     role: "bot",
-    text: "Hi! I'm Raja (text-only). Tell me which page to open, filter or form to fill, section to scroll to, or page to paginate.",
+    text: "Hi! I'm Raja, your app Q&A assistant. Ask me how Daily Expenses features, settings, themes, reports, or gestures work. I only answer questions and cannot run app actions, open pages, or change data.",
     ts: Date.now(),
   };
 }
@@ -62,7 +55,6 @@ function pruneRajaMessages(list, now = Date.now()) {
       role: m.role === "user" ? "user" : "bot",
       text: m.text,
       ts: Number(m.ts),
-      showMinimize: Boolean(m.showMinimize),
     }));
 }
 
@@ -92,7 +84,6 @@ function saveRajaMessages(storageKey, list) {
 }
 
 function renderPlainText(text) {
-  // Keep replies strictly clean text (bold markers rendered lightly without rich media)
   return String(text || "")
     .split("\n")
     .map((line, i, arr) => (
@@ -103,30 +94,68 @@ function renderPlainText(text) {
     ));
 }
 
-export default function RajaChatbot({ user, currentPath, navigate, mainContentRef }) {
+async function askRajaQuestion(text, currentPath) {
+  const clean = String(text || "").trim();
+  const lower = clean.toLowerCase();
+
+  if (/^(hi|hello|hey|namaste|help)\b/.test(lower) && clean.split(/\s+/).length <= 3) {
+    return "Ask me anything about how Daily Expenses works — for example:\n• What can this app do?\n• How do Everyday & Holiday themes work?\n• How do reminders work?\n• How do Backup & Restore work?\n\nNote: I only answer questions and do not run app actions.";
+  }
+
+  // If the user explicitly asks Raja to perform an app event, clarify read-only scope first
+  if (ACTION_REQUEST_RE.test(clean) && !clean.includes("?")) {
+    const related = answerFeatureQuestion(clean, { allowFallback: true });
+    const prefix =
+      "I only answer questions about the app and can't perform actions like opening pages, filling filters, scrolling, or downloading files.";
+    return related
+      ? `${prefix}\n\nHere's how that feature works:\n${related}`
+      : `${prefix} Please use the navigation menu or page buttons directly, or ask me how a feature works.`;
+  }
+
+  // 1. Offline knowledge base
+  const offlineAnswer = answerFeatureQuestion(clean, { allowFallback: true });
+  if (offlineAnswer) {
+    return offlineAnswer;
+  }
+
+  // 2. Optional AI Q&A fallback (strictly answer-only)
+  try {
+    const resp = await api("/raja/interpret", {
+      method: "POST",
+      body: JSON.stringify({
+        command: clean,
+        currentPath: String(currentPath || "/"),
+      }),
+      silent: true,
+    });
+    if (resp?.action?.type === "answer" && resp.action.reply) {
+      return resp.action.reply;
+    }
+  } catch {
+    // ignore AI fallback errors and show friendly guidance below
+  }
+
+  return "I couldn't find an exact answer for that in my app guide. Try asking about a feature like Expenses, Marketing List, Inventory, Diet Chart, Reports, Reminders, Themes, Animations, Collapsibility, or Backup & Restore — or check the FAQ page from the Help menu.";
+}
+
+export default function RajaChatbot({ user, currentPath }) {
   const [open, setOpen] = useState(false);
-  const sendMessageRef = useRef(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [filterSession, setFilterSession] = useState(null);
-  const [inlineValue, setInlineValue] = useState("");
-  const [liveSuggestions, setLiveSuggestions] = useState([]);
-  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
-  const [selectedChips, setSelectedChips] = useState([]);
   const historyKey = getRajaHistoryKey(user);
   const [messages, setMessages] = useState(() => loadRajaMessages(historyKey));
 
-  // Reload chat history when switching accounts
+  const listEndRef = useRef(null);
+  const inputRef = useRef(null);
+
   useEffect(() => {
     setMessages(loadRajaMessages(historyKey));
   }, [historyKey]);
 
-  // Persist last 48 hours of messages (excluding non-serializable pendingAction closures)
   useEffect(() => {
     saveRajaMessages(historyKey, messages);
   }, [historyKey, messages]);
 
-  // Prune any messages older than 48 hours whenever chat opens
   useEffect(() => {
     if (!open) return;
     setMessages((prev) => {
@@ -137,140 +166,12 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
     });
   }, [open]);
 
-  const listEndRef = useRef(null);
-  const inputRef = useRef(null);
-  const inlineInputRef = useRef(null);
-
-  useEffect(() => {
-    setFilterSession(null);
-  }, [currentPath]);
-
-  useEffect(() => {
-    const activeField = filterSession?.fields?.[filterSession.index];
-    if (activeField) {
-      setInlineValue(activeField.rawValue ?? "");
-      setTimeout(() => inlineInputRef.current?.focus(), 0);
-      if (activeField.type === "suggestion") {
-        setSelectedChips(
-          Array.isArray(activeField.selectedItems)
-            ? activeField.selectedItems
-            : readSelectedSuggestionChips(mainContentRef, activeField.label),
-        );
-      } else {
-        setSelectedChips([]);
-      }
-    } else {
-      setInlineValue("");
-      setLiveSuggestions([]);
-      setSelectedChips([]);
-    }
-  }, [filterSession]);
-
-  // Fetch live React autocomplete suggestions as user types in a suggestion filter (e.g., ingredients)
-  useEffect(() => {
-    const activeField = filterSession?.fields?.[filterSession.index];
-    if (!activeField || activeField.type !== "suggestion") {
-      setLiveSuggestions([]);
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      setSuggestionsLoading(true);
-      try {
-        const items = await syncAndReadSuggestions(mainContentRef, activeField.label, inlineValue);
-        if (!cancelled) setLiveSuggestions(items);
-      } catch {
-        if (!cancelled) setLiveSuggestions([]);
-      } finally {
-        if (!cancelled) setSuggestionsLoading(false);
-      }
-    }, 140);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [filterSession, inlineValue, mainContentRef]);
-
   useEffect(() => {
     if (open) {
       listEndRef.current?.scrollIntoView({ behavior: "smooth" });
-      if (!filterSession) {
-        inputRef.current?.focus();
-      }
+      inputRef.current?.focus();
     }
-  }, [open, messages, filterSession]);
-
-  const openSuggestions = useMemo(() => {
-    if (filterSession) return [];
-    const match = input.match(/^open\s+(.*)$/i);
-    if (!match) return [];
-    const q = String(match[1] || "")
-      .trim()
-      .toLowerCase();
-
-    const allowedRoutes = RAJA_ROUTES.filter((r) => canAccessRoute(user, r)).map((r) => ({
-      key: r.path,
-      label: r.label,
-      path: r.path,
-      command: `open ${r.label}`,
-      synonyms: r.synonyms || [],
-    }));
-
-    const filterAction = {
-      key: "__open_filter__",
-      label: "Filter (current page)",
-      path: "open filter",
-      command: "open filter",
-      synonyms: ["filter", "filters"],
-    };
-
-    const pool = [filterAction, ...allowedRoutes];
-    if (!q) return pool;
-    return pool.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        item.path.toLowerCase().includes(q) ||
-        item.synonyms.some((s) => s.toLowerCase().includes(q)),
-    );
-  }, [input, user, filterSession]);
-
-  // Keep active <select> options live-synced if an async fetch (e.g., /meta/items/:categoryId) completes after step opens
-  useEffect(() => {
-    const activeField = filterSession?.fields?.[filterSession.index];
-    if (!activeField || activeField.type !== "select") return undefined;
-    const root = mainContentRef?.current || document.querySelector(".main-content");
-    if (!root || typeof MutationObserver === "undefined") return undefined;
-
-    let timer = null;
-    const syncOptions = () => {
-      const { fields: liveFields } = collectPageFilterFields(root);
-      const match =
-        liveFields.find((f) => f.labelNorm === activeField.labelNorm && f.type === "select") ||
-        liveFields.find((f) => f.labelNorm === activeField.labelNorm);
-      if (!match) return;
-      const oldSig = (activeField.options || []).map((o) => `${o.value}:${o.label}`).join("|");
-      const newSig = (match.options || []).map((o) => `${o.value}:${o.label}`).join("|");
-      if (oldSig !== newSig) {
-        setFilterSession((prev) => {
-          if (!prev) return prev;
-          const idx = prev.index;
-          if (!prev.fields[idx]) return prev;
-          const updated = prev.fields.map((f, i) => (i === idx ? { ...f, ...match } : f));
-          return { ...prev, fields: updated };
-        });
-      }
-    };
-
-    const observer = new MutationObserver(() => {
-      clearTimeout(timer);
-      timer = setTimeout(syncOptions, 80);
-    });
-    observer.observe(root, { childList: true, subtree: true });
-    return () => {
-      clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, [filterSession, mainContentRef]);
+  }, [open, messages]);
 
   const sendMessage = async (rawText) => {
     const text = String(rawText ?? input).trim();
@@ -280,34 +181,24 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", text, ts: Date.now() }]);
     setBusy(true);
     try {
-      const result = await executeRajaCommand(text, {
-        user,
-        currentPath,
-        navigate,
-        mainContentRef,
-        filterSession,
-      });
-      if ("filterSession" in (result || {})) {
-        setFilterSession(result.filterSession || null);
-      }
+      const reply = await askRajaQuestion(text, currentPath);
       setMessages((prev) => [
         ...prev,
         {
           id: `b-${Date.now()}`,
           role: "bot",
-          text: result?.reply || "Done.",
+          text: reply,
           ts: Date.now(),
-          pendingAction: result?.pendingAction || null,
-          showMinimize: Boolean(result?.showMinimize),
         },
       ]);
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
           id: `e-${Date.now()}`,
           role: "bot",
-          text: err?.message || "Something went wrong while running that action.",
+          text: "Sorry, I couldn't answer that right now. Please try again or check the FAQ page.",
+          ts: Date.now(),
         },
       ]);
     } finally {
@@ -315,45 +206,20 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
     }
   };
 
-  sendMessageRef.current = sendMessage;
-
-  const handleConfirm = async (msgId, pendingAction) => {
-    if (!pendingAction?.action) return;
-    setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, pendingAction: null } : m)));
-    const res = await pendingAction.action();
-    setMessages((prev) => [
-      ...prev,
-      { id: `c-${Date.now()}`, role: "bot", text: res?.reply || "Confirmed.", ts: Date.now() },
-    ]);
-  };
-
-  const handleCancel = (msgId) => {
-    setMessages((prev) => [
-      ...prev.map((m) => (m.id === msgId ? { ...m, pendingAction: null } : m)),
-      {
-        id: `x-${Date.now()}`,
-        role: "bot",
-        text: "Cancelled. No changes were made.",
-        ts: Date.now(),
-      },
-    ]);
-  };
-
   return (
     <div className="raja-widget" aria-live="polite">
       {open && (
-        <section className="raja-panel" aria-label="Raja text-only assistant">
+        <section className="raja-panel" aria-label="Raja app Q&A assistant">
           <header className="raja-header">
             <div>
               <div className="raja-title">Raja</div>
-              <div className="raja-subtitle">Text-only app assistant</div>
+              <div className="raja-subtitle">App Q&amp;A only · no app actions</div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
               <button
                 type="button"
                 className="raja-close-btn"
                 onClick={() => {
-                  setFilterSession(null);
                   setMessages([createWelcomeMessage()]);
                   saveRajaMessages(historyKey, []);
                 }}
@@ -373,6 +239,14 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
             </div>
           </header>
 
+          <div className="raja-readonly-banner" role="note">
+            <Info size={14} aria-hidden="true" />
+            <span>
+              Ask questions about how the app works. Raja does not open pages, fill forms, or run
+              actions.
+            </span>
+          </div>
+
           <div className="raja-messages">
             {messages.map((msg) => (
               <div
@@ -380,295 +254,8 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
                 className={`raja-msg ${msg.role === "user" ? "raja-msg-user" : "raja-msg-bot"}`}
               >
                 <div className="raja-bubble">{renderPlainText(msg.text)}</div>
-                {msg.pendingAction && (
-                  <div className="raja-confirm-row">
-                    <button
-                      type="button"
-                      className="primary raja-confirm-btn"
-                      disabled={busy}
-                      onClick={() => void handleConfirm(msg.id, msg.pendingAction)}
-                    >
-                      {msg.pendingAction.confirmLabel || "Confirm"}
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary raja-confirm-btn"
-                      disabled={busy}
-                      onClick={() => handleCancel(msg.id)}
-                    >
-                      {msg.pendingAction.cancelLabel || "Cancel"}
-                    </button>
-                  </div>
-                )}
-                {msg.showMinimize && (
-                  <div className="raja-confirm-row">
-                    <button
-                      type="button"
-                      className="primary raja-confirm-btn"
-                      onClick={() => setOpen(false)}
-                    >
-                      Minimize Raja
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary raja-confirm-btn"
-                      disabled={busy}
-                      onClick={async () => {
-                        const res = await clearAllPageFilters(mainContentRef);
-                        setSelectedChips([]);
-                        setLiveSuggestions([]);
-                        setMessages((prev) => [
-                          ...prev,
-                          {
-                            id: `clr-${Date.now()}`,
-                            role: "bot",
-                            text: res?.reply || "Cleared all filters.",
-                          },
-                        ]);
-                      }}
-                    >
-                      Clear All Filters
-                    </button>
-                  </div>
-                )}
               </div>
             ))}
-            {filterSession?.fields?.[filterSession.index] &&
-              (() => {
-                const field = filterSession.fields[filterSession.index];
-                const listId = field.suggestions?.length
-                  ? `raja-datalist-${filterSession.index}`
-                  : undefined;
-                return (
-                  <div className="raja-msg raja-msg-bot raja-inline-wrap">
-                    <div className="raja-bubble raja-inline-filter">
-                      {field.type !== "suggestion" && field.currentValue && (
-                        <div className="raja-current-value">
-                          Current: <strong>{field.currentValue}</strong>
-                        </div>
-                      )}
-                      {field.type === "checkbox" ? (
-                        <div className="raja-inline-tabs">
-                          {[
-                            { value: "on", label: "On", active: Boolean(field.checked) },
-                            { value: "off", label: "Off", active: !field.checked },
-                          ].map((opt) => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              className={`raja-inline-tab${opt.active ? " is-active" : ""}`}
-                              disabled={busy}
-                              onClick={() => void sendMessage(opt.value)}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      ) : field.type === "tabs" ? (
-                        <div className="raja-inline-tabs">
-                          {(field.options || []).map((opt) => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              className={`raja-inline-tab${opt.active ? " is-active" : ""}`}
-                              disabled={busy}
-                              onClick={() => void sendMessage(opt.value)}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      ) : field.type === "select" ? (
-                        <select
-                          value={inlineValue}
-                          disabled={busy}
-                          onChange={(e) => setInlineValue(e.target.value)}
-                        >
-                          {(field.options || []).map((opt) => (
-                            <option key={`${opt.value}-${opt.label}`} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : field.type === "suggestion" ? (
-                        <>
-                          {selectedChips.length > 0 && (
-                            <div className="raja-selected-chips">
-                              <span className="raja-suggestion-hint">Selected:</span>
-                              {selectedChips.map((chip) => (
-                                <span key={chip} className="raja-selected-chip">
-                                  {chip}
-                                  <button
-                                    type="button"
-                                    aria-label={`Remove ${chip}`}
-                                    disabled={busy}
-                                    onClick={async () => {
-                                      const res = await removeSelectedSuggestionChip(
-                                        mainContentRef,
-                                        field.label,
-                                        chip,
-                                      );
-                                      if (res.ok) {
-                                        setSelectedChips(
-                                          readSelectedSuggestionChips(mainContentRef, field.label),
-                                        );
-                                        const refreshed = await syncAndReadSuggestions(
-                                          mainContentRef,
-                                          field.label,
-                                          inlineValue,
-                                        );
-                                        setLiveSuggestions(refreshed);
-                                      }
-                                    }}
-                                  >
-                                    ×
-                                  </button>
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          <input
-                            ref={inlineInputRef}
-                            type="text"
-                            value={inlineValue}
-                            placeholder={field.placeholder || `Search ${field.label}…`}
-                            disabled={busy}
-                            onChange={(e) => setInlineValue(e.target.value)}
-                          />
-                          <div className="raja-suggestion-list">
-                            {suggestionsLoading ? (
-                              <span className="raja-suggestion-hint">Loading suggestions…</span>
-                            ) : liveSuggestions.length > 0 ? (
-                              liveSuggestions.map((item) => (
-                                <button
-                                  key={item}
-                                  type="button"
-                                  className="raja-inline-tab"
-                                  disabled={busy}
-                                  onClick={async () => {
-                                    const res = await selectLiveSuggestion(
-                                      mainContentRef,
-                                      field.label,
-                                      item,
-                                    );
-                                    if (res.ok) {
-                                      setMessages((prev) => [
-                                        ...prev,
-                                        {
-                                          id: `s-${Date.now()}`,
-                                          role: "bot",
-                                          text: `Added "${res.label}" to ${field.label}. Pick another or tap Next.`,
-                                        },
-                                      ]);
-                                      setSelectedChips(
-                                        Array.isArray(res.selectedItems) && res.selectedItems.length
-                                          ? res.selectedItems
-                                          : readSelectedSuggestionChips(
-                                              mainContentRef,
-                                              field.label,
-                                            ),
-                                      );
-                                      setInlineValue("");
-                                      const refreshed = await syncAndReadSuggestions(
-                                        mainContentRef,
-                                        field.label,
-                                        "",
-                                      );
-                                      setLiveSuggestions(refreshed);
-                                      inlineInputRef.current?.focus();
-                                    }
-                                  }}
-                                >
-                                  + {item}
-                                </button>
-                              ))
-                            ) : (
-                              <span className="raja-suggestion-hint">No matching suggestions</span>
-                            )}
-                          </div>
-                        </>
-                      ) : field.type === "textarea" ? (
-                        <textarea
-                          ref={inlineInputRef}
-                          rows={2}
-                          value={inlineValue}
-                          placeholder={field.placeholder || `Enter ${field.label}…`}
-                          disabled={busy}
-                          onChange={(e) => setInlineValue(e.target.value)}
-                        />
-                      ) : (
-                        <>
-                          <input
-                            ref={inlineInputRef}
-                            type={
-                              ["date", "number", "search", "email", "tel", "time"].includes(
-                                field.type,
-                              )
-                                ? field.type
-                                : "text"
-                            }
-                            value={inlineValue}
-                            min={field.min}
-                            max={field.max}
-                            step={field.step}
-                            list={listId}
-                            placeholder={field.placeholder || `Enter ${field.label}…`}
-                            disabled={busy}
-                            onChange={(e) => setInlineValue(e.target.value)}
-                          />
-                          {listId && (
-                            <datalist id={listId}>
-                              {field.suggestions.map((s) => (
-                                <option key={s} value={s} />
-                              ))}
-                            </datalist>
-                          )}
-                        </>
-                      )}
-
-                      <div className="raja-inline-actions">
-                        {field.type !== "tabs" &&
-                          field.type !== "suggestion" &&
-                          field.type !== "checkbox" && (
-                            <button
-                              type="button"
-                              className="primary raja-confirm-btn"
-                              disabled={busy}
-                              onClick={() => {
-                                if (field.type === "select") {
-                                  const picked = (field.options || []).find(
-                                    (o) => String(o.value) === String(inlineValue),
-                                  );
-                                  void sendMessage(picked?.label || inlineValue);
-                                } else {
-                                  void sendMessage(inlineValue);
-                                }
-                              }}
-                            >
-                              Apply
-                            </button>
-                          )}
-                        <button
-                          type="button"
-                          className="secondary raja-confirm-btn"
-                          disabled={busy}
-                          onClick={() => void sendMessage("skip")}
-                        >
-                          {field.type === "suggestion" ? "Next" : "Skip"}
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary raja-confirm-btn"
-                          disabled={busy}
-                          onClick={() => void sendMessage("cancel")}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
             <div ref={listEndRef} />
           </div>
 
@@ -686,24 +273,6 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
             ))}
           </div>
 
-          {openSuggestions.length > 0 && (
-            <div className="raja-open-menu" role="listbox" aria-label="Pages to open">
-              {openSuggestions.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="option"
-                  className="raja-open-item"
-                  disabled={busy}
-                  onClick={() => void sendMessage(item.command)}
-                >
-                  <span>{item.label}</span>
-                  <span className="raja-open-path">{item.path}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
           <form
             className="raja-input-row"
             onSubmit={(e) => {
@@ -716,17 +285,15 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={
-                filterSession ? "Enter filter value, skip, or cancel…" : "Type a command for Raja…"
-              }
-              aria-label="Type a text message for Raja"
+              placeholder="Ask a question about the app…"
+              aria-label="Ask Raja a question about the app"
               disabled={busy}
             />
             <button
               type="submit"
               className="raja-send-btn"
               disabled={busy || !input.trim()}
-              aria-label="Send message"
+              aria-label="Send question"
             >
               <Send size={15} />
             </button>
@@ -739,10 +306,10 @@ export default function RajaChatbot({ user, currentPath, navigate, mainContentRe
           type="button"
           className="raja-fab"
           onClick={() => setOpen(true)}
-          aria-label="Open Raja assistant"
+          aria-label="Open Raja app Q&A assistant"
         >
           <MessageSquare size={18} />
-          <span>Raja</span>
+          <span>Raja · Q&amp;A</span>
         </button>
       )}
     </div>

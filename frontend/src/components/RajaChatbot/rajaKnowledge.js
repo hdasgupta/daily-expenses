@@ -296,6 +296,63 @@ function extractMeaningfulTerms(text) {
 
 export const FEATURE_KNOWLEDGE = [
   {
+    id: "settings_themes",
+    title: "Settings, Everyday & Holiday Themes",
+    keywords: [
+      "settings",
+      "theme",
+      "themes",
+      "everyday theme",
+      "holiday theme",
+      "sunday theme",
+      "light theme",
+      "dark theme",
+      "sky blue",
+      "sage mint",
+      "warm sand",
+      "deep ocean",
+      "midnight slate",
+      "charcoal forest",
+      "crimson festive",
+      "royal marigold",
+      "holiday night",
+    ],
+    answer:
+      "Open the Settings button in the top header to choose two independent high-contrast themes:\n• Everyday Theme: pick one Light (Sky Blue, Sage Mint, Warm Sand) or Dark (Deep Ocean, Midnight Slate, Charcoal Forest) preset for regular days.\n• Holiday & Sunday Theme: pick Crimson Festive, Royal Marigold, or Holiday Night — displayed side-by-side and applied automatically only on Sundays and configured holidays (Asia/Kolkata).",
+  },
+  {
+    id: "settings_animations",
+    title: "Start / Stop Animations",
+    keywords: [
+      "animation",
+      "animations",
+      "stop animation",
+      "stop animations",
+      "start animations",
+      "disable animations",
+      "motion",
+      "transitions",
+    ],
+    answer:
+      "Open Settings in the top header and toggle Animations between Start and Stop. Choosing Stop immediately disables CSS transitions, keyframes, page reveals, drawer slides, AutoAnimate transitions, and active Web Animations across the app, and saves your preference.",
+  },
+  {
+    id: "settings_collapsible",
+    title: "Collapsible / Non-collapsible Mode",
+    keywords: [
+      "collapsible",
+      "non-collapsible",
+      "non collapsible",
+      "collapsibility",
+      "expand all",
+      "collapse all",
+      "arrows",
+      "chevron",
+    ],
+    answer:
+      "Open Settings -> Collapsibility -> Non-collapsible to disable collapsing across all collapsible page sections, navigation drawer trees, FAQ items, and the Requirements popup tree. Everything stays expanded, and collapse arrows plus Expand All / Collapse All buttons are hidden until you switch back to Collapsible.",
+  },
+  {
     id: "overview",
     title: "Daily Expenses Overview",
     keywords: [

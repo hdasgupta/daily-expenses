@@ -315,7 +315,7 @@ const FAQ_ITEMS = [
     category: "Raja Assistant",
     question: "What can I ask Raja to do?",
     answer:
-      'Raja is a text-only assistant that can:\n• Answer questions about any app feature or gesture.\n• Open pages (e.g., *"Open Diet Chart"*, *"Open FAQ"*, *"List pages"*).\n• Walk through page filters (**"Open filter"**), summarize your selections, and show the page\'s original **Submit** button.\n• Scroll sections, paginate (*"Next page"*, *"Page 2"*), and trigger safe actions like *"Download Excel"*.',
+      "Raja is a read-only **Q&A assistant** that answers questions about how Daily Expenses features, settings, themes, reports, and gestures work. Raja does **not** perform any application events — it will not open pages, fill forms or filters, scroll, paginate, download files, or change data.",
   },
   {
     id: "raja-2",

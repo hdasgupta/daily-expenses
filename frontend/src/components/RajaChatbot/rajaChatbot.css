@@ -73,6 +73,25 @@
   cursor: pointer;
 }
 
+
+.raja-readonly-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
+}
+
+.raja-readonly-banner svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--primary);
+}
+
 .raja-messages {
   flex: 1;
   overflow-y: auto;
