@@ -286,6 +286,27 @@ const FAQ_ITEMS = [
     answer:
       "All authenticated pages use a standardized, non-collapsible two-column header: title and subtitle on the left, action buttons stacked vertically on the right with no text/icon wrapping, keeping mobile screens tidy and unclipped.",
   },
+  {
+    id: "ui-2",
+    category: "Gestures & UI",
+    question: "Where is the theme toggle and how do Everyday and Holiday themes work?",
+    answer:
+      "Tap the **Settings** button in the top header (it replaced the old Sun/Moon toggle). Pick one **Everyday Theme** — **Light** (*Sky Blue*, *Sage Mint*, *Warm Sand*) or **Dark** (*Deep Ocean*, *Midnight Slate*, *Charcoal Forest*) — and one **Holiday & Sunday Theme** (*Crimson Festive*, *Royal Marigold*, or *Holiday Night*). Both groups wrap horizontally side-by-side and use high-contrast text colors. Your holiday theme takes effect **only on Sundays and configured holidays** (`Asia/Kolkata`, including date-filter overrides); regular days stay on your Everyday Theme.",
+  },
+  {
+    id: "ui-3",
+    category: "Gestures & UI",
+    question: "How do I stop or start animations across the app?",
+    answer:
+      "Open **Settings** in the top header and choose **Start** or **Stop** under **Animations**. Choosing **Stop** immediately halts CSS transitions, keyframes, page reveals, drawer slides, AutoAnimate transitions, and active Web Animations throughout the app; your choice is saved in browser storage.",
+  },
+  {
+    id: "ui-4",
+    category: "Gestures & UI",
+    question: "What does the Non-collapsible option in Settings do?",
+    answer:
+      "Open **Settings** -> **Collapsibility** -> **Non-collapsible** to turn off collapsing everywhere: all collapsible page sections, navigation drawer tree groups/subgroups, and the Requirements popup tree stay expanded, and all collapse arrows/chevrons plus **Expand All / Collapse All** buttons are hidden. Switch back to **Collapsible** anytime to restore them.",
+  },
 
   // Raja Assistant
   {

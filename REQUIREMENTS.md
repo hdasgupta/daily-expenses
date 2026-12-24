@@ -122,12 +122,17 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 ## 4. Frontend Functional Requirements
 
 ### 4.1 Theme, Visual Design System & Global UI Shell
-- **Light & Dark Themes** (`frontend/src/styles/01-theme-and-layout.css` – `08-reminders-and-magnifier.css`):
-  - Aero Glassmorphism aesthetic (`--aero-*` gradients, borders, highlights, and `backdrop-filter: blur(...) saturate(...)`), light/dark mode toggle persisted in `localStorage`, and consistent `₹0.00` currency formatting across all views.
-- **Global Shell (`Layout.jsx`)**:
-  - Top header with build version badge (`vYYYY.MM.DD.HH.mm`), multi-account switcher (`accountStore.js`, `credentialVault.js`), role badge, theme toggle, screen magnifier toggle (`ScreenMagnifier.jsx`), requirements viewer (`RequirementsModal.jsx`), and logout.
+- **Named Themes & Automatic Holiday Mode** (`frontend/src/styles/01-theme-and-layout.css` – `08-reminders-and-magnifier.css`, `useHolidayTheme.js`):
+  - Aero Glassmorphism aesthetic (`--aero-*` gradients, borders, highlights, and `backdrop-filter: blur(...) saturate(...)`) and consistent `₹0.00` currency formatting across all views.
+  - **9 WCAG AA/AAA High-Contrast Named Themes** split into two independent Settings selections displayed as wrapable horizontal grids:
+    - **Everyday Theme** (`ui:theme_preset`): **Light** (*Sky Blue*, *Sage Mint*, *Warm Sand*) or **Dark** (*Deep Ocean*, *Midnight Slate*, *Charcoal Forest*).
+    - **Holiday & Sunday Theme** (`ui:holiday_theme_preset`, defaulting to *Crimson Festive*): *Crimson Festive*, *Royal Marigold*, or *Holiday Night*. Applies **only on Sundays and configured holidays** in `Asia/Kolkata` (including date-filter page overrides via `HOLIDAY_THEME_CHANGED_EVENT`); regular days use the selected Everyday Theme.
+  - Every preset defines verified `--btn-text` foreground overrides so primary buttons, active chips, body copy, and muted labels retain strong contrast.
+- **Global Shell & Settings Modal (`Layout.jsx`)**:
+  - Top header with build version badge (`vYYYY.MM.DD.HH.mm`), multi-account switcher (`accountStore.js`, `credentialVault.js`), role badge, **Settings** button (replacing the legacy Sun/Moon toggle), screen magnifier toggle (`ScreenMagnifier.jsx`), requirements viewer (`RequirementsModal.jsx`), and logout.
+  - **Settings** modal (`Modal.jsx`) provides **Everyday Theme**, **Holiday & Sunday Theme**, **Animations (Start / Stop)**, and **Collapsibility (Collapsible / Non-collapsible)**.
   - Collapsible grouped navigation drawer filtered by user permissions, plus reminder notifications (`ReminderModal.jsx`), global `Toast.jsx`, `Loader.jsx`, and `MandatoryFieldFeedback.jsx`.
-  - Persistent Dark/Light theme available before login via synchronous `<head>` initialization in `frontend/index.html` and a floating theme toggle pill on `Login.jsx`.
+  - Synchronous boot initialization in `main.jsx` (and `<head>` script in `frontend/index.html`) restores `ui:theme_preset`, `ui:holiday_theme_preset` (checking Sunday and cached holidays in `Asia/Kolkata`), `ui:animations_enabled`, and `ui:collapsible_enabled` before first paint, alongside the floating theme toggle pill on `Login.jsx`.
 
 ### 4.2 Animations & Motion System
 - **Unified AutoAnimate Plugin (`frontend/src/lib/autoAnimatePlugins.js`)**:
@@ -149,6 +154,7 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
   - **Global Loader (`03-reports-and-pickers.css`)**: `hourglass` rotation animation inside `Loader.jsx`.
   - **Toast Notifications (`04-responsive-and-modals.css`)**: `toast-progress` countdown bar animation inside `Toast.jsx`.
   - **Job Status Spinner (`jobStatus.css`)**: `job-status-spin` continuous rotation for active background jobs.
+- **Global Start / Stop Animation Toggle**: Settings -> **Animations** (`localStorage("ui:animations_enabled")`, `html.no-animations`, event `ui:animations-changed`) starts or stops all app animations live—disabling CSS animations/transitions/smooth scroll, gating `animateSlideFromLeft` and `createSlideFromLeftPlugin`, toggling `@formkit/auto-animate` controllers in `useAutoCollapsibleSections.js`, and finishing/canceling active Web Animations via `document.getAnimations({ subtree: true })`.
 - **Accessibility**: All JavaScript and CSS animations honor `prefers-reduced-motion: reduce` (shortening durations to `1ms` and skipping `page-loading-blank` / reveal delays).
 
 ### 4.3 Roles, Permissions & Persistent Pages / State
@@ -157,7 +163,7 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 - **Persistent Pages, Modals & User Preferences**:
   - **Route Restoration**: `useAuthBootstrap.js` and `navigationHistory.js` persist `daily-expenses:last-authenticated-path` and navigation history so reloads/app restarts resume on the user's last active page.
   - **Persisted Modal State (`usePersistedModalState.js`)**: Preserves open modals and in-progress form rows across accidental reloads/navigation (e.g., `DietChart.jsx` stock-out modal, `RecipeMaster.jsx`, `Expense.jsx`).
-  - **Collapsible Section Preferences (`useCollapsiblePreference.js`, `useAutoCollapsibleSections.js`)**: Remembers expanded/collapsed sections per user.
+  - **Collapsible Section Preferences & Global Non-collapsible Mode (`useCollapsiblePreference.js`, `useAutoCollapsibleSections.js`, `Layout.jsx`, `RequirementsModal.jsx`)**: Remembers expanded/collapsed sections per user. Setting **Collapsibility** to **Non-collapsible** in Settings (`localStorage("ui:collapsible_enabled")`, `html.no-collapsible`, event `ui:collapsible-changed`) disables collapsing across all collapsible sections, navigation drawer tree groups/subgroups, and popup trees (`RequirementsModal`), expands collapsed sections live, and hides all collapse arrows/chevrons and **Expand All / Collapse All** buttons (`.collapse-all-btn`, `.requirements-toggle-all-btn`).
   - **Sticky Filter Banners (`useStickyFilterBanner.js`)**: Pins active filter summaries on scroll.
   - **Cross-Page Drilldown Return State**: `WeeklyRecipeCost` <-> `WeeklyRecipeCostDrilldown` and `Dashboard` <-> `DashboardDrilldown` persist filter/page/tab state in `localStorage`/`sessionStorage` (`WEEKLY_RECIPE_COST_RETURN_KEY`, `WEEKLY_RECIPE_COST_DRILLDOWN_KEY`) so returning from drilldown restores the exact view.
   - **Per-User Backend + Local Preferences**: Dashboard filter presets, Report preferences, Recipe Master filters/sort, Order Frequency preferences, and Price Trend preferences. `AuditPack` (`daily-expenses:audit-pack-filters`) and `ReorderForecast` (`daily-expenses:reorder-forecast-filters`) persist filter selections and manual vs. automatic GPS location mode in `localStorage`.
