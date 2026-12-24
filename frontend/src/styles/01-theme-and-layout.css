@@ -182,7 +182,7 @@ html.dark {
   border-bottom: 1px solid var(--aero-border);
   box-shadow:
     inset 0 1px 0 var(--aero-highlight),
-    0 8px 26px rgba(17, 54, 80, 0.12);
+    0 8px 26px color-mix(in srgb, var(--primary-deep) 16%, transparent);
 }
 .top-header {
   min-height: 46px;
@@ -525,7 +525,7 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(23, 105, 170, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 .primary,
 .secondary,
@@ -1440,4 +1440,64 @@ html[data-theme] .settings-theme-chip.active {
   border-radius: 999px;
   flex-shrink: 0;
   border: 1.5px solid rgba(0, 0, 0, 0.16);
+}
+
+/* Theme-matched button click impact, tap highlight, and focus ring */
+html,
+button,
+a,
+[role="button"],
+.primary,
+.secondary,
+.danger,
+.header-button,
+.settings-theme-chip {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+button,
+.primary,
+.secondary,
+.danger,
+.link-button,
+.header-button,
+.settings-theme-chip,
+.settings-segmented button {
+  transition: transform 0.1s ease, box-shadow 0.15s ease, filter 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+button:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.danger:focus-visible,
+.link-button:focus-visible,
+.header-button:focus-visible,
+.settings-theme-chip:focus-visible,
+.settings-segmented button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 75%, transparent);
+  outline-offset: 2px;
+}
+
+button:active:not(:disabled),
+.primary:active:not(:disabled),
+.secondary:active:not(:disabled),
+.header-button:active:not(:disabled),
+.settings-theme-chip:active:not(:disabled),
+.settings-segmented button:active:not(:disabled),
+.link-button:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.primary:active:not(:disabled),
+.settings-theme-chip.active:active:not(:disabled),
+.settings-segmented button.active:active:not(:disabled) {
+  filter: brightness(0.94);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 34%, transparent);
+}
+
+.danger:active:not(:disabled) {
+  transform: scale(0.98);
+  filter: brightness(0.94);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent);
 }
