@@ -34,7 +34,7 @@ function createWelcomeMessage() {
   return {
     id: "welcome",
     role: "bot",
-    text: "Hi! I'm Raja, your app Q&A assistant. Ask me how Daily Expenses features, settings, themes, reports, or gestures work. I only answer questions and cannot run app actions, open pages, or change data.",
+    text: "Hi! I'm Raja, your app assistant. Ask me how Daily Expenses features, settings, themes, reports, or gestures work. I only answer questions and cannot run app actions, open pages, or change data.",
     ts: Date.now(),
   };
 }
@@ -209,11 +209,11 @@ export default function RajaChatbot({ user, currentPath }) {
   return (
     <div className="raja-widget" aria-live="polite">
       {open && (
-        <section className="raja-panel" aria-label="Raja app Q&A assistant">
+        <section className="raja-panel" aria-label="Raja app assistant">
           <header className="raja-header">
             <div>
               <div className="raja-title">Raja</div>
-              <div className="raja-subtitle">App Q&amp;A only · no app actions</div>
+              <div className="raja-subtitle">App assistant · answers only</div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
               <button
@@ -306,10 +306,10 @@ export default function RajaChatbot({ user, currentPath }) {
           type="button"
           className="raja-fab"
           onClick={() => setOpen(true)}
-          aria-label="Open Raja app Q&A assistant"
+          aria-label="Open Raja app assistant"
         >
           <MessageSquare size={18} />
-          <span>Raja · Q&amp;A</span>
+          <span>Raja</span>
         </button>
       )}
     </div>
