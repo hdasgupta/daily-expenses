@@ -479,6 +479,34 @@ export default function Layout({
     } catch {
       // ignore storage errors
     }
+    if (!animationsEnabled) {
+      // Immediately complete/cancel any running Web Animations so stopping takes effect right away
+      try {
+        document.getAnimations?.({ subtree: true })?.forEach((anim) => {
+          try {
+            anim.finish();
+          } catch {
+            try {
+              anim.cancel();
+            } catch {
+              // ignore
+            }
+          }
+        });
+      } catch {
+        // ignore
+      }
+      document.querySelectorAll(".drawer-item-pending").forEach((el) => {
+        el.classList.remove("drawer-item-pending");
+        delete el.dataset.revealWaitScroll;
+        delete el.dataset.revealDelay;
+      });
+    }
+    try {
+      window.dispatchEvent(new CustomEvent("ui:animations-changed", { detail: { enabled: animationsEnabled } }));
+    } catch {
+      // ignore
+    }
   }, [animationsEnabled]);
 
   useEffect(() => {

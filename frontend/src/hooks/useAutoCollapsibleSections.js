@@ -6,6 +6,7 @@
 
 import { useEffect } from "react";
 import autoAnimate from "@formkit/auto-animate";
+import { isAnimationsEnabled } from "../lib/autoAnimatePlugins";
 import { getCollapsiblePref, setCollapsiblePref } from "./useCollapsiblePreference";
 
 const SECTION_SELECTOR = [
@@ -130,13 +131,31 @@ export function useAutoCollapsibleSections(mainRef, path) {
     const cleanPath = String(path || "/").split("?")[0] || "/";
     let rafId = null;
     const animatedContainers = new WeakSet();
+    const animControllers = [];
     const collapseTimers = new WeakMap();
 
     const attachAutoAnimate = (el) => {
       if (!el || animatedContainers.has(el)) return;
       animatedContainers.add(el);
-      autoAnimate(el);
+      const ctrl = autoAnimate(el);
+      if (ctrl) {
+        animControllers.push(ctrl);
+        if (!isAnimationsEnabled()) ctrl.disable();
+      }
     };
+
+    const syncAutoAnimateState = () => {
+      const enabled = isAnimationsEnabled();
+      animControllers.forEach((ctrl) => {
+        try {
+          if (enabled) ctrl.enable();
+          else ctrl.disable();
+        } catch {
+          // ignore
+        }
+      });
+    };
+    window.addEventListener("ui:animations-changed", syncAutoAnimateState);
 
     const enhance = () => {
       root.querySelectorAll(".collapsible-form-toggle").forEach((toggle) => {
@@ -306,6 +325,7 @@ export function useAutoCollapsibleSections(mainRef, path) {
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("ui:animations-changed", syncAutoAnimateState);
       observer.disconnect();
       root.removeEventListener("click", onClick);
       root.removeEventListener("keydown", onKeyDown);

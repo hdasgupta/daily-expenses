@@ -3,6 +3,11 @@
  * for lazy slide-in-from-left reveals across page sections and drawer items.
  */
 
+export function isAnimationsEnabled() {
+  if (typeof document === "undefined") return true;
+  return !document.documentElement.classList.contains("no-animations");
+}
+
 export const SLIDE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export const STICKY_TOP_BANNER_SELECTOR = [
@@ -17,7 +22,7 @@ export function animateSlideFromLeft(
   el,
   { offsetX = -36, duration = 620, delay = 0, easing = SLIDE_EASING } = {},
 ) {
-  if (!el || typeof el.animate !== "function") return null;
+  if (!isAnimationsEnabled() || !el || typeof el.animate !== "function") return null;
   const anim = el.animate(
     [
       { opacity: 0, transform: `translateX(${offsetX}px)` },
@@ -39,6 +44,9 @@ export function createSlideFromLeftPlugin({
   easing = SLIDE_EASING,
 } = {}) {
   return (el, action, oldCoords, newCoords) => {
+    if (!isAnimationsEnabled()) {
+      return new KeyframeEffect(el, [], { duration: 0 });
+    }
     if (el?.matches?.(STICKY_TOP_BANNER_SELECTOR)) {
       if (action === "add") {
         return new KeyframeEffect(

@@ -1028,12 +1028,20 @@ html.no-animations,
 html.no-animations *,
 html.no-animations *::before,
 html.no-animations *::after {
-  animation-duration: 0.001ms !important;
-  animation-delay: 0ms !important;
+  animation: none !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.001ms !important;
-  transition-delay: 0ms !important;
+  transition: none !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
+}
+
+html.no-animations .drawer-item-pending,
+html.no-animations [data-reveal-wait-scroll="true"] {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 .settings-modal-list {
