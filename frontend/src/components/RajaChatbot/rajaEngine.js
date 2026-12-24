@@ -441,21 +441,101 @@ function fillFieldInDom(root, fieldHint, rawValue) {
   return { ok: true, applied: finalVal, label: fieldHint };
 }
 
+function isButtonVisible(el) {
+  if (!el || el.disabled) return false;
+  if (el.closest && el.closest(".raja-widget")) return false;
+  if (el.offsetParent !== null) return true;
+  // position: fixed elements have offsetParent === null even when visible
+  if (typeof el.getClientRects === "function" && el.getClientRects().length > 0) return true;
+  return false;
+}
+
+function getClickableLabel(el) {
+  return String(
+    el.textContent ||
+    el.getAttribute?.("aria-label") ||
+    el.getAttribute?.("title") ||
+    "",
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function scoreButtonMatch(candidateNorm, wantedNorm) {
+  if (!candidateNorm || !wantedNorm) return 0;
+  if (candidateNorm === wantedNorm) return 1.0;
+  if (candidateNorm.includes(wantedNorm)) return 0.9;
+  if (wantedNorm.length >= 4 && wantedNorm.includes(candidateNorm)) return 0.82;
+
+  const cTokens = candidateNorm.split(" ").filter(Boolean);
+  const wTokens = wantedNorm.split(" ").filter(Boolean);
+  if (!cTokens.length || !wTokens.length) return 0;
+
+  let hits = 0;
+  for (const wt of wTokens) {
+    if (
+      cTokens.some(
+        (ct) =>
+          ct === wt ||
+          (wt.length >= 3 && (ct.startsWith(wt) || wt.startsWith(ct))) ||
+          (Math.abs(ct.length - wt.length) <= 1 && ct.length >= 2 && wt.length >= 2 && ct[0] === wt[0]),
+      )
+    ) {
+      hits++;
+    }
+  }
+  return (hits / Math.max(wTokens.length, cTokens.length)) * 0.8;
+}
+
 async function clickButtonOrTabInDom(root, targetText, { tabsOnly = false } = {}) {
-  if (!root) return { ok: false };
-  const wanted = norm(targetText);
+  const wanted = norm(String(targetText || "").replace(/[.?!,]+$/g, ""));
+  if (!wanted) return { ok: false };
+
   const selector = tabsOnly
     ? '[role="tab"], .tab-btn, .inventory-tab-btn, .inventory-subtab-btn, .cov-tab, .diet-tab, .report-tab, .dashboard-tab'
-    : 'button, [role="tab"], a';
-  const candidates = [...root.querySelectorAll(selector)].filter(
-    (el) => !el.disabled && el.offsetParent !== null,
-  );
-  const exact = candidates.find((el) => norm(el.textContent) === wanted);
-  const match = exact || candidates.find((el) => norm(el.textContent).includes(wanted));
-  if (!match) return { ok: false };
-  await blinkElement(match, "button");
-  match.click();
-  return { ok: true, label: match.textContent?.trim() || targetText };
+    : 'button, [role="tab"], [role="button"], a';
+
+  // Prefer buttons inside any open modal/dialog first, then active page content, then full document
+  const scopes = [];
+  if (typeof document !== "undefined") {
+    const dialogs = [...document.querySelectorAll('[role="dialog"], .modal, .modal-content, .modal-card')];
+    for (const d of dialogs) scopes.push(d);
+  }
+  if (root) scopes.push(root);
+  if (typeof document !== "undefined" && document.body && !scopes.includes(document.body)) {
+    scopes.push(document.body);
+  }
+
+  let best = null;
+  let bestScore = 0;
+  const seen = new Set();
+
+  for (let sIdx = 0; sIdx < scopes.length; sIdx++) {
+    const scope = scopes[sIdx];
+    const scopeBonus = sIdx === 0 && scopes.length > 2 ? 0.05 : 0;
+    let nodes = [];
+    try {
+      nodes = [...scope.querySelectorAll(selector)];
+    } catch {
+      continue;
+    }
+    for (const el of nodes) {
+      if (seen.has(el) || !isButtonVisible(el)) continue;
+      seen.add(el);
+      const label = getClickableLabel(el);
+      const score = scoreButtonMatch(norm(label), wanted) + scopeBonus;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { el, label };
+      }
+    }
+    if (bestScore >= 1.0) break;
+  }
+
+  if (!best || bestScore < 0.6) return { ok: false };
+  await blinkElement(best.el, "button");
+  best.el.click();
+  return { ok: true, label: best.label || targetText };
 }
 
 function scrollToSectionInDom(root, headingText) {
@@ -1281,18 +1361,20 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     };
   }
 
-  // 11. Click button / preset chip directly on active page
-  const clickMatch = input.match(/^(?:click|press|tap|download|export)(?:\s+(?:on|the|at))+\s+(.+)$/i)
-    || input.match(/^(?:click|press|tap|download|export)\s+(.+)$/i);
+  // 11. Click button / preset chip directly on active page (tolerates common STT variants)
+  const clickMatch = input.match(/^(?:click|klick|clic|quick|clip|clock|press|tap|hit|push|download|export)(?:\s+(?:on|the|at|button|btn))+\s+(.+)$/i)
+    || input.match(/^(?:click|klick|clic|quick|clip|clock|press|tap|hit|push|download|export)\s+(.+)$/i);
   if (clickMatch) {
     const label = clickMatch[1]
-      .replace(/^(?:on|the)\s+/i, "")
-      .replace(/\s+(?:button|btn|link|icon|chip)$/i, "")
+      .replace(/^(?:on|the|at)\s+/i, "")
+      .replace(/\s+(?:button|btn|link|icon|chip)[.?!]*$/i, "")
+      .replace(/[.?!]+$/g, "")
       .trim();
     const res = await clickButtonOrTabInDom(root, label);
     if (res.ok) {
       return { reply: `Clicked "${res.label}".` };
     }
+    return { reply: `I couldn't find a "${label}" button on this screen.` };
   }
   if (/^(this week|next week|this month|last 30 days|refresh preview|download excel|download pdf)$/.test(q)) {
     const res = await clickButtonOrTabInDom(root, q);
