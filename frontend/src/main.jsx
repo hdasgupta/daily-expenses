@@ -54,7 +54,7 @@ if (typeof window !== "undefined") {
     document.documentElement.classList.toggle("holiday-theme", isHolidayToday);
     document.documentElement.classList.toggle(
       "dark",
-      appliedPreset.startsWith("dark-") || appliedPreset === "holiday-night",
+      appliedPreset.startsWith("dark-") || appliedPreset === "holiday-night" || appliedPreset === "holiday-amber",
     );
   } catch {
     // ignore storage errors

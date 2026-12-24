@@ -442,6 +442,7 @@ const HOLIDAY_THEME_OPTIONS = [
   { id: "holiday-crimson", name: "Crimson Festive", dark: false, holiday: true, swatch: "linear-gradient(135deg, #ffe6ea 45%, #b91c3a 55%)" },
   { id: "holiday-marigold", name: "Royal Marigold", dark: false, holiday: true, swatch: "linear-gradient(135deg, #fef0c7 45%, #b45309 55%)" },
   { id: "holiday-night", name: "Holiday Night", dark: true, holiday: true, swatch: "linear-gradient(135deg, #1c0e14 45%, #fb7185 55%)" },
+  { id: "holiday-amber", name: "Festive Amber", dark: true, holiday: true, swatch: "linear-gradient(135deg, #1c1306 45%, #fbbf24 55%)" },
 ];
 
 export default function Layout({

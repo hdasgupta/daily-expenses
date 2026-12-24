@@ -1371,6 +1371,30 @@ html.dark.holiday-theme[data-theme="holiday-night"] {
   --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%23fda4af' stroke-opacity='0.09' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.068'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.058'/></g><circle cx='36' cy='36' r='2.1' fill='%23fb7185' fill-opacity='0.15'/><circle cx='0' cy='0' r='1.6' fill='%23f43f5e' fill-opacity='0.135'/><circle cx='72' cy='0' r='1.6' fill='%23f43f5e' fill-opacity='0.135'/><circle cx='0' cy='72' r='1.6' fill='%23f43f5e' fill-opacity='0.135'/><circle cx='72' cy='72' r='1.6' fill='%23f43f5e' fill-opacity='0.135'/></svg>");
 }
 
+html[data-theme="holiday-amber"],
+html.dark[data-theme="holiday-amber"],
+html.holiday-theme[data-theme="holiday-amber"],
+html.dark.holiday-theme[data-theme="holiday-amber"] {
+  background: linear-gradient(145deg, #160f04, #291c09 65%);
+  color-scheme: dark;
+  --bg: #1c1306;
+  --bg-deep: #291c09;
+  --card: #2d1f0a;
+  --text: #fff8e6;
+  --muted: #e3c88e;
+  --line: #5c4117;
+  --primary: #fbbf24;
+  --primary-deep: #d97706;
+  --soft: #3d2a0d;
+  --soft-strong: #4f3711;
+  --btn-text: #241502;
+  --aero-header-sheen: linear-gradient(180deg, rgba(45, 31, 10, 0.92) 0%, rgba(28, 19, 6, 0.86) 100%);
+  --aero-border: rgba(251, 191, 36, 0.26);
+  --aero-highlight: rgba(255, 248, 230, 0.12);
+  --bg-ambient-glow: radial-gradient(640px circle at 14% 12%, rgba(251, 191, 36, 0.18), transparent 62%), radial-gradient(560px circle at 86% 20%, rgba(217, 119, 6, 0.14), transparent 60%), radial-gradient(700px circle at 50% 92%, rgba(245, 158, 11, 0.14), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%23fbbf24' stroke-opacity='0.095' stroke-width='1'><path d='M36 4L68 36L36 68L4 36Z'/><path d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.071'/><path d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.062'/></g><circle cx='36' cy='36' r='2.1' fill='%23f59e0b' fill-opacity='0.16'/><circle cx='0' cy='0' r='1.6' fill='%23fcd34d' fill-opacity='0.144'/><circle cx='72' cy='0' r='1.6' fill='%23fcd34d' fill-opacity='0.144'/><circle cx='0' cy='72' r='1.6' fill='%23fcd34d' fill-opacity='0.144'/><circle cx='72' cy='72' r='1.6' fill='%23fcd34d' fill-opacity='0.144'/></svg>");
+}
+
 html[data-theme] .primary,
 html[data-theme] .settings-segmented button.active,
 html[data-theme] .settings-theme-chip.active {
