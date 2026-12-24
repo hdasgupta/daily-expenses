@@ -2618,7 +2618,9 @@ export default function MarketingList({ user, navigate }) {
             </label>
             <div className="marketing-category-field" style={{ display: "grid", gap: "6px" }}>
               <label htmlFor="marketing-category-select">
-                Category <RequiredStar />
+                <span>
+                  Category <RequiredStar />
+                </span>
               </label>
               <div className="marketing-category-row">
                 <select
