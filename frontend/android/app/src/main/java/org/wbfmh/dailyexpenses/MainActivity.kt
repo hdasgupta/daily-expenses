@@ -9,7 +9,6 @@ import org.json.JSONObject
 class MainActivity : BridgeActivity() {
 
     private var credentialVault: CredentialVault? = null
-    private var speechBridge: AndroidSpeechBridge? = null
     private var backCallback: OnBackPressedCallback? = null
 
     private fun extractAppLinkPath(intent: Intent?): String? {
@@ -76,22 +75,12 @@ class MainActivity : BridgeActivity() {
         )
         credentialVault = vault
 
-        val speech = AndroidSpeechBridge(
-            activity = this,
-            webView = webView,
-        )
-        speechBridge = speech
 
         webView.settings.javaScriptEnabled = true
-        webView.settings.mediaPlaybackRequiresUserGesture = false
 
         webView.addJavascriptInterface(
             vault,
             "DailyExpensesCredentialVault",
-        )
-        webView.addJavascriptInterface(
-            speech,
-            "DailyExpensesSpeech",
         )
 
         dispatchAppLinkToWebView(intent)
@@ -103,16 +92,6 @@ class MainActivity : BridgeActivity() {
         dispatchAppLinkToWebView(intent)
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-    ) {
-        if (speechBridge?.onPermissionResult(requestCode, grantResults) == true) {
-            return
-        }
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-    }
 
     override fun onDestroy() {
         backCallback?.remove()
@@ -121,13 +100,8 @@ class MainActivity : BridgeActivity() {
         bridge.webView?.removeJavascriptInterface(
             "DailyExpensesCredentialVault",
         )
-        bridge.webView?.removeJavascriptInterface(
-            "DailyExpensesSpeech",
-        )
 
         credentialVault = null
-        speechBridge?.destroy()
-        speechBridge = null
 
         super.onDestroy()
     }

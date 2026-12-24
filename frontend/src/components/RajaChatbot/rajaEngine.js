@@ -1003,7 +1003,7 @@ function promptForFilterStep(fields, index) {
 
 import { answerFeatureQuestion } from "./rajaKnowledge";
 import { api } from "../../lib/api";
-import { blinkElement, normalizeIndianEnglish } from "./rajaVoice";
+import { blinkElement } from "./rajaVoice";
 
 const GESTURE_ANSWERS = [
   {
@@ -1098,7 +1098,7 @@ function matchGestureAnswer(q) {
 }
 
 export async function executeRajaCommand(rawInput, { user, currentPath, navigate, mainContentRef, filterSession = null }) {
-  const input = normalizeIndianEnglish(rawInput);
+  const input = String(rawInput || "").trim();
   const q = norm(input);
   const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
 
@@ -1333,7 +1333,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   }
 
   // 1. Strictly text-only refusal for voice/audio/image requests
-  if (/\b(photo|camera|upload image|attach)\b/.test(q)) {
+  if (/\b(voice|mic|microphone|speak|audio|read aloud|tts|stt|photo|camera|upload image|attach)\b/.test(q)) {
     return {
       reply:
         "I'm a text-only assistant. Please type your request and I'll open pages, fill filters, scroll sections, or paginate for you.",
