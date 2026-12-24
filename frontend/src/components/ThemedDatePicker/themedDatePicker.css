@@ -227,3 +227,42 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.tdp-month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 6px 0 8px;
+}
+
+.tdp-month-item {
+  padding: 12px 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tdp-month-item:hover:not(:disabled):not(.is-selected) {
+  background: var(--soft);
+}
+
+.tdp-month-item.is-today:not(.is-selected) {
+  border-color: var(--primary);
+  font-weight: 700;
+}
+
+.tdp-month-item.is-selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--btn-text, #ffffff);
+  font-weight: 700;
+}
+
+.tdp-month-item:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}

@@ -1,6 +1,6 @@
 /**
  * @file frontend/src/components/ThemedDatePicker/ThemedDatePicker.jsx
- * @description Global theme-aware calendar popup replacing OS/Android native date picker dialogs for all <input type="date"> fields.
+ * @description Global theme-aware calendar & month popup replacing OS/Android native dialogs for all <input type="date"> and <input type="month"> fields.
  * @exports ThemedDatePicker
  */
 
@@ -9,7 +9,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { todayKolkata } from "../../utils/dates";
 import "./themedDatePicker.css";
 
-const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_MONTH_RE = /^\d{4}-\d{2}$/;
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -25,23 +26,41 @@ function pad2(n) {
   return String(n).padStart(2, "0");
 }
 
-function toIso(y, m, d) {
+function toIsoDate(y, m, d) {
   return `${y}-${pad2(m + 1)}-${pad2(d)}`;
 }
 
-function parseIso(iso) {
+function toIsoMonth(y, m) {
+  return `${y}-${pad2(m + 1)}`;
+}
+
+function parseIsoDate(iso) {
   const s = String(iso || "").trim();
-  if (!ISO_RE.test(s)) return null;
+  if (!ISO_DATE_RE.test(s)) return null;
   const [y, m, d] = s.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
   if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
   return { y, m: m - 1, d, dow: dt.getDay() };
 }
 
+function parseIsoMonth(iso) {
+  const s = String(iso || "").trim();
+  if (!ISO_MONTH_RE.test(s)) return null;
+  const [y, m] = s.split("-").map(Number);
+  if (!y || m < 1 || m > 12) return null;
+  return { y, m: m - 1 };
+}
+
 function formatHeaderDate(iso) {
-  const p = parseIso(iso);
+  const p = parseIsoDate(iso);
   if (!p) return "Select date";
   return `${SHORT_DAYS[p.dow]}, ${p.d} ${SHORT_MONTHS[p.m]}`;
+}
+
+function formatHeaderMonth(iso) {
+  const p = parseIsoMonth(iso);
+  if (!p) return "Select month";
+  return `${MONTH_NAMES[p.m]} ${p.y}`;
 }
 
 function setNativeInputValue(input, nextValue) {
@@ -56,36 +75,69 @@ function setNativeInputValue(input, nextValue) {
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-function isOutOfRange(iso, minIso, maxIso) {
-  if (minIso && ISO_RE.test(minIso) && iso < minIso) return true;
-  if (maxIso && ISO_RE.test(maxIso) && iso > maxIso) return true;
+function isDateOutOfRange(iso, minIso, maxIso) {
+  if (minIso && ISO_DATE_RE.test(minIso) && iso < minIso) return true;
+  if (maxIso && ISO_DATE_RE.test(maxIso) && iso > maxIso) return true;
+  return false;
+}
+
+function isMonthOutOfRange(ym, minAttr, maxAttr) {
+  const minYm = minAttr ? String(minAttr).slice(0, 7) : "";
+  const maxYm = maxAttr ? String(maxAttr).slice(0, 7) : "";
+  if (minYm && ISO_MONTH_RE.test(minYm) && ym < minYm) return true;
+  if (maxYm && ISO_MONTH_RE.test(maxYm) && ym > maxYm) return true;
   return false;
 }
 
 export default function ThemedDatePicker() {
   const targetInputRef = useRef(null);
   const [open, setOpen] = useState(false);
-  const [selectedIso, setSelectedIso] = useState("");
+  const [mode, setMode] = useState("date"); // "date" | "month"
+  const [selectedValue, setSelectedValue] = useState("");
   const [viewYear, setViewYear] = useState(() => new Date().getFullYear());
   const [viewMonth, setViewMonth] = useState(() => new Date().getMonth());
-  const [minIso, setMinIso] = useState("");
-  const [maxIso, setMaxIso] = useState("");
+  const [minAttr, setMinAttr] = useState("");
+  const [maxAttr, setMaxAttr] = useState("");
   const [required, setRequired] = useState(false);
   const [showYears, setShowYears] = useState(false);
 
   const todayIso = useMemo(() => todayKolkata(), [open]);
+  const currentYm = todayIso.slice(0, 7);
 
   const openForInput = (input) => {
     if (!input || input.disabled || input.readOnly) return;
+    const inputType = input.type === "month" ? "month" : "date";
     targetInputRef.current = input;
-    const current = ISO_RE.test(input.value) ? input.value : "";
-    const fallback = ISO_RE.test(todayKolkata()) ? todayKolkata() : toIso(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
-    const anchor = parseIso(current || fallback) || { y: new Date().getFullYear(), m: new Date().getMonth(), d: new Date().getDate() };
-    setSelectedIso(current || fallback);
-    setViewYear(anchor.y);
-    setViewMonth(anchor.m);
-    setMinIso(input.getAttribute("min") || "");
-    setMaxIso(input.getAttribute("max") || "");
+    const fallbackDate = ISO_DATE_RE.test(todayKolkata())
+      ? todayKolkata()
+      : toIsoDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+
+    if (inputType === "month") {
+      const current = ISO_MONTH_RE.test(input.value) ? input.value : "";
+      const fallbackMonth = fallbackDate.slice(0, 7);
+      const anchor = parseIsoMonth(current || fallbackMonth) || {
+        y: new Date().getFullYear(),
+        m: new Date().getMonth(),
+      };
+      setMode("month");
+      setSelectedValue(current || fallbackMonth);
+      setViewYear(anchor.y);
+      setViewMonth(anchor.m);
+    } else {
+      const current = ISO_DATE_RE.test(input.value) ? input.value : "";
+      const anchor = parseIsoDate(current || fallbackDate) || {
+        y: new Date().getFullYear(),
+        m: new Date().getMonth(),
+        d: new Date().getDate(),
+      };
+      setMode("date");
+      setSelectedValue(current || fallbackDate);
+      setViewYear(anchor.y);
+      setViewMonth(anchor.m);
+    }
+
+    setMinAttr(input.getAttribute("min") || "");
+    setMaxAttr(input.getAttribute("max") || "");
     setRequired(Boolean(input.required));
     setShowYears(false);
     setOpen(true);
@@ -97,27 +149,26 @@ export default function ThemedDatePicker() {
   };
 
   useEffect(() => {
+    const isTarget = (target) =>
+      target instanceof HTMLInputElement &&
+      (target.type === "date" || target.type === "month") &&
+      target.dataset.nativeDate !== "true" &&
+      !target.disabled &&
+      !target.readOnly;
+
     const onCaptureClick = (e) => {
-      const target = e.target;
-      if (!(target instanceof HTMLInputElement)) return;
-      if (target.type !== "date") return;
-      if (target.dataset.nativeDate === "true") return;
-      if (target.disabled || target.readOnly) return;
+      if (!isTarget(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
-      openForInput(target);
+      openForInput(e.target);
     };
 
     const onCaptureKeyDown = (e) => {
-      const target = e.target;
-      if (!(target instanceof HTMLInputElement)) return;
-      if (target.type !== "date") return;
-      if (target.dataset.nativeDate === "true") return;
-      if (target.disabled || target.readOnly) return;
+      if (!isTarget(e.target)) return;
       if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
         e.preventDefault();
         e.stopPropagation();
-        openForInput(target);
+        openForInput(e.target);
       }
     };
 
@@ -132,9 +183,7 @@ export default function ThemedDatePicker() {
   useEffect(() => {
     if (!open) return undefined;
     const onEsc = (e) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-      }
+      if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onEsc);
     return () => window.removeEventListener("keydown", onEsc);
@@ -174,10 +223,15 @@ export default function ThemedDatePicker() {
     setViewMonth(m);
   };
 
+  const isSelectedInvalid =
+    mode === "month"
+      ? !ISO_MONTH_RE.test(selectedValue) || isMonthOutOfRange(selectedValue, minAttr, maxAttr)
+      : !ISO_DATE_RE.test(selectedValue) || isDateOutOfRange(selectedValue, minAttr, maxAttr);
+
   const handleSet = () => {
     const input = targetInputRef.current;
-    if (input && ISO_RE.test(selectedIso) && !isOutOfRange(selectedIso, minIso, maxIso)) {
-      setNativeInputValue(input, selectedIso);
+    if (input && !isSelectedInvalid) {
+      setNativeInputValue(input, selectedValue);
     }
     setOpen(false);
   };
@@ -190,15 +244,19 @@ export default function ThemedDatePicker() {
     setOpen(false);
   };
 
-  const selectedParsed = parseIso(selectedIso);
-  const headerYear = selectedParsed ? selectedParsed.y : viewYear;
+  const headerYear =
+    mode === "month"
+      ? parseIsoMonth(selectedValue)?.y ?? viewYear
+      : parseIsoDate(selectedValue)?.y ?? viewYear;
+  const headerPrimary =
+    mode === "month" ? formatHeaderMonth(selectedValue) : formatHeaderDate(selectedValue);
 
   return (
     <div
       className="tdp-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Choose date"
+      aria-label={mode === "month" ? "Choose month" : "Choose date"}
       onClick={(e) => {
         if (e.target === e.currentTarget) setOpen(false);
       }}
@@ -212,7 +270,7 @@ export default function ThemedDatePicker() {
           >
             {headerYear}
           </button>
-          <div className="tdp-header-date">{formatHeaderDate(selectedIso)}</div>
+          <div className="tdp-header-date">{headerPrimary}</div>
         </div>
 
         {showYears ? (
@@ -235,6 +293,63 @@ export default function ThemedDatePicker() {
                 </button>
               );
             })}
+          </div>
+        ) : mode === "month" ? (
+          <div className="tdp-body">
+            <div className="tdp-nav">
+              <button
+                type="button"
+                className="tdp-nav-btn"
+                aria-label="Previous year"
+                onClick={() => setViewYear((y) => y - 1)}
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                type="button"
+                className="tdp-month-label"
+                onClick={() => setShowYears(true)}
+                title="Click to choose year"
+              >
+                {viewYear}
+              </button>
+              <button
+                type="button"
+                className="tdp-nav-btn"
+                aria-label="Next year"
+                onClick={() => setViewYear((y) => y + 1)}
+              >
+                <ChevronRight size={20} />
+              </button>
+            </div>
+
+            <div className="tdp-month-grid" role="listbox" aria-label="Select month">
+              {SHORT_MONTHS.map((label, idx) => {
+                const ym = toIsoMonth(viewYear, idx);
+                const disabled = isMonthOutOfRange(ym, minAttr, maxAttr);
+                const isSelected = ym === selectedValue;
+                const isCurrent = ym === currentYm;
+                return (
+                  <button
+                    key={ym}
+                    type="button"
+                    disabled={disabled}
+                    aria-label={`${MONTH_NAMES[idx]} ${viewYear}`}
+                    aria-pressed={isSelected}
+                    className={[
+                      "tdp-month-item",
+                      isSelected ? "is-selected" : "",
+                      isCurrent ? "is-today" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    onClick={() => setSelectedValue(ym)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         ) : (
           <div className="tdp-body">
@@ -276,9 +391,9 @@ export default function ThemedDatePicker() {
             <div className="tdp-grid">
               {cells.map((day, idx) => {
                 if (day === null) return <span key={`e-${idx}`} className="tdp-cell-empty" />;
-                const iso = toIso(viewYear, viewMonth, day);
-                const disabled = isOutOfRange(iso, minIso, maxIso);
-                const isSelected = iso === selectedIso;
+                const iso = toIsoDate(viewYear, viewMonth, day);
+                const disabled = isDateOutOfRange(iso, minAttr, maxAttr);
+                const isSelected = iso === selectedValue;
                 const isToday = iso === todayIso;
                 const isSunday = idx % 7 === 0;
                 return (
@@ -296,7 +411,7 @@ export default function ThemedDatePicker() {
                     ]
                       .filter(Boolean)
                       .join(" ")}
-                    onClick={() => setSelectedIso(iso)}
+                    onClick={() => setSelectedValue(iso)}
                   >
                     {day}
                   </button>
@@ -321,7 +436,7 @@ export default function ThemedDatePicker() {
             <button
               type="button"
               className="tdp-action-btn tdp-set-btn"
-              disabled={!selectedIso || isOutOfRange(selectedIso, minIso, maxIso)}
+              disabled={isSelectedInvalid}
               onClick={handleSet}
             >
               SET
