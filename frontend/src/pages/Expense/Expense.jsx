@@ -2804,22 +2804,16 @@ export default function Expense({ user } = {}) {
                   className="secondary"
                   onClick={() => {
                     const todayStr = today();
-                    const defaultLocId =
-                      defaultLocationIdRef.current ||
-                      (locations.length ? String(locations[0].id) : "");
                     setDate(todayStr);
                     updateField("expenseDate", todayStr);
-                    updateField("locationId", defaultLocId);
                     updateField("categoryId", "");
-                    setFilterLocationId(defaultLocId);
                     setFilterCategoryId("");
-                    userChoseLocationRef.current = false;
                     if (typeof pagination.setSearch === "function") {
                       pagination.setSearch("");
                     }
                     setPage(1);
                   }}
-                  title="Reset date, location, category, and search filters"
+                  title="Reset date, category, and search filters"
                 >
                   <RotateCcw size={15} />
                   <span>Reset</span>
@@ -3200,8 +3194,16 @@ export default function Expense({ user } = {}) {
                     className="secondary"
                     type="button"
                     onClick={() => {
+                      const currentLoc =
+                        form.locationId || filterLocationId || defaultLocationIdRef.current || "";
+                      try {
+                        localStorage.removeItem("marketing-purchase-prefill");
+                      } catch {
+                        // ignore storage errors
+                      }
+                      setHasLinkedMarketingList(false);
                       setEditingId(null);
-                      setForm(emptyForm(date));
+                      setForm(emptyForm(date, currentLoc));
                       setFormError("");
                       resetProofInput();
                     }}
