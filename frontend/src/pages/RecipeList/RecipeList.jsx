@@ -185,9 +185,13 @@ export default function RecipeList() {
           const lowerName = cleanName.toLowerCase();
           const lowerMeal = cleanMeal.toLowerCase();
           actualItems = dayRows.filter((row) => {
-            const rName = String(row?.recipeName || "").trim().toLowerCase();
+            const rName = String(row?.recipeName || "")
+              .trim()
+              .toLowerCase();
             if (rName !== lowerName) return false;
-            const rMeal = String(row?.foodTiming || "").trim().toLowerCase();
+            const rMeal = String(row?.foodTiming || "")
+              .trim()
+              .toLowerCase();
             return !lowerMeal || !rMeal || rMeal === lowerMeal;
           });
         }
@@ -237,107 +241,82 @@ export default function RecipeList() {
     value: activeRecipeModal,
   } = useAnimatedPresence(recipeDetailModal, 190);
 
-  const openRecipeDetail = useCallback(async (item) => {
-    const targetName = String(item?.name || "").trim();
-    const targetId = item?.recipe?.id ?? item?.id ?? null;
-    if (!targetName) return;
-    setShowStockOutModal(false);
-    void loadRecipeStockOut(targetName, item?.date || "", item?.meal || "");
+  const openRecipeDetail = useCallback(
+    async (item) => {
+      const targetName = String(item?.name || "").trim();
+      const targetId = item?.recipe?.id ?? item?.id ?? null;
+      if (!targetName) return;
+      setShowStockOutModal(false);
+      void loadRecipeStockOut(targetName, item?.date || "", item?.meal || "");
 
-    const hasFullDetails = (r) =>
-      Boolean(r && Array.isArray(r.ingredients) && r.ingredients.length > 0 && Array.isArray(r.steps));
+      const hasFullDetails = (r) =>
+        Boolean(
+          r && Array.isArray(r.ingredients) && r.ingredients.length > 0 && Array.isArray(r.steps),
+        );
 
-    const findMatch = (list) => {
-      if (targetId != null) {
-        const byId = list.find((r) => String(r?.id) === String(targetId));
-        if (byId) return byId;
-      }
-      const needle = targetName.toLowerCase();
-      const exact = list.find((r) => String(r?.name || "").trim().toLowerCase() === needle);
-      if (exact) return exact;
-      const baseNeedle = needle.split("(")[0].trim();
-      return (
-        list.find((r) => {
-          const rName = String(r?.name || "").trim().toLowerCase();
-          return (
-            rName.split("(")[0].trim() === baseNeedle ||
-            rName.includes(needle) ||
-            needle.includes(rName)
-          );
-        }) || null
-      );
-    };
+      const findMatch = (list) => {
+        if (targetId != null) {
+          const byId = list.find((r) => String(r?.id) === String(targetId));
+          if (byId) return byId;
+        }
+        const needle = targetName.toLowerCase();
+        const exact = list.find(
+          (r) =>
+            String(r?.name || "")
+              .trim()
+              .toLowerCase() === needle,
+        );
+        if (exact) return exact;
+        const baseNeedle = needle.split("(")[0].trim();
+        return (
+          list.find((r) => {
+            const rName = String(r?.name || "")
+              .trim()
+              .toLowerCase();
+            return (
+              rName.split("(")[0].trim() === baseNeedle ||
+              rName.includes(needle) ||
+              needle.includes(rName)
+            );
+          }) || null
+        );
+      };
 
-    const applyMeta = (metaRes) => {
-      if (!metaRes || typeof metaRes !== "object") return;
-      ingredientMetaCacheRef.current = metaRes;
-      setIngredientMeta({
-        mappedItems:
-          metaRes.mappedItems && typeof metaRes.mappedItems === "object"
-            ? metaRes.mappedItems
-            : {},
-        inStockItemIdSet: new Set(
-          Array.isArray(metaRes.inStockItemIds)
-            ? metaRes.inStockItemIds.map((id) => Number(id))
-            : [],
-        ),
-        inStockItemNameSet: new Set(
-          Array.isArray(metaRes.inStockItemNames)
-            ? metaRes.inStockItemNames.map((n) => String(n || "").trim().toLowerCase())
-            : [],
-        ),
-        stockStatusByItemId:
-          metaRes.stockStatusByItemId && typeof metaRes.stockStatusByItemId === "object"
-            ? metaRes.stockStatusByItemId
-            : {},
-        stockStatusByItemName:
-          metaRes.stockStatusByItemName && typeof metaRes.stockStatusByItemName === "object"
-            ? metaRes.stockStatusByItemName
-            : {},
-      });
-    };
+      const applyMeta = (metaRes) => {
+        if (!metaRes || typeof metaRes !== "object") return;
+        ingredientMetaCacheRef.current = metaRes;
+        setIngredientMeta({
+          mappedItems:
+            metaRes.mappedItems && typeof metaRes.mappedItems === "object"
+              ? metaRes.mappedItems
+              : {},
+          inStockItemIdSet: new Set(
+            Array.isArray(metaRes.inStockItemIds)
+              ? metaRes.inStockItemIds.map((id) => Number(id))
+              : [],
+          ),
+          inStockItemNameSet: new Set(
+            Array.isArray(metaRes.inStockItemNames)
+              ? metaRes.inStockItemNames.map((n) =>
+                  String(n || "")
+                    .trim()
+                    .toLowerCase(),
+                )
+              : [],
+          ),
+          stockStatusByItemId:
+            metaRes.stockStatusByItemId && typeof metaRes.stockStatusByItemId === "object"
+              ? metaRes.stockStatusByItemId
+              : {},
+          stockStatusByItemName:
+            metaRes.stockStatusByItemName && typeof metaRes.stockStatusByItemName === "object"
+              ? metaRes.stockStatusByItemName
+              : {},
+        });
+      };
 
-    const inlineRecipe = hasFullDetails(item?.recipe) ? item.recipe : null;
-    if (inlineRecipe && ingredientMetaCacheRef.current) {
-      setRecipeDetailModal({
-        recipeName: targetName,
-        loading: false,
-        recipe: inlineRecipe,
-        error: "",
-      });
-      return;
-    }
-
-    if (!inlineRecipe && Array.isArray(recipesCacheRef.current) && ingredientMetaCacheRef.current) {
-      const matched = findMatch(recipesCacheRef.current);
-      setRecipeDetailModal({
-        recipeName: targetName,
-        loading: false,
-        recipe: matched,
-        error: matched ? "" : "Full recipe details were not found in Recipe Master.",
-      });
-      return;
-    }
-
-    setRecipeDetailModal({
-      recipeName: targetName,
-      loading: true,
-      recipe: inlineRecipe,
-      error: "",
-    });
-    try {
-      const [res, metaRes] = await Promise.all([
-        inlineRecipe
-          ? Promise.resolve(null)
-          : Array.isArray(recipesCacheRef.current)
-            ? Promise.resolve(recipesCacheRef.current)
-            : api("/recipes", { silent: true }),
-        ingredientMetaCacheRef.current
-          ? Promise.resolve(ingredientMetaCacheRef.current)
-          : api("/ingredient-mappings/skipped", { silent: true }).catch(() => null),
-      ]);
-      if (metaRes) applyMeta(metaRes);
-      if (inlineRecipe) {
+      const inlineRecipe = hasFullDetails(item?.recipe) ? item.recipe : null;
+      if (inlineRecipe && ingredientMetaCacheRef.current) {
         setRecipeDetailModal({
           recipeName: targetName,
           loading: false,
@@ -346,24 +325,69 @@ export default function RecipeList() {
         });
         return;
       }
-      const list = Array.isArray(res) ? res : [];
-      recipesCacheRef.current = list;
-      const matched = findMatch(list);
+
+      if (
+        !inlineRecipe &&
+        Array.isArray(recipesCacheRef.current) &&
+        ingredientMetaCacheRef.current
+      ) {
+        const matched = findMatch(recipesCacheRef.current);
+        setRecipeDetailModal({
+          recipeName: targetName,
+          loading: false,
+          recipe: matched,
+          error: matched ? "" : "Full recipe details were not found in Recipe Master.",
+        });
+        return;
+      }
+
       setRecipeDetailModal({
         recipeName: targetName,
-        loading: false,
-        recipe: matched,
-        error: matched ? "" : "Full recipe details were not found in Recipe Master.",
+        loading: true,
+        recipe: inlineRecipe,
+        error: "",
       });
-    } catch (err) {
-      setRecipeDetailModal({
-        recipeName: targetName,
-        loading: false,
-        recipe: null,
-        error: err?.message || "Failed to load recipe details.",
-      });
-    }
-  }, [loadRecipeStockOut]);
+      try {
+        const [res, metaRes] = await Promise.all([
+          inlineRecipe
+            ? Promise.resolve(null)
+            : Array.isArray(recipesCacheRef.current)
+              ? Promise.resolve(recipesCacheRef.current)
+              : api("/recipes", { silent: true }),
+          ingredientMetaCacheRef.current
+            ? Promise.resolve(ingredientMetaCacheRef.current)
+            : api("/ingredient-mappings/skipped", { silent: true }).catch(() => null),
+        ]);
+        if (metaRes) applyMeta(metaRes);
+        if (inlineRecipe) {
+          setRecipeDetailModal({
+            recipeName: targetName,
+            loading: false,
+            recipe: inlineRecipe,
+            error: "",
+          });
+          return;
+        }
+        const list = Array.isArray(res) ? res : [];
+        recipesCacheRef.current = list;
+        const matched = findMatch(list);
+        setRecipeDetailModal({
+          recipeName: targetName,
+          loading: false,
+          recipe: matched,
+          error: matched ? "" : "Full recipe details were not found in Recipe Master.",
+        });
+      } catch (err) {
+        setRecipeDetailModal({
+          recipeName: targetName,
+          loading: false,
+          recipe: null,
+          error: err?.message || "Failed to load recipe details.",
+        });
+      }
+    },
+    [loadRecipeStockOut],
+  );
 
   useEffect(() => {
     let active = true;
@@ -375,9 +399,7 @@ export default function RecipeList() {
         if (!userChoseLocationRef.current && list.length) {
           const picked =
             bundle?.bestLocation ||
-            (isValidCoordinates(bundle?.coords)
-              ? pickBestLocation(list, bundle.coords)
-              : null) ||
+            (isValidCoordinates(bundle?.coords) ? pickBestLocation(list, bundle.coords) : null) ||
             list[0];
           if (picked?.id != null) {
             setLocationId(String(picked.id));
@@ -576,7 +598,9 @@ export default function RecipeList() {
             }
           }}
         >
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+          <div
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}
+          >
             <Filter size={14} />
             <span>
               {selectedLocationName ? (
@@ -653,119 +677,119 @@ export default function RecipeList() {
 
         {filtersOpen && (
           <>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-            gap: "12px",
-            alignItems: "end",
-          }}
-        >
-          <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-              <MapPin size={14} />
-              Location
-            </span>
-            <select
-              value={locationId}
-              onChange={(e) => {
-                userChoseLocationRef.current = true;
-                setLocationId(e.target.value);
-                setAutoLocationHint("");
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+                gap: "12px",
+                alignItems: "end",
               }}
             >
-              {locations.length === 0 ? (
-                <option value="">Loading locations…</option>
-              ) : (
-                locations.map((loc) => (
-                  <option key={loc.id} value={String(loc.id)}>
-                    {loc.name}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                  <MapPin size={14} />
+                  Location
+                </span>
+                <select
+                  value={locationId}
+                  onChange={(e) => {
+                    userChoseLocationRef.current = true;
+                    setLocationId(e.target.value);
+                    setAutoLocationHint("");
+                  }}
+                >
+                  {locations.length === 0 ? (
+                    <option value="">Loading locations…</option>
+                  ) : (
+                    locations.map((loc) => (
+                      <option key={loc.id} value={String(loc.id)}>
+                        {loc.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </label>
 
-          <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-              <CalendarDays size={14} />
-              Start Date
-            </span>
-            <input
-              type="date"
-              value={startDate}
-              max={endDate || undefined}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
-          </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                  <CalendarDays size={14} />
+                  Start Date
+                </span>
+                <input
+                  type="date"
+                  value={startDate}
+                  max={endDate || undefined}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+              </label>
 
-          <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-              <CalendarDays size={14} />
-              End Date
-            </span>
-            <input
-              type="date"
-              value={endDate}
-              min={startDate || undefined}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-          </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                  <CalendarDays size={14} />
+                  End Date
+                </span>
+                <input
+                  type="date"
+                  value={endDate}
+                  min={startDate || undefined}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </label>
 
-          <button
-            type="button"
-            className="secondary"
-            disabled={loading}
-            onClick={() => void loadPreview()}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "6px",
-              height: "40px",
-            }}
-          >
-            <RefreshCw size={15} />
-            {loading ? "Loading…" : "Refresh Preview"}
-          </button>
-        </div>
+              <button
+                type="button"
+                className="secondary"
+                disabled={loading}
+                onClick={() => void loadPreview()}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                  height: "40px",
+                }}
+              >
+                <RefreshCw size={15} />
+                {loading ? "Loading…" : "Refresh Preview"}
+              </button>
+            </div>
 
-        {autoLocationHint && (
-          <p className="muted" style={{ margin: "8px 0 0" }}>
-            {autoLocationHint}
-          </p>
-        )}
+            {autoLocationHint && (
+              <p className="muted" style={{ margin: "8px 0 0" }}>
+                {autoLocationHint}
+              </p>
+            )}
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "8px",
-            marginTop: "12px",
-          }}
-        >
-          {[
-            ["this-week", "This Week"],
-            ["next-week", "Next Week"],
-            ["this-month", "This Month"],
-            ["last-30", "Last 30 Days"],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className="secondary"
-              onClick={() => handlePreset(key)}
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "8px",
+                marginTop: "12px",
+              }}
             >
-              {label}
-            </button>
-          ))}
-        </div>
+              {[
+                ["this-week", "This Week"],
+                ["next-week", "Next Week"],
+                ["this-month", "This Month"],
+                ["last-30", "Last 30 Days"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className="secondary"
+                  onClick={() => handlePreset(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-        {error && (
-          <div className="notice error" style={{ marginTop: "12px" }}>
-            {error}
-          </div>
-        )}
+            {error && (
+              <div className="notice error" style={{ marginTop: "12px" }}>
+                {error}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -798,9 +822,7 @@ export default function RecipeList() {
             <h2 style={{ margin: 0 }}>Preview</h2>
           </span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {selectedLocationName && (
-              <span className="badge">{selectedLocationName}</span>
-            )}
+            {selectedLocationName && <span className="badge">{selectedLocationName}</span>}
             <span className="badge">{dateBlocks.length} days</span>
             <span className="badge">{totalRecipes} recipes</span>
           </div>
@@ -967,7 +989,8 @@ export default function RecipeList() {
                                 textAlign: "left",
                                 cursor: "pointer",
                                 textDecoration: "underline",
-                                textDecorationColor: "color-mix(in srgb, currentColor 35%, transparent)",
+                                textDecorationColor:
+                                  "color-mix(in srgb, currentColor 35%, transparent)",
                                 textUnderlineOffset: "2px",
                               }}
                             >
@@ -1035,7 +1058,14 @@ export default function RecipeList() {
                 <section className={`diet-modal${closingClass}`}>
                   <header>
                     <h2 style={{ flex: 1, minWidth: 0 }}>{title}</h2>
-                    <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        flexShrink: 0,
+                      }}
+                    >
                       <button
                         type="button"
                         className="icon-button"
@@ -1061,7 +1091,10 @@ export default function RecipeList() {
                         }
                         style={{
                           opacity: stockOutState.loading || !stockOutState.data ? 0.45 : 1,
-                          cursor: stockOutState.loading || !stockOutState.data ? "not-allowed" : "pointer",
+                          cursor:
+                            stockOutState.loading || !stockOutState.data
+                              ? "not-allowed"
+                              : "pointer",
                         }}
                       >
                         <PackageMinus size={18} />
@@ -1087,8 +1120,8 @@ export default function RecipeList() {
                   ) : recipe ? (
                     <>
                       <p className="diet-muted">
-                        {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
-                        {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}
+                        {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min ·
+                        Cook {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}
                         {recipe.approxRecipePrice != null
                           ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
                           : ""}
@@ -1096,14 +1129,16 @@ export default function RecipeList() {
                       <h3>Ingredients</h3>
                       <div className="diet-ingredients">
                         {ingredients.map((ingredient, i) => {
-                          const ingName = typeof ingredient === "string" ? ingredient : ingredient.name;
+                          const ingName =
+                            typeof ingredient === "string" ? ingredient : ingredient.name;
                           const ingKey = String(ingName || "")
                             .trim()
                             .toLowerCase()
                             .replace(/\s+/g, " ");
                           const mapped = ingredientMeta.mappedItems?.[ingKey];
                           const stockStatus = resolveIngredientStockStatus({
-                            ingredient: typeof ingredient === "string" ? { name: ingredient } : ingredient,
+                            ingredient:
+                              typeof ingredient === "string" ? { name: ingredient } : ingredient,
                             mapped,
                             ingKey,
                             stockStatusByItemId: ingredientMeta.stockStatusByItemId,
@@ -1123,14 +1158,17 @@ export default function RecipeList() {
                                 ) : stockStatus === "low_stock" ? (
                                   <span className="diet-stock-badge low-stock">Low Stock</span>
                                 ) : stockStatus ? (
-                                  <span className="diet-stock-badge out-of-stock">Out of Stock</span>
+                                  <span className="diet-stock-badge out-of-stock">
+                                    Out of Stock
+                                  </span>
                                 ) : null}
                               </span>
                               <strong>
                                 {typeof ingredient === "string"
                                   ? "As needed"
-                                  : [ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") ||
-                                    "As needed"}
+                                  : [ingredient.quantity, ingredient.unit]
+                                      .filter(Boolean)
+                                      .join(" ") || "As needed"}
                               </strong>
                             </div>
                           );
@@ -1178,9 +1216,7 @@ export default function RecipeList() {
                 aria-modal="true"
                 aria-label={`${isActual ? "Actual" : "Planned"} stock-out for ${activeRecipeModal.recipe?.name || activeRecipeModal.recipeName}`}
                 style={{ zIndex: 1310 }}
-                onMouseDown={(e) =>
-                  e.target === e.currentTarget && setShowStockOutModal(false)
-                }
+                onMouseDown={(e) => e.target === e.currentTarget && setShowStockOutModal(false)}
               >
                 <section className="diet-modal" style={{ maxWidth: "460px", width: "94vw" }}>
                   <header>
@@ -1208,7 +1244,10 @@ export default function RecipeList() {
                   </header>
                   <div className="diet-ingredients">
                     {items.map((it, i) => (
-                      <div className="diet-view-ingredient" key={`${it.itemId || it.itemName}-${i}`}>
+                      <div
+                        className="diet-view-ingredient"
+                        key={`${it.itemId || it.itemName}-${i}`}
+                      >
                         <span>
                           {it.itemName || "Item"}
                           {it.categoryName ? (
@@ -1216,8 +1255,9 @@ export default function RecipeList() {
                           ) : null}
                         </span>
                         <strong>
-                          {[it.quantity, it.unitName || it.unit].filter((v) => v != null && v !== "").join(" ") ||
-                            "—"}
+                          {[it.quantity, it.unitName || it.unit]
+                            .filter((v) => v != null && v !== "")
+                            .join(" ") || "—"}
                         </strong>
                       </div>
                     ))}

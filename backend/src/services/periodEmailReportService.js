@@ -38,7 +38,15 @@ function buildDumpSql(startExpr) {
     ORDER BY e.expense_date, e.id, s.full_name`;
 }
 
-function buildRangeSeriesSql(cteName, startCol, endCol, startExpr, endExpr, intervalExpr, leastToday) {
+function buildRangeSeriesSql(
+  cteName,
+  startCol,
+  endCol,
+  startExpr,
+  endExpr,
+  intervalExpr,
+  leastToday,
+) {
   const endField = leastToday
     ? `LEAST(${endExpr}, ((now() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '1 day')::date)`
     : endExpr;
@@ -124,8 +132,17 @@ const WEEKLY_REPORT_SQL = {
   dump: buildDumpSql("((now() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '28 days')::date"),
 };
 
-const MONTHLY_START = "(date_trunc('month', ((now() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '1 day')::date) - INTERVAL '2 months')::date";
-const MONTHLY_CTE = buildRangeSeriesSql("months", "month_start", "month_end", MONTHLY_START, "(gs::date + INTERVAL '1 month - 1 day')::date", "month", true);
+const MONTHLY_START =
+  "(date_trunc('month', ((now() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '1 day')::date) - INTERVAL '2 months')::date";
+const MONTHLY_CTE = buildRangeSeriesSql(
+  "months",
+  "month_start",
+  "month_end",
+  MONTHLY_START,
+  "(gs::date + INTERVAL '1 month - 1 day')::date",
+  "month",
+  true,
+);
 
 const MONTHLY_REPORT_SQL = {
   monthlySummary: `${MONTHLY_CTE}
@@ -153,8 +170,17 @@ const MONTHLY_REPORT_SQL = {
   dump: buildDumpSql(MONTHLY_START),
 };
 
-const YEARLY_START = "(date_trunc('year', ((now() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '1 day')::date) - INTERVAL '1 year')::date";
-const YEARLY_CTE = buildRangeSeriesSql("years", "year_start", "year_end", YEARLY_START, "(gs::date + INTERVAL '1 year - 1 day')::date", "year", true);
+const YEARLY_START =
+  "(date_trunc('year', ((now() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '1 day')::date) - INTERVAL '1 year')::date";
+const YEARLY_CTE = buildRangeSeriesSql(
+  "years",
+  "year_start",
+  "year_end",
+  YEARLY_START,
+  "(gs::date + INTERVAL '1 year - 1 day')::date",
+  "year",
+  true,
+);
 
 const YEARLY_REPORT_SQL = {
   yearlySummary: `${YEARLY_CTE}

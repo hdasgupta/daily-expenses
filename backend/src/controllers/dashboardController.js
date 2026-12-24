@@ -17,9 +17,7 @@ async function resolveProofUrlMap(rows) {
   if (!isStorageConfigured()) return urlCache;
   const uniqueKeys = [
     ...new Set(
-      (rows || [])
-        .map((r) => String(r?.proof_key || r?.proofKey || "").trim())
-        .filter(Boolean),
+      (rows || []).map((r) => String(r?.proof_key || r?.proofKey || "").trim()).filter(Boolean),
     ),
   ];
   const batchSize = 8;
@@ -116,11 +114,12 @@ export async function exportReportXlsx(req, res) {
     chartWidth: Number(b.chartWidth) || 920,
     chartHeight: Number(b.chartHeight) || 400,
   });
-  const slug = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "dashboard-details";
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "dashboard-details";
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader(
     "Content-Type",
@@ -144,7 +143,9 @@ export async function exportReportHtml(req, res) {
     return {
       key,
       label,
-      align: /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(`${key} ${label}`)
+      align: /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(
+        `${key} ${label}`,
+      )
         ? "right"
         : "left",
     };
@@ -165,10 +166,13 @@ export async function exportReportHtml(req, res) {
   });
   const mappedSumRows = summaryRows.map((sr) => {
     const obj = {};
-    const arr = Array.isArray(sr) ? sr : sumCols.map((_, idx) => sr?.[summaryHeaders[idx]?.key ?? idx]);
+    const arr = Array.isArray(sr)
+      ? sr
+      : sumCols.map((_, idx) => sr?.[summaryHeaders[idx]?.key ?? idx]);
     sumCols.forEach((c, i) => {
       const cell = arr[i];
-      obj[c.key] = cell && typeof cell === "object" ? (cell.label ?? cell.value ?? "") : (cell ?? "");
+      obj[c.key] =
+        cell && typeof cell === "object" ? (cell.label ?? cell.value ?? "") : (cell ?? "");
     });
     return obj;
   });
@@ -178,7 +182,7 @@ export async function exportReportHtml(req, res) {
   const chartSeries = Array.isArray(b.chartSeries) ? b.chartSeries : [];
   if (chartLabels.length && chartSeries.length) {
     chartSeries.slice(0, 2).forEach((ser) => {
-      const vals = Array.isArray(ser?.values || ser?.data) ? (ser.values || ser.data) : [];
+      const vals = Array.isArray(ser?.values || ser?.data) ? ser.values || ser.data : [];
       bars.push({
         title: String(ser?.name || ser?.label || "Chart Series"),
         items: chartLabels.slice(0, 12).map((lbl, idx) => ({
@@ -202,20 +206,40 @@ export async function exportReportHtml(req, res) {
       const drill = await runDashboardReport(reportKey, "drilldown", selection);
       let dRows = Array.isArray(drill?.rows) ? drill.rows : [];
       const activeCats = Array.isArray(selection?.categories)
-        ? new Set(selection.categories.map((v) => String(v || "").trim().toLowerCase()).filter(Boolean))
+        ? new Set(
+            selection.categories
+              .map((v) =>
+                String(v || "")
+                  .trim()
+                  .toLowerCase(),
+              )
+              .filter(Boolean),
+          )
         : new Set();
       const activeSurvs = Array.isArray(selection?.survivors)
-        ? new Set(selection.survivors.map((v) => String(v || "").trim().toLowerCase()).filter(Boolean))
+        ? new Set(
+            selection.survivors
+              .map((v) =>
+                String(v || "")
+                  .trim()
+                  .toLowerCase(),
+              )
+              .filter(Boolean),
+          )
         : new Set();
       if (activeCats.size > 0) {
         dRows = dRows.filter((r) => {
-          const catVal = String(r?.category || r?.category_name || "").trim().toLowerCase();
+          const catVal = String(r?.category || r?.category_name || "")
+            .trim()
+            .toLowerCase();
           return !catVal || activeCats.has(catVal);
         });
       }
       if (activeSurvs.size > 0) {
         dRows = dRows.filter((r) => {
-          const sVal = String(r?.survivor || r?.survivor_name || "").trim().toLowerCase();
+          const sVal = String(r?.survivor || r?.survivor_name || "")
+            .trim()
+            .toLowerCase();
           return !sVal || activeSurvs.has(sVal);
         });
       }
@@ -236,15 +260,29 @@ export async function exportReportHtml(req, res) {
             const key = String(c?.key || c?.field || c?.accessor || c?.label || "");
             return { key, label: String(c?.label || c?.header || key) };
           })
-          .filter((c) => c.key && c.key !== "proof_key" && c.key !== "proofKey" && c.key !== "has_proof" && c.key !== "proof_url" && c.key !== "marketing_items")
+          .filter(
+            (c) =>
+              c.key &&
+              c.key !== "proof_key" &&
+              c.key !== "proofKey" &&
+              c.key !== "has_proof" &&
+              c.key !== "proof_url" &&
+              c.key !== "marketing_items",
+          )
           .map((c) => ({
             ...c,
-            align: /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(`${c.key} ${c.label}`)
+            align: /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(
+              `${c.key} ${c.label}`,
+            )
               ? "right"
               : "left",
           }));
 
-        rawExpenseCols = [...baseRawCols, { key: "proof_url", label: "Proof", align: "left" }, { key: "marketing_items", label: "Marketing", align: "left" }];
+        rawExpenseCols = [
+          ...baseRawCols,
+          { key: "proof_url", label: "Proof", align: "left" },
+          { key: "marketing_items", label: "Marketing", align: "left" },
+        ];
         rawExpenseRows = dRows.map((r) => {
           const copy = { ...r };
           const pk = String(r?.proof_key || r?.proofKey || "").trim();
@@ -287,7 +325,8 @@ export async function exportReportHtml(req, res) {
       label: "Raw Expenses",
       columns: rawExpenseCols,
       rows: rawExpenseRows,
-      filterKey: rawExpenseCols.find((c) => /category|location|survivor|type/i.test(c.key))?.key || "",
+      filterKey:
+        rawExpenseCols.find((c) => /category|location|survivor|type/i.test(c.key))?.key || "",
       filterLabel: "Filter",
       sumKey: rawExpenseCols.find((c) => /amount|total|cost|spend/i.test(c.key))?.key || "",
       emptyText: "No raw expenses matched your filters.",
@@ -300,19 +339,26 @@ export async function exportReportHtml(req, res) {
     storageKey: "dashboard-report-theme",
     kpis: [
       { label: "Detail Rows", value: String(rows.length) },
-      ...(rawExpenseRows.length ? [{ label: "Raw Expenses", value: String(rawExpenseRows.length) }] : []),
-      ...(rawExpenseRows.length ? [{ label: "Linked Proofs", value: String(linkedProofCount) }] : []),
-      ...(mappedSumRows.length ? [{ label: "Summary Rows", value: String(mappedSumRows.length) }] : []),
+      ...(rawExpenseRows.length
+        ? [{ label: "Raw Expenses", value: String(rawExpenseRows.length) }]
+        : []),
+      ...(rawExpenseRows.length
+        ? [{ label: "Linked Proofs", value: String(linkedProofCount) }]
+        : []),
+      ...(mappedSumRows.length
+        ? [{ label: "Summary Rows", value: String(mappedSumRows.length) }]
+        : []),
     ],
     bars,
     sections,
   });
 
-  const slug = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "dashboard-details";
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "dashboard-details";
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${slug}-${stamp}.html"`);

@@ -15,7 +15,6 @@ import { formatDateKolkata } from "../../utils/dates";
 
 const REPORT_DRILLDOWN_PAYLOAD_KEY = "reports_drilldown_payload_v1";
 
-
 function proofFileName(row) {
   const date = row.expense_date ? String(row.expense_date).slice(0, 10) : "expense";
   const item = String(row.item || "proof")

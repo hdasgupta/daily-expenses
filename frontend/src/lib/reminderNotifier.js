@@ -7,10 +7,10 @@ function isNativeAndroid() {
   try {
     return Boolean(
       typeof window !== "undefined" &&
-        window.Capacitor &&
-        typeof window.Capacitor.isNativePlatform === "function" &&
-        window.Capacitor.isNativePlatform() &&
-        window.Capacitor.getPlatform?.() === "android",
+      window.Capacitor &&
+      typeof window.Capacitor.isNativePlatform === "function" &&
+      window.Capacitor.isNativePlatform() &&
+      window.Capacitor.getPlatform?.() === "android",
     );
   } catch {
     return false;
@@ -77,9 +77,7 @@ export function buildReminderNotification(reminder) {
   const parts = [];
 
   if (missingMeals.length > 0) {
-    const mealNames = missingMeals
-      .map((m) => String(m?.meal || "").trim())
-      .filter(Boolean);
+    const mealNames = missingMeals.map((m) => String(m?.meal || "").trim()).filter(Boolean);
     if (mealNames.length > 0 && mealNames.length <= 3) {
       parts.push(`Stock out: ${mealNames.join(", ")}`);
     } else {
@@ -89,9 +87,7 @@ export function buildReminderNotification(reminder) {
 
   if (marketingItems.length > 0) {
     if (marketingItems.length <= 2) {
-      const names = marketingItems
-        .map((it) => String(it?.itemName || "").trim())
-        .filter(Boolean);
+      const names = marketingItems.map((it) => String(it?.itemName || "").trim()).filter(Boolean);
       parts.push(
         names.length > 0
           ? `Marketing: ${names.join(", ")}`

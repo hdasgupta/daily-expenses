@@ -251,7 +251,8 @@ export default function DatabaseBackup({ user }) {
             display: "flex",
             alignItems: "center",
             gap: 10,
-            borderColor: lastResult.type === "error" ? "var(--danger, #dc2626)" : "var(--success, #16a34a)",
+            borderColor:
+              lastResult.type === "error" ? "var(--danger, #dc2626)" : "var(--success, #16a34a)",
           }}
         >
           {lastResult.type === "error" ? (
@@ -314,7 +315,16 @@ export default function DatabaseBackup({ user }) {
           <div className="muted" style={{ fontSize: 12 }}>
             Admin Users Preserved
           </div>
-          <div style={{ marginTop: 6, fontSize: 22, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+          <div
+            style={{
+              marginTop: 6,
+              fontSize: 22,
+              fontWeight: 700,
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
             <ShieldCheck size={18} style={{ color: "#16a34a" }} />
             {status ? status.adminUserCount : "—"}
           </div>
@@ -459,8 +469,8 @@ export default function DatabaseBackup({ user }) {
           </span>
         </div>
         <p className="muted" style={{ margin: "0 0 12px", fontSize: 13 }}>
-          Required before cleaning database data. Stored encrypted (bcrypt hash) in the database
-          and preserved across clean operations.
+          Required before cleaning database data. Stored encrypted (bcrypt hash) in the database and
+          preserved across clean operations.
         </p>
         <form onSubmit={handleSaveResetPin} className="form-grid">
           {hasResetPin ? (

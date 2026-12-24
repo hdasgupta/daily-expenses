@@ -9,14 +9,29 @@ export const RAJA_ROUTES = [
     path: "/marketing-list",
     label: "Marketing list",
     permission: "add-expense",
-    synonyms: ["marketing list", "shopping list", "market list", "grocery list", "buy list", "to purchase"],
+    synonyms: [
+      "marketing list",
+      "shopping list",
+      "market list",
+      "grocery list",
+      "buy list",
+      "to purchase",
+    ],
     sections: ["Marketing List", "Shopping items"],
   },
   {
     path: "/add-expense",
     label: "Add Expense",
     permission: "add-expense",
-    synonyms: ["add expense", "expense", "expenses", "enter expense", "daily expense", "bill", "receipt"],
+    synonyms: [
+      "add expense",
+      "expense",
+      "expenses",
+      "enter expense",
+      "daily expense",
+      "bill",
+      "receipt",
+    ],
     sections: ["Add Expenses", "Expenses for"],
   },
   {
@@ -24,7 +39,14 @@ export const RAJA_ROUTES = [
     label: "Inventory",
     permission: "add-expense",
     managerOrAdminOnly: true,
-    synonyms: ["inventory", "stock", "stock on hand", "stock out", "stock movements", "recent stock movements"],
+    synonyms: [
+      "inventory",
+      "stock",
+      "stock on hand",
+      "stock out",
+      "stock movements",
+      "recent stock movements",
+    ],
     sections: ["Inventory Management", "Stock On Hand", "Recent Stock Movements"],
     note: "Manual Stock In entry controls are removed; only Stock Out is manual and Stock In shows history.",
   },
@@ -48,7 +70,15 @@ export const RAJA_ROUTES = [
     label: "Recipe List",
     permission: "add-expense",
     managerOrAdminOnly: true,
-    synonyms: ["recipe list", "recipe list excel", "recipe excel", "diet chart excel", "export recipe", "menu excel", "excel recipe"],
+    synonyms: [
+      "recipe list",
+      "recipe list excel",
+      "recipe excel",
+      "diet chart excel",
+      "export recipe",
+      "menu excel",
+      "excel recipe",
+    ],
     sections: ["Recipe List", "Preview"],
     note: "Dates are merged across multiple recipes, blank rows/columns are omitted, alternating dates use alternate colors, and Sundays/Holidays are highlighted in red.",
   },
@@ -57,7 +87,13 @@ export const RAJA_ROUTES = [
     label: "Diet & Stock",
     permission: "add-expense",
     managerOrAdminOnly: true,
-    synonyms: ["diet & stock", "diet and stock", "recipe vs stock", "marketing vs recipe", "shortage"],
+    synonyms: [
+      "diet & stock",
+      "diet and stock",
+      "recipe vs stock",
+      "marketing vs recipe",
+      "shortage",
+    ],
     sections: ["Diet & Stock", "Next 7 Days' Diet Chart", "Selected Week's Marketing List"],
   },
   {
@@ -73,7 +109,13 @@ export const RAJA_ROUTES = [
     label: "Stock Coverage",
     permission: "add-expense",
     managerOrAdminOnly: true,
-    synonyms: ["week stock coverage", "stock coverage", "7 day stock coverage", "7-day stock coverage", "coverage"],
+    synonyms: [
+      "week stock coverage",
+      "stock coverage",
+      "7 day stock coverage",
+      "7-day stock coverage",
+      "coverage",
+    ],
     sections: ["Stock Coverage"],
   },
   {
@@ -88,7 +130,11 @@ export const RAJA_ROUTES = [
     label: "Survivor Monthly",
     permission: "report",
     synonyms: ["survivor monthly", "per survivor cost", "monthly meal report", "survivor report"],
-    sections: ["Per-Survivor Monthly Cost", "Survivor vs Category Total Cost", "Monthly Meal Summary"],
+    sections: [
+      "Per-Survivor Monthly Cost",
+      "Survivor vs Category Total Cost",
+      "Monthly Meal Summary",
+    ],
   },
   {
     path: "/audit-pack",
@@ -100,7 +146,14 @@ export const RAJA_ROUTES = [
   {
     path: "/faq",
     label: "FAQ",
-    keywords: ["faq", "faqs", "frequently asked questions", "help page", "questions and answers", "q&a"],
+    keywords: [
+      "faq",
+      "faqs",
+      "frequently asked questions",
+      "help page",
+      "questions and answers",
+      "q&a",
+    ],
     permission: null,
     alwaysAllowed: true,
   },
@@ -233,7 +286,14 @@ export const RAJA_ROUTES = [
     label: "Backup & Restore",
     permission: "add-user",
     adminOnly: true,
-    synonyms: ["backup & restore", "backup", "restore", "database backup", "clean database", "reset pin"],
+    synonyms: [
+      "backup & restore",
+      "backup",
+      "restore",
+      "database backup",
+      "clean database",
+      "reset pin",
+    ],
     sections: ["Backup & Restore", "Table Row Counts"],
     note: "Clean Database and Restore require the Admin 4-digit Reset PIN.",
   },
@@ -357,9 +417,12 @@ function getEffectiveZIndex(el) {
 
 function getTopmostVisiblePopup() {
   if (typeof document === "undefined") return null;
-  const dialogs = [...document.querySelectorAll('[role="dialog"], .modal, .modal-content, .modal-card')].filter((el) => {
+  const dialogs = [
+    ...document.querySelectorAll('[role="dialog"], .modal, .modal-content, .modal-card'),
+  ].filter((el) => {
     if (!el || el.closest?.(".raja-widget")) return false;
-    if (el.offsetParent === null && (!el.getClientRects || el.getClientRects().length === 0)) return false;
+    if (el.offsetParent === null && (!el.getClientRects || el.getClientRects().length === 0))
+      return false;
     return true;
   });
   if (!dialogs.length) return null;
@@ -404,20 +467,27 @@ async function openDropdownInDom(root, labelHint) {
     try {
       controls = [...scope.querySelectorAll(selector)].filter((el) => {
         if (!el || el.disabled || el.closest?.(".raja-widget")) return false;
-        return el.offsetParent !== null || (typeof el.getClientRects === "function" && el.getClientRects().length > 0);
+        return (
+          el.offsetParent !== null ||
+          (typeof el.getClientRects === "function" && el.getClientRects().length > 0)
+        );
       });
     } catch {
       continue;
     }
 
     const exact = controls.find((el) => {
-      const lbl = el.tagName.toLowerCase() === "select" ? getFieldLabelText(el) : norm(getClickableLabel(el));
+      const lbl =
+        el.tagName.toLowerCase() === "select" ? getFieldLabelText(el) : norm(getClickableLabel(el));
       return lbl === wanted;
     });
     const match =
       exact ||
       controls.find((el) => {
-        const lbl = el.tagName.toLowerCase() === "select" ? getFieldLabelText(el) : norm(getClickableLabel(el));
+        const lbl =
+          el.tagName.toLowerCase() === "select"
+            ? getFieldLabelText(el)
+            : norm(getClickableLabel(el));
         return lbl && (lbl.includes(wanted) || (wanted.length >= 4 && wanted.includes(lbl)));
       });
 
@@ -444,9 +514,10 @@ async function openDropdownInDom(root, labelHint) {
       } else {
         match.click();
       }
-      const readable = match.tagName.toLowerCase() === "select"
-        ? getReadableFieldLabel(match) || labelHint
-        : getClickableLabel(match) || labelHint;
+      const readable =
+        match.tagName.toLowerCase() === "select"
+          ? getReadableFieldLabel(match) || labelHint
+          : getClickableLabel(match) || labelHint;
       return { ok: true, label: readable };
     }
   }
@@ -455,7 +526,9 @@ async function openDropdownInDom(root, labelHint) {
 }
 
 function normalizeSpokenDate(rawValue) {
-  const raw = String(rawValue || "").trim().replace(/[.?!]+$/, "");
+  const raw = String(rawValue || "")
+    .trim()
+    .replace(/[.?!]+$/, "");
   if (!raw) return raw;
   const low = raw.toLowerCase();
 
@@ -484,20 +557,36 @@ function normalizeSpokenDate(rawValue) {
 
   // Spoken dates like "24 December 2026", "24th Dec 2026", "December 24, 2026"
   const months = {
-    jan: "01", january: "01",
-    feb: "02", february: "02",
-    mar: "03", march: "03",
-    apr: "04", april: "04",
+    jan: "01",
+    january: "01",
+    feb: "02",
+    february: "02",
+    mar: "03",
+    march: "03",
+    apr: "04",
+    april: "04",
     may: "05",
-    jun: "06", june: "06",
-    jul: "07", july: "07",
-    aug: "08", august: "08",
-    sep: "09", sept: "09", september: "09",
-    oct: "10", october: "10",
-    nov: "11", november: "11",
-    dec: "12", december: "12",
+    jun: "06",
+    june: "06",
+    jul: "07",
+    july: "07",
+    aug: "08",
+    august: "08",
+    sep: "09",
+    sept: "09",
+    september: "09",
+    oct: "10",
+    october: "10",
+    nov: "11",
+    november: "11",
+    dec: "12",
+    december: "12",
   };
-  const cleaned = low.replace(/(\d+)(st|nd|rd|th)\b/g, "$1").replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  const cleaned = low
+    .replace(/(\d+)(st|nd|rd|th)\b/g, "$1")
+    .replace(/,/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   const dm = cleaned.match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
   if (dm && months[dm[2]]) {
     return `${dm[3]}-${months[dm[2]]}-${String(dm[1]).padStart(2, "0")}`;
@@ -519,18 +608,30 @@ function fillFieldInDom(root, fieldHint, rawValue) {
   for (const scope of scopes) {
     const controls = [...scope.querySelectorAll("input, select, textarea")].filter((el) => {
       const type = String(el.type || "").toLowerCase();
-      if (el.disabled || el.closest?.(".raja-widget") || ["hidden", "file", "submit", "button"].includes(type)) return false;
-      return el.offsetParent !== null || (typeof el.getClientRects === "function" && el.getClientRects().length > 0);
+      if (
+        el.disabled ||
+        el.closest?.(".raja-widget") ||
+        ["hidden", "file", "submit", "button"].includes(type)
+      )
+        return false;
+      return (
+        el.offsetParent !== null ||
+        (typeof el.getClientRects === "function" && el.getClientRects().length > 0)
+      );
     });
     target = controls.find((el) => {
       const lbl = getFieldLabelText(el);
       return hint && lbl.includes(hint);
     });
     if (!target && hint.includes("search")) {
-      target = controls.find((el) => el.type === "search" || norm(el.placeholder).includes("search"));
+      target = controls.find(
+        (el) => el.type === "search" || norm(el.placeholder).includes("search"),
+      );
     }
     if (!target && hint.includes("location")) {
-      target = controls.find((el) => el.tagName.toLowerCase() === "select" && getFieldLabelText(el).includes("location"));
+      target = controls.find(
+        (el) => el.tagName.toLowerCase() === "select" && getFieldLabelText(el).includes("location"),
+      );
     }
     if (target) break;
   }
@@ -542,7 +643,10 @@ function fillFieldInDom(root, fieldHint, rawValue) {
   if (target.tagName.toLowerCase() === "select") {
     const wanted = norm(rawValue);
     const option = [...target.options].find(
-      (opt) => norm(opt.textContent) === wanted || norm(opt.value) === wanted || norm(opt.textContent).includes(wanted),
+      (opt) =>
+        norm(opt.textContent) === wanted ||
+        norm(opt.value) === wanted ||
+        norm(opt.textContent).includes(wanted),
     );
     if (!option) {
       return { ok: false, reason: `Option "${rawValue}" wasn't found in "${fieldHint}".` };
@@ -553,9 +657,7 @@ function fillFieldInDom(root, fieldHint, rawValue) {
   }
 
   const finalVal =
-    String(target.type || "").toLowerCase() === "date"
-      ? normalizeSpokenDate(rawValue)
-      : rawValue;
+    String(target.type || "").toLowerCase() === "date" ? normalizeSpokenDate(rawValue) : rawValue;
   setReactControlValue(target, finalVal);
   void blinkElement(target, "input");
   return { ok: true, applied: finalVal, label: fieldHint };
@@ -572,10 +674,7 @@ function isButtonVisible(el) {
 
 function getClickableLabel(el) {
   return String(
-    el.textContent ||
-    el.getAttribute?.("aria-label") ||
-    el.getAttribute?.("title") ||
-    "",
+    el.textContent || el.getAttribute?.("aria-label") || el.getAttribute?.("title") || "",
   )
     .replace(/\s+/g, " ")
     .trim();
@@ -598,7 +697,10 @@ function scoreButtonMatch(candidateNorm, wantedNorm) {
         (ct) =>
           ct === wt ||
           (wt.length >= 3 && (ct.startsWith(wt) || wt.startsWith(ct))) ||
-          (Math.abs(ct.length - wt.length) <= 1 && ct.length >= 2 && wt.length >= 2 && ct[0] === wt[0]),
+          (Math.abs(ct.length - wt.length) <= 1 &&
+            ct.length >= 2 &&
+            wt.length >= 2 &&
+            ct[0] === wt[0]),
       )
     ) {
       hits++;
@@ -702,7 +804,10 @@ async function paginateInDom(root, action, pageNum = null) {
     return { ok: false, reason: "No pagination controls found on this page." };
   }
   if (match.disabled) {
-    return { ok: false, reason: `Already at the ${action === "next" || action === "last" ? "last" : "first"} page.` };
+    return {
+      ok: false,
+      reason: `Already at the ${action === "next" || action === "last" ? "last" : "first"} page.`,
+    };
   }
   await blinkElement(match, "button");
   match.click();
@@ -728,7 +833,6 @@ function parseFieldAssignment(raw) {
   }
   return null;
 }
-
 
 function formatControlCurrentValue(el) {
   if (!el) return "";
@@ -767,7 +871,10 @@ function expandCollapsedFiltersIfAny(root) {
   const toggles = [...root.querySelectorAll("button, summary")];
   for (const btn of toggles) {
     const t = norm(btn.textContent);
-    if ((t.includes("filter") || t === "show filters") && btn.getAttribute("aria-expanded") === "false") {
+    if (
+      (t.includes("filter") || t === "show filters") &&
+      btn.getAttribute("aria-expanded") === "false"
+    ) {
       btn.click();
     }
   }
@@ -779,7 +886,12 @@ export function collectPageFilterFields(root) {
     const type = String(el.type || "").toLowerCase();
     if (el.disabled) return false;
     if (el.closest(".raja-widget")) return false;
-    if (el.closest(".pagination, .pagination-bar, .pagination-pages-row, .pagination-controls, .table-pagination")) return false;
+    if (
+      el.closest(
+        ".pagination, .pagination-bar, .pagination-pages-row, .pagination-controls, .table-pagination",
+      )
+    )
+      return false;
     if (["hidden", "file", "submit", "button", "radio"].includes(type)) return false;
     // Allow styled checkboxes inside .sliding-toggle whose wrapper <label> is visible
     if (type === "checkbox") {
@@ -872,8 +984,8 @@ export function collectPageFilterFields(root) {
     const tag = el.tagName.toLowerCase();
     const isLiveSuggestion = Boolean(
       el.closest(".diet-ingredient-picker") ||
-        el.getAttribute("aria-autocomplete") === "list" ||
-        el.getAttribute("role") === "combobox",
+      el.getAttribute("aria-autocomplete") === "list" ||
+      el.getAttribute("role") === "combobox",
     );
     const inputType = isLiveSuggestion
       ? "suggestion"
@@ -913,7 +1025,13 @@ export function collectPageFilterFields(root) {
         labelNorm,
         type: inputType,
         currentValue,
-        rawValue: isCheckbox ? (el.checked ? "on" : "off") : tag === "select" ? el.value : String(el.value || ""),
+        rawValue: isCheckbox
+          ? el.checked
+            ? "on"
+            : "off"
+          : tag === "select"
+            ? el.value
+            : String(el.value || ""),
         checked: isCheckbox ? Boolean(el.checked) : undefined,
         placeholder: el.getAttribute("placeholder") || "",
         min: el.getAttribute("min") || undefined,
@@ -944,9 +1062,12 @@ export function collectPageFilterFields(root) {
 
 function findActiveFormSubmitButton(root) {
   if (!root) return null;
-  const ignorePattern = /^(cancel|reset|clear|close|back|skip|delete|remove|edit|hide|show|filters?|next|prev|previous|today|auto gps)/i;
+  const ignorePattern =
+    /^(cancel|reset|clear|close|back|skip|delete|remove|edit|hide|show|filters?|next|prev|previous|today|auto gps)/i;
   const candidates = [
-    ...root.querySelectorAll('form button[type="submit"], form input[type="submit"], form button.primary'),
+    ...root.querySelectorAll(
+      'form button[type="submit"], form input[type="submit"], form button.primary',
+    ),
   ].filter((el) => el.offsetParent !== null && !el.closest(".raja-widget"));
 
   for (const el of candidates) {
@@ -954,7 +1075,9 @@ function findActiveFormSubmitButton(root) {
       el.tagName.toLowerCase() === "input"
         ? el.value
         : el.textContent || el.getAttribute("aria-label") || "";
-    const label = String(raw || "").replace(/\s+/g, " ").trim();
+    const label = String(raw || "")
+      .replace(/\s+/g, " ")
+      .trim();
     if (!label || ignorePattern.test(label)) continue;
     return { el, label, disabled: Boolean(el.disabled) };
   }
@@ -967,7 +1090,9 @@ function findActiveFormSubmitButton(root) {
   for (const wanted of fallbackLabels) {
     const match = allButtons.find((el) => norm(el.textContent) === norm(wanted));
     if (match) {
-      const label = String(match.textContent || wanted).replace(/\s+/g, " ").trim();
+      const label = String(match.textContent || wanted)
+        .replace(/\s+/g, " ")
+        .trim();
       return { el: match, label, disabled: Boolean(match.disabled) };
     }
   }
@@ -1010,9 +1135,20 @@ const GESTURE_ANSWERS = [
     id: "pagination",
     title: "Pagination Gesture",
     keywords: [
-      "pagination", "paginate", "page change", "change page", "switch page",
-      "turn page", "next page", "previous page", "prev page", "page swipe",
-      "list swipe", "table swipe", "move page", "flip page",
+      "pagination",
+      "paginate",
+      "page change",
+      "change page",
+      "switch page",
+      "turn page",
+      "next page",
+      "previous page",
+      "prev page",
+      "page swipe",
+      "list swipe",
+      "table swipe",
+      "move page",
+      "flip page",
     ],
     answer:
       "Pagination gesture:\n• Tap and hold still for 1 second on a list or table (don't drag right away so normal scrolling keeps working).\n• Once armed, swipe left for the next page or swipe right for the previous page.",
@@ -1021,10 +1157,23 @@ const GESTURE_ANSWERS = [
     id: "date",
     title: "Date Change Gesture",
     keywords: [
-      "date", "day", "week", "today", "yesterday", "tomorrow",
-      "jump to today", "previous day", "next day", "prev day",
-      "reset date", "switch date", "change date", "date change",
-      "double tap", "double click", "date swipe",
+      "date",
+      "day",
+      "week",
+      "today",
+      "yesterday",
+      "tomorrow",
+      "jump to today",
+      "previous day",
+      "next day",
+      "prev day",
+      "reset date",
+      "switch date",
+      "change date",
+      "date change",
+      "double tap",
+      "double click",
+      "date swipe",
     ],
     answer:
       "Date change gesture (Add Expenses, Marketing List, Diet Chart, Diet & Stock):\n• Swipe right on empty space to go to the previous date/week.\n• Swipe left on empty space to go to the next date/week (capped at Today on Add Expenses).\n• Double-tap (mobile) or double-click (desktop) on empty space to jump back to Today.",
@@ -1033,9 +1182,21 @@ const GESTURE_ANSWERS = [
     id: "magnifier",
     title: "Page Magnification Gesture",
     keywords: [
-      "magnif", "magnifier", "magnifying", "lens", "zoom", "enlarge",
-      "bigger", "read small", "small text", "close up", "closeup",
-      "screen zoom", "page zoom", "zoom in", "zoom out",
+      "magnif",
+      "magnifier",
+      "magnifying",
+      "lens",
+      "zoom",
+      "enlarge",
+      "bigger",
+      "read small",
+      "small text",
+      "close up",
+      "closeup",
+      "screen zoom",
+      "page zoom",
+      "zoom in",
+      "zoom out",
     ],
     answer:
       "Page magnification gesture (2.2× lens):\n• Double-tap and hold with one finger for 1 second anywhere on the screen to open the circular magnifying lens.\n• Drag your finger to move the lens across the page, and lift your finger to close it.",
@@ -1044,8 +1205,16 @@ const GESTURE_ANSWERS = [
     id: "proof_zoom",
     title: "Proof / PDF Zoom Gesture",
     keywords: [
-      "proof", "pdf", "receipt", "bill", "pinch", "two finger", "2 finger",
-      "image zoom", "photo zoom", "document zoom",
+      "proof",
+      "pdf",
+      "receipt",
+      "bill",
+      "pinch",
+      "two finger",
+      "2 finger",
+      "image zoom",
+      "photo zoom",
+      "document zoom",
     ],
     answer:
       "Proof Viewer (PDF / image) gesture:\n• Use a two-finger pinch to zoom in or out on receipts and PDFs, or tap the Zoom In / Zoom Out toolbar buttons.",
@@ -1055,9 +1224,13 @@ const GESTURE_ANSWERS = [
 function matchGestureAnswer(q) {
   const norm = q.replace(/-/g, " ");
   const isGestureQuery =
-    /\b(gestures?|swiping|swipes?|pinch\w*|magnif\w*|lens|zoom\w*|enlarg\w*|double\s+tap\w*|double\s+click\w*|long\s+press\w*|tap\s+and\s+hold|shortcuts?|touch)\b/.test(norm) ||
+    /\b(gestures?|swiping|swipes?|pinch\w*|magnif\w*|lens|zoom\w*|enlarg\w*|double\s+tap\w*|double\s+click\w*|long\s+press\w*|tap\s+and\s+hold|shortcuts?|touch)\b/.test(
+      norm,
+    ) ||
     (/\b(how\s+(do|can|to|does)|what\s+(is|are)|which|explain|tell\s+me)\b/.test(norm) &&
-      /\b(paginat\w*|date|day|week|today|page|lens|zoom\w*|magnif\w*|proof|pdf|pinch\w*|scroll|hold|small\s+text)\b/.test(norm));
+      /\b(paginat\w*|date|day|week|today|page|lens|zoom\w*|magnif\w*|proof|pdf|pinch\w*|scroll|hold|small\s+text)\b/.test(
+        norm,
+      ));
 
   if (!isGestureQuery) return null;
 
@@ -1079,7 +1252,10 @@ function matchGestureAnswer(q) {
 
   // Tie-break: if user asks about both magnification and proof/pdf, prefer proof zoom
   if (best && bestScore > 0) {
-    if (best.id === "magnifier" && /\b(proof|pdf|receipt|bill|pinch|two\s*finger|2\s*finger)\b/.test(q)) {
+    if (
+      best.id === "magnifier" &&
+      /\b(proof|pdf|receipt|bill|pinch|two\s*finger|2\s*finger)\b/.test(q)
+    ) {
       const proofItem = GESTURE_ANSWERS.find((g) => g.id === "proof_zoom");
       if (proofItem) return proofItem.answer;
     }
@@ -1097,7 +1273,10 @@ function matchGestureAnswer(q) {
   return null;
 }
 
-export async function executeRajaCommand(rawInput, { user, currentPath, navigate, mainContentRef, filterSession = null }) {
+export async function executeRajaCommand(
+  rawInput,
+  { user, currentPath, navigate, mainContentRef, filterSession = null },
+) {
   const input = String(rawInput || "").trim();
   const q = norm(input);
   const root = mainContentRef?.current || document.querySelector(".main-content") || document.body;
@@ -1195,11 +1374,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
         resolvedNextIndex = liveCurrIdx + 1;
         const upcoming = liveFields[resolvedNextIndex];
         // For Category -> Item, wait briefly for async /meta/items/:id options to arrive
-        if (
-          !isCategoryStep ||
-          upcoming.type !== "select" ||
-          (upcoming.options?.length || 0) > 2
-        ) {
+        if (!isCategoryStep || upcoming.type !== "select" || (upcoming.options?.length || 0) > 2) {
           break;
         }
       } else if (liveCurrIdx >= 0) {
@@ -1233,7 +1408,9 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
                 mainContentRef?.current || document.querySelector(".main-content") || document.body,
               );
               if (!retryBtn || retryBtn.disabled) {
-                return { reply: `Couldn't click "${submitInfo.label}" right now. Please submit directly on the form.` };
+                return {
+                  reply: `Couldn't click "${submitInfo.label}" right now. Please submit directly on the form.`,
+                };
               }
               retryBtn.el.click();
               await waitMs(120);
@@ -1297,9 +1474,13 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   // 0b2. Navigation pane open/close ("Hey Raja open", "open navigation pane", "open menu", etc.)
   const wantsOpenNav =
     /^open$/.test(q) ||
-    /^(?:open|show)\s+(?:the\s+)?(?:nav|navigation|navigation\s+pane|nav\s+pane|navigation\s+drawer|drawer|menu|sidebar|side\s+bar)$/.test(q);
+    /^(?:open|show)\s+(?:the\s+)?(?:nav|navigation|navigation\s+pane|nav\s+pane|navigation\s+drawer|drawer|menu|sidebar|side\s+bar)$/.test(
+      q,
+    );
   const wantsCloseNav =
-    /^(?:close|hide)\s+(?:the\s+)?(?:nav|navigation|navigation\s+pane|nav\s+pane|navigation\s+drawer|drawer|menu|sidebar|side\s+bar)$/.test(q);
+    /^(?:close|hide)\s+(?:the\s+)?(?:nav|navigation|navigation\s+pane|nav\s+pane|navigation\s+drawer|drawer|menu|sidebar|side\s+bar)$/.test(
+      q,
+    );
   if (wantsOpenNav || wantsCloseNav) {
     const toggleBtn = document.querySelector(".drawer-toggle");
     const drawer = document.querySelector(".navigation-drawer");
@@ -1333,7 +1514,11 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   }
 
   // 1. Strictly text-only refusal for voice/audio/image requests
-  if (/\b(voice|mic|microphone|speak|audio|read aloud|tts|stt|photo|camera|upload image|attach)\b/.test(q)) {
+  if (
+    /\b(voice|mic|microphone|speak|audio|read aloud|tts|stt|photo|camera|upload image|attach)\b/.test(
+      q,
+    )
+  ) {
     return {
       reply:
         "I'm a text-only assistant. Please type your request and I'll open pages, fill filters, scroll sections, or paginate for you.",
@@ -1341,7 +1526,10 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   }
 
   // 2. Help / capabilities / greeting
-  if (/^(hi|hello|hey|namaste|help|what can you do|commands)$/.test(q) || q.includes("what can you do")) {
+  if (
+    /^(hi|hello|hey|namaste|help|what can you do|commands)$/.test(q) ||
+    q.includes("what can you do")
+  ) {
     const allowedCount = RAJA_ROUTES.filter((r) => canAccessRoute(user, r)).length;
     return {
       reply:
@@ -1365,7 +1553,8 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   // 4. Domain Q&A shortcuts
   if (q.includes("swagger") || q.includes("api docs") || q.includes("openapi")) {
     return {
-      reply: "API documentation (Swagger UI) is at https://daily-expenses-8pbr.vercel.app/api/docs (OpenAPI JSON at /api/openapi.json).",
+      reply:
+        "API documentation (Swagger UI) is at https://daily-expenses-8pbr.vercel.app/api/docs (OpenAPI JSON at /api/openapi.json).",
     };
   }
   if (q.includes("manual stock in") || (q.includes("stock in") && q.includes("add"))) {
@@ -1376,13 +1565,16 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   }
 
   // 5. Safety confirmation gate for destructive intents
-  if (/\b(delete|remove|clean database|wipe database|restore database|reset diet chart)\b/.test(q)) {
+  if (
+    /\b(delete|remove|clean database|wipe database|restore database|reset diet chart)\b/.test(q)
+  ) {
     return {
       reply: "That action modifies or removes data. Are you sure you want me to proceed?",
       pendingAction: {
         summary: input,
         action: async () => ({
-          reply: "For safety, please click the exact Delete / Clean / Restore button on the page (and enter your Admin 4-digit Reset PIN if on Backup & Restore).",
+          reply:
+            "For safety, please click the exact Delete / Clean / Restore button on the page (and enter your Admin 4-digit Reset PIN if on Backup & Restore).",
         }),
       },
     };
@@ -1412,7 +1604,9 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   }
 
   // 7. Quick scroll commands
-  const scrollMatch = input.match(/^(?:scroll(?:\s+to|\s+down\s+to|\s+up\s+to)?|jump\s+to)\s+(.+)$/i);
+  const scrollMatch = input.match(
+    /^(?:scroll(?:\s+to|\s+down\s+to|\s+up\s+to)?|jump\s+to)\s+(.+)$/i,
+  );
   if (scrollMatch) {
     const target = scrollMatch[1].trim();
     const res = scrollToSectionInDom(root, target);
@@ -1432,7 +1626,10 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   }
 
   // 8. Period presets & Excel/PDF button actions on current page (or route directly to Recipe List)
-  if (/\b(download excel|export excel|recipe excel)\b/.test(q) && (q.includes("recipe") || currentPath === "/diet-chart-excel")) {
+  if (
+    /\b(download excel|export excel|recipe excel)\b/.test(q) &&
+    (q.includes("recipe") || currentPath === "/diet-chart-excel")
+  ) {
     const excelRoute = RAJA_ROUTES.find((r) => r.path === "/diet-chart-excel");
     if (!canAccessRoute(user, excelRoute)) {
       return { reply: getDeniedMessage(excelRoute) };
@@ -1441,12 +1638,17 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
       navigate("/diet-chart-excel");
       await waitMs(350);
     }
-    const freshRoot = mainContentRef?.current || document.querySelector(".main-content") || document.body;
-    const presetHit =
-      q.includes("this month") ? "This Month" :
-      q.includes("next week") ? "Next Week" :
-      q.includes("last 30") ? "Last 30 Days" :
-      q.includes("this week") ? "This Week" : null;
+    const freshRoot =
+      mainContentRef?.current || document.querySelector(".main-content") || document.body;
+    const presetHit = q.includes("this month")
+      ? "This Month"
+      : q.includes("next week")
+        ? "Next Week"
+        : q.includes("last 30")
+          ? "Last 30 Days"
+          : q.includes("this week")
+            ? "This Week"
+            : null;
     if (presetHit) {
       await clickButtonOrTabInDom(freshRoot, presetHit);
       await waitMs(180);
@@ -1464,9 +1666,7 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
   if (assignment) {
     const res = fillFieldInDom(root, assignment.field, assignment.value);
     return {
-      reply: res.ok
-        ? `Set "${res.label}" to "${res.applied}".`
-        : res.reason,
+      reply: res.ok ? `Set "${res.label}" to "${res.applied}".` : res.reason,
     };
   }
 
@@ -1476,13 +1676,20 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     const label = tabMatch[1].replace(/\s+tab$/i, "").trim();
     const res = await clickButtonOrTabInDom(root, label, { tabsOnly: true });
     return {
-      reply: res.ok ? `Switched to the "${res.label}" tab.` : `I couldn't find a "${label}" tab on this page.`,
+      reply: res.ok
+        ? `Switched to the "${res.label}" tab.`
+        : `I couldn't find a "${label}" tab on this page.`,
     };
   }
 
   // 11. Click button / preset chip directly on active page (tolerates common STT variants)
-  const clickMatch = input.match(/^(?:click|klick|clic|quick|clip|clock|press|tap|hit|push|download|export)(?:\s+(?:on|the|at|button|btn))+\s+(.+)$/i)
-    || input.match(/^(?:click|klick|clic|quick|clip|clock|press|tap|hit|push|download|export)\s+(.+)$/i);
+  const clickMatch =
+    input.match(
+      /^(?:click|klick|clic|quick|clip|clock|press|tap|hit|push|download|export)(?:\s+(?:on|the|at|button|btn))+\s+(.+)$/i,
+    ) ||
+    input.match(
+      /^(?:click|klick|clic|quick|clip|clock|press|tap|hit|push|download|export)\s+(.+)$/i,
+    );
   if (clickMatch) {
     const label = clickMatch[1]
       .replace(/^(?:on|the|at)\s+/i, "")
@@ -1495,13 +1702,19 @@ export async function executeRajaCommand(rawInput, { user, currentPath, navigate
     }
     return { reply: `I couldn't find a "${label}" button on this screen.` };
   }
-  if (/^(this week|next week|this month|last 30 days|refresh preview|download excel|download pdf)$/.test(q)) {
+  if (
+    /^(this week|next week|this month|last 30 days|refresh preview|download excel|download pdf)$/.test(
+      q,
+    )
+  ) {
     const res = await clickButtonOrTabInDom(root, q);
     if (res.ok) return { reply: `Clicked "${res.label}".` };
   }
 
   // 11b. Open a dropdown (<select> / combobox) on the topmost visible popup or active page
-  const openDropdownMatch = input.match(/^open\s+(?:the\s+)?(.+?)(?:\s+(?:drop\s*down|dropdown|select|list))?$/i);
+  const openDropdownMatch = input.match(
+    /^open\s+(?:the\s+)?(.+?)(?:\s+(?:drop\s*down|dropdown|select|list))?$/i,
+  );
   if (openDropdownMatch) {
     const rawTarget = openDropdownMatch[1].replace(/[.?!]+$/g, "").trim();
     const wantsExplicitDropdown = /\b(?:drop\s*down|dropdown|select)\b/i.test(input);
@@ -1665,11 +1878,13 @@ export async function removeSelectedSuggestionChip(mainContentRef, fieldLabel, c
   const picker = el?.closest(".diet-ingredient-picker") || null;
   if (!picker) return { ok: false };
   const wanted = norm(chipLabel);
-  const chip = [...picker.querySelectorAll(".diet-ingredient-chips .diet-ingredient-chip")].find((node) => {
-    const clone = node.cloneNode(true);
-    clone.querySelectorAll("button").forEach((b) => b.remove());
-    return norm(clone.textContent) === wanted;
-  });
+  const chip = [...picker.querySelectorAll(".diet-ingredient-chips .diet-ingredient-chip")].find(
+    (node) => {
+      const clone = node.cloneNode(true);
+      clone.querySelectorAll("button").forEach((b) => b.remove());
+      return norm(clone.textContent) === wanted;
+    },
+  );
   const removeBtn = chip?.querySelector("button");
   if (!removeBtn) return { ok: false };
   removeBtn.click();
@@ -1706,7 +1921,9 @@ export async function clearAllPageFilters(mainContentRef) {
 
   // Fallback: remove selected suggestion chips, uncheck toggle filters, clear non-location text/search inputs
   let clearedCount = 0;
-  for (const removeBtn of root.querySelectorAll(".diet-ingredient-chips .diet-ingredient-chip button")) {
+  for (const removeBtn of root.querySelectorAll(
+    ".diet-ingredient-chips .diet-ingredient-chip button",
+  )) {
     removeBtn.click();
     clearedCount += 1;
   }
@@ -1716,7 +1933,9 @@ export async function clearAllPageFilters(mainContentRef) {
     if (el.disabled || el.closest(".raja-widget")) return false;
     if (["hidden", "file", "submit", "button", "radio"].includes(type)) return false;
     if (norm(getReadableFieldLabel(el)).includes("location")) return false; // Never clear auto-selected location
-    return type === "checkbox" ? Boolean(el.closest("label")?.offsetParent) : el.offsetParent !== null;
+    return type === "checkbox"
+      ? Boolean(el.closest("label")?.offsetParent)
+      : el.offsetParent !== null;
   });
 
   for (const el of controls) {
@@ -1739,7 +1958,10 @@ export async function clearAllPageFilters(mainContentRef) {
   if (clearedCount === 0) {
     return { ok: true, reply: "All filters are already cleared." };
   }
-  return { ok: true, reply: `Cleared ${clearedCount} filter${clearedCount === 1 ? "" : "s"} on this page.` };
+  return {
+    ok: true,
+    reply: `Cleared ${clearedCount} filter${clearedCount === 1 ? "" : "s"} on this page.`,
+  };
 }
 
 function collectVisibleUiContext(root) {
@@ -1752,7 +1974,9 @@ function collectVisibleUiContext(root) {
     for (const el of root.querySelectorAll("button, [role='button'], [role='tab']")) {
       if (el.disabled || el.closest(".raja-widget")) continue;
       if (el.offsetParent === null) continue;
-      const text = String(el.textContent || el.getAttribute("aria-label") || el.getAttribute("title") || "")
+      const text = String(
+        el.textContent || el.getAttribute("aria-label") || el.getAttribute("title") || "",
+      )
         .replace(/\s+/g, " ")
         .trim();
       if (!text || text.length > 60) continue;
@@ -1805,11 +2029,18 @@ async function tryInterpretWithAi(command, { user, currentPath, navigate, root }
       const drawer = document.querySelector(".navigation-drawer");
       if (!toggleBtn) return null;
       const isOpen = Boolean(drawer && drawer.classList.contains("open"));
-      if (action.type === "open_nav" && isOpen) return { reply: "The navigation pane is already open." };
-      if (action.type === "close_nav" && !isOpen) return { reply: "The navigation pane is already closed." };
+      if (action.type === "open_nav" && isOpen)
+        return { reply: "The navigation pane is already open." };
+      if (action.type === "close_nav" && !isOpen)
+        return { reply: "The navigation pane is already closed." };
       await blinkElement(toggleBtn, "button");
       toggleBtn.click();
-      return { reply: action.type === "open_nav" ? "Opened the navigation pane." : "Closed the navigation pane." };
+      return {
+        reply:
+          action.type === "open_nav"
+            ? "Opened the navigation pane."
+            : "Closed the navigation pane.",
+      };
     }
     if (action.type === "navigate" && action.path) {
       const target = RAJA_ROUTES.find((r) => r.path === action.path);

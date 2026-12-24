@@ -123,22 +123,34 @@ export async function exportHtml(req, res) {
   const cols = (Array.isArray(report.columns) ? report.columns : []).map((c) => ({
     key: String(c.key ?? c),
     label: String(c.label ?? c.key ?? c),
-    align: /amount|total|cost|qty|quantity|count|price|share|percent/i.test(String(c.key ?? c.label ?? "")) ? "right" : "left",
+    align: /amount|total|cost|qty|quantity|count|price|share|percent/i.test(
+      String(c.key ?? c.label ?? ""),
+    )
+      ? "right"
+      : "left",
   }));
   const rawCols = (Array.isArray(report.rawColumns) ? report.rawColumns : []).map((c) => ({
     key: String(c.key ?? c),
     label: String(c.label ?? c.key ?? c),
-    align: /amount|total|cost|qty|quantity|count|price|share|percent/i.test(String(c.key ?? c.label ?? "")) ? "right" : "left",
+    align: /amount|total|cost|qty|quantity|count|price|share|percent/i.test(
+      String(c.key ?? c.label ?? ""),
+    )
+      ? "right"
+      : "left",
   }));
   const rows = Array.isArray(report.rows) ? report.rows : [];
   const rawRows = Array.isArray(report.rawRows) ? report.rawRows : [];
   const sumKey = cols.find((c) => /total|cost|amount/i.test(c.key))?.key || "";
   const rawSumKey = rawCols.find((c) => /total|cost|amount/i.test(c.key))?.key || "";
-  const totalVal = report.total != null
-    ? Number(report.total)
-    : sumKey
-      ? rows.reduce((acc, r) => acc + (Number(String(r[sumKey] ?? "").replace(/[₹,\s]/g, "")) || 0), 0)
-      : null;
+  const totalVal =
+    report.total != null
+      ? Number(report.total)
+      : sumKey
+        ? rows.reduce(
+            (acc, r) => acc + (Number(String(r[sumKey] ?? "").replace(/[₹,\s]/g, "")) || 0),
+            0,
+          )
+        : null;
 
   const sections = [];
   if (rows.length && cols.length) {
@@ -164,11 +176,22 @@ export async function exportHtml(req, res) {
     });
   }
   if (!sections.length) {
-    sections.push({ id: "summary", label: "Report Data", columns: cols, rows, emptyText: "No data matched your filters." });
+    sections.push({
+      id: "summary",
+      label: "Report Data",
+      columns: cols,
+      rows,
+      emptyText: "No data matched your filters.",
+    });
   }
 
   const bars = [];
-  const labelCol = cols.find((c) => !/total|cost|amount|qty|quantity|count|price|share|percent|proof/i.test(c.key) && !/id$/i.test(c.key)) || cols[0];
+  const labelCol =
+    cols.find(
+      (c) =>
+        !/total|cost|amount|qty|quantity|count|price|share|percent|proof/i.test(c.key) &&
+        !/id$/i.test(c.key),
+    ) || cols[0];
   if (rows.length && sumKey && labelCol && labelCol.key !== sumKey) {
     const groupedMap = new Map();
     for (const r of rows) {
@@ -218,7 +241,12 @@ export async function exportHtml(req, res) {
   const kpis = [
     { label: "Total Rows", value: String(rawRows.length || rows.length) },
     ...(totalVal != null && Number.isFinite(totalVal)
-      ? [{ label: "Total Amount", value: `₹${totalVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }]
+      ? [
+          {
+            label: "Total Amount",
+            value: `₹${totalVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          },
+        ]
       : []),
     ...(report.periodLabel ? [{ label: "Period", value: String(report.periodLabel) }] : []),
   ];

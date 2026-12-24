@@ -51,21 +51,21 @@ export async function interpretRajaCommand(req, res) {
     return res.json({ enabled: false, action: null });
   }
 
-  const command = String(req.body?.command || "").trim().slice(0, 400);
+  const command = String(req.body?.command || "")
+    .trim()
+    .slice(0, 400);
   if (!command) {
     return res.status(400).json({ enabled: true, error: "Command is required." });
   }
 
-  const currentPath = String(req.body?.currentPath || "/").trim().slice(0, 120);
+  const currentPath = String(req.body?.currentPath || "/")
+    .trim()
+    .slice(0, 120);
   const routes = Array.isArray(req.body?.routes) ? req.body.routes.slice(0, 60) : [];
   const buttons = Array.isArray(req.body?.buttons) ? req.body.buttons.slice(0, 40) : [];
   const fields = Array.isArray(req.body?.fields) ? req.body.fields.slice(0, 30) : [];
 
-  const allowedPaths = new Set(
-    routes
-      .map((r) => String(r?.path || "").trim())
-      .filter(Boolean),
-  );
+  const allowedPaths = new Set(routes.map((r) => String(r?.path || "").trim()).filter(Boolean));
 
   const model = String(process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;

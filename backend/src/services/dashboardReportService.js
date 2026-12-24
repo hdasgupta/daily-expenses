@@ -8,17 +8,49 @@ import { runReport } from "./reportService.js";
 import { todayIso } from "../utils/dates.js";
 
 const PERIOD_SPECS = [
-  { key: "daily", baseLabel: "Daily report", prefix: "Daily", unit: "day", groupCol: "date", count: 7 },
-  { key: "weekly", baseLabel: "Weekly Report", prefix: "Weekly", unit: "week", groupCol: "week", count: 4 },
-  { key: "monthly", baseLabel: "Monthly Report", prefix: "Monthly", unit: "month", groupCol: "month", count: 3 },
-  { key: "yearly", baseLabel: "Yearly Report", prefix: "Yearly", unit: "year", groupCol: "year", count: 2 },
+  {
+    key: "daily",
+    baseLabel: "Daily report",
+    prefix: "Daily",
+    unit: "day",
+    groupCol: "date",
+    count: 7,
+  },
+  {
+    key: "weekly",
+    baseLabel: "Weekly Report",
+    prefix: "Weekly",
+    unit: "week",
+    groupCol: "week",
+    count: 4,
+  },
+  {
+    key: "monthly",
+    baseLabel: "Monthly Report",
+    prefix: "Monthly",
+    unit: "month",
+    groupCol: "month",
+    count: 3,
+  },
+  {
+    key: "yearly",
+    baseLabel: "Yearly Report",
+    prefix: "Yearly",
+    unit: "year",
+    groupCol: "year",
+    count: 2,
+  },
 ];
 
 const DIMENSION_SPECS = [
   { suffix: "", labelSuffix: null, dims: [] },
   { suffix: "-category", labelSuffix: "by Category", dims: ["category"] },
   { suffix: "-survivor", labelSuffix: "by Survivor", dims: ["survivor"] },
-  { suffix: "-survivor-category", labelSuffix: "Survivor vs Category", dims: ["survivor", "category"] },
+  {
+    suffix: "-survivor-category",
+    labelSuffix: "Survivor vs Category",
+    dims: ["survivor", "category"],
+  },
 ];
 
 const definitions = Object.fromEntries(

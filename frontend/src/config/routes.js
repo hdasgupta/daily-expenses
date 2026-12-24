@@ -206,7 +206,11 @@ export const routes = {
     permission: "job-status",
   },
   "/marketing-list": { component: MarketingList, permission: "add-expense" },
-  "/marketing-locations": { component: MarketingLocations, permission: "add-expense", managerOrAdminOnly: true },
+  "/marketing-locations": {
+    component: MarketingLocations,
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+  },
   "/stock-out-reminder-times": {
     component: ReminderTimes,
     permission: "add-expense",

@@ -42,13 +42,23 @@ function formatInrDisplaySample(val) {
   }
 }
 
-function computeColWidth(header, rows, getter, { isCurrency = false, minWidth = 12, maxWidth = 40 } = {}) {
+function computeColWidth(
+  header,
+  rows,
+  getter,
+  { isCurrency = false, minWidth = 12, maxWidth = 40 } = {},
+) {
   let maxLen = String(header || "").length;
   const sample = rows.slice(0, 300);
   for (const row of sample) {
     const raw = getter(row);
     const text =
-      isCurrency && raw !== null && raw !== undefined && raw !== "" && raw !== "—" && Number.isFinite(Number(raw))
+      isCurrency &&
+      raw !== null &&
+      raw !== undefined &&
+      raw !== "" &&
+      raw !== "—" &&
+      Number.isFinite(Number(raw))
         ? formatInrDisplaySample(raw)
         : String(raw ?? "");
     if (text.length > maxLen) maxLen = text.length;
@@ -117,9 +127,7 @@ function buildPivotSummaryFallback(rows, groupBy) {
     const target = rowMap.get(rowKey);
     const amount = Number(row?.total || 0);
     const existing = target.cells[columnKey];
-    target.cells[columnKey] = existing
-      ? { total: existing.total + amount }
-      : { total: amount };
+    target.cells[columnKey] = existing ? { total: existing.total + amount } : { total: amount };
     target.total += amount;
   });
 
@@ -160,9 +168,7 @@ async function resolveProofUrlMap(rows) {
   if (!isStorageConfigured()) return urlCache;
   const uniqueKeys = [
     ...new Set(
-      (rows || [])
-        .map((r) => String(r?.proof_key || r?.proofKey || "").trim())
-        .filter(Boolean),
+      (rows || []).map((r) => String(r?.proof_key || r?.proofKey || "").trim()).filter(Boolean),
     ),
   ];
   const batchSize = 8;
@@ -228,20 +234,40 @@ export async function buildDashboardDetailXlsx({
             : Object.keys(drill.rows[0] || {});
       }
       const activeCats = Array.isArray(selection?.categories)
-        ? new Set(selection.categories.map((v) => String(v || "").trim().toLowerCase()).filter(Boolean))
+        ? new Set(
+            selection.categories
+              .map((v) =>
+                String(v || "")
+                  .trim()
+                  .toLowerCase(),
+              )
+              .filter(Boolean),
+          )
         : new Set();
       const activeSurvs = Array.isArray(selection?.survivors)
-        ? new Set(selection.survivors.map((v) => String(v || "").trim().toLowerCase()).filter(Boolean))
+        ? new Set(
+            selection.survivors
+              .map((v) =>
+                String(v || "")
+                  .trim()
+                  .toLowerCase(),
+              )
+              .filter(Boolean),
+          )
         : new Set();
       if (activeCats.size > 0) {
         rawRows = rawRows.filter((r) => {
-          const catVal = String(r?.category || r?.category_name || "").trim().toLowerCase();
+          const catVal = String(r?.category || r?.category_name || "")
+            .trim()
+            .toLowerCase();
           return !catVal || activeCats.has(catVal);
         });
       }
       if (activeSurvs.size > 0) {
         rawRows = rawRows.filter((r) => {
-          const sVal = String(r?.survivor || r?.survivor_name || "").trim().toLowerCase();
+          const sVal = String(r?.survivor || r?.survivor_name || "")
+            .trim()
+            .toLowerCase();
           return !sVal || activeSurvs.has(sVal);
         });
       }
@@ -297,7 +323,7 @@ export async function buildDashboardDetailXlsx({
   // Single merged native chart matching Dashboard Details page
   const chartBlockEndRow = 21;
 
-    const mergeColsCount = Math.max(0, Math.min(rowColCount, sHeaders.length - 1));
+  const mergeColsCount = Math.max(0, Math.min(rowColCount, sHeaders.length - 1));
   const bannerEndCol = Math.max(10, sHeaders.length);
   const bannerEndLetter = colIndexToLetter(bannerEndCol);
 
@@ -479,24 +505,49 @@ export async function buildDashboardDetailXlsx({
     rows.length > 0;
   const needsFallbackMultiLevel =
     hasSurvAndCat &&
-    !(safeMulti.length === safeLabels.length && safeMulti.length > 0 && Array.isArray(safeMulti[0]) && safeMulti[0].length > 1);
+    !(
+      safeMulti.length === safeLabels.length &&
+      safeMulti.length > 0 &&
+      Array.isArray(safeMulti[0]) &&
+      safeMulti[0].length > 1
+    );
 
   if (needsFallbackMultiLevel) {
     const periodCol = groupKeys.find((col) => isDateGroup(col)) || groupKeys[0];
     if (periodCol && periodCol !== "survivor" && periodCol !== "category") {
       const palette = [
-        "2563EB", "16A34A", "F59E0B", "DC2626", "7C3AED",
-        "0891B2", "EA580C", "DB2777", "65A30D", "4F46E5",
+        "2563EB",
+        "16A34A",
+        "F59E0B",
+        "DC2626",
+        "7C3AED",
+        "0891B2",
+        "EA580C",
+        "DB2777",
+        "65A30D",
+        "4F46E5",
       ];
-      const pers = Array.from(new Map(rows.map((r) => [stableValueKey(r[periodCol]), r[periodCol]])).entries())
+      const pers = Array.from(
+        new Map(rows.map((r) => [stableValueKey(r[periodCol]), r[periodCol]])).entries(),
+      )
         .map(([key, value]) => ({ key, value, label: prettyGroupValue(value, periodCol) }))
-        .sort((a, b) => compareGroupValues({ [periodCol]: a.value }, { [periodCol]: b.value }, periodCol));
-      const cats = Array.from(new Map(rows.map((r) => [stableValueKey(r.category), r.category])).entries())
+        .sort((a, b) =>
+          compareGroupValues({ [periodCol]: a.value }, { [periodCol]: b.value }, periodCol),
+        );
+      const cats = Array.from(
+        new Map(rows.map((r) => [stableValueKey(r.category), r.category])).entries(),
+      )
         .map(([key, value]) => ({ key, value, label: prettyGroupValue(value, "category") }))
-        .sort((a, b) => compareGroupValues({ category: a.value }, { category: b.value }, "category"));
-      const survs = Array.from(new Map(rows.map((r) => [stableValueKey(r.survivor), r.survivor])).entries())
+        .sort((a, b) =>
+          compareGroupValues({ category: a.value }, { category: b.value }, "category"),
+        );
+      const survs = Array.from(
+        new Map(rows.map((r) => [stableValueKey(r.survivor), r.survivor])).entries(),
+      )
         .map(([key, value]) => ({ key, value, label: prettyGroupValue(value, "survivor") }))
-        .sort((a, b) => compareGroupValues({ survivor: a.value }, { survivor: b.value }, "survivor"));
+        .sort((a, b) =>
+          compareGroupValues({ survivor: a.value }, { survivor: b.value }, "survivor"),
+        );
 
       const totals = new Map();
       rows.forEach((r) => {
@@ -506,7 +557,11 @@ export async function buildDashboardDetailXlsx({
       const combos = [];
       pers.forEach((per) => {
         cats.forEach((cat) => {
-          if (survs.some((surv) => (totals.get(`${per.key}\u001f${cat.key}\u001f${surv.key}`) || 0) > 0)) {
+          if (
+            survs.some(
+              (surv) => (totals.get(`${per.key}\u001f${cat.key}\u001f${surv.key}`) || 0) > 0,
+            )
+          ) {
             combos.push({ per, cat });
           }
         });
@@ -615,7 +670,9 @@ export async function buildDashboardDetailXlsx({
     )
     .filter((col) => col.key && col.key !== "proof_key" && col.key !== "has_proof");
 
-  const hasAnyProofKey = rawRows.some((r) => Boolean(String(r?.proof_key || r?.proofKey || "").trim()));
+  const hasAnyProofKey = rawRows.some((r) =>
+    Boolean(String(r?.proof_key || r?.proofKey || "").trim()),
+  );
   const safeCols = hasAnyProofKey
     ? [...baseCols, { key: "__proof_link__", label: "Proof Link" }]
     : baseCols;

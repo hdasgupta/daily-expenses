@@ -118,7 +118,12 @@ export function buildDietAndStockHtml({
       stockQty: stockQty != null && Number.isFinite(stockQty) ? stockQty : -1,
       stockText,
       stockStatus,
-      typeLabel: !row?.hasPurchased && row?.hasPlanned ? "Planned" : row?.hasPurchased ? "Purchased" : "Listed",
+      typeLabel:
+        !row?.hasPurchased && row?.hasPlanned
+          ? "Planned"
+          : row?.hasPurchased
+            ? "Purchased"
+            : "Listed",
     };
   });
 

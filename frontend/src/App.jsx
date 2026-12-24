@@ -390,7 +390,9 @@ export default function App() {
 
   const fallbackPath = allowedItems[0]?.path;
 
-  const Component = (isRouteAllowed(route, permissions, user?.role) ? route?.component : null) || (fallbackPath ? routes[fallbackPath]?.component : null);
+  const Component =
+    (isRouteAllowed(route, permissions, user?.role) ? route?.component : null) ||
+    (fallbackPath ? routes[fallbackPath]?.component : null);
 
   /*
    * Temporary diagnostic screen.

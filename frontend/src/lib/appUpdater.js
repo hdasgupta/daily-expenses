@@ -73,9 +73,10 @@ export function formatBytes(bytes) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-
 export async function fetchCommitsBetweenVersions(currentVersion, latestTag) {
-  const baseVer = String(currentVersion || "").trim().replace(/^v/i, "");
+  const baseVer = String(currentVersion || "")
+    .trim()
+    .replace(/^v/i, "");
   const headTag = String(latestTag || "").trim();
   if (!baseVer || !headTag) return [];
   const baseTag = `v${baseVer}`;
@@ -127,16 +128,18 @@ export async function checkForAndroidUpdate() {
   const latestVersion = tagName.replace(/^v/i, "");
   const assets = Array.isArray(release?.assets) ? release.assets : [];
   const apkAsset =
-    assets.find((a) => String(a?.name || "").toLowerCase().endsWith(".apk")) || null;
+    assets.find((a) =>
+      String(a?.name || "")
+        .toLowerCase()
+        .endsWith(".apk"),
+    ) || null;
 
   const updateAvailable =
     Boolean(latestVersion) &&
     Boolean(apkAsset?.browser_download_url) &&
     compareVersions(latestVersion, currentVersion) > 0;
 
-  const changes = updateAvailable
-    ? await fetchCommitsBetweenVersions(currentVersion, tagName)
-    : [];
+  const changes = updateAvailable ? await fetchCommitsBetweenVersions(currentVersion, tagName) : [];
 
   return {
     updateAvailable,

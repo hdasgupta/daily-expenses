@@ -35,7 +35,8 @@ export async function exportMonthlyReportHtml(req, res) {
   const month = req.body?.month || req.query?.month || "";
   const locationId = req.body?.locationId ?? req.query?.locationId ?? "";
   const report = await getSurvivorMonthlyReport({ month, locationId });
-  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const inr = (v) =>
+    `₹${Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const survivors = Array.isArray(report.survivors) ? report.survivors : [];
   const matrixCats = Array.isArray(report.matrix?.categories) ? report.matrix.categories : [];
   const topRecipes = Array.isArray(report.meals?.topRecipes) ? report.meals.topRecipes : [];
@@ -73,7 +74,10 @@ export async function exportMonthlyReportHtml(req, res) {
     category: cat,
     total: Number(catTotals[cat] || 0),
     totalFmt: inr(catTotals[cat] || 0),
-    share: report.totalSpend > 0 ? `${((Number(catTotals[cat] || 0) / Number(report.totalSpend)) * 100).toFixed(1)}%` : "0.0%",
+    share:
+      report.totalSpend > 0
+        ? `${((Number(catTotals[cat] || 0) / Number(report.totalSpend)) * 100).toFixed(1)}%`
+        : "0.0%",
   }));
 
   const recipeRows = topRecipes.map((r) => ({
@@ -95,24 +99,28 @@ export async function exportMonthlyReportHtml(req, res) {
     ],
     bars: [
       ...(survivors.length
-        ? [{
-            title: "Top Survivors by Spend",
-            items: survivors.slice(0, 8).map((sv) => ({
-              label: sv.survivorName || sv.name || "—",
-              value: Number(sv.totalAmount || sv.total || 0),
-              display: inr(sv.totalAmount || sv.total || 0),
-            })),
-          }]
+        ? [
+            {
+              title: "Top Survivors by Spend",
+              items: survivors.slice(0, 8).map((sv) => ({
+                label: sv.survivorName || sv.name || "—",
+                value: Number(sv.totalAmount || sv.total || 0),
+                display: inr(sv.totalAmount || sv.total || 0),
+              })),
+            },
+          ]
         : []),
       ...(catRows.length
-        ? [{
-            title: "Category Totals",
-            items: catRows.slice(0, 8).map((c) => ({
-              label: c.category,
-              value: c.total,
-              display: `${c.totalFmt} (${c.share})`,
-            })),
-          }]
+        ? [
+            {
+              title: "Category Totals",
+              items: catRows.slice(0, 8).map((c) => ({
+                label: c.category,
+                value: c.total,
+                display: `${c.totalFmt} (${c.share})`,
+              })),
+            },
+          ]
         : []),
     ],
     sections: [

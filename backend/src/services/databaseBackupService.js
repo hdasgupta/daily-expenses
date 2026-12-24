@@ -199,7 +199,11 @@ async function getTableRowCounts(client) {
         preservedRbac: false,
       });
       if (nonAdminUserCount > 0) {
-        nonEmptyTables.push({ table: tableName, rowCount: nonAdminUserCount, note: "non-admin users" });
+        nonEmptyTables.push({
+          table: tableName,
+          rowCount: nonAdminUserCount,
+          note: "non-admin users",
+        });
       }
       continue;
     }

@@ -904,7 +904,7 @@ export default function Expense({ user } = {}) {
       const prefill = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
       return Boolean(
         prefill?.marketingItemId ||
-          (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length > 0),
+        (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length > 0),
       );
     } catch {
       return false;
@@ -1427,7 +1427,9 @@ export default function Expense({ user } = {}) {
     if (result?.filteredTotalAmount !== undefined && result?.filteredTotalAmount !== null) {
       setFilteredTotalAmount(Number(result.filteredTotalAmount) || 0);
     } else {
-      setFilteredTotalAmount(nextRows.reduce((sum, row) => sum + (Number(row?.total_cost) || 0), 0));
+      setFilteredTotalAmount(
+        nextRows.reduce((sum, row) => sum + (Number(row?.total_cost) || 0), 0),
+      );
     }
   };
 
@@ -1460,7 +1462,7 @@ export default function Expense({ user } = {}) {
     }
     const linked = Boolean(
       prefill?.marketingItemId ||
-        (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length > 0),
+      (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length > 0),
     );
     if (!linked) {
       setHasLinkedMarketingList(false);
@@ -2534,7 +2536,11 @@ export default function Expense({ user } = {}) {
       onDoubleClick={handleDoubleClick}
     >
       {showFloatingDate &&
-      (form.expenseDate || form.locationId || filterLocationId || form.categoryId || filterCategoryId) ? (
+      (form.expenseDate ||
+        form.locationId ||
+        filterLocationId ||
+        form.categoryId ||
+        filterCategoryId) ? (
         <div className="expense-sticky-date-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <Calendar size={16} />
           <span>
@@ -2754,9 +2760,7 @@ export default function Expense({ user } = {}) {
             </label>
 
             <label>
-              <span>
-                Category {hasLinkedMarketingList || editingId ? <RequiredStar /> : null}
-              </span>
+              <span>Category {hasLinkedMarketingList || editingId ? <RequiredStar /> : null}</span>
               <select
                 value={hasLinkedMarketingList || editingId ? form.categoryId : filterCategoryId}
                 required={hasLinkedMarketingList || Boolean(editingId)}
@@ -2782,14 +2786,18 @@ export default function Expense({ user } = {}) {
             </label>
 
             {!(hasLinkedMarketingList || editingId) ? (
-              <div className="form-actions" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+              <div
+                className="form-actions"
+                style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}
+              >
                 <button
                   type="button"
                   className="secondary"
                   onClick={() => {
                     const todayStr = today();
                     const defaultLocId =
-                      defaultLocationIdRef.current || (locations.length ? String(locations[0].id) : "");
+                      defaultLocationIdRef.current ||
+                      (locations.length ? String(locations[0].id) : "");
                     setDate(todayStr);
                     updateField("expenseDate", todayStr);
                     updateField("locationId", defaultLocId);
@@ -2812,368 +2820,376 @@ export default function Expense({ user } = {}) {
 
             {hasLinkedMarketingList || editingId ? (
               <>
-            <label>
-              Item
-              <select
-                value={form.itemId}
-                onChange={(e) => {
-                  updateField("itemId", e.target.value);
+                <label>
+                  Item
+                  <select
+                    value={form.itemId}
+                    onChange={(e) => {
+                      updateField("itemId", e.target.value);
 
-                  if (e.target.value !== OTHER_ITEM) {
-                    updateField("otherItem", "");
-                  }
-                }}
-                disabled={!form.categoryId}
-              >
-                <option value={TOTAL_ITEM}>Total</option>
+                      if (e.target.value !== OTHER_ITEM) {
+                        updateField("otherItem", "");
+                      }
+                    }}
+                    disabled={!form.categoryId}
+                  >
+                    <option value={TOTAL_ITEM}>Total</option>
 
-                {items.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
+                    {items.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
 
-                <option value={OTHER_ITEM}>Other</option>
-              </select>
-            </label>
+                    <option value={OTHER_ITEM}>Other</option>
+                  </select>
+                </label>
 
-            {form.itemId === OTHER_ITEM ? (
-              <label>
-                <span>
-                  Other item <RequiredStar />
-                </span>
-                <input
-                  required
-                  value={form.otherItem}
-                  onChange={(e) => updateField("otherItem", e.target.value)}
-                />
-              </label>
-            ) : null}
-
-            <label>
-              Quantity
-              <input
-                type="number"
-                min="0"
-                step="0.0001"
-                value={form.quantity}
-                onChange={(e) => updateField("quantity", e.target.value)}
-              />
-            </label>
-
-            <label>
-              Unit
-              <select value={form.unitId} onChange={(e) => updateField("unitId", e.target.value)}>
-                <option value="">No unit</option>
-
-                {units.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Attach proof (optional — choosing a Google Pay / UPI screenshot auto-fills Total cost
-              & Online mode)
-              <input
-                key={proofInputKey}
-                ref={proofInputRef}
-                className="expense-proof-file-input"
-                type="file"
-                accept="application/pdf,image/png,image/jpeg"
-                onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
-              />
-              {scanFeedback ? (
-                <small
-                  className="field-note"
-                  style={{
-                    color: scanningProof ? "#2563eb" : "#15803d",
-                    fontWeight: 600,
-                  }}
-                >
-                  {scanFeedback}
-                </small>
-              ) : null}
-              <small className="field-note">
-                Images are converted to PDF before proof storage upload.
-              </small>
-            </label>
-
-            <label>
-              <span>
-                Total cost <RequiredStar />
-              </span>
-              <input
-                required
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.totalCost}
-                placeholder={scanningProof ? "Scanning screenshot amount…" : ""}
-                onChange={(e) => updateField("totalCost", e.target.value)}
-              />
-            </label>
-
-            <label>
-              Expense type
-              <select
-                value={form.expenseType}
-                onChange={(e) => updateField("expenseType", e.target.value)}
-              >
-                <option value="cash">Cash</option>
-                <option value="online">Online</option>
-              </select>
-            </label>
-
-            <label>
-              Comment
-              <textarea
-                rows="3"
-                value={form.comment}
-                onChange={(e) => updateField("comment", e.target.value)}
-              />
-            </label>
-
-            <div className="shares-panel">
-              <div className="shares-heading">
-                <div>
-                  <strong>Share of expense — mandatory</strong>
-
-                  <span>Fixed, average and remaining shares are resolved against total cost.</span>
-                </div>
-
-                <button
-                  className="secondary"
-                  type="button"
-                  onClick={addShare}
-                  disabled={!survivors.length || form.shares.length >= survivors.length}
-                >
-                  <Plus size={17} /> Add survivor
-                </button>
-              </div>
-
-              {form.shares.map((share, index) => (
-                <div className="share-row" key={`${share.survivorId}-${index}`}>
+                {form.itemId === OTHER_ITEM ? (
                   <label>
                     <span>
-                      Survivor <RequiredStar />
-                    </span>
-                    <select
-                      required
-                      value={share.survivorId}
-                      onChange={(e) => editShare(index, "survivorId", e.target.value)}
-                    >
-                      {survivors.map((survivor) => (
-                        <option
-                          key={survivor.id}
-                          value={survivor.id}
-                          disabled={form.shares.some(
-                            (other, otherIndex) =>
-                              otherIndex !== index &&
-                              String(other.survivorId) === String(survivor.id),
-                          )}
-                        >
-                          {survivor.full_name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label>
-                    Share type
-                    <div
-                      role="group"
-                      aria-label="Share type"
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                        gap: "0.5rem",
-                      }}
-                    >
-                      {[
-                        ["fixed", "Fixed amount"],
-                        ["average", "Average amount"],
-                        ["remaining", "Remaining amount"],
-                      ].map(([value, label]) => {
-                        const selected = share.shareType === value;
-                        const isAverageDisabled = value === "average" && form.shares.length < 2;
-
-                        return (
-                          <button
-                            key={value}
-                            type="button"
-                            aria-pressed={selected}
-                            disabled={isAverageDisabled}
-                            title={
-                              isAverageDisabled
-                                ? "Add at least 2 survivors to use Average amount"
-                                : label
-                            }
-                            className={selected ? "primary" : "secondary"}
-                            onClick={() => editShare(index, "shareType", value)}
-                            style={{
-                              minHeight: "42px",
-                              justifyContent: "center",
-                            }}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </label>
-
-                  <label>
-                    <span>
-                      Share price
-                      <RequiredStar show={share.shareType === "fixed"} />
+                      Other item <RequiredStar />
                     </span>
                     <input
-                      type="number"
-                      min={share.shareType === "fixed" ? "0.01" : "0"}
-                      step="0.01"
-                      required={share.shareType === "fixed"}
-                      placeholder={
-                        share.shareType === "fixed" ? "Enter amount (> 0)" : "Auto-calculated"
-                      }
-                      value={
-                        share.shareType === "fixed"
-                          ? share.amount
-                          : shareCalculation.values[share.survivorId] !== undefined &&
-                              form.totalCost
-                            ? shareCalculation.values[share.survivorId]
-                            : ""
-                      }
-                      onChange={(e) => editShare(index, "amount", e.target.value)}
-                      readOnly={share.shareType === "average" || share.shareType === "remaining"}
+                      required
+                      value={form.otherItem}
+                      onChange={(e) => updateField("otherItem", e.target.value)}
                     />
                   </label>
+                ) : null}
+
+                <label>
+                  Quantity
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.0001"
+                    value={form.quantity}
+                    onChange={(e) => updateField("quantity", e.target.value)}
+                  />
+                </label>
+
+                <label>
+                  Unit
+                  <select
+                    value={form.unitId}
+                    onChange={(e) => updateField("unitId", e.target.value)}
+                  >
+                    <option value="">No unit</option>
+
+                    {units.map((unit) => (
+                      <option key={unit.id} value={unit.id}>
+                        {unit.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Attach proof (optional — choosing a Google Pay / UPI screenshot auto-fills Total
+                  cost & Online mode)
+                  <input
+                    key={proofInputKey}
+                    ref={proofInputRef}
+                    className="expense-proof-file-input"
+                    type="file"
+                    accept="application/pdf,image/png,image/jpeg"
+                    onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
+                  />
+                  {scanFeedback ? (
+                    <small
+                      className="field-note"
+                      style={{
+                        color: scanningProof ? "#2563eb" : "#15803d",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {scanFeedback}
+                    </small>
+                  ) : null}
+                  <small className="field-note">
+                    Images are converted to PDF before proof storage upload.
+                  </small>
+                </label>
+
+                <label>
+                  <span>
+                    Total cost <RequiredStar />
+                  </span>
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.totalCost}
+                    placeholder={scanningProof ? "Scanning screenshot amount…" : ""}
+                    onChange={(e) => updateField("totalCost", e.target.value)}
+                  />
+                </label>
+
+                <label>
+                  Expense type
+                  <select
+                    value={form.expenseType}
+                    onChange={(e) => updateField("expenseType", e.target.value)}
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="online">Online</option>
+                  </select>
+                </label>
+
+                <label>
+                  Comment
+                  <textarea
+                    rows="3"
+                    value={form.comment}
+                    onChange={(e) => updateField("comment", e.target.value)}
+                  />
+                </label>
+
+                <div className="shares-panel">
+                  <div className="shares-heading">
+                    <div>
+                      <strong>Share of expense — mandatory</strong>
+
+                      <span>
+                        Fixed, average and remaining shares are resolved against total cost.
+                      </span>
+                    </div>
+
+                    <button
+                      className="secondary"
+                      type="button"
+                      onClick={addShare}
+                      disabled={!survivors.length || form.shares.length >= survivors.length}
+                    >
+                      <Plus size={17} /> Add survivor
+                    </button>
+                  </div>
+
+                  {form.shares.map((share, index) => (
+                    <div className="share-row" key={`${share.survivorId}-${index}`}>
+                      <label>
+                        <span>
+                          Survivor <RequiredStar />
+                        </span>
+                        <select
+                          required
+                          value={share.survivorId}
+                          onChange={(e) => editShare(index, "survivorId", e.target.value)}
+                        >
+                          {survivors.map((survivor) => (
+                            <option
+                              key={survivor.id}
+                              value={survivor.id}
+                              disabled={form.shares.some(
+                                (other, otherIndex) =>
+                                  otherIndex !== index &&
+                                  String(other.survivorId) === String(survivor.id),
+                              )}
+                            >
+                              {survivor.full_name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label>
+                        Share type
+                        <div
+                          role="group"
+                          aria-label="Share type"
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                            gap: "0.5rem",
+                          }}
+                        >
+                          {[
+                            ["fixed", "Fixed amount"],
+                            ["average", "Average amount"],
+                            ["remaining", "Remaining amount"],
+                          ].map(([value, label]) => {
+                            const selected = share.shareType === value;
+                            const isAverageDisabled = value === "average" && form.shares.length < 2;
+
+                            return (
+                              <button
+                                key={value}
+                                type="button"
+                                aria-pressed={selected}
+                                disabled={isAverageDisabled}
+                                title={
+                                  isAverageDisabled
+                                    ? "Add at least 2 survivors to use Average amount"
+                                    : label
+                                }
+                                className={selected ? "primary" : "secondary"}
+                                onClick={() => editShare(index, "shareType", value)}
+                                style={{
+                                  minHeight: "42px",
+                                  justifyContent: "center",
+                                }}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </label>
+
+                      <label>
+                        <span>
+                          Share price
+                          <RequiredStar show={share.shareType === "fixed"} />
+                        </span>
+                        <input
+                          type="number"
+                          min={share.shareType === "fixed" ? "0.01" : "0"}
+                          step="0.01"
+                          required={share.shareType === "fixed"}
+                          placeholder={
+                            share.shareType === "fixed" ? "Enter amount (> 0)" : "Auto-calculated"
+                          }
+                          value={
+                            share.shareType === "fixed"
+                              ? share.amount
+                              : shareCalculation.values[share.survivorId] !== undefined &&
+                                  form.totalCost
+                                ? shareCalculation.values[share.survivorId]
+                                : ""
+                          }
+                          onChange={(e) => editShare(index, "amount", e.target.value)}
+                          readOnly={
+                            share.shareType === "average" || share.shareType === "remaining"
+                          }
+                        />
+                      </label>
+
+                      <button
+                        className="icon-button danger-soft"
+                        type="button"
+                        title="Remove survivor share"
+                        onClick={() => removeShare(index)}
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    </div>
+                  ))}
+
+                  {!form.shares.length ? (
+                    <div className="notice">
+                      <X size={16} /> Add at least one survivor share.
+                    </div>
+                  ) : null}
+
+                  {form.shares.length && (form.totalCost || !shareCalculation.valid) ? (
+                    <div className={`share-result ${shareCalculation.valid ? "valid" : "invalid"}`}>
+                      <span>{shareCalculation.valid ? <Check size={16} /> : <X size={16} />}</span>
+
+                      {shareCalculation.valid
+                        ? "Share allocation matches total cost."
+                        : shareCalculation.reason}
+                    </div>
+                  ) : null}
+                </div>
+
+                {formError ? (
+                  <div className="notice error-notice">
+                    <X size={16} /> {formError}
+                  </div>
+                ) : null}
+
+                {!editingId &&
+                  (() => {
+                    let linked = false;
+                    try {
+                      const mp = JSON.parse(
+                        localStorage.getItem("marketing-purchase-prefill") || "null",
+                      );
+                      linked = Boolean(
+                        (Array.isArray(mp?.marketingItemIds) &&
+                          mp.marketingItemIds.some((v) => /^\d+$/.test(String(v ?? "").trim()))) ||
+                        (mp?.marketingItemId && /^\d+$/.test(String(mp.marketingItemId).trim())),
+                      );
+                    } catch {
+                      linked = false;
+                    }
+                    return !linked ? (
+                      <div
+                        className="notice"
+                        style={{
+                          marginBottom: "8px",
+                          fontSize: "0.84rem",
+                          lineHeight: 1.45,
+                          textAlign: "left",
+                        }}
+                      >
+                        <span>
+                          New expenses must be linked to a Marketing List item. Open{" "}
+                          <strong>Marketing List</strong> and use <strong>Purchase</strong> to add
+                          an expense.
+                        </span>
+                      </div>
+                    ) : null;
+                  })()}
+                <div className="form-actions">
+                  <button
+                    className="primary"
+                    type="submit"
+                    disabled={
+                      isSelectedDateLocked ||
+                      (!editingId &&
+                        (() => {
+                          try {
+                            const mp = JSON.parse(
+                              localStorage.getItem("marketing-purchase-prefill") || "null",
+                            );
+                            const linked =
+                              (Array.isArray(mp?.marketingItemIds) &&
+                                mp.marketingItemIds.some((v) =>
+                                  /^\d+$/.test(String(v ?? "").trim()),
+                                )) ||
+                              (mp?.marketingItemId &&
+                                /^\d+$/.test(String(mp.marketingItemId).trim()));
+                            return !linked;
+                          } catch {
+                            return true;
+                          }
+                        })())
+                    }
+                    title={
+                      isSelectedDateLocked
+                        ? "Expenses that are 1 week old or older cannot be edited"
+                        : !editingId
+                          ? "New expenses must be linked from the Marketing List"
+                          : undefined
+                    }
+                  >
+                    <UploadCloud size={18} />
+
+                    {editingId ? "Update expense" : "Add expense"}
+                  </button>
 
                   <button
-                    className="icon-button danger-soft"
+                    className="secondary"
                     type="button"
-                    title="Remove survivor share"
-                    onClick={() => removeShare(index)}
-                  >
-                    <Trash2 size={17} />
-                  </button>
-                </div>
-              ))}
-
-              {!form.shares.length ? (
-                <div className="notice">
-                  <X size={16} /> Add at least one survivor share.
-                </div>
-              ) : null}
-
-              {form.shares.length && (form.totalCost || !shareCalculation.valid) ? (
-                <div className={`share-result ${shareCalculation.valid ? "valid" : "invalid"}`}>
-                  <span>{shareCalculation.valid ? <Check size={16} /> : <X size={16} />}</span>
-
-                  {shareCalculation.valid
-                    ? "Share allocation matches total cost."
-                    : shareCalculation.reason}
-                </div>
-              ) : null}
-            </div>
-
-            {formError ? (
-              <div className="notice error-notice">
-                <X size={16} /> {formError}
-              </div>
-            ) : null}
-
-            {!editingId &&
-              (() => {
-                let linked = false;
-                try {
-                  const mp = JSON.parse(
-                    localStorage.getItem("marketing-purchase-prefill") || "null",
-                  );
-                  linked = Boolean(
-                    (Array.isArray(mp?.marketingItemIds) &&
-                      mp.marketingItemIds.some((v) => /^\d+$/.test(String(v ?? "").trim()))) ||
-                    (mp?.marketingItemId && /^\d+$/.test(String(mp.marketingItemId).trim())),
-                  );
-                } catch {
-                  linked = false;
-                }
-                return !linked ? (
-                  <div
-                    className="notice"
-                    style={{
-                      marginBottom: "8px",
-                      fontSize: "0.84rem",
-                      lineHeight: 1.45,
-                      textAlign: "left",
+                    onClick={() => {
+                      setEditingId(null);
+                      setForm(emptyForm(date));
+                      setFormError("");
+                      resetProofInput();
                     }}
                   >
-                    <span>
-                      New expenses must be linked to a Marketing List item. Open{" "}
-                      <strong>Marketing List</strong> and use <strong>Purchase</strong> to add an
-                      expense.
-                    </span>
+                    <RotateCcw size={17} /> Reset
+                  </button>
+                </div>
+                {isSelectedDateLocked && (
+                  <div className="error-banner" style={{ marginTop: "8px" }}>
+                    This date is 1 week old or older and is read-only. Adding, editing, uploading
+                    proof, or removing expenses is disabled.
                   </div>
-                ) : null;
-              })()}
-            <div className="form-actions">
-              <button
-                className="primary"
-                type="submit"
-                disabled={
-                  isSelectedDateLocked ||
-                  (!editingId &&
-                    (() => {
-                      try {
-                        const mp = JSON.parse(
-                          localStorage.getItem("marketing-purchase-prefill") || "null",
-                        );
-                        const linked =
-                          (Array.isArray(mp?.marketingItemIds) &&
-                            mp.marketingItemIds.some((v) =>
-                              /^\d+$/.test(String(v ?? "").trim()),
-                            )) ||
-                          (mp?.marketingItemId && /^\d+$/.test(String(mp.marketingItemId).trim()));
-                        return !linked;
-                      } catch {
-                        return true;
-                      }
-                    })())
-                }
-                title={
-                  isSelectedDateLocked
-                    ? "Expenses that are 1 week old or older cannot be edited"
-                    : !editingId
-                      ? "New expenses must be linked from the Marketing List"
-                      : undefined
-                }
-              >
-                <UploadCloud size={18} />
-
-                {editingId ? "Update expense" : "Add expense"}
-              </button>
-
-              <button
-                className="secondary"
-                type="button"
-                onClick={() => {
-                  setEditingId(null);
-                  setForm(emptyForm(date));
-                  setFormError("");
-                  resetProofInput();
-                }}
-              >
-                <RotateCcw size={17} /> Reset
-              </button>
-            </div>
-            {isSelectedDateLocked && (
-              <div className="error-banner" style={{ marginTop: "8px" }}>
-                This date is 1 week old or older and is read-only. Adding, editing, uploading proof,
-                or removing expenses is disabled.
-              </div>
-            )}
+                )}
               </>
             ) : (
               <div
@@ -3235,7 +3251,14 @@ export default function Expense({ user } = {}) {
             ).toFixed(2)}
           </strong>
           {filterLocationId || filterCategoryId ? (
-            <span style={{ display: "block", color: "var(--muted)", fontSize: "11px", marginTop: "2px" }}>
+            <span
+              style={{
+                display: "block",
+                color: "var(--muted)",
+                fontSize: "11px",
+                marginTop: "2px",
+              }}
+            >
               Day total: ₹{Number(dateTotalAmount || 0).toFixed(2)}
             </span>
           ) : null}
@@ -4576,121 +4599,146 @@ export default function Expense({ user } = {}) {
           </button>
         }
       >
-        {marketingItemsModalExpense ? (() => {
-          const items = Array.isArray(marketingItemsModalExpense.marketing_items)
-            ? marketingItemsModalExpense.marketing_items
-            : [];
-          const expenseLabel =
-            marketingItemsModalExpense.item ||
-            marketingItemsModalExpense.other_item ||
-            marketingItemsModalExpense.category ||
-            `Expense #${marketingItemsModalExpense.id}`;
-          return (
-            <div style={{ display: "grid", gap: "12px" }}>
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: "6px 12px",
-                  fontSize: "0.85rem",
-                  padding: "10px 12px",
-                  borderRadius: "10px",
-                  background: "rgba(23, 105, 170, 0.08)",
-                  border: "1px solid var(--border, rgba(127,127,127,0.18))",
-                }}
-              >
-                <strong>{expenseLabel}</strong>
-                {marketingItemsModalExpense.expense_date ? (
-                  <span style={{ opacity: 0.8 }}>{marketingItemsModalExpense.expense_date}</span>
-                ) : null}
-                {marketingItemsModalExpense.location_name ? (
-                  <span style={{ opacity: 0.8 }}>{marketingItemsModalExpense.location_name}</span>
-                ) : null}
-                {marketingItemsModalExpense.total_cost != null ? (
-                  <strong style={{ marginLeft: "auto" }}>
-                    ₹{Number(marketingItemsModalExpense.total_cost).toFixed(2)}
-                  </strong>
-                ) : null}
-              </div>
+        {marketingItemsModalExpense
+          ? (() => {
+              const items = Array.isArray(marketingItemsModalExpense.marketing_items)
+                ? marketingItemsModalExpense.marketing_items
+                : [];
+              const expenseLabel =
+                marketingItemsModalExpense.item ||
+                marketingItemsModalExpense.other_item ||
+                marketingItemsModalExpense.category ||
+                `Expense #${marketingItemsModalExpense.id}`;
+              return (
+                <div style={{ display: "grid", gap: "12px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "6px 12px",
+                      fontSize: "0.85rem",
+                      padding: "10px 12px",
+                      borderRadius: "10px",
+                      background: "rgba(23, 105, 170, 0.08)",
+                      border: "1px solid var(--border, rgba(127,127,127,0.18))",
+                    }}
+                  >
+                    <strong>{expenseLabel}</strong>
+                    {marketingItemsModalExpense.expense_date ? (
+                      <span style={{ opacity: 0.8 }}>
+                        {marketingItemsModalExpense.expense_date}
+                      </span>
+                    ) : null}
+                    {marketingItemsModalExpense.location_name ? (
+                      <span style={{ opacity: 0.8 }}>
+                        {marketingItemsModalExpense.location_name}
+                      </span>
+                    ) : null}
+                    {marketingItemsModalExpense.total_cost != null ? (
+                      <strong style={{ marginLeft: "auto" }}>
+                        ₹{Number(marketingItemsModalExpense.total_cost).toFixed(2)}
+                      </strong>
+                    ) : null}
+                  </div>
 
-              {items.length === 0 ? (
-                <div
-                  style={{
-                    padding: "20px 14px",
-                    textAlign: "center",
-                    fontSize: "0.9rem",
-                    opacity: 0.75,
-                    border: "1px dashed var(--border, rgba(127,127,127,0.3))",
-                    borderRadius: "10px",
-                  }}
-                >
-                  No marketing list items are linked to this expense.
-                </div>
-              ) : (
-                <div style={{ display: "grid", gap: "8px" }}>
-                  {items.map((it, idx) => {
-                    const qty =
-                      it.quantity != null && it.quantity !== ""
-                        ? `${Number(it.quantity)}${it.unitName ? ` ${it.unitName}` : ""}`
-                        : "";
-                    const purchasedQty =
-                      it.purchasedQuantity != null && it.purchasedQuantity !== ""
-                        ? `${Number(it.purchasedQuantity)}${it.purchasedUnitName ? ` ${it.purchasedUnitName}` : ""}`
-                        : "";
-                    return (
-                      <div
-                        key={it.id || `${it.itemName}-${idx}`}
-                        style={{
-                          padding: "10px 12px",
-                          borderRadius: "10px",
-                          border: "1px solid var(--border, rgba(127,127,127,0.2))",
-                          display: "grid",
-                          gap: "4px",
-                        }}
-                      >
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-                          <strong style={{ fontSize: "0.94rem" }}>{it.itemName || "Unnamed item"}</strong>
-                          {it.status ? (
-                            <span
+                  {items.length === 0 ? (
+                    <div
+                      style={{
+                        padding: "20px 14px",
+                        textAlign: "center",
+                        fontSize: "0.9rem",
+                        opacity: 0.75,
+                        border: "1px dashed var(--border, rgba(127,127,127,0.3))",
+                        borderRadius: "10px",
+                      }}
+                    >
+                      No marketing list items are linked to this expense.
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gap: "8px" }}>
+                      {items.map((it, idx) => {
+                        const qty =
+                          it.quantity != null && it.quantity !== ""
+                            ? `${Number(it.quantity)}${it.unitName ? ` ${it.unitName}` : ""}`
+                            : "";
+                        const purchasedQty =
+                          it.purchasedQuantity != null && it.purchasedQuantity !== ""
+                            ? `${Number(it.purchasedQuantity)}${it.purchasedUnitName ? ` ${it.purchasedUnitName}` : ""}`
+                            : "";
+                        return (
+                          <div
+                            key={it.id || `${it.itemName}-${idx}`}
+                            style={{
+                              padding: "10px 12px",
+                              borderRadius: "10px",
+                              border: "1px solid var(--border, rgba(127,127,127,0.2))",
+                              display: "grid",
+                              gap: "4px",
+                            }}
+                          >
+                            <div
                               style={{
-                                fontSize: "0.72rem",
-                                fontWeight: 700,
-                                textTransform: "capitalize",
-                                padding: "2px 8px",
-                                borderRadius: "999px",
-                                background:
-                                  it.status === "purchased"
-                                    ? "rgba(22, 163, 74, 0.14)"
-                                    : "rgba(245, 158, 11, 0.16)",
-                                color: it.status === "purchased" ? "#15803d" : "#b45309",
-                                whiteSpace: "nowrap",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
                               }}
                             >
-                              {it.status}
-                            </span>
-                          ) : null}
-                        </div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: "0.82rem", opacity: 0.85 }}>
-                          {it.categoryName ? <span>{it.categoryName}</span> : null}
-                          {qty ? <span>Planned: {qty}</span> : null}
-                          {purchasedQty ? <span>Purchased: {purchasedQty}</span> : null}
-                          {it.approximateCost != null && it.approximateCost !== "" ? (
-                            <span>Est: ₹{Number(it.approximateCost).toFixed(2)}</span>
-                          ) : null}
-                          {items.length === 1 && it.expensePrice != null && it.expensePrice !== "" ? (
-                            <span>Actual: ₹{Number(it.expensePrice).toFixed(2)}</span>
-                          ) : null}
-                          {it.purchaseDate ? <span>Date: {it.purchaseDate}</span> : null}
-                          {it.locationName ? <span>{it.locationName}</span> : null}
-                        </div>
-                      </div>
-                    );
-                  })}
+                              <strong style={{ fontSize: "0.94rem" }}>
+                                {it.itemName || "Unnamed item"}
+                              </strong>
+                              {it.status ? (
+                                <span
+                                  style={{
+                                    fontSize: "0.72rem",
+                                    fontWeight: 700,
+                                    textTransform: "capitalize",
+                                    padding: "2px 8px",
+                                    borderRadius: "999px",
+                                    background:
+                                      it.status === "purchased"
+                                        ? "rgba(22, 163, 74, 0.14)"
+                                        : "rgba(245, 158, 11, 0.16)",
+                                    color: it.status === "purchased" ? "#15803d" : "#b45309",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  {it.status}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div
+                              style={{
+                                display: "flex",
+                                flexWrap: "wrap",
+                                gap: "4px 12px",
+                                fontSize: "0.82rem",
+                                opacity: 0.85,
+                              }}
+                            >
+                              {it.categoryName ? <span>{it.categoryName}</span> : null}
+                              {qty ? <span>Planned: {qty}</span> : null}
+                              {purchasedQty ? <span>Purchased: {purchasedQty}</span> : null}
+                              {it.approximateCost != null && it.approximateCost !== "" ? (
+                                <span>Est: ₹{Number(it.approximateCost).toFixed(2)}</span>
+                              ) : null}
+                              {items.length === 1 &&
+                              it.expensePrice != null &&
+                              it.expensePrice !== "" ? (
+                                <span>Actual: ₹{Number(it.expensePrice).toFixed(2)}</span>
+                              ) : null}
+                              {it.purchaseDate ? <span>Date: {it.purchaseDate}</span> : null}
+                              {it.locationName ? <span>{it.locationName}</span> : null}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })() : null}
+              );
+            })()
+          : null}
       </Modal>
 
       <Modal
@@ -4698,11 +4746,7 @@ export default function Expense({ user } = {}) {
         title="Comment"
         onClose={() => setCommentModalExpense(null)}
         footer={
-          <button
-            type="button"
-            className="primary"
-            onClick={() => setCommentModalExpense(null)}
-          >
+          <button type="button" className="primary" onClick={() => setCommentModalExpense(null)}>
             Close
           </button>
         }

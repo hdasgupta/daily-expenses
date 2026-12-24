@@ -192,8 +192,8 @@ export default function SimilarItems() {
             Similar Items
           </h1>
           <p>
-            Mark similar items across different categories so Inventory, Recipe Master, Price
-            Trend, and Order Usage treat them as the same item.
+            Mark similar items across different categories so Inventory, Recipe Master, Price Trend,
+            and Order Usage treat them as the same item.
           </p>
         </div>
         <div className="form-actions">
@@ -204,7 +204,6 @@ export default function SimilarItems() {
         </div>
       </div>
       <div className="card">
-
         {suggestions.length > 0 ? (
           <div className="similar-suggestions-box">
             <div className="similar-suggestions-header">

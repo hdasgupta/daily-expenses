@@ -345,12 +345,26 @@ export default function ReminderModal({ user, navigate }) {
       title={title}
       onClose={dismiss}
       footer={
-        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end", width: "100%" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
+            alignItems: "center",
+            flexWrap: "wrap",
+            justifyContent: "flex-end",
+            width: "100%",
+          }}
+        >
           {notifPerm === "default" ? (
             <button
               type="button"
               className="secondary"
-              style={{ display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                whiteSpace: "nowrap",
+              }}
               onClick={handleEnableNotifications}
             >
               <Bell size={14} />

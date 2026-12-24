@@ -760,7 +760,9 @@ export default function DashboardDetail({ navigate, user }) {
           s.survivor && !baseLabel.includes(String(s.survivor))
             ? `${baseLabel} (${s.survivor})`
             : baseLabel;
-        const rawColor = String(s.color || s.fill || "").replace("#", "").trim();
+        const rawColor = String(s.color || s.fill || "")
+          .replace("#", "")
+          .trim();
         const safeColor = /^[0-9A-Fa-f]{6}$/.test(rawColor) ? rawColor : "";
         return {
           name: fullName,
@@ -807,8 +809,16 @@ export default function DashboardDetail({ navigate, user }) {
       const hasCategoryGroup = groupByCols.includes("category");
       const periodCol = groupByCols.find((col) => isDateGroup(col)) || groupByCols[0];
       const chartPalette = [
-        "2563EB", "16A34A", "F59E0B", "DC2626", "7C3AED",
-        "0891B2", "EA580C", "DB2777", "65A30D", "4F46E5",
+        "2563EB",
+        "16A34A",
+        "F59E0B",
+        "DC2626",
+        "7C3AED",
+        "0891B2",
+        "EA580C",
+        "DB2777",
+        "65A30D",
+        "4F46E5",
       ];
 
       let finalChartLabels = chartLabels;
@@ -819,7 +829,14 @@ export default function DashboardDetail({ navigate, user }) {
       let finalChartStacked = isStacked;
       let finalChartLevelHeaders = ["Label"];
 
-      if (hasSurvivorGroup && hasCategoryGroup && rows.length > 0 && periodCol && periodCol !== "survivor" && periodCol !== "category") {
+      if (
+        hasSurvivorGroup &&
+        hasCategoryGroup &&
+        rows.length > 0 &&
+        periodCol &&
+        periodCol !== "survivor" &&
+        periodCol !== "category"
+      ) {
         const distinctPeriods = Array.from(
           new Map(rows.map((r) => [stableValueKey(r[periodCol]), r[periodCol]])).entries(),
         )
@@ -868,7 +885,9 @@ export default function DashboardDetail({ navigate, user }) {
             name: surv.label,
             color: chartPalette[sIdx % chartPalette.length],
             values: combos.map(({ per, cat }) =>
-              Number((cellTotals.get(`${per.key}\u001f${cat.key}\u001f${surv.key}`) || 0).toFixed(2)),
+              Number(
+                (cellTotals.get(`${per.key}\u001f${cat.key}\u001f${surv.key}`) || 0).toFixed(2),
+              ),
             ),
           }));
           finalChartStacked = true;
@@ -889,10 +908,16 @@ export default function DashboardDetail({ navigate, user }) {
         },
         activeFilterSummary: [
           categoryFilters.length
-            ? `Categories: ${categories.filter((c) => categoryFilters.includes(String(c.id))).map((c) => c.name).join(", ")}`
+            ? `Categories: ${categories
+                .filter((c) => categoryFilters.includes(String(c.id)))
+                .map((c) => c.name)
+                .join(", ")}`
             : null,
           survivorFilters.length
-            ? `Survivors: ${survivors.filter((s) => survivorFilters.includes(String(s.id))).map((s) => s.name).join(", ")}`
+            ? `Survivors: ${survivors
+                .filter((s) => survivorFilters.includes(String(s.id)))
+                .map((s) => s.name)
+                .join(", ")}`
             : null,
         ]
           .filter(Boolean)

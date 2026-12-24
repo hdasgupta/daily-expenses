@@ -19,7 +19,6 @@ import {
 } from "../../lib/locationTracker";
 import { formatDateKolkata, todayKolkata } from "../../utils/dates.js";
 
-
 function formatMonthLabel(ym) {
   if (!/^\d{4}-\d{2}$/.test(String(ym || ""))) return ym || "";
   const [y, m] = ym.split("-").map(Number);
@@ -245,7 +244,9 @@ export default function AuditPack() {
     try {
       const qs = new URLSearchParams({ month });
       if (locationId) qs.set("locationId", locationId);
-      const buffer = await fetchApiArrayBuffer(`/reports/audit-pack/download-html?${qs.toString()}`);
+      const buffer = await fetchApiArrayBuffer(
+        `/reports/audit-pack/download-html?${qs.toString()}`,
+      );
       const blob = new Blob([buffer], { type: "text/html;charset=utf-8" });
       const safeLoc = cleanLocationSlug(selectedLocationName);
       const fileName = `audit-pack-${month}${safeLoc ? `-${safeLoc}` : ""}.html`;
@@ -452,7 +453,8 @@ export default function AuditPack() {
               <FileText size={16} /> Included in Audit Pack HTML
             </strong>
             <div className="muted" style={{ fontSize: "0.86rem" }}>
-              Self-contained offline interactive HTML with <strong>tabbed navigation</strong>, live search &amp; filters, and clickable Expense Details popups covering:{" "}
+              Self-contained offline interactive HTML with <strong>tabbed navigation</strong>, live
+              search &amp; filters, and clickable Expense Details popups covering:{" "}
               <em>Executive Summary &amp; KPIs</em>, <em>Category Spend Breakdown</em>,{" "}
               <em>Survivor-Wise Breakdown</em>, <em>Full Expense Ledger</em>,{" "}
               <em>Diet Plan Entries</em>, <em>Stock-Out Consumption Summary</em>, and{" "}

@@ -47,7 +47,12 @@ export function createAnalyticsReportRouter() {
   );
   router.get("/reports/audit-pack/preview", auth, permit("report"), auditPackController.preview);
   router.get("/reports/audit-pack/download", auth, permit("report"), auditPackController.download);
-  router.get("/reports/audit-pack/download-html", auth, permit("report"), auditPackController.downloadHtml);
+  router.get(
+    "/reports/audit-pack/download-html",
+    auth,
+    permit("report"),
+    auditPackController.downloadHtml,
+  );
   router.post("/reports/email-pdf", auth, permit("report"), reportController.emailReport);
   router.post("/reports/schedule-email", auth, permit("report"), reportController.scheduleEmail);
   router.delete(
@@ -166,8 +171,18 @@ export function createAnalyticsReportRouter() {
     weeklyRecipeCostController.saveSpecialMapping,
   );
   router.post("/dashboard/query", auth, permit("dashboard"), dashboardController.queryReport);
-  router.post("/dashboard/export-xlsx", auth, permit("dashboard"), dashboardController.exportReportXlsx);
-  router.post("/dashboard/export-html", auth, permit("dashboard"), dashboardController.exportReportHtml);
+  router.post(
+    "/dashboard/export-xlsx",
+    auth,
+    permit("dashboard"),
+    dashboardController.exportReportXlsx,
+  );
+  router.post(
+    "/dashboard/export-html",
+    auth,
+    permit("dashboard"),
+    dashboardController.exportReportHtml,
+  );
   router.get(
     "/dashboard/filters/:reportKey",
     auth,

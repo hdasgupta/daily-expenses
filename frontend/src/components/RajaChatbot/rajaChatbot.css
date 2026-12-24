@@ -354,7 +354,8 @@
 
 /* Wake-word voice controls & blink highlights */
 @keyframes rajaInputBlink {
-  0%, 100% {
+  0%,
+  100% {
     outline: 3px solid rgba(23, 105, 170, 0.2);
     outline-offset: 2px;
     box-shadow: 0 0 0 0 rgba(23, 105, 170, 0);
@@ -373,7 +374,8 @@
 }
 
 @keyframes rajaButtonBlink {
-  0%, 100% {
+  0%,
+  100% {
     outline: 3px solid rgba(15, 118, 110, 0.25);
     outline-offset: 2px;
     transform: scale(1);

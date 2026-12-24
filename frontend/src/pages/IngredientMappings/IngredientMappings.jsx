@@ -174,32 +174,31 @@ export default function IngredientMappings() {
           </p>
         </div>
         <div className="form-actions">
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setCatModalOpen(true)}
-              title="Choose which categories are used for recipes and ingredient mapping"
-            >
-              <SlidersHorizontal size={15} />
-              Recipe Categories
-              {categories.length
-                ? ` (${categories.filter((c) => c.accepted).length}/${categories.length})`
-                : ""}
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={autoMapping}
-              onClick={handleRunAutoMap}
-              title="Run automatic matching only for unmapped ingredients"
-            >
-              <Sparkles size={15} />
-              {autoMapping ? "Auto-Mapping…" : "Auto-Map Unmapped"}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setCatModalOpen(true)}
+            title="Choose which categories are used for recipes and ingredient mapping"
+          >
+            <SlidersHorizontal size={15} />
+            Recipe Categories
+            {categories.length
+              ? ` (${categories.filter((c) => c.accepted).length}/${categories.length})`
+              : ""}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={autoMapping}
+            onClick={handleRunAutoMap}
+            title="Run automatic matching only for unmapped ingredients"
+          >
+            <Sparkles size={15} />
+            {autoMapping ? "Auto-Mapping…" : "Auto-Map Unmapped"}
+          </button>
+        </div>
       </div>
       <div className="card">
-
         <div className="ing-map-summary-grid">
           {[
             { key: "all", label: "Total Unique", value: summary.totalUnique },

@@ -247,7 +247,6 @@ async function ensureLocationGpsSchema() {
   }
 }
 
-
 export function normalizeMarketingWeekdays(raw) {
   if (raw === null || raw === undefined || raw === "") return [];
   const list = Array.isArray(raw)

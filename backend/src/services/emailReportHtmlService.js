@@ -19,7 +19,9 @@ function humanizeKey(key) {
 }
 
 function isNumericKey(text) {
-  return /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(String(text || ""));
+  return /amount|total|cost|qty|quantity|count|price|share|percent|value|spend/i.test(
+    String(text || ""),
+  );
 }
 
 function deriveBarsFromRows(rows, labelKey, valueKey, title, limit = 10) {
@@ -104,10 +106,26 @@ export function buildDashboardEmailHtml(dashboard = {}) {
 
 export function buildPeriodEmailHtml(period, report = {}) {
   const labels = {
-    daily: { title: "7-Day Expense Report", summaryKey: "dailySummary", summaryLabel: "Daily Summary" },
-    weekly: { title: "4-Week Expense Report", summaryKey: "weeklySummary", summaryLabel: "Weekly Summary" },
-    monthly: { title: "3-Month Expense Report", summaryKey: "monthlySummary", summaryLabel: "Monthly Summary" },
-    yearly: { title: "2-Year Expense Report", summaryKey: "yearlySummary", summaryLabel: "Yearly Summary" },
+    daily: {
+      title: "7-Day Expense Report",
+      summaryKey: "dailySummary",
+      summaryLabel: "Daily Summary",
+    },
+    weekly: {
+      title: "4-Week Expense Report",
+      summaryKey: "weeklySummary",
+      summaryLabel: "Weekly Summary",
+    },
+    monthly: {
+      title: "3-Month Expense Report",
+      summaryKey: "monthlySummary",
+      summaryLabel: "Monthly Summary",
+    },
+    yearly: {
+      title: "2-Year Expense Report",
+      summaryKey: "yearlySummary",
+      summaryLabel: "Yearly Summary",
+    },
   };
   const meta = labels[period] || labels.daily;
   const summaryRows = Array.isArray(report[meta.summaryKey]) ? report[meta.summaryKey] : [];
@@ -207,11 +225,12 @@ export function buildPeriodEmailHtml(period, report = {}) {
 export function buildScheduledReportHtml({ summary = {}, raw = [], generatedAt = "" } = {}) {
   const sumRows = Array.isArray(summary?.rows) ? summary.rows : [];
   const rawRows = Array.isArray(raw) ? raw : [];
-  const sumCols = (Array.isArray(summary?.columns) && summary.columns.length
-    ? summary.columns
-    : sumRows.length
-      ? Object.keys(sumRows[0])
-      : []
+  const sumCols = (
+    Array.isArray(summary?.columns) && summary.columns.length
+      ? summary.columns
+      : sumRows.length
+        ? Object.keys(sumRows[0])
+        : []
   ).map((c) => {
     const key = typeof c === "string" ? c : String(c?.key ?? c?.field ?? c?.label ?? "");
     const label = typeof c === "string" ? humanizeKey(c) : String(c?.label ?? humanizeKey(key));
@@ -232,13 +251,19 @@ export function buildScheduledReportHtml({ summary = {}, raw = [], generatedAt =
     return copy;
   });
 
-  const rawSumKey = rawCols.find((c) => /share_price|total_cost|price|amount|total|cost/i.test(c.key))?.key || "";
+  const rawSumKey =
+    rawCols.find((c) => /share_price|total_cost|price|amount|total|cost/i.test(c.key))?.key || "";
   const rawCatKey = rawCols.find((c) => /category/i.test(c.key))?.key || "";
   const rawSurvKey = rawCols.find((c) => /survivor/i.test(c.key))?.key || "";
   const totalSpend = rawSumKey
-    ? cleanedRaw.reduce((acc, r) => acc + (Number(String(r?.[rawSumKey] ?? "").replace(/[₹,\s]/g, "")) || 0), 0)
+    ? cleanedRaw.reduce(
+        (acc, r) => acc + (Number(String(r?.[rawSumKey] ?? "").replace(/[₹,\s]/g, "")) || 0),
+        0,
+      )
     : 0;
-  const linkedProofs = cleanedRaw.filter((r) => /^https?:\/\//i.test(String(r?.proof_url || "").trim())).length;
+  const linkedProofs = cleanedRaw.filter((r) =>
+    /^https?:\/\//i.test(String(r?.proof_url || "").trim()),
+  ).length;
 
   const bars = [];
   const catBar = deriveBarsFromRows(cleanedRaw, rawCatKey, rawSumKey, "Spend by Category", 10);
@@ -270,7 +295,11 @@ export function buildScheduledReportHtml({ summary = {}, raw = [], generatedAt =
 
   return buildInteractiveHtmlReport({
     title: String(summary?.title || "Scheduled Expense Report"),
-    subtitle: [summary?.rangeLabel, summary?.filterSummaryText, String(generatedAt || "").slice(0, 10)]
+    subtitle: [
+      summary?.rangeLabel,
+      summary?.filterSummaryText,
+      String(generatedAt || "").slice(0, 10),
+    ]
       .filter(Boolean)
       .join(" · "),
     storageKey: "scheduled-report-theme",
@@ -304,13 +333,19 @@ export function buildExpenseReportHtml(report = {}, config = {}) {
     report.total != null
       ? Number(report.total)
       : sumKey
-        ? rows.reduce((acc, r) => acc + (Number(String(r[sumKey] ?? "").replace(/[₹,\s]/g, "")) || 0), 0)
+        ? rows.reduce(
+            (acc, r) => acc + (Number(String(r[sumKey] ?? "").replace(/[₹,\s]/g, "")) || 0),
+            0,
+          )
         : null;
 
   const bars = [];
   const labelCol =
-    cols.find((c) => !/total|cost|amount|qty|quantity|count|price|share|percent|proof/i.test(c.key) && !/id$/i.test(c.key)) ||
-    cols[0];
+    cols.find(
+      (c) =>
+        !/total|cost|amount|qty|quantity|count|price|share|percent|proof/i.test(c.key) &&
+        !/id$/i.test(c.key),
+    ) || cols[0];
   if (rows.length && sumKey && labelCol && labelCol.key !== sumKey) {
     const b = deriveBarsFromRows(rows, labelCol.key, sumKey, `Spend by ${labelCol.label}`, 12);
     if (b) bars.push(b);
@@ -345,7 +380,13 @@ export function buildExpenseReportHtml(report = {}, config = {}) {
     });
   }
   if (!sections.length) {
-    sections.push({ id: "summary", label: "Report Data", columns: cols, rows, emptyText: "No data matched your filters." });
+    sections.push({
+      id: "summary",
+      label: "Report Data",
+      columns: cols,
+      rows,
+      emptyText: "No data matched your filters.",
+    });
   }
 
   return buildInteractiveHtmlReport({
@@ -354,7 +395,9 @@ export function buildExpenseReportHtml(report = {}, config = {}) {
     storageKey: "expense-report-theme",
     kpis: [
       { label: "Total Rows", value: String(rawRows.length || rows.length) },
-      ...(totalVal != null && Number.isFinite(totalVal) ? [{ label: "Total Amount", value: inr(totalVal) }] : []),
+      ...(totalVal != null && Number.isFinite(totalVal)
+        ? [{ label: "Total Amount", value: inr(totalVal) }]
+        : []),
       ...(report.periodLabel ? [{ label: "Period", value: String(report.periodLabel) }] : []),
     ],
     bars,

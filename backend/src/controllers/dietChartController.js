@@ -1500,7 +1500,10 @@ async function buildDietChartPeriodHtml({ startDate, endDate, locationId = "" })
     const byName =
       !byId && snap.name
         ? staticRecipes.find(
-            (r) => String(r.name || "").trim().toLowerCase() === String(snap.name).trim().toLowerCase(),
+            (r) =>
+              String(r.name || "")
+                .trim()
+                .toLowerCase() === String(snap.name).trim().toLowerCase(),
           ) || null
         : null;
     const catalog = byId || byName;
@@ -1514,7 +1517,8 @@ async function buildDietChartPeriodHtml({ startDate, endDate, locationId = "" })
           Array.isArray(snap.ingredients) && snap.ingredients.length > 0
             ? snap.ingredients
             : catalog.ingredients || [],
-        steps: Array.isArray(snap.steps) && snap.steps.length > 0 ? snap.steps : catalog.steps || [],
+        steps:
+          Array.isArray(snap.steps) && snap.steps.length > 0 ? snap.steps : catalog.steps || [],
       },
     };
   });
@@ -1522,7 +1526,9 @@ async function buildDietChartPeriodHtml({ startDate, endDate, locationId = "" })
   // Resolve ACTUAL stock-outs entered from Diet Chart ONLY (exact date + meal + recipe, never historical)
   const uniqueDates = [
     ...new Set(
-      enrichedEntries.map((row) => String(row?.date || "").slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)),
+      enrichedEntries
+        .map((row) => String(row?.date || "").slice(0, 10))
+        .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)),
     ),
   ];
   const actualStockOutByEntryKey = {};
@@ -1534,9 +1540,13 @@ async function buildDietChartPeriodHtml({ startDate, endDate, locationId = "" })
         const dayRows = await listDietChartStockOuts({ date: d, locationId }).catch(() => []);
         if (!Array.isArray(dayRows)) return;
         for (const r of dayRows) {
-          const rName = String(r?.recipeName || "").trim().toLowerCase();
+          const rName = String(r?.recipeName || "")
+            .trim()
+            .toLowerCase();
           if (!rName) continue;
-          const rMeal = String(r?.foodTiming || "").trim().toLowerCase();
+          const rMeal = String(r?.foodTiming || "")
+            .trim()
+            .toLowerCase();
           const mealKey = `${d}|${rMeal}|${rName}`;
           if (!actualStockOutByEntryKey[mealKey]) {
             actualStockOutByEntryKey[mealKey] = {
@@ -1582,7 +1592,9 @@ async function buildDietChartPeriodHtml({ startDate, endDate, locationId = "" })
     const batch = entriesList.slice(i, i + BATCH_SIZE);
     await Promise.all(
       batch.map(async ([key, rName]) => {
-        const plannedRes = await getPlannedStockOutForRecipe({ recipeName: rName }).catch(() => null);
+        const plannedRes = await getPlannedStockOutForRecipe({ recipeName: rName }).catch(
+          () => null,
+        );
         const plannedItems = Array.isArray(plannedRes?.items) ? plannedRes.items : [];
         if (plannedItems.length > 0) {
           plannedStockOutByRecipeKey[key] = {
@@ -1645,7 +1657,11 @@ export async function exportWeeklyDietChartHtml(req, res) {
   const locationId = /^\d+$/.test(rawLoc) ? rawLoc : "";
 
   const { weekStart, weekEnd } = getSundayToSaturdayBounds(date);
-  const html = await buildDietChartPeriodHtml({ startDate: weekStart, endDate: weekEnd, locationId });
+  const html = await buildDietChartPeriodHtml({
+    startDate: weekStart,
+    endDate: weekEnd,
+    locationId,
+  });
   const fileName = `weekly-diet-chart-${weekStart}-to-${weekEnd}.html`;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);

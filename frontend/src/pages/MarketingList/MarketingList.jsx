@@ -2679,89 +2679,89 @@ export default function MarketingList({ user, navigate }) {
             </div>
             {!hideItemDetailsFields ? (
               <>
-            <label>
-              Known item
-              <select
-                value={form.itemId}
-                onChange={(event) => change("itemId", event.target.value)}
-              >
-                <option value="">Custom / type item name</option>
-                {[...items]
-                  .sort((a, b) => {
-                    const countDiff = itemOrderMeta(b).count - itemOrderMeta(a).count;
-                    if (countDiff !== 0) return countDiff;
-                    const serverDiff = Number(b.order_count || 0) - Number(a.order_count || 0);
-                    if (serverDiff !== 0) return serverDiff;
-                    return String(a.name || "").localeCompare(String(b.name || ""));
-                  })
-                  .map((item) => {
-                    const meta = itemOrderMeta(item);
-                    const isAlreadyAdded =
-                      addedItemsForDateLocation.ids.has(String(item.id)) ||
-                      addedItemsForDateLocation.names.has(
-                        String(item.name || "")
-                          .trim()
-                          .toLowerCase(),
-                      );
-                    return (
-                      <option key={item.id} value={item.id} disabled={isAlreadyAdded}>
-                        {item.name}
-                        {meta.count > 0 ? ` (${meta.count})` : ""}
-                        {meta.priceLabel ? ` · ${meta.priceLabel}` : ""}
-                        {isAlreadyAdded ? " (Already added)" : ""}
+                <label>
+                  Known item
+                  <select
+                    value={form.itemId}
+                    onChange={(event) => change("itemId", event.target.value)}
+                  >
+                    <option value="">Custom / type item name</option>
+                    {[...items]
+                      .sort((a, b) => {
+                        const countDiff = itemOrderMeta(b).count - itemOrderMeta(a).count;
+                        if (countDiff !== 0) return countDiff;
+                        const serverDiff = Number(b.order_count || 0) - Number(a.order_count || 0);
+                        if (serverDiff !== 0) return serverDiff;
+                        return String(a.name || "").localeCompare(String(b.name || ""));
+                      })
+                      .map((item) => {
+                        const meta = itemOrderMeta(item);
+                        const isAlreadyAdded =
+                          addedItemsForDateLocation.ids.has(String(item.id)) ||
+                          addedItemsForDateLocation.names.has(
+                            String(item.name || "")
+                              .trim()
+                              .toLowerCase(),
+                          );
+                        return (
+                          <option key={item.id} value={item.id} disabled={isAlreadyAdded}>
+                            {item.name}
+                            {meta.count > 0 ? ` (${meta.count})` : ""}
+                            {meta.priceLabel ? ` · ${meta.priceLabel}` : ""}
+                            {isAlreadyAdded ? " (Already added)" : ""}
+                          </option>
+                        );
+                      })}
+                  </select>
+                </label>
+                <label>
+                  <span>
+                    Item name <RequiredStar />
+                  </span>
+                  <input
+                    required
+                    value={form.itemName}
+                    onChange={(event) => change("itemName", event.target.value)}
+                    placeholder="e.g. Potatoes"
+                  />
+                </label>
+                <label>
+                  Quantity
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={form.quantity}
+                    onChange={(event) => change("quantity", event.target.value)}
+                    placeholder="Quantity"
+                  />
+                </label>
+                <label>
+                  Unit
+                  <select
+                    value={form.unitId}
+                    onChange={(event) => change("unitId", event.target.value)}
+                  >
+                    <option value="">Choose unit</option>
+                    {units.map((unit) => (
+                      <option key={unit.id} value={unit.id}>
+                        {unit.name}
                       </option>
-                    );
-                  })}
-              </select>
-            </label>
-            <label>
-              <span>
-                Item name <RequiredStar />
-              </span>
-              <input
-                required
-                value={form.itemName}
-                onChange={(event) => change("itemName", event.target.value)}
-                placeholder="e.g. Potatoes"
-              />
-            </label>
-            <label>
-              Quantity
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={form.quantity}
-                onChange={(event) => change("quantity", event.target.value)}
-                placeholder="Quantity"
-              />
-            </label>
-            <label>
-              Unit
-              <select
-                value={form.unitId}
-                onChange={(event) => change("unitId", event.target.value)}
-              >
-                <option value="">Choose unit</option>
-                {units.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Original price (₹, optional)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.approximateCost}
-                onChange={(event) => change("approximateCost", event.target.value)}
-                placeholder="Auto-calculated if past data exists"
-              />
-              {autoCostHint && <small className="location-auto-hint">{autoCostHint}</small>}
-            </label>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Original price (₹, optional)
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.approximateCost}
+                    onChange={(event) => change("approximateCost", event.target.value)}
+                    placeholder="Auto-calculated if past data exists"
+                  />
+                  {autoCostHint && <small className="location-auto-hint">{autoCostHint}</small>}
+                </label>
               </>
             ) : null}
             <div className="marketing-list-form-actions">
@@ -3977,7 +3977,11 @@ export default function MarketingList({ user, navigate }) {
                   : "No weekdays selected"}
               </span>
             </div>
-            <div className="marketing-weekdays-modal-grid" role="group" aria-label="Select marketing weekdays">
+            <div
+              className="marketing-weekdays-modal-grid"
+              role="group"
+              aria-label="Select marketing weekdays"
+            >
               {WEEKDAY_OPTIONS.map((opt) => {
                 const active = draftWeekdays.includes(opt.value);
                 return (

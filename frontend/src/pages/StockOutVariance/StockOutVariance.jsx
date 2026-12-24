@@ -436,7 +436,10 @@ export default function StockOutVariance() {
                 const blob = new Blob([html], { type: "text/html;charset=utf-8" });
                 const stamp = new Date().toISOString().slice(0, 10);
                 void saveOrOpenBlob(blob, `planned-vs-actual-${stamp}.html`);
-                showToast("success", `Exported ${filteredRecipes.length} recipe(s) to interactive HTML.`);
+                showToast(
+                  "success",
+                  `Exported ${filteredRecipes.length} recipe(s) to interactive HTML.`,
+                );
               } catch (err) {
                 showToast("error", err?.message || "Failed to export Planned vs. Actual HTML.");
               }

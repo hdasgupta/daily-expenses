@@ -108,7 +108,8 @@ body,
 }
 
 /* Inputs, selects, textareas */
-.main-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.main-content
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 .main-content select,
 .main-content textarea,
 .modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
@@ -129,13 +130,16 @@ body,
     background-color 0.15s ease;
 }
 
-.main-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+.main-content
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
 .main-content select:focus,
 .main-content textarea:focus,
-.modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+.modal
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
 .modal select:focus,
 .modal textarea:focus,
-.diet-modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+.diet-modal
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
 .diet-modal select:focus,
 .diet-modal textarea:focus {
   outline: none;

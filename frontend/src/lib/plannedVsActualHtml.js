@@ -34,19 +34,27 @@ function formatGeneratedKolkata() {
   }).format(new Date());
 }
 
-export function buildPlannedVsActualHtml({
-  recipes = [],
-  summary = {},
-  filterSummary = "",
-} = {}) {
+export function buildPlannedVsActualHtml({ recipes = [], summary = {}, filterSummary = "" } = {}) {
   const cleanRecipes = (Array.isArray(recipes) ? recipes : []).map((rec) => ({
     recipeKey: String(rec?.recipeKey || rec?.recipeName || ""),
     recipeName: String(rec?.recipeName || "Recipe"),
     overallStatus: String(rec?.overallStatus || "ok"),
-    plannedCost: rec?.plannedCost != null && Number.isFinite(Number(rec.plannedCost)) ? Number(rec.plannedCost) : null,
-    avgActualCost: rec?.avgActualCost != null && Number.isFinite(Number(rec.avgActualCost)) ? Number(rec.avgActualCost) : null,
-    costDelta: rec?.costDelta != null && Number.isFinite(Number(rec.costDelta)) ? Number(rec.costDelta) : null,
-    costVariancePct: rec?.costVariancePct != null && Number.isFinite(Number(rec.costVariancePct)) ? Number(rec.costVariancePct) : null,
+    plannedCost:
+      rec?.plannedCost != null && Number.isFinite(Number(rec.plannedCost))
+        ? Number(rec.plannedCost)
+        : null,
+    avgActualCost:
+      rec?.avgActualCost != null && Number.isFinite(Number(rec.avgActualCost))
+        ? Number(rec.avgActualCost)
+        : null,
+    costDelta:
+      rec?.costDelta != null && Number.isFinite(Number(rec.costDelta))
+        ? Number(rec.costDelta)
+        : null,
+    costVariancePct:
+      rec?.costVariancePct != null && Number.isFinite(Number(rec.costVariancePct))
+        ? Number(rec.costVariancePct)
+        : null,
     cookedCount: Number(rec?.cookedCount || rec?.cookCount || 0),
     needsAttention: Boolean(rec?.needsAttention),
     items: (Array.isArray(rec?.items) ? rec.items : []).map((it) => ({

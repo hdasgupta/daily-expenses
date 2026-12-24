@@ -740,7 +740,8 @@ export async function sendPasswordOtp(email, otp, ttlMinutes) {
 }
 
 function buildReportAttachment(content, baseName, options = {}) {
-  const buf = typeof content === "string" ? Buffer.from(content, "utf8") : Buffer.from(content || "");
+  const buf =
+    typeof content === "string" ? Buffer.from(content, "utf8") : Buffer.from(content || "");
   const looksLikePdf = buf.length >= 4 && buf.subarray(0, 4).toString("ascii") === "%PDF";
   const isHtml = options.isHtml === true || typeof content === "string" || !looksLikePdf;
   return {

@@ -1766,46 +1766,47 @@ export default function RecipeMaster({ user }) {
         <div>
           <h1>Recipe Master</h1>
           <p>
-            Browse, search, and manage recipes with ingredients, cooking steps, and approximate costs.
+            Browse, search, and manage recipes with ingredients, cooking steps, and approximate
+            costs.
           </p>
         </div>
         <div className="form-actions">
-        <button
-          type="button"
-          className="diet-secondary"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
-          disabled={loading || refreshing}
-          onClick={() => void loadRecipesData({ bypassCache: true, showSuccessToast: true })}
-          title="Refresh recipes"
-          aria-label="Refresh recipes"
-        >
-          <RefreshCw size={15} className={refreshing ? "spin" : ""} />
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </button>
-        <button
-          type="button"
-          className="diet-secondary"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
-          disabled={loading || !filtered.length}
-          onClick={() => {
-            try {
-              const html = buildRecipeMasterHtml({
-                recipes: filtered,
-                filterSummary: stickyFilterSummaryText || "",
-              });
-              const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-              const stamp = new Date().toISOString().slice(0, 10);
-              void saveOrOpenBlob(blob, `recipe-master-${stamp}.html`);
-              showToast("success", `Exported ${filtered.length} recipes to interactive HTML.`);
-            } catch (err) {
-              showToast("error", err?.message || "Failed to export Recipe Master HTML.");
-            }
-          }}
-          title={`Download ${filtered.length} recipe(s) as offline interactive HTML`}
-        >
-          <Download size={15} />
-          Download HTML
-        </button>
+          <button
+            type="button"
+            className="diet-secondary"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
+            disabled={loading || refreshing}
+            onClick={() => void loadRecipesData({ bypassCache: true, showSuccessToast: true })}
+            title="Refresh recipes"
+            aria-label="Refresh recipes"
+          >
+            <RefreshCw size={15} className={refreshing ? "spin" : ""} />
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
+          <button
+            type="button"
+            className="diet-secondary"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
+            disabled={loading || !filtered.length}
+            onClick={() => {
+              try {
+                const html = buildRecipeMasterHtml({
+                  recipes: filtered,
+                  filterSummary: stickyFilterSummaryText || "",
+                });
+                const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+                const stamp = new Date().toISOString().slice(0, 10);
+                void saveOrOpenBlob(blob, `recipe-master-${stamp}.html`);
+                showToast("success", `Exported ${filtered.length} recipes to interactive HTML.`);
+              } catch (err) {
+                showToast("error", err?.message || "Failed to export Recipe Master HTML.");
+              }
+            }}
+            title={`Download ${filtered.length} recipe(s) as offline interactive HTML`}
+          >
+            <Download size={15} />
+            Download HTML
+          </button>
         </div>
       </div>
       {showFloatingFilters ? (

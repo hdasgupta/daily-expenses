@@ -78,7 +78,11 @@ const REQUEST_BODY_OVERRIDES = {
           type: "object",
           required: ["newPin"],
           properties: {
-            currentPin: { type: "string", pattern: "^\\d{4}$", description: "Required when changing an existing PIN" },
+            currentPin: {
+              type: "string",
+              pattern: "^\\d{4}$",
+              description: "Required when changing an existing PIN",
+            },
             newPin: { type: "string", pattern: "^\\d{4}$" },
           },
         },

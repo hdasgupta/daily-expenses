@@ -5,7 +5,15 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Filter, LocateFixed, RefreshCw, ShoppingCart, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  LocateFixed,
+  RefreshCw,
+  ShoppingCart,
+  X,
+} from "lucide-react";
 import { api, showToast } from "../../lib/api";
 import {
   describeAutoMatchReason,
@@ -97,12 +105,19 @@ export default function StockCoverage() {
     if (!targetName) return;
     const findMatch = (list) => {
       const needle = targetName.toLowerCase();
-      const exact = list.find((r) => String(r?.name || "").trim().toLowerCase() === needle);
+      const exact = list.find(
+        (r) =>
+          String(r?.name || "")
+            .trim()
+            .toLowerCase() === needle,
+      );
       if (exact) return exact;
       const baseNeedle = needle.split("(")[0].trim();
       return (
         list.find((r) => {
-          const rName = String(r?.name || "").trim().toLowerCase();
+          const rName = String(r?.name || "")
+            .trim()
+            .toLowerCase();
           return (
             rName.split("(")[0].trim() === baseNeedle ||
             rName.includes(needle) ||
@@ -155,7 +170,11 @@ export default function StockCoverage() {
           ),
           inStockItemNameSet: new Set(
             Array.isArray(metaRes.inStockItemNames)
-              ? metaRes.inStockItemNames.map((n) => String(n || "").trim().toLowerCase())
+              ? metaRes.inStockItemNames.map((n) =>
+                  String(n || "")
+                    .trim()
+                    .toLowerCase(),
+                )
               : [],
           ),
           stockStatusByItemId:
@@ -270,7 +289,6 @@ export default function StockCoverage() {
     }
   };
 
-
   const ensureMarketingMeta = useCallback(async () => {
     if (metaLoaded && marketingHistoryLoaded) {
       return { categories: metaCategories, units: metaUnits, history: marketingHistoryRows };
@@ -281,9 +299,21 @@ export default function StockCoverage() {
         metaLoaded ? Promise.resolve(metaUnits) : api("/meta/units"),
         marketingHistoryLoaded ? Promise.resolve(marketingHistoryRows) : api("/marketing-list"),
       ]);
-      const cats = Array.isArray(catsRes) ? catsRes : Array.isArray(catsRes?.rows) ? catsRes.rows : [];
-      const uns = Array.isArray(unitsRes) ? unitsRes : Array.isArray(unitsRes?.rows) ? unitsRes.rows : [];
-      const hist = Array.isArray(histRes) ? histRes : Array.isArray(histRes?.rows) ? histRes.rows : [];
+      const cats = Array.isArray(catsRes)
+        ? catsRes
+        : Array.isArray(catsRes?.rows)
+          ? catsRes.rows
+          : [];
+      const uns = Array.isArray(unitsRes)
+        ? unitsRes
+        : Array.isArray(unitsRes?.rows)
+          ? unitsRes.rows
+          : [];
+      const hist = Array.isArray(histRes)
+        ? histRes
+        : Array.isArray(histRes?.rows)
+          ? histRes.rows
+          : [];
       setMetaCategories(cats);
       setMetaUnits(uns);
       setMetaLoaded(true);
@@ -295,13 +325,18 @@ export default function StockCoverage() {
     }
   }, [metaLoaded, metaCategories, metaUnits, marketingHistoryLoaded, marketingHistoryRows]);
 
-
   const findLastPurchasedEntry = useCallback((itemId, itemName, historyRows) => {
     const cleanItemId = String(itemId || "").trim();
-    const cleanName = String(itemName || "").trim().toLowerCase();
+    const cleanName = String(itemName || "")
+      .trim()
+      .toLowerCase();
     const matches = (historyRows || []).filter((row) => {
       const sameId = cleanItemId && String(row.item_id || "").trim() === cleanItemId;
-      const sameName = cleanName && String(row.item_name || "").trim().toLowerCase() === cleanName;
+      const sameName =
+        cleanName &&
+        String(row.item_name || "")
+          .trim()
+          .toLowerCase() === cleanName;
       if (!sameId && !sameName) return false;
       const qty = Number(row.purchased_quantity || row.quantity || 0);
       return qty > 0;
@@ -358,12 +393,18 @@ export default function StockCoverage() {
   }, []);
 
   const matchUnitId = useCallback((unitLabel, unitsList) => {
-    const clean = String(unitLabel || "").trim().toLowerCase();
+    const clean = String(unitLabel || "")
+      .trim()
+      .toLowerCase();
     if (!clean || !Array.isArray(unitsList)) return "";
     const exact = unitsList.find(
       (u) =>
-        String(u.symbol || "").trim().toLowerCase() === clean ||
-        String(u.name || "").trim().toLowerCase() === clean,
+        String(u.symbol || "")
+          .trim()
+          .toLowerCase() === clean ||
+        String(u.name || "")
+          .trim()
+          .toLowerCase() === clean,
     );
     return exact ? String(exact.id) : "";
   }, []);
@@ -396,7 +437,9 @@ export default function StockCoverage() {
       const preferredUnitLabel = String(it?.finalBalance?.unit || it?.baseLabel || "");
       const catCacheKey = it?.itemId
         ? String(it.itemId)
-        : `name:${String(it?.itemName || "").trim().toLowerCase()}`;
+        : `name:${String(it?.itemName || "")
+            .trim()
+            .toLowerCase()}`;
       const initialLast = findLastPurchasedEntry(it?.itemId, it?.itemName, marketingHistoryRows);
       const cachedCatId =
         itemCategoryMap[catCacheKey] ||
@@ -458,9 +501,7 @@ export default function StockCoverage() {
         const nextCatId = prev.categoryId || resolvedCatId;
         const resolvedCatName =
           prev.categoryName ||
-          (nextCatId
-            ? categories.find((c) => String(c.id) === String(nextCatId))?.name || ""
-            : "");
+          (nextCatId ? categories.find((c) => String(c.id) === String(nextCatId))?.name || "" : "");
         return {
           ...prev,
           quantity: lastEntry?.quantity || prev.quantity,
@@ -477,7 +518,9 @@ export default function StockCoverage() {
           prev && prev.item?.key === it.key ? { ...prev, categoryLoading: false } : prev,
         );
       } else if (categories.length) {
-        const cleanItemName = String(it?.itemName || "").trim().toLowerCase();
+        const cleanItemName = String(it?.itemName || "")
+          .trim()
+          .toLowerCase();
         for (const cat of categories) {
           try {
             const catItems = await api(`/meta/items/${cat.id}`);
@@ -490,7 +533,9 @@ export default function StockCoverage() {
               (row) =>
                 (it?.itemId && String(row.id) === String(it.itemId)) ||
                 (cleanItemName &&
-                  String(row.name || "").trim().toLowerCase() === cleanItemName),
+                  String(row.name || "")
+                    .trim()
+                    .toLowerCase() === cleanItemName),
             );
             if (hit) {
               const foundCatId = String(cat.id);
@@ -575,7 +620,6 @@ export default function StockCoverage() {
       setMarketingSaving(false);
     }
   };
-
 
   const selectedLocationName = useMemo(() => {
     if (!locationId) return "All Locations";
@@ -980,7 +1024,11 @@ export default function StockCoverage() {
                                 title="Add item to Marketing List on nearest marketing date"
                               >
                                 <ShoppingCart size={12} />
-                                <span>{it.overallStatus === "shortfall" ? "Add Shortfall" : "Add to List"}</span>
+                                <span>
+                                  {it.overallStatus === "shortfall"
+                                    ? "Add Shortfall"
+                                    : "Add to List"}
+                                </span>
                               </button>
                             ) : null}
                           </td>
@@ -1332,8 +1380,8 @@ export default function StockCoverage() {
                   ) : recipe ? (
                     <>
                       <p className="diet-muted">
-                        {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min · Cook{" "}
-                        {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}
+                        {recipe.category} · {recipe.region} · Prep {recipe.prepMinutes || 0} min ·
+                        Cook {recipe.cookMinutes || 0} min · Serves {recipe.servings || 2}
                         {recipe.approxRecipePrice != null
                           ? ` · ₹${Number(recipe.approxRecipePrice).toFixed(2)}`
                           : ""}
@@ -1341,14 +1389,16 @@ export default function StockCoverage() {
                       <h3>Ingredients</h3>
                       <div className="diet-ingredients">
                         {ingredients.map((ingredient, i) => {
-                          const ingName = typeof ingredient === "string" ? ingredient : ingredient.name;
+                          const ingName =
+                            typeof ingredient === "string" ? ingredient : ingredient.name;
                           const ingKey = String(ingName || "")
                             .trim()
                             .toLowerCase()
                             .replace(/\s+/g, " ");
                           const mapped = ingredientMeta.mappedItems?.[ingKey];
                           const stockStatus = resolveIngredientStockStatus({
-                            ingredient: typeof ingredient === "string" ? { name: ingredient } : ingredient,
+                            ingredient:
+                              typeof ingredient === "string" ? { name: ingredient } : ingredient,
                             mapped,
                             ingKey,
                             stockStatusByItemId: ingredientMeta.stockStatusByItemId,
@@ -1368,14 +1418,17 @@ export default function StockCoverage() {
                                 ) : stockStatus === "low_stock" ? (
                                   <span className="diet-stock-badge low-stock">Low Stock</span>
                                 ) : stockStatus ? (
-                                  <span className="diet-stock-badge out-of-stock">Out of Stock</span>
+                                  <span className="diet-stock-badge out-of-stock">
+                                    Out of Stock
+                                  </span>
                                 ) : null}
                               </span>
                               <strong>
                                 {typeof ingredient === "string"
                                   ? "As needed"
-                                  : [ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") ||
-                                    "As needed"}
+                                  : [ingredient.quantity, ingredient.unit]
+                                      .filter(Boolean)
+                                      .join(" ") || "As needed"}
                               </strong>
                             </div>
                           );
@@ -1412,10 +1465,7 @@ export default function StockCoverage() {
       {marketingModal
         ? (() => {
             const locWeekdays = getWeekdaysForLocation(marketingModal.locationId);
-            const prevDate = getPrevMarketingDate(
-              marketingModal.purchaseDate,
-              locWeekdays,
-            );
+            const prevDate = getPrevMarketingDate(marketingModal.purchaseDate, locWeekdays);
             const nextDate = getNextMarketingDate(marketingModal.purchaseDate, locWeekdays);
             const chosenLoc = locations.find(
               (l) => String(l.id) === String(marketingModal.locationId),
@@ -1609,7 +1659,9 @@ export default function StockCoverage() {
                           }}
                         >
                           <option value="">
-                            {marketingModal.unitLabel ? `Default (${marketingModal.unitLabel})` : "Unit"}
+                            {marketingModal.unitLabel
+                              ? `Default (${marketingModal.unitLabel})`
+                              : "Unit"}
                           </option>
                           {metaUnits.map((u) => (
                             <option key={u.id} value={String(u.id)}>
@@ -1631,7 +1683,9 @@ export default function StockCoverage() {
                         value={marketingModal.price}
                         onChange={(e) =>
                           setMarketingModal((prev) =>
-                            prev ? { ...prev, price: e.target.value, priceHint: "Edited manually" } : prev,
+                            prev
+                              ? { ...prev, price: e.target.value, priceHint: "Edited manually" }
+                              : prev,
                           )
                         }
                       />

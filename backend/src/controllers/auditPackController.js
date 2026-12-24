@@ -4,7 +4,11 @@
  * @exports preview, download, downloadHtml
  */
 
-import { generateAuditPackHtml, generateAuditPackPdf, getAuditPackPreview } from "../services/auditPackService.js";
+import {
+  generateAuditPackHtml,
+  generateAuditPackPdf,
+  getAuditPackPreview,
+} from "../services/auditPackService.js";
 
 export async function preview(req, res) {
   const month = String(req.query.month || "").trim();

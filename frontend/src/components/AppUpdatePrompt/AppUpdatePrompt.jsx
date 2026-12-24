@@ -130,10 +130,7 @@ export default function AppUpdatePrompt() {
       if (result?.status === "permission_required") {
         setReadyFileName(result.fileName || updateInfo.apkName);
         setPermissionRequired(true);
-        showToast(
-          "info",
-          'Allow "Install unknown apps" for Daily Expenses, then tap Install Now.',
-        );
+        showToast("info", 'Allow "Install unknown apps" for Daily Expenses, then tap Install Now.');
       } else if (result?.status === "installer_launched") {
         setReadyFileName(result.fileName || updateInfo.apkName);
         showToast("success", "Opening installer…");
@@ -177,7 +174,8 @@ export default function AppUpdatePrompt() {
           </div>
         </div>
 
-        {(Array.isArray(updateInfo.changes) && updateInfo.changes.length > 0) || updateInfo.notes ? (
+        {(Array.isArray(updateInfo.changes) && updateInfo.changes.length > 0) ||
+        updateInfo.notes ? (
           <div
             className="card"
             style={{

@@ -237,7 +237,8 @@ const FAQ_ITEMS = [
   {
     id: "upd-3",
     category: "Reminders & Updates",
-    question: "Why does the Android updater ask me to tap 'Install Now' instead of installing silently?",
+    question:
+      "Why does the Android updater ask me to tap 'Install Now' instead of installing silently?",
     answer:
       "Standard non-rooted Android devices block completely unattended silent APK installs for security. Pre-downloading in the background makes updating a single tap once the file is ready.",
   },
@@ -246,7 +247,7 @@ const FAQ_ITEMS = [
     category: "Reminders & Updates",
     question: "How does the web app refresh when a new build is deployed?",
     answer:
-      "On startup, when returning to a backgrounded tab, or on bfcache restore, the web app checks `/version.json` with `cache: \"no-store\"`. If a newer build ID is live, it clears caches and reloads seamlessly with a loop guard.",
+      'On startup, when returning to a backgrounded tab, or on bfcache restore, the web app checks `/version.json` with `cache: "no-store"`. If a newer build ID is live, it clears caches and reloads seamlessly with a loop guard.',
   },
 
   // Gestures & UI
@@ -292,7 +293,7 @@ const FAQ_ITEMS = [
     category: "Raja Assistant",
     question: "What can I ask Raja to do?",
     answer:
-      "Raja is a text-only assistant that can:\n• Answer questions about any app feature or gesture.\n• Open pages (e.g., *\"Open Diet Chart\"*, *\"Open FAQ\"*, *\"List pages\"*).\n• Walk through page filters (**\"Open filter\"**), summarize your selections, and show the page's original **Submit** button.\n• Scroll sections, paginate (*\"Next page\"*, *\"Page 2\"*), and trigger safe actions like *\"Download Excel\"*.",
+      'Raja is a text-only assistant that can:\n• Answer questions about any app feature or gesture.\n• Open pages (e.g., *"Open Diet Chart"*, *"Open FAQ"*, *"List pages"*).\n• Walk through page filters (**"Open filter"**), summarize your selections, and show the page\'s original **Submit** button.\n• Scroll sections, paginate (*"Next page"*, *"Page 2"*), and trigger safe actions like *"Download Excel"*.',
   },
   {
     id: "raja-2",
@@ -363,7 +364,11 @@ function renderInlineFormatted(text, keyPrefix) {
           href={token}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ color: "var(--primary, #1769aa)", textDecoration: "underline", wordBreak: "break-all" }}
+          style={{
+            color: "var(--primary, #1769aa)",
+            textDecoration: "underline",
+            wordBreak: "break-all",
+          }}
         >
           {token}
         </a>,
@@ -379,7 +384,9 @@ function renderInlineFormatted(text, keyPrefix) {
 }
 
 function renderAnswer(answer, id) {
-  const lines = String(answer || "").split("\n").filter((l) => l.trim().length > 0);
+  const lines = String(answer || "")
+    .split("\n")
+    .filter((l) => l.trim().length > 0);
   const bullets = [];
   const paragraphs = [];
 
@@ -400,7 +407,15 @@ function renderAnswer(answer, id) {
     <div style={{ fontSize: "0.92rem", color: "var(--text, inherit)" }}>
       {paragraphs}
       {bullets.length > 0 ? (
-        <ul style={{ margin: "4px 0 0", paddingLeft: "18px", display: "grid", gap: "6px", lineHeight: 1.5 }}>
+        <ul
+          style={{
+            margin: "4px 0 0",
+            paddingLeft: "18px",
+            display: "grid",
+            gap: "6px",
+            lineHeight: 1.5,
+          }}
+        >
           {bullets.map((b, i) => (
             <li key={`${id}-li-${i}`}>{renderInlineFormatted(b, `${id}-li-${i}`)}</li>
           ))}
@@ -532,7 +547,8 @@ export default function Faq() {
       {filteredItems.length === 0 ? (
         <section className="card" style={{ padding: "24px", textAlign: "center" }}>
           <p style={{ margin: 0, opacity: 0.75 }}>
-            No matching questions found for &ldquo;{search}&rdquo;. Try another keyword or ask <strong>Raja</strong> in the chat.
+            No matching questions found for &ldquo;{search}&rdquo;. Try another keyword or ask{" "}
+            <strong>Raja</strong> in the chat.
           </p>
         </section>
       ) : (

@@ -62,10 +62,11 @@ function buildBarChartXml({
       const colLetter = colIndexToLetter(catColsCount + idx + 1);
       const txRef = `${safeSheet}!$${colLetter}$${headerRow}`;
       const valRef = `${safeSheet}!$${colLetter}$${dataStartRow}:$${colLetter}$${dataEndRow}`;
-      const rawHex = String(s?.color || "").replace("#", "").trim().toUpperCase();
-      const hex = /^[0-9A-F]{6}$/.test(rawHex)
-        ? rawHex
-        : CHART_PALETTE[idx % CHART_PALETTE.length];
+      const rawHex = String(s?.color || "")
+        .replace("#", "")
+        .trim()
+        .toUpperCase();
+      const hex = /^[0-9A-F]{6}$/.test(rawHex) ? rawHex : CHART_PALETTE[idx % CHART_PALETTE.length];
       return `<c:ser>
         <c:idx val="${idx}"/>
         <c:order val="${idx}"/>
@@ -239,7 +240,8 @@ ${anchorXml}
 
 export async function injectNativeBarCharts(xlsxBuffer, chartSpecs = []) {
   const validCharts = (Array.isArray(chartSpecs) ? chartSpecs : []).filter(
-    (c) => Array.isArray(c?.seriesList) && c.seriesList.length > 0 && c.dataEndRow >= c.dataStartRow,
+    (c) =>
+      Array.isArray(c?.seriesList) && c.seriesList.length > 0 && c.dataEndRow >= c.dataStartRow,
   );
   if (!validCharts.length) {
     return xlsxBuffer;
@@ -306,7 +308,10 @@ ${relEntries.join("\n")}
   if (zip.file(sheet1RelsPath)) {
     const relsXml = await zip.file(sheet1RelsPath).async("string");
     if (!relsXml.includes("rIdChartDrawing1")) {
-      zip.file(sheet1RelsPath, relsXml.replace("</Relationships>", `${drawingRelTag}</Relationships>`));
+      zip.file(
+        sheet1RelsPath,
+        relsXml.replace("</Relationships>", `${drawingRelTag}</Relationships>`),
+      );
     }
   } else {
     zip.file(

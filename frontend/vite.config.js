@@ -64,7 +64,7 @@ function webBuildVersionPlugin() {
     transformIndexHtml(html) {
       return html.replace(
         /<meta\s+name=["']app-build-version["']\s+content=["'][^"']*["']\s*\/?\s*>/i,
-        `<meta name="app-build-version" content="${APP_VERSION}" data-build-id="${BUILD_ID}" />`
+        `<meta name="app-build-version" content="${APP_VERSION}" data-build-id="${BUILD_ID}" />`,
       );
     },
     generateBundle() {
@@ -78,7 +78,7 @@ function webBuildVersionPlugin() {
             builtAt: new Date().toISOString(),
           },
           null,
-          2
+          2,
         ),
       });
     },

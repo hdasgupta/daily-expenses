@@ -200,7 +200,10 @@ html.dark .cov-tab.cov-tab-in-stock.is-active {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .cov-add-mkt-btn:hover {

@@ -809,8 +809,8 @@ export default function JobStatus({ user, navigate }) {
           <strong>Scheduled dashboard emails</strong>
 
           <span>
-            Created from Dashboard detail pages. Each job sends one interactive HTML report to its owner at the selected
-            time.
+            Created from Dashboard detail pages. Each job sends one interactive HTML report to its
+            owner at the selected time.
           </span>
         </div>
 

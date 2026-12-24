@@ -182,19 +182,34 @@ export function createMarketingInventoryRouter() {
     inventoryController.batchRecipeStockOut,
   );
   router.get("/marketing-locations", auth, marketingController.listLocations);
-  router.post("/marketing-locations", auth, requireManagerOrAdmin, marketingController.createLocation);
+  router.post(
+    "/marketing-locations",
+    auth,
+    requireManagerOrAdmin,
+    marketingController.createLocation,
+  );
   router.post(
     "/marketing-locations/track-selection",
     auth,
     marketingController.trackLocationSelection,
   );
-  router.put("/marketing-locations/:id", auth, requireManagerOrAdmin, marketingController.updateLocation);
+  router.put(
+    "/marketing-locations/:id",
+    auth,
+    requireManagerOrAdmin,
+    marketingController.updateLocation,
+  );
   router.put(
     "/marketing-locations/:id/marketing-weekdays",
     auth,
     marketingController.updateLocationMarketingWeekdays,
   );
-  router.delete("/marketing-locations/:id", auth, requireManagerOrAdmin, marketingController.deleteLocation);
+  router.delete(
+    "/marketing-locations/:id",
+    auth,
+    requireManagerOrAdmin,
+    marketingController.deleteLocation,
+  );
   router.post("/marketing-list/send-email", marketingController.sendScheduledEmail);
 
   return router;
