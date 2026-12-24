@@ -996,6 +996,7 @@ export default function Expense({ user } = {}) {
   const scanSeqRef = useRef(0);
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
+  const isMarketingLocked = Boolean(hasLinkedMarketingList && !editingId);
   const holidayInfo = useHolidayTheme(form.expenseDate);
   const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-expense", false);
   useEffect(() => {
@@ -2638,7 +2639,10 @@ export default function Expense({ user } = {}) {
                 type="date"
                 max={today()}
                 value={form.expenseDate}
+                readOnly={isMarketingLocked}
+                disabled={isMarketingLocked}
                 onChange={(e) => {
+                  if (isMarketingLocked) return;
                   setDate(e.target.value);
                   updateField("expenseDate", e.target.value);
                   setPage(1);
@@ -2662,6 +2666,7 @@ export default function Expense({ user } = {}) {
                 <button
                   type="button"
                   className="secondary date-nav-btn"
+                  disabled={isMarketingLocked}
                   onClick={() => {
                     triggerExpenseDateSwipe("prev", () => {
                       const target = shiftIsoDate(form.expenseDate || today(), -1);
@@ -2676,7 +2681,7 @@ export default function Expense({ user } = {}) {
                 <button
                   type="button"
                   className="secondary date-nav-btn"
-                  disabled={form.expenseDate === today()}
+                  disabled={isMarketingLocked || form.expenseDate === today()}
                   onClick={() => {
                     const target = today();
                     setDate(target);
@@ -2689,7 +2694,7 @@ export default function Expense({ user } = {}) {
                 <button
                   type="button"
                   className="secondary date-nav-btn"
-                  disabled={!form.expenseDate || form.expenseDate >= today()}
+                  disabled={isMarketingLocked || !form.expenseDate || form.expenseDate >= today()}
                   onClick={() => {
                     triggerExpenseDateSwipe("next", () => {
                       const candidate = shiftIsoDate(form.expenseDate || today(), 1);
@@ -2721,7 +2726,7 @@ export default function Expense({ user } = {}) {
                   className="secondary"
                   style={{ padding: "2px 8px", fontSize: 11.5 }}
                   onClick={handleAutoDetectLocation}
-                  disabled={detectingGps || !locations.length}
+                  disabled={isMarketingLocked || detectingGps || !locations.length}
                   title="Auto-select nearest location using GPS"
                 >
                   <LocateFixed size={13} />
@@ -2730,6 +2735,7 @@ export default function Expense({ user } = {}) {
               </span>
               <select
                 value={hasLinkedMarketingList || editingId ? form.locationId : filterLocationId}
+                disabled={isMarketingLocked}
                 onChange={(e) => {
                   const val = e.target.value;
                   userChoseLocationRef.current = Boolean(val);
@@ -2766,6 +2772,7 @@ export default function Expense({ user } = {}) {
               <select
                 value={hasLinkedMarketingList || editingId ? form.categoryId : filterCategoryId}
                 required={hasLinkedMarketingList || Boolean(editingId)}
+                disabled={isMarketingLocked}
                 onChange={(e) => {
                   const val = e.target.value;
                   updateField("categoryId", val);
@@ -2833,7 +2840,7 @@ export default function Expense({ user } = {}) {
                         updateField("otherItem", "");
                       }
                     }}
-                    disabled={!form.categoryId}
+                    disabled={isMarketingLocked || !form.categoryId}
                   >
                     <option value={TOTAL_ITEM}>Total</option>
 
@@ -2854,8 +2861,12 @@ export default function Expense({ user } = {}) {
                     </span>
                     <input
                       required
+                      readOnly={isMarketingLocked}
                       value={form.otherItem}
-                      onChange={(e) => updateField("otherItem", e.target.value)}
+                      onChange={(e) => {
+                        if (isMarketingLocked) return;
+                        updateField("otherItem", e.target.value);
+                      }}
                     />
                   </label>
                 ) : null}
@@ -2866,8 +2877,12 @@ export default function Expense({ user } = {}) {
                     type="number"
                     min="0"
                     step="0.0001"
+                    readOnly={isMarketingLocked}
                     value={form.quantity}
-                    onChange={(e) => updateField("quantity", e.target.value)}
+                    onChange={(e) => {
+                      if (isMarketingLocked) return;
+                      updateField("quantity", e.target.value);
+                    }}
                   />
                 </label>
 
@@ -2875,7 +2890,11 @@ export default function Expense({ user } = {}) {
                   Unit
                   <select
                     value={form.unitId}
-                    onChange={(e) => updateField("unitId", e.target.value)}
+                    disabled={isMarketingLocked}
+                    onChange={(e) => {
+                      if (isMarketingLocked) return;
+                      updateField("unitId", e.target.value);
+                    }}
                   >
                     <option value="">No unit</option>
 
@@ -2944,8 +2963,12 @@ export default function Expense({ user } = {}) {
                   Comment
                   <textarea
                     rows="3"
+                    readOnly={isMarketingLocked}
                     value={form.comment}
-                    onChange={(e) => updateField("comment", e.target.value)}
+                    onChange={(e) => {
+                      if (isMarketingLocked) return;
+                      updateField("comment", e.target.value);
+                    }}
                   />
                 </label>
 
