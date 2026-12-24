@@ -21,6 +21,16 @@ import {
 } from "../../lib/appUpdater";
 
 export const APK_DOWNLOAD_PROGRESS_EVENT = "daily-expenses:apk-download-progress";
+export const AUTO_UPDATE_STORAGE_KEY = "ui:auto_update_enabled";
+export const AUTO_UPDATE_CHANGED_EVENT = "ui:auto-update-changed";
+
+export function isAutoUpdateEnabled() {
+  try {
+    return window.localStorage.getItem(AUTO_UPDATE_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 export default function AppUpdatePrompt() {
   const [updateInfo, setUpdateInfo] = useState(null);
@@ -104,12 +114,23 @@ export default function AppUpdatePrompt() {
   }, []);
 
   useEffect(() => {
-    // Auto-check and silently pre-download shortly after startup on native Android only
-    if (!isNativeAndroid()) return undefined;
+    // Auto-check and silently pre-download shortly after startup on native Android only when enabled
+    if (!isNativeAndroid() || !isAutoUpdateEnabled()) return undefined;
     const timer = window.setTimeout(() => {
       void runCheck({ manual: false });
     }, 2500);
     return () => window.clearTimeout(timer);
+  }, [runCheck]);
+
+  useEffect(() => {
+    const onAutoUpdateChanged = (e) => {
+      if (!isNativeAndroid()) return;
+      if (e?.detail?.enabled && !silentStartedRef.current) {
+        void runCheck({ manual: false });
+      }
+    };
+    window.addEventListener(AUTO_UPDATE_CHANGED_EVENT, onAutoUpdateChanged);
+    return () => window.removeEventListener(AUTO_UPDATE_CHANGED_EVENT, onAutoUpdateChanged);
   }, [runCheck]);
 
   useEffect(() => {

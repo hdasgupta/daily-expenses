@@ -18,7 +18,12 @@ const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 30
 import { APP_VERSION } from "../../lib/appVersion";
 import Modal from "../Modal/Modal";
 import RequirementsModal from "../RequirementsModal/RequirementsModal";
-import AppUpdatePrompt, { APK_DOWNLOAD_PROGRESS_EVENT } from "../AppUpdatePrompt/AppUpdatePrompt";
+import AppUpdatePrompt, {
+  APK_DOWNLOAD_PROGRESS_EVENT,
+  AUTO_UPDATE_CHANGED_EVENT,
+  AUTO_UPDATE_STORAGE_KEY,
+  isAutoUpdateEnabled,
+} from "../AppUpdatePrompt/AppUpdatePrompt";
 import { triggerManualUpdateCheck } from "../../lib/appUpdater";
 import RajaChatbot from "../RajaChatbot/RajaChatbot";
 import ThemedDatePicker from "../ThemedDatePicker/ThemedDatePicker";
@@ -560,6 +565,24 @@ export default function Layout({
       // ignore storage errors
     }
   }, [rajaVisible]);
+
+  const [autoUpdateEnabled, setAutoUpdateEnabled] = useState(() => isAutoUpdateEnabled());
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(AUTO_UPDATE_STORAGE_KEY, autoUpdateEnabled ? "true" : "false");
+    } catch {
+      // ignore storage errors
+    }
+    try {
+      window.dispatchEvent(
+        new CustomEvent(AUTO_UPDATE_CHANGED_EVENT, {
+          detail: { enabled: autoUpdateEnabled },
+        }),
+      );
+    } catch {
+      // ignore
+    }
+  }, [autoUpdateEnabled]);
   const [paginationEnabled, setPaginationEnabledState] = useState(() => isPaginationEnabled());
   useEffect(() => {
     applyPaginationEnabled(paginationEnabled);
@@ -1498,6 +1521,33 @@ export default function Layout({
               >
                 <PauseCircle size={15} />
                 <span>Hide</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div className="settings-row-info">
+              <strong>Auto Update</strong>
+              <span>Automatically check for and download new Android APK updates on startup.</span>
+            </div>
+            <div className="settings-segmented" role="group" aria-label="Auto Update">
+              <button
+                type="button"
+                className={autoUpdateEnabled ? "active" : ""}
+                onClick={() => setAutoUpdateEnabled(true)}
+                aria-pressed={autoUpdateEnabled}
+              >
+                <PlayCircle size={15} />
+                <span>Active</span>
+              </button>
+              <button
+                type="button"
+                className={!autoUpdateEnabled ? "active" : ""}
+                onClick={() => setAutoUpdateEnabled(false)}
+                aria-pressed={!autoUpdateEnabled}
+              >
+                <PauseCircle size={15} />
+                <span>Stopped</span>
               </button>
             </div>
           </div>
