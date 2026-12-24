@@ -220,7 +220,7 @@ export default function PageAccess() {
             <table className="page-access-table">
               <thead>
                 <tr>
-                  <th>Page</th>
+                  <th className="page-access-page-col">Page</th>
                   {MANAGED_ROLES.map((role) => (
                     <th key={role} className="page-access-role-col">
                       <div className="page-access-role-head">

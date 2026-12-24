@@ -86,13 +86,14 @@
 
 .page-access-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 13px;
 }
 
 .page-access-table th,
 .page-access-table td {
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: middle;
@@ -103,12 +104,16 @@
   font-weight: 700;
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
+}
+
+.page-access-page-col {
+  width: auto;
 }
 
 .page-access-role-col {
   text-align: center !important;
-  min-width: 104px;
+  width: 96px;
 }
 
 .page-access-role-head {
@@ -120,17 +125,58 @@
 
 .page-access-role-quick {
   display: inline-flex;
-  gap: 4px;
+  gap: 3px;
 }
 
 .page-access-role-quick button {
-  padding: 2px 7px;
-  font-size: 11px;
+  padding: 2px 6px;
+  font-size: 10.5px;
   border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--muted);
   cursor: pointer;
+  line-height: 1.25;
+}
+
+@media (max-width: 640px) {
+  .page-access-table {
+    font-size: 12px;
+  }
+
+  .page-access-table th,
+  .page-access-table td {
+    padding: 8px 6px;
+  }
+
+  .page-access-role-col {
+    width: 62px;
+  }
+
+  .page-access-role-head > span {
+    font-size: 11px;
+  }
+
+  .page-access-role-quick {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .page-access-role-quick button {
+    padding: 1px 6px;
+    font-size: 9.5px;
+    min-width: 38px;
+  }
+
+  .page-access-page-name {
+    font-size: 12.5px;
+    word-break: break-word;
+  }
+
+  .page-access-page-path {
+    font-size: 10.5px;
+    word-break: break-all;
+  }
 }
 
 .page-access-role-quick button:hover {
