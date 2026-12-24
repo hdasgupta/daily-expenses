@@ -112,6 +112,13 @@ const navItems = [
   },
   {
     group: "Diet Chart",
+    path: "/recipe-request",
+    label: "Request Recipe",
+    icon: Utensils,
+    permission: "recipe-request",
+  },
+  {
+    group: "Diet Chart",
     path: "/diet-chart-excel",
     label: "Recipe List",
     icon: FileSpreadsheet,

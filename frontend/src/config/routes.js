@@ -79,6 +79,7 @@ import RecipeList from "../pages/RecipeList/RecipeList";
 import MarketingVsRecipe from "../pages/MarketingVsRecipe/MarketingVsRecipe";
 import StockCoverage from "../pages/StockCoverage/StockCoverage";
 import RecipeMaster from "../pages/RecipeMaster/RecipeMaster";
+import RecipeRequest from "../pages/RecipeRequest/RecipeRequest";
 import StockOutVariance from "../pages/StockOutVariance/StockOutVariance";
 import AuditPack from "../pages/AuditPack/AuditPack";
 import Holidays from "../pages/Holidays/Holidays";
@@ -234,6 +235,7 @@ export const routes = {
     managerOrAdminOnly: true,
   },
   "/recipe-master": { component: RecipeMaster, permission: "add-expense" },
+  "/recipe-request": { component: RecipeRequest, permission: "recipe-request" },
   "/stock-out-variance": {
     component: StockOutVariance,
     permission: "add-expense",

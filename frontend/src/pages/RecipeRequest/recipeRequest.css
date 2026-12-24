@@ -1,0 +1,240 @@
+.recipe-request-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.recipe-request-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.recipe-request-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recipe-request-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.recipe-request-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.recipe-request-header h2,
+.recipe-request-list-header h3 {
+  margin: 0;
+}
+
+.recipe-request-subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.recipe-request-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recipe-request-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.recipe-request-source-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recipe-request-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.recipe-request-mode {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+.recipe-request-master-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recipe-request-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+}
+
+.recipe-request-search-box input {
+  border: 0;
+  background: transparent;
+  padding: 9px 0;
+  width: 100%;
+  box-shadow: none;
+}
+
+.recipe-request-search-box input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.recipe-request-error {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.recipe-request-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.recipe-request-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.recipe-request-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.recipe-request-count {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.recipe-request-empty {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.recipe-request-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recipe-request-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  flex-wrap: wrap;
+}
+
+.recipe-request-item.is-pending {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--line));
+}
+
+.recipe-request-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.recipe-request-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.recipe-request-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.recipe-request-badge.is-pending {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+}
+
+.recipe-request-badge.is-ack {
+  background: color-mix(in srgb, #16a34a 15%, transparent);
+  color: #16a34a;
+}
+
+.recipe-request-source-tag {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.recipe-request-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.recipe-request-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.recipe-request-notes {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.recipe-request-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recipe-request-item-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.recipe-request-item-actions button.icon-only {
+  padding: 7px 9px;
+}

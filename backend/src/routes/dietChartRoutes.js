@@ -7,6 +7,7 @@
 import { Router } from "express";
 import * as masterDataController from "../controllers/masterDataController.js";
 import * as dietChartController from "../controllers/dietChartController.js";
+import * as recipeRequestController from "../controllers/recipeRequestController.js";
 import { auth, requireManagerOrAdmin } from "../middleware/auth.js";
 
 export function createDietChartRouter() {
@@ -71,6 +72,22 @@ export function createDietChartRouter() {
   router.put("/food-chart/:id", auth, dietChartController.updateDietChartEntry);
   router.delete("/food-chart", auth, dietChartController.resetDietChartEntries);
   router.delete("/food-chart/:id", auth, dietChartController.removeDietChartEntry);
+
+  router.get("/recipe-requests", auth, recipeRequestController.listRecipeRequests);
+  router.get(
+    "/recipe-requests/pending-alerts",
+    auth,
+    requireManagerOrAdmin,
+    recipeRequestController.getPendingRecipeRequestAlerts,
+  );
+  router.post("/recipe-requests", auth, recipeRequestController.createRecipeRequest);
+  router.patch(
+    "/recipe-requests/:id/acknowledge",
+    auth,
+    requireManagerOrAdmin,
+    recipeRequestController.acknowledgeRecipeRequest,
+  );
+  router.delete("/recipe-requests/:id", auth, recipeRequestController.deleteRecipeRequest);
 
   return router;
 }

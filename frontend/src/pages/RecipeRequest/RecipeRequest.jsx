@@ -1,0 +1,499 @@
+/**
+ * @file frontend/src/pages/RecipeRequest/RecipeRequest.jsx
+ * @description Page for requesting a recipe for a specific date, location, and diet timing (accessible to guests, managers, and admins).
+ * @exports RecipeRequest
+ */
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Search,
+  Send,
+  Trash2,
+  Utensils,
+} from "lucide-react";
+import RequiredStar from "../../components/RequiredStar/RequiredStar";
+import { api, showToast } from "../../lib/api";
+import "./recipeRequest.css";
+
+const DIET_TIMINGS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
+
+function todayIsoKolkata() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function formatDisplayDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
+  if (!m) return iso || "";
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return dt.toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatTimestamp(ts) {
+  if (!ts) return "";
+  try {
+    return new Date(ts).toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return String(ts);
+  }
+}
+
+export default function RecipeRequest({ user }) {
+  const roleLower = String(user?.role || "")
+    .trim()
+    .toLowerCase();
+  const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
+
+  const [locations, setLocations] = useState([]);
+  const [recipes, setRecipes] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [loadingList, setLoadingList] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  // Form state
+  const [requestDate, setRequestDate] = useState(() => todayIsoKolkata());
+  const [locationId, setLocationId] = useState("");
+  const [dietTiming, setDietTiming] = useState("Lunch");
+  const [sourceMode, setSourceMode] = useState("master"); // "master" | "free"
+  const [recipeSearch, setRecipeSearch] = useState("");
+  const [selectedRecipeId, setSelectedRecipeId] = useState("");
+  const [freeRecipeName, setFreeRecipeName] = useState("");
+  const [notes, setNotes] = useState("");
+  const [formError, setFormError] = useState("");
+
+  const loadLocationsAndRecipes = useCallback(async () => {
+    try {
+      const [locRes, recRes] = await Promise.all([
+        api("/marketing-locations", { silent: true }).catch(() => null),
+        api("/recipes", { silent: true }).catch(() => null),
+      ]);
+      const locList = Array.isArray(locRes?.locations)
+        ? locRes.locations
+        : Array.isArray(locRes)
+          ? locRes
+          : [];
+      setLocations(locList);
+      setLocationId((prev) => prev || (locList[0]?.id != null ? String(locList[0].id) : ""));
+
+      const recList = Array.isArray(recRes?.recipes)
+        ? recRes.recipes
+        : Array.isArray(recRes)
+          ? recRes
+          : [];
+      setRecipes(recList);
+    } catch {
+      // handled silently
+    }
+  }, []);
+
+  const loadRequests = useCallback(async () => {
+    setLoadingList(true);
+    try {
+      const res = await api(`/recipe-requests?status=${encodeURIComponent(statusFilter)}`, {
+        silent: true,
+      });
+      setRequests(Array.isArray(res?.requests) ? res.requests : []);
+      setPendingCount(Number(res?.pendingCount || 0));
+    } catch (err) {
+      showToast("error", err?.message || "Failed to load recipe requests.");
+    } finally {
+      setLoadingList(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => {
+    void loadLocationsAndRecipes();
+  }, [loadLocationsAndRecipes]);
+
+  useEffect(() => {
+    void loadRequests();
+  }, [loadRequests]);
+
+  useEffect(() => {
+    const onUpdated = () => {
+      void loadRequests();
+    };
+    window.addEventListener("app:recipe-requests-updated", onUpdated);
+    return () => window.removeEventListener("app:recipe-requests-updated", onUpdated);
+  }, [loadRequests]);
+
+  const filteredRecipes = useMemo(() => {
+    const term = recipeSearch.trim().toLowerCase();
+    const list = recipes.filter((r) => {
+      if (!r) return false;
+      if (!term) return true;
+      const name = String(r.name || "").toLowerCase();
+      const cat = String(r.category || r.type || "").toLowerCase();
+      return name.includes(term) || cat.includes(term);
+    });
+    return list.slice(0, 120);
+  }, [recipes, recipeSearch]);
+
+  const selectedRecipe = useMemo(() => {
+    if (!selectedRecipeId) return null;
+    return recipes.find((r) => String(r.id) === String(selectedRecipeId)) || null;
+  }, [recipes, selectedRecipeId]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFormError("");
+
+    if (!requestDate) {
+      setFormError("Please select a date.");
+      return;
+    }
+    if (!locationId) {
+      setFormError("Please select a location.");
+      return;
+    }
+    if (!dietTiming) {
+      setFormError("Please select a diet timing.");
+      return;
+    }
+
+    const recipeName =
+      sourceMode === "master" ? String(selectedRecipe?.name || "").trim() : freeRecipeName.trim();
+    if (!recipeName) {
+      setFormError(
+        sourceMode === "master"
+          ? "Please select a recipe from Recipe Master."
+          : "Please enter a recipe name.",
+      );
+      return;
+    }
+
+    const locObj = locations.find((l) => String(l.id) === String(locationId));
+    setSubmitting(true);
+    try {
+      await api("/recipe-requests", {
+        method: "POST",
+        body: JSON.stringify({
+          requestDate,
+          locationId,
+          locationName: locObj?.name || "",
+          dietTiming,
+          recipeId: sourceMode === "master" ? String(selectedRecipe?.id || "") : null,
+          recipeName,
+          notes: notes.trim(),
+        }),
+      });
+      showToast("success", "Recipe request submitted! Admins and managers have been notified.");
+      setSelectedRecipeId("");
+      setRecipeSearch("");
+      setFreeRecipeName("");
+      setNotes("");
+      try {
+        window.dispatchEvent(new CustomEvent("app:recipe-requests-updated"));
+      } catch {
+        // ignore
+      }
+      await loadRequests();
+    } catch (err) {
+      setFormError(err?.message || "Could not submit recipe request.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAcknowledge = async (id) => {
+    try {
+      await api(`/recipe-requests/${id}/acknowledge`, { method: "PATCH" });
+      showToast("success", "Recipe request marked as acknowledged.");
+      try {
+        window.dispatchEvent(new CustomEvent("app:recipe-requests-updated"));
+      } catch {
+        // ignore
+      }
+      await loadRequests();
+    } catch (err) {
+      showToast("error", err?.message || "Failed to acknowledge request.");
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await api(`/recipe-requests/${id}`, { method: "DELETE" });
+      showToast("success", "Recipe request removed.");
+      try {
+        window.dispatchEvent(new CustomEvent("app:recipe-requests-updated"));
+      } catch {
+        // ignore
+      }
+      await loadRequests();
+    } catch (err) {
+      showToast("error", err?.message || "Failed to delete request.");
+    }
+  };
+
+  return (
+    <div className="page recipe-request-page">
+      <section className="card recipe-request-card">
+        <div className="recipe-request-header">
+          <div className="recipe-request-title-wrap">
+            <Utensils size={20} className="recipe-request-icon" />
+            <div>
+              <h2>Request a Recipe</h2>
+              <p className="recipe-request-subtitle">
+                Pick a date, location, and diet timing, then choose a recipe from Recipe Master or
+                type a custom recipe name. Admins and managers are notified immediately.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <form className="recipe-request-form" onSubmit={handleSubmit}>
+          <div className="recipe-request-grid">
+            <label>
+              <span>
+                Date <RequiredStar />
+              </span>
+              <input
+                type="date"
+                required
+                value={requestDate}
+                onChange={(e) => setRequestDate(e.target.value)}
+              />
+            </label>
+
+            <label>
+              <span>
+                Location <RequiredStar />
+              </span>
+              <select
+                required
+                value={locationId}
+                onChange={(e) => setLocationId(e.target.value)}
+              >
+                <option value="">Select location</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={String(loc.id)}>
+                    {loc.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              <span>
+                Diet Timing <RequiredStar />
+              </span>
+              <select
+                required
+                value={dietTiming}
+                onChange={(e) => setDietTiming(e.target.value)}
+              >
+                {DIET_TIMINGS.map((timing) => (
+                  <option key={timing} value={timing}>
+                    {timing}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="recipe-request-source-wrap">
+            <span className="recipe-request-label">
+              Recipe Name <RequiredStar />
+            </span>
+            <div className="settings-segmented recipe-request-mode" role="group" aria-label="Recipe source">
+              <button
+                type="button"
+                className={sourceMode === "master" ? "active" : ""}
+                onClick={() => setSourceMode("master")}
+                aria-pressed={sourceMode === "master"}
+              >
+                Select from Recipe Master
+              </button>
+              <button
+                type="button"
+                className={sourceMode === "free" ? "active" : ""}
+                onClick={() => setSourceMode("free")}
+                aria-pressed={sourceMode === "free"}
+              >
+                Enter Free Text
+              </button>
+            </div>
+          </div>
+
+          {sourceMode === "master" ? (
+            <div className="recipe-request-master-picker">
+              <div className="recipe-request-search-box">
+                <Search size={15} />
+                <input
+                  type="text"
+                  placeholder="Search Recipe Master by name..."
+                  value={recipeSearch}
+                  onChange={(e) => setRecipeSearch(e.target.value)}
+                />
+              </div>
+              <select
+                value={selectedRecipeId}
+                onChange={(e) => setSelectedRecipeId(e.target.value)}
+                required
+              >
+                <option value="">
+                  {recipes.length
+                    ? `Select a recipe (${filteredRecipes.length} shown)`
+                    : "Loading recipes..."}
+                </option>
+                {filteredRecipes.map((r) => (
+                  <option key={String(r.id)} value={String(r.id)}>
+                    {r.name}
+                    {r.meal ? ` (${r.meal})` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <label>
+              <input
+                type="text"
+                required
+                placeholder="Type the recipe name you want to request..."
+                value={freeRecipeName}
+                onChange={(e) => setFreeRecipeName(e.target.value)}
+                maxLength={160}
+              />
+            </label>
+          )}
+
+          <label>
+            <span>Notes (optional)</span>
+            <textarea
+              rows={2}
+              placeholder="Any dietary preference, spice level, or serving notes..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={400}
+            />
+          </label>
+
+          {formError ? <div className="recipe-request-error">{formError}</div> : null}
+
+          <div className="recipe-request-actions">
+            <button type="submit" className="primary" disabled={submitting}>
+              <Send size={15} />
+              <span>{submitting ? "Submitting…" : "Submit Recipe Request"}</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="card recipe-request-card">
+        <div className="recipe-request-list-header">
+          <div>
+            <h3>{isManagerOrAdmin ? "All Recipe Requests" : "My Recipe Requests"}</h3>
+            <span className="recipe-request-count">
+              {pendingCount} pending
+            </span>
+          </div>
+          <div className="settings-segmented" role="group" aria-label="Filter status">
+            {["all", "pending", "acknowledged"].map((st) => (
+              <button
+                key={st}
+                type="button"
+                className={statusFilter === st ? "active" : ""}
+                onClick={() => setStatusFilter(st)}
+              >
+                {st === "all" ? "All" : st === "pending" ? "Pending" : "Acknowledged"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {loadingList ? (
+          <p className="recipe-request-empty">Loading recipe requests…</p>
+        ) : requests.length === 0 ? (
+          <p className="recipe-request-empty">No recipe requests found.</p>
+        ) : (
+          <div className="recipe-request-list">
+            {requests.map((item) => {
+              const isPending = item.status === "pending";
+              const canDelete = isManagerOrAdmin || isPending;
+              return (
+                <article
+                  key={item.id}
+                  className={`recipe-request-item${isPending ? " is-pending" : " is-ack"}`}
+                >
+                  <div className="recipe-request-item-main">
+                    <div className="recipe-request-item-top">
+                      <strong>{item.recipeName}</strong>
+                      <span className={`recipe-request-badge ${isPending ? "is-pending" : "is-ack"}`}>
+                        {isPending ? <Clock size={12} /> : <CheckCircle2 size={12} />}
+                        {isPending ? "Pending" : "Acknowledged"}
+                      </span>
+                      <span className="recipe-request-source-tag">
+                        {item.source === "recipe_master" ? "Recipe Master" : "Custom"}
+                      </span>
+                    </div>
+                    <div className="recipe-request-meta">
+                      <span>{formatDisplayDate(item.requestDate)}</span>
+                      <span>• {item.dietTiming}</span>
+                      {item.locationName ? (
+                        <span className="recipe-request-loc">
+                          <MapPin size={12} /> {item.locationName}
+                        </span>
+                      ) : null}
+                      {isManagerOrAdmin && item.requestedByName ? (
+                        <span>• By {item.requestedByName}</span>
+                      ) : null}
+                      {item.createdAt ? <span>• {formatTimestamp(item.createdAt)}</span> : null}
+                    </div>
+                    {item.notes ? <p className="recipe-request-notes">{item.notes}</p> : null}
+                  </div>
+                  <div className="recipe-request-item-actions">
+                    {isManagerOrAdmin && isPending ? (
+                      <button
+                        type="button"
+                        className="primary small"
+                        onClick={() => handleAcknowledge(item.id)}
+                      >
+                        <CheckCircle2 size={14} />
+                        <span>Acknowledge</span>
+                      </button>
+                    ) : null}
+                    {canDelete ? (
+                      <button
+                        type="button"
+                        className="secondary small icon-only"
+                        title="Delete request"
+                        aria-label="Delete request"
+                        onClick={() => handleDelete(item.id)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

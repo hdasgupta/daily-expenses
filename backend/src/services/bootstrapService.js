@@ -20,6 +20,7 @@ const permissions = [
   "dashboard",
   "add-user",
   "job-status",
+  "recipe-request",
 ];
 
 const rolePermissions = {
@@ -33,7 +34,9 @@ const rolePermissions = {
     "report",
     "dashboard",
     "job-status",
+    "recipe-request",
   ],
+  guest: ["recipe-request"],
 };
 
 export async function seedApplication() {
