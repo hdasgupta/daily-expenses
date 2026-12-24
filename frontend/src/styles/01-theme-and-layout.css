@@ -1128,7 +1128,13 @@ html.no-collapsible .collapsible-form-toggle svg,
 html.no-collapsible .collapsible-form-toggle-hint,
 html.no-collapsible .requirements-section-toggle svg,
 html.no-collapsible .requirements-subsection-toggle svg,
-html.no-collapsible .requirements-subsubsection-toggle svg {
+html.no-collapsible .requirements-subsubsection-toggle svg,
+html.no-collapsible .requirements-toggle-all-btn,
+html.no-collapsible .collapse-all-btn,
+html.no-collapsible button[title*="Expand all" i],
+html.no-collapsible button[title*="Collapse all" i],
+html.no-collapsible button[aria-label*="Expand all" i],
+html.no-collapsible button[aria-label*="Collapse all" i] {
   display: none !important;
 }
 

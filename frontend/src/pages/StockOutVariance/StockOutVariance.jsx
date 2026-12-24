@@ -707,7 +707,7 @@ export default function StockOutVariance() {
             {filteredRecipes.length > 0 ? (
               <button
                 type="button"
-                className="icon-button"
+                className="icon-button collapse-all-btn"
                 title={allVisibleExpanded ? "Collapse all recipes" : "Expand all recipes"}
                 aria-label={allVisibleExpanded ? "Collapse all recipes" : "Expand all recipes"}
                 onClick={toggleAllExpanded}

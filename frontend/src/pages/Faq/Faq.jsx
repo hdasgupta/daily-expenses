@@ -470,7 +470,7 @@ export default function Faq() {
           </p>
         </div>
         <div className="page-heading-actions">
-          <button type="button" className="secondary" onClick={toggleExpandAll}>
+          <button type="button" className="secondary collapse-all-btn" onClick={toggleExpandAll}>
             <ChevronsDownUp size={15} />
             <span>{allVisibleOpen ? "Collapse All" : "Expand All"}</span>
           </button>
