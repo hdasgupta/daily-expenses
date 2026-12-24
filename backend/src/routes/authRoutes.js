@@ -8,7 +8,8 @@ import { Router } from "express";
 import * as authController from "../controllers/authController.js";
 import * as paginationController from "../controllers/paginationController.js";
 import * as jobStatusController from "../controllers/jobStatusController.js";
-import { auth, indiaTimezoneOnly } from "../middleware/auth.js";
+import { auth, indiaTimezoneOnly, requireAdmin } from "../middleware/auth.js";
+import * as pageAccessController from "../controllers/pageAccessController.js";
 import { checkDbConnection } from "../db/index.js";
 
 export function createPublicHealthAndSchedulerRouter() {
@@ -77,6 +78,10 @@ export function createAuthAndAccountRouter() {
 
   router.get("/pagination/:module", auth, paginationController.get);
   router.put("/pagination/:module", auth, paginationController.save);
+
+  router.get("/page-access", auth, pageAccessController.getPageAccess);
+  router.put("/page-access", auth, requireAdmin, pageAccessController.updatePageAccess);
+  router.delete("/page-access", auth, requireAdmin, pageAccessController.resetPageAccess);
 
   return router;
 }

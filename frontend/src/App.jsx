@@ -16,6 +16,12 @@ import RouteErrorBoundary from "./components/RouteErrorBoundary/RouteErrorBounda
 import Login from "./pages/Login/Login";
 import { api } from "./lib/api";
 import { isAuthenticatedRoute, routeForPath, routes } from "./config/routes";
+import {
+  PAGE_ACCESS_CHANGED_EVENT,
+  getCachedPageAccessRules,
+  resolveRolePageOverride,
+  setCachedPageAccessRules,
+} from "./lib/pageAccess";
 import { normalizePermissions, normalizeUser } from "./lib/permissions";
 import {
   clearStoredAuthenticatedPath,
@@ -40,13 +46,19 @@ import {
   upsertAccount,
 } from "./lib/accountStore";
 
-function isRouteAllowed(route, perms, role) {
-  if (!route || (!route.alwaysAllowed && !perms.includes(route.permission))) return false;
+function isRouteAllowed(route, perms, role, pagePath = "", pageAccessRules = null) {
+  if (!route) return false;
   const roleLower = String(role || "")
     .trim()
     .toLowerCase();
-  if (route.adminOnly && roleLower !== "admin") return false;
-  if (route.managerOrAdminOnly && roleLower !== "admin" && roleLower !== "manager") return false;
+  if (roleLower === "admin") return true;
+  if (route.adminOnly) return false;
+  if (pagePath) {
+    const override = resolveRolePageOverride(pagePath, roleLower, pageAccessRules);
+    if (override !== null) return override;
+  }
+  if (!route.alwaysAllowed && !perms.includes(route.permission)) return false;
+  if (route.managerOrAdminOnly && roleLower !== "manager") return false;
   return true;
 }
 
@@ -62,6 +74,31 @@ export default function App() {
   const [checking, setChecking] = useState(true);
 
   const [rawMe, setRawMe] = useState(null);
+  const [pageAccessRules, setPageAccessRules] = useState(() => getCachedPageAccessRules());
+
+  useEffect(() => {
+    const onChanged = (e) => {
+      if (e?.detail?.rules) setPageAccessRules(e.detail.rules);
+      else setPageAccessRules(getCachedPageAccessRules());
+    };
+    window.addEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    api("/page-access", { silent: true })
+      .then((res) => {
+        if (!active || !res?.rules) return;
+        const normalized = setCachedPageAccessRules(res.rules, { dispatch: false });
+        setPageAccessRules(normalized);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.role]);
   useEffect(() => {
     const storedAccounts = getAccounts();
     const activeAccountId = getActiveAccountId();
@@ -123,8 +160,8 @@ export default function App() {
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
 
   const allowedItems = useMemo(
-    () => getNavigationItems(permissions, user?.role),
-    [permissions, user?.role],
+    () => getNavigationItems(permissions, user?.role, pageAccessRules),
+    [permissions, user?.role, pageAccessRules],
   );
 
   useEffect(() => {
@@ -134,7 +171,7 @@ export default function App() {
 
     const route = routeForPath(path);
 
-    const allowed = isRouteAllowed(route, permissions, user?.role);
+    const allowed = isRouteAllowed(route, permissions, user?.role, path, pageAccessRules);
 
     if (allowed) {
       if (isCapacitorNative()) {
@@ -248,7 +285,7 @@ export default function App() {
 
     const route = routeForPath(target);
 
-    if (!isRouteAllowed(route, permissions, user?.role)) {
+    if (!isRouteAllowed(route, permissions, user?.role, path, pageAccessRules)) {
       return;
     }
 
@@ -391,7 +428,7 @@ export default function App() {
   const fallbackPath = allowedItems[0]?.path;
 
   const Component =
-    (isRouteAllowed(route, permissions, user?.role) ? route?.component : null) ||
+    (isRouteAllowed(route, permissions, user?.role, path, pageAccessRules) ? route?.component : null) ||
     (fallbackPath ? routes[fallbackPath]?.component : null);
 
   /*

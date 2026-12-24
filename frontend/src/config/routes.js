@@ -70,6 +70,7 @@ import PeriodicalDietCostDrilldown from "../pages/PeriodicalDietCostDrilldown/Pe
 import DashboardDetail from "../pages/DashboardDetail/DashboardDetail";
 import DashboardDrilldown from "../pages/DashboardDrilldown/DashboardDrilldown";
 import Users from "../pages/Users/Users";
+import PageAccess from "../pages/PageAccess/PageAccess";
 import JobStatus from "../pages/JobStatus/JobStatus";
 import MarketingList from "../pages/MarketingList/MarketingList";
 import MarketingLocations from "../pages/MarketingLocations/MarketingLocations";
@@ -201,6 +202,11 @@ export const routes = {
   "/add-user": {
     component: Users,
     permission: "add-user",
+  },
+  "/page-access": {
+    component: PageAccess,
+    permission: "add-user",
+    adminOnly: true,
   },
   "/job-status": {
     component: JobStatus,

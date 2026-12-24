@@ -12,6 +12,11 @@ import { useHolidayHighlights } from "../../hooks/useHolidayHighlights";
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
+import {
+  PAGE_ACCESS_CHANGED_EVENT,
+  getCachedPageAccessRules,
+  resolveRolePageOverride,
+} from "../../lib/pageAccess";
 import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoAnimatePlugins";
 
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
@@ -68,12 +73,13 @@ import {
   Sun,
   Tags,
   TrendingUp,
+  ShieldCheck,
   UserRound,
   Users,
   X,
 } from "lucide-react";
 
-const navItems = [
+export const navItems = [
   {
     group: "Add Data",
     path: "/marketing-list",
@@ -302,6 +308,14 @@ const navItems = [
   },
   {
     group: "Administration",
+    path: "/page-access",
+    label: "Page Access",
+    icon: ShieldCheck,
+    permission: "add-user",
+    adminOnly: true,
+  },
+  {
+    group: "Administration",
     path: "/database-backup",
     label: "Backup & Restore",
     icon: Database,
@@ -387,7 +401,7 @@ function normalizePermissions(permissions) {
   return [];
 }
 
-export function getNavigationItems(permissions, role = "") {
+export function getNavigationItems(permissions, role = "", pageAccessRules = null) {
   const normalized = normalizePermissions(permissions);
   const roleLower = String(role || "")
     .trim()
@@ -395,12 +409,16 @@ export function getNavigationItems(permissions, role = "") {
   const isAdmin = roleLower === "admin";
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
 
-  return navItems.filter(
-    (item) =>
+  return navItems.filter((item) => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (isAdmin) return true;
+    const override = resolveRolePageOverride(item.path, roleLower, pageAccessRules);
+    if (override !== null) return override;
+    return (
       (item.alwaysAllowed || normalized.includes(item.permission)) &&
-      (!item.adminOnly || isAdmin) &&
-      (!item.managerOrAdminOnly || isManagerOrAdmin),
-  );
+      (!item.managerOrAdminOnly || isManagerOrAdmin)
+    );
+  });
 }
 
 function resolveOrganizationLogoUrl(rawUrl) {
@@ -844,9 +862,19 @@ export default function Layout({
     };
   }, [open, animationsEnabled]);
 
+  const [pageAccessRules, setPageAccessRules] = useState(() => getCachedPageAccessRules());
+  useEffect(() => {
+    const onChanged = (e) => {
+      if (e?.detail?.rules) setPageAccessRules(e.detail.rules);
+      else setPageAccessRules(getCachedPageAccessRules());
+    };
+    window.addEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
+  }, []);
+
   const navigationItems = isMinimalPagesActive
-    ? getNavigationItems(["add-expense"], "editor")
-    : getNavigationItems(user?.permissions, user?.role);
+    ? getNavigationItems(["add-expense"], "editor", {})
+    : getNavigationItems(user?.permissions, user?.role, pageAccessRules);
 
   useEffect(() => {
     if (!isMinimalPagesActive) return;
