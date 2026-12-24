@@ -1022,3 +1022,86 @@ html.dark.holiday-theme {
   --covered-fg: #fde68a;
   --covered-bg: rgba(251, 191, 36, 0.24);
 }
+
+/* Settings modal & global animation toggle */
+html.no-animations,
+html.no-animations *,
+html.no-animations *::before,
+html.no-animations *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+.settings-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(16, 42, 67, 0.12));
+  background: var(--surface-alt, rgba(16, 42, 67, 0.03));
+  flex-wrap: wrap;
+}
+
+.settings-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+  flex: 1;
+}
+
+.settings-row-info strong {
+  font-size: 0.95rem;
+}
+
+.settings-row-info span {
+  font-size: 0.82rem;
+  opacity: 0.78;
+}
+
+.settings-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(16, 42, 67, 0.16));
+  background: var(--surface, #ffffff);
+}
+
+.dark .settings-segmented {
+  background: rgba(15, 23, 42, 0.85);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.settings-segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.settings-segmented button.active {
+  background: var(--primary, #1769aa);
+  color: #ffffff;
+}

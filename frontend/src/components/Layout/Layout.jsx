@@ -14,6 +14,7 @@ import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoA
 
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
 import { APP_VERSION } from "../../lib/appVersion";
+import Modal from "../Modal/Modal";
 import RequirementsModal from "../RequirementsModal/RequirementsModal";
 import AppUpdatePrompt from "../AppUpdatePrompt/AppUpdatePrompt";
 import { triggerManualUpdateCheck } from "../../lib/appUpdater";
@@ -50,7 +51,10 @@ import {
   Package,
   Plus,
   RefreshCw,
+  PauseCircle,
+  PlayCircle,
   Scale,
+  Settings,
   Sun,
   Tags,
   TrendingUp,
@@ -453,11 +457,29 @@ export default function Layout({
 
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [animationsEnabled, setAnimationsEnabled] = useState(() => {
+    try {
+      return window.localStorage.getItem("ui:animations_enabled") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
 
     localStorage.setItem("theme", dark ? "dark" : "light");
   }, [dark]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("no-animations", !animationsEnabled);
+    try {
+      window.localStorage.setItem("ui:animations_enabled", animationsEnabled ? "true" : "false");
+    } catch {
+      // ignore storage errors
+    }
+  }, [animationsEnabled]);
 
   useEffect(() => {
     setOpen(false);
@@ -490,7 +512,7 @@ export default function Layout({
     const drawerEl = drawerRef.current;
     if (!drawerEl) return undefined;
 
-    if (!drawerEl.dataset.drawerAutoAnimated) {
+    if (animationsEnabled && !drawerEl.dataset.drawerAutoAnimated) {
       drawerEl.dataset.drawerAutoAnimated = "true";
       autoAnimate(drawerEl, drawerSlidePlugin);
     }
@@ -581,9 +603,7 @@ export default function Layout({
       clearTimeout(startTimer);
       if (observer) observer.disconnect();
     };
-  }, [open]);
-
-  const toggleTheme = () => setDark((value) => !value);
+  }, [open, animationsEnabled]);
 
   const navigationItems = getNavigationItems(user?.permissions, user?.role);
 
@@ -799,12 +819,14 @@ export default function Layout({
 
             <button
               className="header-button"
-              onClick={toggleTheme}
-              title={dark ? "Light mode" : "Dark mode"}
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              title="Settings"
+              aria-label="Settings"
             >
-              {dark ? <Sun size={17} /> : <Moon size={17} />}
+              <Settings size={17} />
 
-              <span>{dark ? "Light" : "Dark"}</span>
+              <span>Settings</span>
             </button>
 
             <button className="header-button" onClick={logout} title="Logout" aria-label="Logout">
@@ -988,6 +1010,77 @@ export default function Layout({
       </main>
 
       <AppUpdatePrompt />
+      <Modal
+        open={settingsOpen}
+        title="Settings"
+        onClose={() => setSettingsOpen(false)}
+        footer={
+          <button
+            className="primary"
+            type="button"
+            onClick={() => setSettingsOpen(false)}
+          >
+            Done
+          </button>
+        }
+      >
+        <div className="settings-modal-list">
+          <div className="settings-row">
+            <div className="settings-row-info">
+              <strong>Theme</strong>
+              <span>Switch between light and dark appearance.</span>
+            </div>
+            <div className="settings-segmented" role="group" aria-label="Theme">
+              <button
+                type="button"
+                className={!dark ? "active" : ""}
+                onClick={() => setDark(false)}
+                aria-pressed={!dark}
+              >
+                <Sun size={15} />
+                <span>Light</span>
+              </button>
+              <button
+                type="button"
+                className={dark ? "active" : ""}
+                onClick={() => setDark(true)}
+                aria-pressed={dark}
+              >
+                <Moon size={15} />
+                <span>Dark</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div className="settings-row-info">
+              <strong>Animations</strong>
+              <span>Start or stop UI transitions and motion effects.</span>
+            </div>
+            <div className="settings-segmented" role="group" aria-label="Animations">
+              <button
+                type="button"
+                className={animationsEnabled ? "active" : ""}
+                onClick={() => setAnimationsEnabled(true)}
+                aria-pressed={animationsEnabled}
+              >
+                <PlayCircle size={15} />
+                <span>Start</span>
+              </button>
+              <button
+                type="button"
+                className={!animationsEnabled ? "active" : ""}
+                onClick={() => setAnimationsEnabled(false)}
+                aria-pressed={!animationsEnabled}
+              >
+                <PauseCircle size={15} />
+                <span>Stop</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
       <RequirementsModal open={requirementsOpen} onClose={() => setRequirementsOpen(false)} />
       <RajaChatbot
         user={user}

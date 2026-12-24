@@ -3,6 +3,15 @@
  * @description Source module for Main.
  */
 
+if (typeof window !== "undefined") {
+  try {
+    if (window.localStorage.getItem("ui:animations_enabled") === "false") {
+      document.documentElement.classList.add("no-animations");
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 if (typeof window !== "undefined" && window.__deBoot) window.__deBoot("main.jsx evaluated");
 import React from "react";
 import { createRoot } from "react-dom/client";
