@@ -1195,27 +1195,32 @@ export default function Layout({
                   : "Applies automatically on Sundays and holidays only."}
               </span>
             </div>
-            <div className="settings-theme-grid" role="radiogroup" aria-label="Holiday and Sunday theme">
-              {HOLIDAY_THEME_OPTIONS.map((opt) => {
-                const active = holidayThemeId === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`settings-theme-chip${active ? " active" : ""}`}
-                    onClick={() => setHolidayThemeId(opt.id)}
-                  >
-                    <span
-                      className="settings-theme-swatch"
-                      style={{ background: opt.swatch }}
-                      aria-hidden="true"
-                    />
-                    <span>{opt.name}</span>
-                  </button>
-                );
-              })}
+            <div className="settings-theme-groups" role="radiogroup" aria-label="Holiday and Sunday theme">
+              <div className="settings-theme-group">
+                <span className="settings-theme-group-label">Holiday</span>
+                <div className="settings-theme-grid">
+                  {HOLIDAY_THEME_OPTIONS.map((opt) => {
+                    const active = holidayThemeId === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className={`settings-theme-chip${active ? " active" : ""}`}
+                        onClick={() => setHolidayThemeId(opt.id)}
+                      >
+                        <span
+                          className="settings-theme-swatch"
+                          style={{ background: opt.swatch }}
+                          aria-hidden="true"
+                        />
+                        <span>{opt.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
 
