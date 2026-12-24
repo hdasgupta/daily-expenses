@@ -1117,17 +1117,27 @@ html.no-animations [data-reveal-wait-scroll="true"] {
 /* Global non-collapsible mode (sections, navigation pane tree, and popup trees) */
 html.no-collapsible .collapsible-chevron,
 html.no-collapsible .auto-collapsible-chevron,
+html.no-collapsible .sec-chevron,
+html.no-collapsible .sov-chevron,
 html.no-collapsible .drawer-chevron,
 html.no-collapsible .drawer-group-chevron,
 html.no-collapsible .drawer-subgroup-chevron,
 html.no-collapsible .requirements-bullet-chevron,
 html.no-collapsible .requirements-chevron,
+html.no-collapsible .collapsible-form-toggle svg,
+html.no-collapsible .collapsible-form-toggle-hint,
 html.no-collapsible .requirements-section-toggle svg,
 html.no-collapsible .requirements-subsection-toggle svg,
 html.no-collapsible .requirements-subsubsection-toggle svg {
   display: none !important;
 }
 
+html.no-collapsible [data-auto-collapsible="true"] > [data-section-header="true"]::after {
+  display: none !important;
+  content: none !important;
+}
+
+html.no-collapsible [data-auto-collapsible="true"] > [data-section-header="true"],
 html.no-collapsible .collapsible-form-toggle,
 html.no-collapsible [data-auto-collapsible-header="true"],
 html.no-collapsible .drawer-section-toggle,
@@ -1141,6 +1151,7 @@ html.no-collapsible .requirements-bullet-toggle {
   pointer-events: none !important;
 }
 
+html.no-collapsible [data-auto-collapsible="true"][data-section-collapsed="true"] > :not([data-section-header="true"]),
 html.no-collapsible .auto-section-collapsed > *,
 html.no-collapsible .auto-collapsible-collapsed > * {
   display: revert !important;

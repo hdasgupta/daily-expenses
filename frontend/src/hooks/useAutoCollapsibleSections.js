@@ -163,6 +163,9 @@ export function useAutoCollapsibleSections(mainRef, path) {
         root.querySelectorAll(".auto-section-collapsed, .auto-collapsible-collapsed").forEach((el) => {
           el.classList.remove("auto-section-collapsed", "auto-collapsible-collapsed");
         });
+        root.querySelectorAll("[data-section-collapsed='true']").forEach((el) => {
+          el.removeAttribute("data-section-collapsed");
+        });
         root.querySelectorAll("[aria-expanded='false']").forEach((el) => {
           if (el.closest(".raja-widget") || el.closest(".drawer-tree-root")) return;
           if (el.classList.contains("collapsible-form-toggle") || el.dataset?.autoCollapsibleHeader === "true") {
@@ -185,7 +188,7 @@ export function useAutoCollapsibleSections(mainRef, path) {
 
     const guardCollapsibleClick = (e) => {
       if (isCollapsibilityEnabled()) return;
-      const hit = e.target?.closest?.(".collapsible-form-toggle, [data-auto-collapsible-header='true']");
+      const hit = e.target?.closest?.(".collapsible-form-toggle, [data-section-header='true'], [data-auto-collapsible-header='true']");
       if (hit && !hit.closest(".raja-widget")) {
         e.preventDefault();
         e.stopPropagation();
