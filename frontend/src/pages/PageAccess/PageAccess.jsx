@@ -27,7 +27,6 @@ const DEFAULT_ROLE_PERMS = {
     "report",
     "dashboard",
     "job-status",
-    "recipe-request",
   ],
   editor: ["add-expense"],
   guest: ["recipe-request"],
@@ -49,7 +48,7 @@ function defaultAllowedForRole(item, role) {
 
 export default function PageAccess() {
   const configurablePages = useMemo(
-    () => navItems.filter((item) => !item.adminOnly),
+    () => navItems.filter((item) => !item.adminOnly && !item.guestOnly),
     [],
   );
 

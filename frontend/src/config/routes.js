@@ -241,7 +241,7 @@ export const routes = {
     managerOrAdminOnly: true,
   },
   "/recipe-master": { component: RecipeMaster, permission: "add-expense" },
-  "/recipe-request": { component: RecipeRequest, permission: "recipe-request" },
+  "/recipe-request": { component: RecipeRequest, permission: "recipe-request", guestOnly: true },
   "/stock-out-variance": {
     component: StockOutVariance,
     permission: "add-expense",

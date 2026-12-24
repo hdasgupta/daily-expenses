@@ -122,6 +122,7 @@ export const navItems = [
     label: "Request Recipe",
     icon: Utensils,
     permission: "recipe-request",
+    guestOnly: true,
   },
   {
     group: "Diet Chart",
@@ -410,6 +411,7 @@ export function getNavigationItems(permissions, role = "", pageAccessRules = nul
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
 
   return navItems.filter((item) => {
+    if (item.guestOnly && roleLower !== "guest") return false;
     if (item.adminOnly && !isAdmin) return false;
     if (isAdmin) return true;
     const override = resolveRolePageOverride(item.path, roleLower, pageAccessRules);

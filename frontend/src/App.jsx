@@ -51,6 +51,7 @@ function isRouteAllowed(route, perms, role, pagePath = "", pageAccessRules = nul
   const roleLower = String(role || "")
     .trim()
     .toLowerCase();
+  if (route.guestOnly && roleLower !== "guest") return false;
   if (roleLower === "admin") return true;
   if (route.adminOnly) return false;
   if (pagePath) {

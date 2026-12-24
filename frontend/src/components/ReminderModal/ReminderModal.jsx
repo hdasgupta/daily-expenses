@@ -779,16 +779,6 @@ export default function ReminderModal({ user, navigate }) {
               <span>Enable alerts</span>
             </button>
           ) : null}
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              dismissRecipeAlerts();
-              navigate("/recipe-request");
-            }}
-          >
-            View Requests
-          </button>
           <button type="button" className="primary sorm-close-btn" onClick={dismissRecipeAlerts}>
             Got it
           </button>

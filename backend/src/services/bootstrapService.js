@@ -24,7 +24,7 @@ const permissions = [
 ];
 
 const rolePermissions = {
-  admin: permissions,
+  admin: permissions.filter((code) => code !== "recipe-request"),
   editor: ["add-expense"],
   manager: [
     "add-expense",
@@ -34,7 +34,6 @@ const rolePermissions = {
     "report",
     "dashboard",
     "job-status",
-    "recipe-request",
   ],
   guest: ["recipe-request"],
 };
