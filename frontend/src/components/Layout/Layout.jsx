@@ -1,5 +1,4 @@
 /**
-import { APP_ROLE_LABEL } from "../../lib/appRole";
  * @file frontend/src/components/Layout/Layout.jsx
  * @description Shared React UI component for Layout.
  * @exports getNavigationItems, Layout
@@ -23,6 +22,7 @@ import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoA
 
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
 import { APP_VERSION } from "../../lib/appVersion";
+import { APP_ROLE_LABEL } from "../../lib/appRole";
 import Modal from "../Modal/Modal";
 import RequirementsModal from "../RequirementsModal/RequirementsModal";
 import AppUpdatePrompt, {
