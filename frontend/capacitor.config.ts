@@ -3,23 +3,23 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const ROLE_CONFIG: Record<string, { appId: string; appName: string }> = {
   admin: {
     appId: "org.wbfmh.dailyexpenses.admin",
-    appName: "Daily Expenses Admin",
+    appName: "DE Admin",
   },
   manager: {
     appId: "org.wbfmh.dailyexpenses.manager",
-    appName: "Daily Expenses Manager",
+    appName: "DE Manager",
   },
   editor: {
     appId: "org.wbfmh.dailyexpenses.editor",
-    appName: "Daily Expenses Editor",
+    appName: "DE Editor",
   },
   guest: {
     appId: "org.wbfmh.dailyexpenses.guest",
-    appName: "Daily Expenses Guest",
+    appName: "DE Guest",
   },
   reviewer: {
     appId: "org.wbfmh.dailyexpenses.reviewer",
-    appName: "Daily Expenses Reviewer",
+    appName: "DE Reviewer",
   },
 };
 
@@ -31,7 +31,7 @@ const roleConfig = ROLE_CONFIG[appRole];
 
 const config: CapacitorConfig = {
   appId: roleConfig?.appId || "org.wbfmh.dailyexpenses",
-  appName: roleConfig?.appName || "Daily Expenses",
+  appName: roleConfig?.appName || "DE",
   webDir: "dist",
 };
 

@@ -45,7 +45,7 @@ export function getRoleMismatchMessage(userRole) {
   const article = /^[aeiou]/i.test(APP_ROLE_LABEL) ? "an" : "a";
   const hasKnownRole = Boolean(APP_ROLE_LABELS[normalizeRole(userRole)]);
   if (hasKnownRole) {
-    return `Access denied: your account role is ${actualLabel}, but this is the Daily Expenses ${APP_ROLE_LABEL} app. Please sign in with ${article} ${APP_ROLE_LABEL} account or use the Daily Expenses ${actualLabel} app.`;
+    return `Access denied: your account role is ${actualLabel}, but this is the DE ${APP_ROLE_LABEL} app. Please sign in with ${article} ${APP_ROLE_LABEL} account or use the DE ${actualLabel} app.`;
   }
-  return `Access denied: this is the Daily Expenses ${APP_ROLE_LABEL} app. Please sign in with ${article} ${APP_ROLE_LABEL} account.`;
+  return `Access denied: this is the DE ${APP_ROLE_LABEL} app. Please sign in with ${article} ${APP_ROLE_LABEL} account.`;
 }

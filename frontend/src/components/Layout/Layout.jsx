@@ -1173,7 +1173,7 @@ export default function Layout({
 
             <span>
               {(() => {
-                const baseTitle = APP_ROLE_LABEL ? `Daily Expenses ${APP_ROLE_LABEL}` : "Daily Expenses";
+                const baseTitle = APP_ROLE_LABEL ? `DE ${APP_ROLE_LABEL}` : "DE";
                 return currentPageName ? `${baseTitle} · ${currentPageName}` : baseTitle;
               })()}
             </span>

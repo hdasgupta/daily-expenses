@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Daily Expenses Manager</string>
-    <string name="title_activity_main">Daily Expenses Manager</string>
+    <string name="app_name">DE Manager</string>
+    <string name="title_activity_main">DE Manager</string>
     <string name="package_name">org.wbfmh.dailyexpenses.manager</string>
     <string name="custom_url_scheme">org.wbfmh.dailyexpenses.manager</string>
 </resources>
