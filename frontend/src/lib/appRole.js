@@ -51,12 +51,12 @@ export function getRoleMismatchMessage(userRole) {
 }
 
 export const APP_ICON_BG_COLORS = {
-  universal: "#0F2A4A",
-  admin: "#7F1D1D",
-  manager: "#3730A3",
-  editor: "#9A3412",
-  guest: "#701A75",
-  reviewer: "#334155",
+  universal: "#FFFFFF",
+  admin: "#DC2626",
+  manager: "#2563EB",
+  editor: "#F59E0B",
+  guest: "#DB2777",
+  reviewer: "#18181B",
 };
 
 export const APP_ICON_BG =
