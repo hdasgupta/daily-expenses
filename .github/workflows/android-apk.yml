@@ -19,10 +19,14 @@ jobs:
     outputs:
       version_name: ${{ steps.version.outputs.version_name }}
       version_code: ${{ steps.version.outputs.version_code }}
+      matrix_json: ${{ steps.affected.outputs.matrix_json }}
+      affected_roles: ${{ steps.affected.outputs.affected_roles }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -64,7 +68,22 @@ jobs:
           echo "Unified versionName (web & Android): ${VERSION_NAME}"
           echo "Android versionCode (epoch minutes): ${VERSION_CODE}"
 
+      - name: Detect affected APK roles
+        id: affected
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_BEFORE: ${{ github.event.before }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          RESULT=$(node frontend/scripts/detect-affected-roles.mjs)
+          echo "Role detection result: ${RESULT}"
+          ROLES=$(node -e 'const r = JSON.parse(process.argv[1]); console.log(r.roles.join(","));' "$RESULT")
+          MATRIX=$(node -e 'const r = JSON.parse(process.argv[1]); console.log(JSON.stringify(r.matrix));' "$RESULT")
+          echo "affected_roles=${ROLES}" >> "$GITHUB_OUTPUT"
+          echo "matrix_json=${MATRIX}" >> "$GITHUB_OUTPUT"
+
       - name: Ensure GitHub Release exists
+        if: steps.affected.outputs.affected_roles != ''
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
@@ -110,35 +129,12 @@ jobs:
 
   build-apk:
     needs: prepare
+    if: needs.prepare.outputs.affected_roles != ''
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - role: universal
-            role_cap: Universal
-            vite_role: ""
-            apk_prefix: daily-expenses
-          - role: admin
-            role_cap: Admin
-            vite_role: admin
-            apk_prefix: daily-expenses-admin
-          - role: manager
-            role_cap: Manager
-            vite_role: manager
-            apk_prefix: daily-expenses-manager
-          - role: editor
-            role_cap: Editor
-            vite_role: editor
-            apk_prefix: daily-expenses-editor
-          - role: guest
-            role_cap: Guest
-            vite_role: guest
-            apk_prefix: daily-expenses-guest
-          - role: reviewer
-            role_cap: Reviewer
-            vite_role: reviewer
-            apk_prefix: daily-expenses-reviewer
+        include: ${{ fromJson(needs.prepare.outputs.matrix_json) }}
 
     env:
       VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
@@ -170,6 +166,12 @@ jobs:
           VITE_APP_VERSION: ${{ needs.prepare.outputs.version_name }}
           VITE_APP_ROLE: ${{ matrix.vite_role }}
         run: npm run build
+
+      - name: Prune unused library assets (${{ matrix.role_cap }})
+        working-directory: frontend
+        env:
+          VITE_APP_ROLE: ${{ matrix.vite_role }}
+        run: node scripts/prune-role-bundle.mjs
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -214,6 +216,12 @@ jobs:
         env:
           VITE_APP_ROLE: ${{ matrix.vite_role }}
         run: npx cap sync android
+
+      - name: Prune unused native Capacitor plugins (${{ matrix.role_cap }})
+        working-directory: frontend
+        env:
+          VITE_APP_ROLE: ${{ matrix.vite_role }}
+        run: node scripts/prune-capacitor-plugins.mjs
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
