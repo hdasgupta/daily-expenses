@@ -5,6 +5,11 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { isCollapsibilityEnabled } from "../../hooks/useCollapsiblePreference";
+import { getNavigationItems } from "../../components/Layout/Layout";
+import {
+  PAGE_ACCESS_CHANGED_EVENT,
+  getCachedPageAccessRules,
+} from "../../lib/pageAccess";
 import { ChevronDown, ChevronUp, ChevronsDownUp, Search, X } from "lucide-react";
 
 const CATEGORY_ORDER = [
@@ -447,11 +452,105 @@ function renderAnswer(answer, id) {
   );
 }
 
-export default function Faq() {
+
+const FAQ_PAGE_REQUIREMENTS = {
+  "Expenses & Proofs": ["/add-expense", "/bulk-upload-expenses"],
+  "Diet & Recipes": [
+    "/diet-chart",
+    "/recipe-master",
+    "/diet-chart-excel",
+    "/recipe-vs-stock",
+    "/recipe-request",
+  ],
+  "Reports & Audit": [
+    "/report",
+    "/survivor-monthly-report",
+    "/audit-pack",
+    "/dashboard",
+    "/price-trend",
+    "/order-frequency",
+    "/ingredient-frequency",
+    "/recipe-cost",
+  ],
+  "Admin & System": [
+    "/add-user",
+    "/page-access",
+    "/database-backup",
+    "/holidays",
+    "/stock-out-reminder-times",
+  ],
+};
+
+function isFaqItemAllowed(item, allowedPaths, isAdmin) {
+  if (isAdmin) return true;
+  if (item.category === "Admin & System") return false;
+  if (item.category === "Marketing & Inventory") {
+    if (String(item.id || "").startsWith("inv-")) {
+      return (
+        allowedPaths.has("/inventory") ||
+        allowedPaths.has("/seven-day-stock-coverage") ||
+        allowedPaths.has("/stock-out-variance")
+      );
+    }
+    return (
+      allowedPaths.has("/marketing-list") ||
+      allowedPaths.has("/marketing-locations")
+    );
+  }
+  if (item.category === "Reminders & Updates") {
+    if (String(item.id || "").startsWith("rem-")) {
+      return (
+        allowedPaths.has("/add-expense") ||
+        allowedPaths.has("/marketing-list") ||
+        allowedPaths.has("/inventory") ||
+        allowedPaths.has("/stock-out-reminder-times")
+      );
+    }
+    return true; // upd-* (APK updates) always visible
+  }
+  const reqPaths = FAQ_PAGE_REQUIREMENTS[item.category];
+  if (!reqPaths) return true; // Getting Started, Gestures & UI, Raja Assistant
+  return reqPaths.some((p) => allowedPaths.has(p));
+}
+
+export default function Faq({ user }) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [openIds, setOpenIds] = useState(() => new Set(["gs-1", "exp-3", "rem-2", "ges-1"]));
   const [collapsibleEnabled, setCollapsibleEnabled] = useState(() => isCollapsibilityEnabled());
+  const [pageAccessRules, setPageAccessRules] = useState(() => getCachedPageAccessRules());
+
+  useEffect(() => {
+    const onAccessChanged = (e) => {
+      if (e?.detail?.rules) setPageAccessRules(e.detail.rules);
+      else setPageAccessRules(getCachedPageAccessRules());
+    };
+    window.addEventListener(PAGE_ACCESS_CHANGED_EVENT, onAccessChanged);
+    return () => window.removeEventListener(PAGE_ACCESS_CHANGED_EVENT, onAccessChanged);
+  }, []);
+
+  const roleLower = String(user?.role || "")
+    .trim()
+    .toLowerCase();
+  const isAdmin = roleLower === "admin";
+
+  const accessibleItems = useMemo(() => {
+    if (isAdmin || !user) return FAQ_ITEMS;
+    const allowedNav = getNavigationItems(user?.permissions, user?.role, pageAccessRules);
+    const allowedPaths = new Set(allowedNav.map((it) => it.path));
+    return FAQ_ITEMS.filter((item) => isFaqItemAllowed(item, allowedPaths, false));
+  }, [user, isAdmin, pageAccessRules]);
+
+  const visibleCategories = useMemo(() => {
+    const present = new Set(accessibleItems.map((it) => it.category));
+    return CATEGORY_ORDER.filter((cat) => cat === "All" || present.has(cat));
+  }, [accessibleItems]);
+
+  useEffect(() => {
+    if (selectedCategory !== "All" && !visibleCategories.includes(selectedCategory)) {
+      setSelectedCategory("All");
+    }
+  }, [selectedCategory, visibleCategories]);
 
   useEffect(() => {
     const onChanged = (e) => {
@@ -467,13 +566,13 @@ export default function Faq() {
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return FAQ_ITEMS.filter((item) => {
+    return accessibleItems.filter((item) => {
       if (selectedCategory !== "All" && item.category !== selectedCategory) return false;
       if (!q) return true;
       const hay = `${item.question} ${item.category} ${item.answer}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [search, selectedCategory]);
+  }, [accessibleItems, search, selectedCategory]);
 
   const allVisibleOpen =
     filteredItems.length > 0 && filteredItems.every((item) => openIds.has(item.id));
@@ -503,7 +602,7 @@ export default function Faq() {
         <div>
           <h1>FAQ</h1>
           <p className="subtitle">
-            {FAQ_ITEMS.length} common questions and answers about Daily Expenses.
+            {accessibleItems.length} common questions and answers about Daily Expenses.
           </p>
         </div>
         <div className="page-heading-actions">
@@ -559,7 +658,7 @@ export default function Faq() {
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-          {CATEGORY_ORDER.map((cat) => {
+          {visibleCategories.map((cat) => {
             const active = selectedCategory === cat;
             return (
               <button
