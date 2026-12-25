@@ -256,7 +256,8 @@
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--surface, #fff);
+  background: var(--card);
+  color: var(--text);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
 }
 
@@ -329,8 +330,9 @@
 
   .account-menu {
     position: fixed;
-    top: 64px;
+    top: 56px;
     right: 12px;
+    z-index: 120;
   }
 }
 

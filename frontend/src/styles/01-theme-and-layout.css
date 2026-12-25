@@ -176,6 +176,11 @@ html.dark {
   position: sticky;
   top: 0;
   z-index: 40;
+}
+.site-header:has(.account-menu) {
+  z-index: 70;
+}
+.site-header {
   background: var(--aero-header-sheen);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
@@ -1086,7 +1091,7 @@ html.no-animations [data-reveal-wait-scroll="true"] {
   padding: 3px;
   border-radius: 10px;
   border: 1px solid var(--border, rgba(16, 42, 67, 0.16));
-  background: var(--surface, #ffffff);
+  background: var(--card);
 }
 
 .dark .settings-segmented {
