@@ -1119,8 +1119,6 @@ export default function Layout({
               aria-label="Settings"
             >
               <Settings size={17} />
-
-              <span>Settings</span>
             </button>
 
             <button className="header-button" onClick={logout} title="Logout" aria-label="Logout">
