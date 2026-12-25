@@ -6,6 +6,10 @@
 
 import { api } from "./api";
 
+export const LAST_AUTHENTICATED_PATH_KEY = "daily-expenses:last-authenticated-path";
+export const NAV_HISTORY_KEY = "daily-expenses:nav-history";
+const MAX_NAV_HISTORY = 30;
+
 export function readNavHistory() {
   try {
     const raw = localStorage.getItem(NAV_HISTORY_KEY);
