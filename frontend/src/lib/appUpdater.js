@@ -138,20 +138,79 @@ function findMatchingApkAsset(assets, latestVersion = "") {
   );
 }
 
+const RELEASE_CACHE_KEY = "daily-expenses:latest-release-cache";
+const RELEASE_CACHE_TTL_MS = 10 * 60 * 1000;
+
+function readCachedRelease({ ignoreTtl = false } = {}) {
+  try {
+    const raw = localStorage.getItem(RELEASE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.release) return null;
+    if (!ignoreTtl && Date.now() - Number(parsed.cachedAt || 0) > RELEASE_CACHE_TTL_MS) {
+      return null;
+    }
+    return parsed.release;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedRelease(release) {
+  try {
+    localStorage.setItem(
+      RELEASE_CACHE_KEY,
+      JSON.stringify({ cachedAt: Date.now(), release }),
+    );
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+function formatRateLimitError(response) {
+  const remaining = response.headers.get("x-ratelimit-remaining");
+  const resetRaw = response.headers.get("x-ratelimit-reset");
+  if (response.status === 429 || remaining === "0" || response.status === 403) {
+    if (resetRaw) {
+      const resetMs = Number.parseInt(resetRaw, 10) * 1000;
+      const mins = Math.max(1, Math.ceil((resetMs - Date.now()) / 60000));
+      if (Number.isFinite(mins) && mins <= 120) {
+        return `Update check temporarily rate-limited by GitHub. Please try again in ~${mins} min.`;
+      }
+    }
+    return "Update check temporarily rate-limited by GitHub. Please wait a few minutes and try again.";
+  }
+  return `Could not check GitHub releases (HTTP ${response.status}).`;
+}
+
 export async function checkForAndroidUpdate() {
   const currentVersion = await getInstalledAppVersion();
-  const response = await fetch(GITHUB_LATEST_RELEASE_URL, {
-    headers: {
-      Accept: "application/vnd.github+json",
-    },
-    cache: "no-store",
-  });
+  let release = readCachedRelease({ ignoreTtl: false });
 
-  if (!response.ok) {
-    throw new Error(`Could not check GitHub releases (HTTP ${response.status}).`);
+  if (!release) {
+    const response = await fetch(GITHUB_LATEST_RELEASE_URL, {
+      headers: {
+        Accept: "application/vnd.github+json",
+      },
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      if (response.status === 403 || response.status === 429) {
+        const stale = readCachedRelease({ ignoreTtl: true });
+        if (stale) {
+          release = stale;
+        } else {
+          throw new Error(formatRateLimitError(response));
+        }
+      } else {
+        throw new Error(`Could not check GitHub releases (HTTP ${response.status}).`);
+      }
+    } else {
+      release = await response.json();
+      writeCachedRelease(release);
+    }
   }
-
-  const release = await response.json();
   const tagName = String(release?.tag_name || "").trim();
   const latestVersion = tagName.replace(/^v/i, "");
   const assets = Array.isArray(release?.assets) ? release.assets : [];
