@@ -305,12 +305,12 @@ html.dark {
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: #ffffff;
-  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line));
   padding: 3px;
-  color: #fff;
+  color: var(--text);
   overflow: hidden;
-  box-shadow: 0 2px 6px rgba(17, 54, 80, 0.08);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 16%, transparent);
 }
 .brand-mark img {
   width: 100%;
