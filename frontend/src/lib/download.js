@@ -286,15 +286,23 @@ export async function downloadPdf(path, body, loadingMessage = "Preparing PDF re
     }
 
     const blob = await response.blob();
+    const contentType = String(response.headers.get("content-type") || blob?.type || "").toLowerCase();
+    const isHtml = contentType.includes("text/html");
+    const disposition = String(response.headers.get("content-disposition") || "");
+    const matchName = disposition.match(/filename="?([^";]+)"?/i);
+    const downloadFileName =
+      (matchName && matchName[1]) || (isHtml ? "expense-report.html" : "expense-report.pdf");
 
     if (isNativePlatform()) {
-      await openNativeFile(blob, "expense-report.pdf");
+      await openNativeFile(blob, downloadFileName);
 
       window.dispatchEvent(
         new CustomEvent("app:toast", {
           detail: {
             type: "success",
-            message: "Report PDF is ready to open.",
+            message: isHtml
+              ? "Interactive HTML report is ready to open."
+              : "Report PDF is ready to open.",
           },
         }),
       );
@@ -307,7 +315,7 @@ export async function downloadPdf(path, body, loadingMessage = "Preparing PDF re
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "expense-report.pdf";
+    link.download = downloadFileName;
 
     document.body.appendChild(link);
     link.click();

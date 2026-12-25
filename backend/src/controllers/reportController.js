@@ -66,12 +66,7 @@ async function buildPdfReport(config) {
 }
 
 export async function exportPdf(req, res) {
-  const config = req.body || {};
-  const report = await buildPdfReport(config);
-  const pdf = await buildReportPdf(report, report.pdfConfig || config);
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", 'attachment; filename="expense-report.pdf"');
-  res.send(pdf);
+  return exportHtml(req, res);
 }
 
 export async function scheduleEmail(req, res) {

@@ -12,6 +12,7 @@ import {
   enumerateDateRange,
 } from "../services/dietChartRecipeExcelService.js";
 import { buildDietChartRecipeHtml } from "../services/dietChartRecipeHtmlService.js";
+import { buildInteractiveHtmlReport } from "../services/interactiveTableHtmlService.js";
 import {
   getPlannedStockOutForRecipe,
   listDietChartStockOuts,
@@ -1262,20 +1263,65 @@ export async function exportWeeklyDietChartPdf(req, res) {
     recipe: normalizeRecipeSnapshot(row.recipe, row.recipeId),
   }));
 
-  const pdfBuffer = await buildWeeklyDietChartPdf({
-    weekStart,
-    weekEnd,
-    weekDates,
-    locationName,
-    entries: normalizedEntries,
+  const htmlRows = normalizedEntries.map((entry) => {
+    const mealDate = String(entry.meal_date || entry.mealDate || entry.date || "").slice(0, 10);
+    const mealType = String(entry.meal_type || entry.mealType || entry.slot || "Meal");
+    const recipeName = String(
+      entry.recipe?.name || entry.recipe_name || entry.recipeName || "Untitled",
+    );
+    const servings = Number(entry.servings || entry.quantity || 0);
+    const notes = String(entry.notes || "").trim();
+    return {
+      mealDate,
+      mealType,
+      recipeName,
+      servings: servings > 0 ? servings : "—",
+      notes: notes || "—",
+      _details: [
+        { label: "Date", value: mealDate || "—" },
+        { label: "Meal Timing", value: mealType },
+        { label: "Recipe", value: recipeName },
+        { label: "Servings", value: servings > 0 ? String(servings) : "—" },
+        { label: "Notes", value: notes || "—" },
+      ],
+    };
   });
 
-  res.setHeader("Content-Type", "application/pdf");
+  const uniqueRecipes = new Set(htmlRows.map((r) => r.recipeName)).size;
+  const html = buildInteractiveHtmlReport({
+    title: `Weekly Diet Chart (${weekStart} to ${weekEnd})`,
+    subtitle: locationName,
+    storageKey: "weekly-diet-chart-theme",
+    kpis: [
+      { label: "Days Covered", value: String(weekDates.length) },
+      { label: "Total Entries", value: String(htmlRows.length) },
+      { label: "Unique Recipes", value: String(uniqueRecipes) },
+      { label: "Location", value: locationName },
+    ],
+    sections: [
+      {
+        id: "schedule",
+        label: "Weekly Schedule",
+        columns: [
+          { key: "mealDate", label: "Date" },
+          { key: "mealType", label: "Timing" },
+          { key: "recipeName", label: "Recipe" },
+          { key: "servings", label: "Servings", align: "right" },
+          { key: "notes", label: "Notes" },
+        ],
+        rows: htmlRows,
+        emptyText: "No diet chart entries scheduled for this week.",
+      },
+    ],
+  });
+
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader(
     "Content-Disposition",
-    `attachment; filename="weekly-diet-chart-${weekStart}-to-${weekEnd}.pdf"`,
+    `attachment; filename="weekly-diet-chart-${weekStart}-to-${weekEnd}.html"`,
   );
-  res.send(pdfBuffer);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(html);
 }
 
 export async function exportDietChartRecipeExcel(req, res) {

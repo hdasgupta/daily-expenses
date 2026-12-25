@@ -18,14 +18,7 @@ export async function preview(req, res) {
 }
 
 export async function download(req, res) {
-  const month = String(req.query.month || "").trim();
-  const locationId = String(req.query.locationId || "").trim();
-  const { filename, buffer } = await generateAuditPackPdf({ month, locationId });
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-  res.setHeader("Content-Length", String(buffer.length));
-  res.setHeader("Cache-Control", "no-store");
-  res.send(buffer);
+  return downloadHtml(req, res);
 }
 
 export async function downloadHtml(req, res) {

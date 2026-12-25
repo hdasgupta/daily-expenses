@@ -19,16 +19,7 @@ export async function getMonthlyReport(req, res) {
 }
 
 export async function exportMonthlyReportPdf(req, res) {
-  const month = req.body?.month || req.query?.month || "";
-  const locationId = req.body?.locationId ?? req.query?.locationId ?? "";
-  const report = await getSurvivorMonthlyReport({ month, locationId });
-  const pdfBuffer = await buildSurvivorMonthlyReportPdf(report);
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader(
-    "Content-Disposition",
-    `attachment; filename="survivor-monthly-report-${report.month}.pdf"`,
-  );
-  res.send(pdfBuffer);
+  return exportMonthlyReportHtml(req, res);
 }
 
 export async function exportMonthlyReportHtml(req, res) {
