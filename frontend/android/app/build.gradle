@@ -31,6 +31,11 @@ android {
     flavorDimensions "role"
 
     productFlavors {
+        universal {
+            dimension "role"
+            buildConfigField "String", "APP_ROLE", '""'
+        }
+
         admin {
             dimension "role"
             applicationIdSuffix ".admin"

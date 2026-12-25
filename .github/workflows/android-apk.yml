@@ -115,24 +115,39 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - role: universal
+            role_cap: Universal
+            vite_role: ""
+            apk_prefix: daily-expenses
           - role: admin
             role_cap: Admin
+            vite_role: admin
+            apk_prefix: daily-expenses-admin
           - role: manager
             role_cap: Manager
+            vite_role: manager
+            apk_prefix: daily-expenses-manager
           - role: editor
             role_cap: Editor
+            vite_role: editor
+            apk_prefix: daily-expenses-editor
           - role: guest
             role_cap: Guest
+            vite_role: guest
+            apk_prefix: daily-expenses-guest
           - role: reviewer
             role_cap: Reviewer
+            vite_role: reviewer
+            apk_prefix: daily-expenses-reviewer
 
     env:
       VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
       VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
       ROLE: ${{ matrix.role }}
       ROLE_CAP: ${{ matrix.role_cap }}
+      APK_PREFIX: ${{ matrix.apk_prefix }}
       VITE_APP_VERSION: ${{ needs.prepare.outputs.version_name }}
-      VITE_APP_ROLE: ${{ matrix.role }}
+      VITE_APP_ROLE: ${{ matrix.vite_role }}
 
     steps:
       - name: Checkout repository
@@ -153,7 +168,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_APP_VERSION: ${{ needs.prepare.outputs.version_name }}
-          VITE_APP_ROLE: ${{ matrix.role }}
+          VITE_APP_ROLE: ${{ matrix.vite_role }}
         run: npm run build
 
       - name: Setup Java
@@ -197,7 +212,7 @@ jobs:
       - name: Sync Capacitor Android (${{ matrix.role_cap }})
         working-directory: frontend
         env:
-          VITE_APP_ROLE: ${{ matrix.role }}
+          VITE_APP_ROLE: ${{ matrix.vite_role }}
         run: npx cap sync android
 
       - name: Cache Gradle packages
@@ -281,7 +296,7 @@ jobs:
       - name: Locate and rename ${{ matrix.role_cap }} APK
         run: |
           APK_SOURCE="frontend/android/app/build/outputs/apk/${ROLE}/release/app-${ROLE}-release.apk"
-          APK="frontend/android/app/build/outputs/apk/${ROLE}/release/daily-expenses-${ROLE}-${VERSION_NAME}.apk"
+          APK="frontend/android/app/build/outputs/apk/${ROLE}/release/${APK_PREFIX}-${VERSION_NAME}.apk"
 
           echo "Checking for APK at ${APK_SOURCE}..."
 
@@ -310,7 +325,7 @@ jobs:
       - name: Upload ${{ matrix.role_cap }} APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: daily-expenses-${{ matrix.role }}-${{ env.VERSION_NAME }}-apk
+          name: ${{ matrix.apk_prefix }}-${{ env.VERSION_NAME }}-apk
           path: ${{ env.APK_PATH }}
           retention-days: 30
 
