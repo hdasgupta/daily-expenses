@@ -14,6 +14,7 @@ import {
   Trash2,
   Utensils,
 } from "lucide-react";
+import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { api, showToast } from "../../lib/api";
 import "./recipeRequest.css";
@@ -72,6 +73,8 @@ export default function RecipeRequest({ user }) {
   const [pendingCount, setPendingCount] = useState(0);
   const [loadingList, setLoadingList] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
 
   // Form state
@@ -234,10 +237,13 @@ export default function RecipeRequest({ user }) {
     }
   };
 
-  const handleDelete = async (id) => {
+  const confirmDelete = async () => {
+    if (!deleteTarget?.id) return;
+    setDeleting(true);
     try {
-      await api(`/recipe-requests/${id}`, { method: "DELETE" });
+      await api(`/recipe-requests/${deleteTarget.id}`, { method: "DELETE" });
       showToast("success", "Recipe request removed.");
+      setDeleteTarget(null);
       try {
         window.dispatchEvent(new CustomEvent("app:recipe-requests-updated"));
       } catch {
@@ -246,6 +252,8 @@ export default function RecipeRequest({ user }) {
       await loadRequests();
     } catch (err) {
       showToast("error", err?.message || "Failed to delete request.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -482,7 +490,7 @@ export default function RecipeRequest({ user }) {
                         className="secondary small icon-only"
                         title="Delete request"
                         aria-label="Delete request"
-                        onClick={() => handleDelete(item.id)}
+                        onClick={() => setDeleteTarget(item)}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -494,6 +502,21 @@ export default function RecipeRequest({ user }) {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Remove Recipe Request"
+        message={
+          deleteTarget
+            ? `Are you sure you want to remove "${deleteTarget.recipeName}" (${deleteTarget.dietTiming}, ${formatDisplayDate(deleteTarget.requestDate)})?`
+            : ""
+        }
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
