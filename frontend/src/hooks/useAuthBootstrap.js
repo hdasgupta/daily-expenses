@@ -40,7 +40,7 @@ export function useAuthBootstrap({
 
       setPath(nextPath);
 
-      if (isCapacitorNative() && localStorage.getItem("token") && isAuthenticatedRoute(nextPath)) {
+      if (localStorage.getItem("token") && isAuthenticatedRoute(nextPath)) {
         storeAuthenticatedPath(currentLocation());
       }
     };
@@ -153,7 +153,7 @@ export function useAuthBootstrap({
            */
           if (normalizePath(window.location.pathname) === "/") {
             const savedPath =
-              String(normalized?.lastOpenedPath || "").trim() || getStoredAuthenticatedPath();
+              getStoredAuthenticatedPath() || String(normalized?.lastOpenedPath || "").trim();
 
             if (savedPath && savedPath !== "/") {
               const [savedRawPath] = savedPath.split("?");
@@ -163,8 +163,22 @@ export function useAuthBootstrap({
               const savedRoute = routeForPath(normalizedSavedPath);
 
               const savedPermissions = normalizePermissions(normalized?.permissions);
+              const savedRole = String(normalized?.role || "").trim().toLowerCase();
+              const roleOk =
+                savedRoute &&
+                (!savedRoute.guestOnly || savedRole === "guest") &&
+                (!savedRoute.adminOnly || savedRole === "admin") &&
+                (!savedRoute.managerOrAdminOnly ||
+                  savedRole === "admin" ||
+                  savedRole === "manager");
 
-              if (savedRoute && savedPermissions.includes(savedRoute.permission)) {
+              if (
+                savedRoute &&
+                roleOk &&
+                (savedRoute.alwaysAllowed ||
+                  savedRole === "admin" ||
+                  savedPermissions.includes(savedRoute.permission))
+              ) {
                 setLastSyncedServerPath(savedPath);
                 window.history.replaceState({}, "", savedPath);
 

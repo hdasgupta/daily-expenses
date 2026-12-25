@@ -28,10 +28,6 @@ export function useNavigationSync({ path, user, setPath }) {
    * the app has been idle/backgrounded.
    */
   useEffect(() => {
-    if (!isCapacitorNative()) {
-      return;
-    }
-
     const currentPath = normalizePath(window.location.pathname);
 
     if (currentPath !== "/" && isAuthenticatedRoute(currentPath)) {
@@ -96,7 +92,7 @@ export function useNavigationSync({ path, user, setPath }) {
         const [rawPrevPath] = String(prevUrl || "").split("?");
         const normalizedPrev = normalizePath(rawPrevPath);
         const prevRoute = routeForPath(normalizedPrev);
-        if (prevRoute && normalizePermissions(user?.permissions).includes(prevRoute.permission)) {
+        if (prevRoute && (prevRoute.alwaysAllowed || normalizePermissions(user?.permissions).includes(prevRoute.permission))) {
           writeNavHistory(stack);
           window.history.replaceState({}, "", prevUrl);
           setPath(normalizedPrev);

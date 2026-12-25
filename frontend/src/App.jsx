@@ -128,10 +128,6 @@ export default function App() {
     }
 
     const rememberCurrentPage = () => {
-      if (!isCapacitorNative()) {
-        return;
-      }
-
       const token = localStorage.getItem("token");
 
       if (!token || !isAuthenticatedRoute(window.location.pathname)) {
@@ -175,25 +171,36 @@ export default function App() {
     const allowed = isRouteAllowed(route, permissions, user?.role, path, pageAccessRules);
 
     if (allowed) {
-      if (isCapacitorNative()) {
-        storeAuthenticatedPath(currentLocation());
-      }
-
+      storeAuthenticatedPath(currentLocation());
       return;
     }
 
-    const fallback = allowedItems[0]?.path;
+    // Prefer the last opened page (local first, then server) before falling back to allowedItems[0]
+    const savedCandidate =
+      getStoredAuthenticatedPath() || String(user?.lastOpenedPath || "").trim();
+    const [savedRaw] = String(savedCandidate || "").split("?");
+    const savedNormalized = normalizePath(savedRaw);
+    const savedRoute =
+      savedCandidate && savedNormalized !== "/" && savedNormalized !== path
+        ? routeForPath(savedNormalized)
+        : null;
+    const savedAllowed = isRouteAllowed(
+      savedRoute,
+      permissions,
+      user?.role,
+      savedNormalized,
+      pageAccessRules,
+    );
+
+    const fallback = savedAllowed ? savedCandidate : allowedItems[0]?.path;
 
     if (fallback) {
+      const fallbackPath = normalizePath(String(fallback).split("?")[0]);
       window.history.replaceState({}, "", fallback);
-
-      setPath(fallback);
-
-      if (isCapacitorNative()) {
-        storeAuthenticatedPath(fallback);
-      }
+      setPath(fallbackPath);
+      storeAuthenticatedPath(fallback);
     }
-  }, [allowedItems, checking, isAdmin, isManagerOrAdmin, path, permissions, user]);
+  }, [allowedItems, checking, isAdmin, isManagerOrAdmin, pageAccessRules, path, permissions, user]);
 
   const handleLogin = async (nextUser) => {
     let normalizedUser = normalizeUser(nextUser);
@@ -248,10 +255,10 @@ export default function App() {
 
     const requestedRoute = routeForPath(requestedPath);
 
-    const requestedAllowed = isRouteAllowed(requestedRoute, nextPermissions, normalizedUser?.role);
+    const requestedAllowed = isRouteAllowed(requestedRoute, nextPermissions, normalizedUser?.role, requestedPath, pageAccessRules);
 
     const serverSavedPath =
-      String(normalizedUser?.lastOpenedPath || "").trim() || getStoredAuthenticatedPath();
+      getStoredAuthenticatedPath() || String(normalizedUser?.lastOpenedPath || "").trim();
     const [serverRawPath] = String(serverSavedPath || "").split("?");
     const normalizedServerPath = normalizePath(serverRawPath);
     const serverSavedRoute =
@@ -260,9 +267,11 @@ export default function App() {
       serverSavedRoute,
       nextPermissions,
       normalizedUser?.role,
+      normalizedServerPath,
+      pageAccessRules,
     );
 
-    const fallback = getNavigationItems(nextPermissions, normalizedUser?.role)[0]?.path;
+    const fallback = getNavigationItems(nextPermissions, normalizedUser?.role, pageAccessRules)[0]?.path;
 
     const destination = requestedAllowed
       ? requestedPath
