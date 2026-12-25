@@ -125,6 +125,24 @@ export default function RecipeList() {
     endDate,
     filtersOpen,
   ]);
+  const filterBannerRef = useRef(null);
+  const [filterBannerHeight, setFilterBannerHeight] = useState(0);
+  useEffect(() => {
+    const el = filterBannerRef.current;
+    if (!showFloatingBanner || !el) {
+      setFilterBannerHeight(0);
+      return undefined;
+    }
+    const update = () => setFilterBannerHeight(Math.ceil(el.getBoundingClientRect().height));
+    update();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [showFloatingBanner, selectedLocationName, shortStartLabel, shortEndLabel, totalRecipes]);
   const scrollToFilters = useCallback(() => {
     setFiltersOpen(true);
     requestAnimationFrame(() => {
@@ -577,6 +595,7 @@ export default function RecipeList() {
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       {showFloatingBanner ? (
         <div
+          ref={filterBannerRef}
           className="report-sticky-filter-banner"
           style={{
             top: `${stickyHeaderOffset}px`,
@@ -837,37 +856,25 @@ export default function RecipeList() {
             No recipes scheduled for the selected period and location.
           </p>
         ) : (
-          <div style={{ overflowX: "auto" }}>
+          <div
+            className="recipe-list-table-wrap"
+            style={{
+              maxHeight: `calc(100dvh - ${stickyHeaderOffset + (showFloatingBanner ? filterBannerHeight : 0) + 28}px)`,
+            }}
+          >
             <table
               data-holiday-managed="true"
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                minWidth: "680px",
-              }}
+              className="recipe-list-table"
             >
               <thead>
                 <tr>
-                  <th
-                    style={{
-                      textAlign: "center",
-                      width: "130px",
-                      padding: "10px 8px",
-                      border: "1px solid var(--line)",
-                      background: "var(--soft-strong)",
-                    }}
-                  >
+                  <th className="recipe-list-sticky-corner">
                     Date
                   </th>
                   {activeTimings.map((meal) => (
                     <th
                       key={meal}
-                      style={{
-                        textAlign: "left",
-                        padding: "10px 12px",
-                        border: "1px solid var(--line)",
-                        background: "var(--soft-strong)",
-                      }}
+                      className="recipe-list-sticky-header"
                     >
                       {meal}
                     </th>
@@ -885,12 +892,12 @@ export default function RecipeList() {
                         ? "var(--soft)"
                         : "transparent";
                   const dateBg = block.isToday
-                    ? "color-mix(in srgb, var(--primary) 22%, transparent)"
+                    ? "color-mix(in srgb, var(--primary) 20%, var(--card))"
                     : block.isSpecialRed
-                      ? "rgba(244, 63, 94, 0.16)"
+                      ? "color-mix(in srgb, var(--danger) 14%, var(--card))"
                       : isAlt
                         ? "var(--soft-strong)"
-                        : "var(--soft)";
+                        : "var(--card)";
                   const dateColor = block.isToday
                     ? "var(--primary)"
                     : block.isSpecialRed
@@ -906,18 +913,19 @@ export default function RecipeList() {
                       {row.idx === 0 && (
                         <td
                           rowSpan={block.rowSpan}
+                          className="recipe-list-sticky-date"
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
                             fontWeight: 600,
-                            padding: "8px",
+                            padding: "10px 4px",
                             border: "1px solid var(--line)",
                             background: dateBg,
                             color: dateColor,
                             boxShadow: dateAccent,
-                            whiteSpace: "nowrap",
                           }}
                         >
+                          <div className="recipe-list-date-vertical">
                           <div>{block.dateText}</div>
                           {block.dayText && (
                             <div
@@ -961,6 +969,7 @@ export default function RecipeList() {
                               {block.holidayName}
                             </div>
                           )}
+                          </div>
                         </td>
                       )}
                       {row.values.map((recipeItem, mealIdx) => (
