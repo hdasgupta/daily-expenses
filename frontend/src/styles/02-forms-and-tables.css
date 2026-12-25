@@ -709,3 +709,22 @@ input[type="file"].expense-proof-file-input:disabled::-webkit-file-upload-button
   font-size: 12px;
   margin: 0 auto;
 }
+
+.recipe-list-table-wrap--natural {
+  overflow-x: auto;
+  overflow-y: visible;
+  max-height: none;
+}
+.recipe-list-floating-head {
+  position: fixed;
+  z-index: 25;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  background: var(--soft-strong, var(--card));
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+  border-bottom: 1px solid var(--line);
+}
+.recipe-list-floating-head::-webkit-scrollbar {
+  display: none;
+}
