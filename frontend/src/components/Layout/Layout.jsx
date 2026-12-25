@@ -568,9 +568,21 @@ export default function Layout({
     typeof document !== "undefined" && document.documentElement.classList.contains("holiday-theme"),
   );
   const activeBaseTheme = BASE_THEMES.find((t) => t.id === themeId) || BASE_THEMES[0];
+  const compatibleHolidayThemes = HOLIDAY_THEME_OPTIONS.filter(
+    (t) => Boolean(t.dark) === Boolean(activeBaseTheme.dark),
+  );
   const activeHolidayTheme =
-    HOLIDAY_THEME_OPTIONS.find((t) => t.id === holidayThemeId) || HOLIDAY_THEME_OPTIONS[0];
+    compatibleHolidayThemes.find((t) => t.id === holidayThemeId) ||
+    compatibleHolidayThemes[0] ||
+    HOLIDAY_THEME_OPTIONS[0];
   const appliedTheme = holidayActive ? activeHolidayTheme : activeBaseTheme;
+
+  useEffect(() => {
+    if (!compatibleHolidayThemes.some((t) => t.id === holidayThemeId)) {
+      const next = compatibleHolidayThemes[0];
+      if (next) setHolidayThemeId(next.id);
+    }
+  }, [activeBaseTheme.dark, compatibleHolidayThemes, holidayThemeId]);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [animationsEnabled, setAnimationsEnabled] = useState(() => {
@@ -1421,10 +1433,12 @@ export default function Layout({
             </div>
             <div className="settings-theme-groups" role="radiogroup" aria-label="Holiday and Sunday theme">
               <div className="settings-theme-group">
-                <span className="settings-theme-group-label">Holiday</span>
+                <span className="settings-theme-group-label">
+                  {activeBaseTheme.dark ? "Dark Holiday" : "Light Holiday"}
+                </span>
                 <div className="settings-theme-grid">
-                  {HOLIDAY_THEME_OPTIONS.map((opt) => {
-                    const active = holidayThemeId === opt.id;
+                  {compatibleHolidayThemes.map((opt) => {
+                    const active = activeHolidayTheme.id === opt.id;
                     return (
                       <button
                         key={opt.id}
