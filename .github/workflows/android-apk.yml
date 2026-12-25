@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Role-Wise Android APKs
 
 on:
   push:
@@ -14,8 +14,11 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      version_name: ${{ steps.version.outputs.version_name }}
+      version_code: ${{ steps.version.outputs.version_code }}
 
     steps:
       - name: Checkout repository
@@ -25,10 +28,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: lts/*
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
 
       - name: Calculate unified commit version (YYYY.MM.DD.HH.mm IST)
+        id: version
         run: |
           VERSION_INFO=$(node -e '
             const { execSync } = require("node:child_process");
@@ -56,21 +58,102 @@ jobs:
           VERSION_NAME="${VERSION_INFO%%|*}"
           VERSION_CODE="${VERSION_INFO##*|}"
 
-          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
-          echo "VITE_APP_VERSION=${VERSION_NAME}" >> "$GITHUB_ENV"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
 
           echo "Unified versionName (web & Android): ${VERSION_NAME}"
           echo "Android versionCode (epoch minutes): ${VERSION_CODE}"
+
+      - name: Ensure GitHub Release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          TAG="v${VERSION_NAME}"
+          echo "Ensuring release ${TAG} exists..."
+
+          RELEASE_READY=false
+          for attempt in 1 2 3 4; do
+            if gh release view "${TAG}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+              echo "Release ${TAG} already exists."
+              RELEASE_READY=true
+              break
+            fi
+
+            if [ "$attempt" -le 2 ]; then
+              if gh release create "${TAG}" \
+                --repo "${{ github.repository }}" \
+                --title "Daily Expenses ${TAG}" \
+                --generate-notes; then
+                RELEASE_READY=true
+                break
+              fi
+            else
+              if gh release create "${TAG}" \
+                --repo "${{ github.repository }}" \
+                --title "Daily Expenses ${TAG}" \
+                --notes "Automated role-wise Android APK release ${TAG}"; then
+                RELEASE_READY=true
+                break
+              fi
+            fi
+
+            SLEEP_SEC=$((attempt * 10))
+            echo "Release creation attempt ${attempt} failed; retrying in ${SLEEP_SEC}s..."
+            sleep "${SLEEP_SEC}"
+          done
+
+          if [ "$RELEASE_READY" != "true" ]; then
+            echo "Failed to create or locate GitHub Release ${TAG} after retries."
+            exit 1
+          fi
+
+  build-apk:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: admin
+            role_cap: Admin
+          - role: manager
+            role_cap: Manager
+          - role: editor
+            role_cap: Editor
+          - role: guest
+            role_cap: Guest
+          - role: reviewer
+            role_cap: Reviewer
+
+    env:
+      VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
+      VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+      ROLE: ${{ matrix.role }}
+      ROLE_CAP: ${{ matrix.role_cap }}
+      VITE_APP_VERSION: ${{ needs.prepare.outputs.version_name }}
+      VITE_APP_ROLE: ${{ matrix.role }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
         working-directory: frontend
         run: npm ci
 
-      - name: Build frontend
+      - name: Build frontend (${{ matrix.role_cap }})
         working-directory: frontend
         env:
-          VITE_APP_VERSION: ${{ env.VERSION_NAME }}
+          VITE_APP_VERSION: ${{ needs.prepare.outputs.version_name }}
+          VITE_APP_ROLE: ${{ matrix.role }}
         run: npm run build
 
       - name: Setup Java
@@ -82,15 +165,14 @@ jobs:
       - name: Ensure Gradle distribution is available
         run: |
           mkdir -p frontend/android/gradle/wrapper
-          
-          # List of direct CDN endpoints and mirrors for Gradle 9.8.2
+
           URLS=(
             "https://downloads.gradle-dn.com/distributions/gradle-9.8.2-bin.zip"
             "https://mirrors.cloud.tencent.com/gradle/gradle-9.8.2-bin.zip"
             "https://mirrors.aliyun.com/macports/distfiles/gradle/gradle-9.8.2-bin.zip"
             "https://services.gradle.org/distributions/gradle-9.8.2-bin.zip"
           )
-          
+
           DOWNLOADED=false
           for url in "${URLS[@]}"; do
             echo "Attempting to download Gradle from $url..."
@@ -112,8 +194,10 @@ jobs:
           fi
           cat frontend/android/gradle/wrapper/gradle-wrapper.properties
 
-      - name: Sync Capacitor Android
+      - name: Sync Capacitor Android (${{ matrix.role_cap }})
         working-directory: frontend
+        env:
+          VITE_APP_ROLE: ${{ matrix.role }}
         run: npx cap sync android
 
       - name: Cache Gradle packages
@@ -164,16 +248,18 @@ jobs:
 
           test -f frontend/android/app/release.keystore
 
-      - name: Build Release APK
+      - name: Build ${{ matrix.role_cap }} Release APK
         working-directory: frontend/android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          TASK="assemble${ROLE_CAP}Release"
+          echo "Running Gradle task: ${TASK}"
           BUILT=false
           for attempt in 1 2 3; do
-            if ./gradlew assembleRelease --no-daemon --max-workers=2 --stacktrace \
+            if ./gradlew "${TASK}" --no-daemon --max-workers=2 --stacktrace \
               -PAPP_VERSION_CODE="$VERSION_CODE" \
               -PAPP_VERSION_NAME="$VERSION_NAME" \
               -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/frontend/android/app/release.keystore" \
@@ -188,21 +274,19 @@ jobs:
             sleep "${SLEEP_SEC}"
           done
           if [ "$BUILT" != "true" ]; then
-            echo "Gradle assembleRelease failed after 3 attempts."
+            echo "Gradle ${TASK} failed after 3 attempts."
             exit 1
           fi
 
-      - name: Locate and rename APK
+      - name: Locate and rename ${{ matrix.role_cap }} APK
         run: |
-          APK_SOURCE="frontend/android/app/build/outputs/apk/release/app-release.apk"
-          APK="frontend/android/app/build/outputs/apk/release/daily-expenses-${VERSION_NAME}.apk"
+          APK_SOURCE="frontend/android/app/build/outputs/apk/${ROLE}/release/app-${ROLE}-release.apk"
+          APK="frontend/android/app/build/outputs/apk/${ROLE}/release/daily-expenses-${ROLE}-${VERSION_NAME}.apk"
 
-          echo "Checking for APK..."
+          echo "Checking for APK at ${APK_SOURCE}..."
 
           if [ ! -f "$APK_SOURCE" ]; then
-            echo "ERROR: APK was not found at:"
-            echo "$APK_SOURCE"
-            echo ""
+            echo "ERROR: APK was not found at: $APK_SOURCE"
             echo "APK files found:"
             find frontend/android/app/build/outputs -type f -name "*.apk" -print
             exit 1
@@ -218,68 +302,23 @@ jobs:
       - name: Verify APK
         run: |
           if [ ! -f "$APK_PATH" ]; then
-            echo "ERROR: APK does not exist:"
-            echo "$APK_PATH"
+            echo "ERROR: APK does not exist: $APK_PATH"
             exit 1
           fi
-
-          echo "Verified APK:"
           ls -lh "$APK_PATH"
 
-      - name: Upload APK workflow artifact
+      - name: Upload ${{ matrix.role_cap }} APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: daily-expenses-${{ env.VERSION_NAME }}-apk
+          name: daily-expenses-${{ matrix.role }}-${{ env.VERSION_NAME }}-apk
           path: ${{ env.APK_PATH }}
           retention-days: 30
 
-      - name: Create GitHub Release and upload APK
+      - name: Upload ${{ matrix.role_cap }} APK to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${VERSION_NAME}"
-          echo "Creating release ${TAG}"
-          echo "Uploading APK: ${APK_PATH}"
-
-          # Retry release creation (handles transient GitHub API HTTP 500s & re-runs)
-          RELEASE_READY=false
-          for attempt in 1 2 3 4; do
-            if gh release view "${TAG}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-              echo "Release ${TAG} already exists."
-              RELEASE_READY=true
-              break
-            fi
-
-            if [ "$attempt" -le 2 ]; then
-              if gh release create "${TAG}" \
-                --repo "${{ github.repository }}" \
-                --title "Daily Expenses ${TAG}" \
-                --generate-notes; then
-                RELEASE_READY=true
-                break
-              fi
-            else
-              # Fallback without --generate-notes in case GitHub's notes generator caused HTTP 500
-              if gh release create "${TAG}" \
-                --repo "${{ github.repository }}" \
-                --title "Daily Expenses ${TAG}" \
-                --notes "Automated Android APK release ${TAG}"; then
-                RELEASE_READY=true
-                break
-              fi
-            fi
-
-            SLEEP_SEC=$((attempt * 10))
-            echo "Release creation attempt ${attempt} failed; retrying in ${SLEEP_SEC}s..."
-            sleep "${SLEEP_SEC}"
-          done
-
-          if [ "$RELEASE_READY" != "true" ]; then
-            echo "Failed to create or locate GitHub Release ${TAG} after retries."
-            exit 1
-          fi
-
-          # Retry APK upload separately with --clobber
           UPLOADED=false
           for attempt in 1 2 3 4; do
             if gh release upload "${TAG}" "${APK_PATH}" \
@@ -294,11 +333,11 @@ jobs:
           done
 
           if [ "$UPLOADED" != "true" ]; then
-            echo "Failed to upload APK to release ${TAG} after retries."
+            echo "Failed to upload ${ROLE} APK to release ${TAG} after retries."
             exit 1
           fi
 
-          echo "Release ${TAG} created and APK uploaded successfully."
+          echo "Uploaded ${APK_PATH} to release ${TAG}."
 
       - name: Remove release keystore
         if: always()
