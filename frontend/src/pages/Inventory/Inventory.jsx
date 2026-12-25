@@ -1535,7 +1535,9 @@ export default function Inventory({ user }) {
                 value={txnDateFilter}
                 max={todayKolkata()}
                 onChange={(e) => {
-                  setTxnDateFilter(e.target.value);
+                  const val = e.target.value;
+                  const maxDate = todayKolkata();
+                  setTxnDateFilter(val && val > maxDate ? maxDate : val);
                   setTxnPage(1);
                 }}
               />
@@ -1831,8 +1833,13 @@ export default function Inventory({ user }) {
             Date
             <input
               type="date"
+              max={todayKolkata()}
               value={txnForm.txnDate}
-              onChange={(e) => setTxnForm((c) => ({ ...c, txnDate: e.target.value }))}
+              onChange={(e) => {
+                const val = e.target.value;
+                const maxDate = todayKolkata();
+                setTxnForm((c) => ({ ...c, txnDate: val && val > maxDate ? maxDate : val }));
+              }}
             />
           </label>
           <label>
