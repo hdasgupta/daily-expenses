@@ -62,7 +62,7 @@ export default function AppUpdatePrompt() {
 
   const runCheck = useCallback(async ({ manual = false } = {}) => {
     try {
-      const result = await checkForAndroidUpdate();
+      const result = await checkForAndroidUpdate({ forceFresh: manual });
       if (!result.updateAvailable) {
         // Delete any previously downloaded APK now that the installed version is up to date
         void cleanupCachedApks(result.latestVersion, { keepNewer: false });

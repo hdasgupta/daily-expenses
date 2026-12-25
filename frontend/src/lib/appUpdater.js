@@ -183,9 +183,9 @@ function formatRateLimitError(response) {
   return `Could not check GitHub releases (HTTP ${response.status}).`;
 }
 
-export async function checkForAndroidUpdate() {
+export async function checkForAndroidUpdate({ forceFresh = false } = {}) {
   const currentVersion = await getInstalledAppVersion();
-  let release = readCachedRelease({ ignoreTtl: false });
+  let release = forceFresh ? null : readCachedRelease({ ignoreTtl: false });
 
   if (!release) {
     const response = await fetch(GITHUB_LATEST_RELEASE_URL, {
