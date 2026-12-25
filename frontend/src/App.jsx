@@ -91,15 +91,33 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    api("/page-access", { silent: true })
-      .then((res) => {
-        if (!active || !res?.rules) return;
-        const normalized = setCachedPageAccessRules(res.rules, { dispatch: false });
-        setPageAccessRules(normalized);
-      })
-      .catch(() => {});
+    const syncRules = () => {
+      api("/page-access", { silent: true, silentToast: true })
+        .then((res) => {
+          if (!active || !res?.rules) return;
+          const prevJson = JSON.stringify(getCachedPageAccessRules());
+          const normalized = setCachedPageAccessRules(res.rules, { dispatch: false });
+          if (JSON.stringify(normalized) !== prevJson) {
+            setPageAccessRules(normalized);
+          }
+        })
+        .catch(() => {});
+    };
+
+    syncRules();
+    const interval = window.setInterval(syncRules, 30000);
+    const onFocus = () => syncRules();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") syncRules();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+
     return () => {
       active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [user?.id, user?.role]);
   useEffect(() => {

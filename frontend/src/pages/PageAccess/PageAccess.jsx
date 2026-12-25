@@ -10,6 +10,7 @@ import { api, showToast } from "../../lib/api";
 import {
   MANAGED_ROLES,
   getCachedPageAccessRules,
+  isPageEligibleForRole,
   normalizePageAccessRules,
   setCachedPageAccessRules,
 } from "../../lib/pageAccess";
@@ -80,7 +81,8 @@ export default function PageAccess() {
   }, [loadRules]);
 
   const isEffectiveAllowed = useCallback((item, role, rulesObj) => {
-    if (item.guestOnly && role !== "guest") return false;
+    if (item.alwaysAllowed) return true;
+    if (!isPageEligibleForRole(item.path, role)) return false;
     const map = rulesObj?.[role];
     if (map && Object.prototype.hasOwnProperty.call(map, item.path)) {
       return Boolean(map[item.path]);
@@ -89,7 +91,7 @@ export default function PageAccess() {
   }, []);
 
   const toggleCell = (item, role) => {
-    if (item.guestOnly && role !== "guest") return;
+    if (item.alwaysAllowed || !isPageEligibleForRole(item.path, role)) return;
     setDraftRules((prev) => {
       const current = isEffectiveAllowed(item, role, prev);
       const next = {
