@@ -15,6 +15,7 @@ import {
   MapPin,
   ShoppingCart,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
 import Modal from "../Modal/Modal";
 import { api } from "../../lib/api";
@@ -378,6 +379,27 @@ export default function ReminderModal({ user, navigate }) {
   const acknowledgeRecipeAlert = async (id) => {
     try {
       await api(`/recipe-requests/${id}/acknowledge`, { method: "PATCH" });
+      setRecipeRequestAlerts((prev) => {
+        const next = prev.filter((r) => String(r.id) !== String(id));
+        if (next.length === 0) setRecipeAlertOpen(false);
+        return next;
+      });
+      try {
+        window.dispatchEvent(new CustomEvent("app:recipe-requests-updated"));
+      } catch {
+        // ignore
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const rejectRecipeAlert = async (id) => {
+    try {
+      await api(`/recipe-requests/${id}/reject`, {
+        method: "PATCH",
+        body: JSON.stringify({}),
+      });
       setRecipeRequestAlerts((prev) => {
         const next = prev.filter((r) => String(r.id) !== String(id));
         if (next.length === 0) setRecipeAlertOpen(false);
@@ -809,6 +831,18 @@ export default function ReminderModal({ user, navigate }) {
                 >
                   <Check size={13} />
                   <span>Ack</span>
+                </button>
+                <button
+                  type="button"
+                  className="sorm-open-btn is-diet danger"
+                  style={{
+                    color: "var(--danger, #dc2626)",
+                    borderColor: "color-mix(in srgb, var(--danger, #dc2626) 45%, transparent)",
+                  }}
+                  onClick={() => rejectRecipeAlert(item.id)}
+                >
+                  <X size={13} />
+                  <span>Reject</span>
                 </button>
               </div>
             </header>

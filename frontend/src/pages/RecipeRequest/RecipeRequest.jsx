@@ -13,8 +13,10 @@ import {
   Send,
   Trash2,
   Utensils,
+  XCircle,
 } from "lucide-react";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
+import Modal from "../../components/Modal/Modal";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { api, showToast } from "../../lib/api";
 import "./recipeRequest.css";
@@ -75,6 +77,9 @@ export default function RecipeRequest({ user }) {
   const [submitting, setSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejecting, setRejecting] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
 
   // Form state
@@ -219,6 +224,31 @@ export default function RecipeRequest({ user }) {
       setFormError(err?.message || "Could not submit recipe request.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const confirmReject = async (e) => {
+    if (e?.preventDefault) e.preventDefault();
+    if (!rejectTarget?.id) return;
+    setRejecting(true);
+    try {
+      await api(`/recipe-requests/${rejectTarget.id}/reject`, {
+        method: "PATCH",
+        body: JSON.stringify({ reason: rejectReason.trim() }),
+      });
+      showToast("success", "Recipe request rejected.");
+      setRejectTarget(null);
+      setRejectReason("");
+      try {
+        window.dispatchEvent(new CustomEvent("app:recipe-requests-updated"));
+      } catch {
+        // ignore
+      }
+      await loadRequests();
+    } catch (err) {
+      showToast("error", err?.message || "Failed to reject request.");
+    } finally {
+      setRejecting(false);
     }
   };
 
@@ -420,14 +450,14 @@ export default function RecipeRequest({ user }) {
             </span>
           </div>
           <div className="settings-segmented" role="group" aria-label="Filter status">
-            {["all", "pending", "acknowledged"].map((st) => (
+            {["all", "pending", "acknowledged", "rejected"].map((st) => (
               <button
                 key={st}
                 type="button"
                 className={statusFilter === st ? "active" : ""}
                 onClick={() => setStatusFilter(st)}
               >
-                {st === "all" ? "All" : st === "pending" ? "Pending" : "Acknowledged"}
+                {st === "all" ? "All" : st === "pending" ? "Pending" : st === "acknowledged" ? "Acknowledged" : "Rejected"}
               </button>
             ))}
           </div>
@@ -441,18 +471,26 @@ export default function RecipeRequest({ user }) {
           <div className="recipe-request-list">
             {requests.map((item) => {
               const isPending = item.status === "pending";
-              const canDelete = isManagerOrAdmin || isPending;
+              const isRejected = item.status === "rejected";
+              const canDelete = isManagerOrAdmin || isPending || isRejected;
+              const statusClass = isPending ? "is-pending" : isRejected ? "is-rejected" : "is-ack";
               return (
                 <article
                   key={item.id}
-                  className={`recipe-request-item${isPending ? " is-pending" : " is-ack"}`}
+                  className={`recipe-request-item ${statusClass}`}
                 >
                   <div className="recipe-request-item-main">
                     <div className="recipe-request-item-top">
                       <strong>{item.recipeName}</strong>
-                      <span className={`recipe-request-badge ${isPending ? "is-pending" : "is-ack"}`}>
-                        {isPending ? <Clock size={12} /> : <CheckCircle2 size={12} />}
-                        {isPending ? "Pending" : "Acknowledged"}
+                      <span className={`recipe-request-badge ${statusClass}`}>
+                        {isPending ? (
+                          <Clock size={12} />
+                        ) : isRejected ? (
+                          <XCircle size={12} />
+                        ) : (
+                          <CheckCircle2 size={12} />
+                        )}
+                        {isPending ? "Pending" : isRejected ? "Rejected" : "Acknowledged"}
                       </span>
                       <span className="recipe-request-source-tag">
                         {item.source === "recipe_master" ? "Recipe Master" : "Custom"}
@@ -472,17 +510,35 @@ export default function RecipeRequest({ user }) {
                       {item.createdAt ? <span>• {formatTimestamp(item.createdAt)}</span> : null}
                     </div>
                     {item.notes ? <p className="recipe-request-notes">{item.notes}</p> : null}
+                    {isRejected && item.rejectionReason ? (
+                      <p className="recipe-request-reject-reason">
+                        Reason: {item.rejectionReason}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="recipe-request-item-actions">
                     {isManagerOrAdmin && isPending ? (
-                      <button
-                        type="button"
-                        className="primary small"
-                        onClick={() => handleAcknowledge(item.id)}
-                      >
-                        <CheckCircle2 size={14} />
-                        <span>Acknowledge</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="primary small"
+                          onClick={() => handleAcknowledge(item.id)}
+                        >
+                          <CheckCircle2 size={14} />
+                          <span>Acknowledge</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="danger small"
+                          onClick={() => {
+                            setRejectTarget(item);
+                            setRejectReason("");
+                          }}
+                        >
+                          <XCircle size={14} />
+                          <span>Reject</span>
+                        </button>
+                      </>
                     ) : null}
                     {canDelete ? (
                       <button
@@ -502,6 +558,58 @@ export default function RecipeRequest({ user }) {
           </div>
         )}
       </section>
+
+      <Modal
+        open={Boolean(rejectTarget)}
+        title="Reject Recipe Request"
+        onClose={() => {
+          if (!rejecting) {
+            setRejectTarget(null);
+            setRejectReason("");
+          }
+        }}
+        footer={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={rejecting}
+              onClick={() => {
+                setRejectTarget(null);
+                setRejectReason("");
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="danger"
+              disabled={rejecting}
+              onClick={confirmReject}
+            >
+              {rejecting ? "Rejecting…" : "Reject Request"}
+            </button>
+          </>
+        }
+      >
+        <form onSubmit={confirmReject} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <p style={{ margin: 0 }}>
+            {rejectTarget
+              ? `Reject "${rejectTarget.recipeName}" (${rejectTarget.dietTiming}, ${formatDisplayDate(rejectTarget.requestDate)})?`
+              : ""}
+          </p>
+          <label>
+            <span>Reason (optional)</span>
+            <textarea
+              rows={2}
+              maxLength={300}
+              placeholder="Optional reason for rejecting this request..."
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+            />
+          </label>
+        </form>
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

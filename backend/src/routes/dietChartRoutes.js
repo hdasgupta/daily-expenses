@@ -87,6 +87,12 @@ export function createDietChartRouter() {
     requireManagerOrAdmin,
     recipeRequestController.acknowledgeRecipeRequest,
   );
+  router.patch(
+    "/recipe-requests/:id/reject",
+    auth,
+    requireManagerOrAdmin,
+    recipeRequestController.rejectRecipeRequest,
+  );
   router.delete("/recipe-requests/:id", auth, recipeRequestController.deleteRecipeRequest);
 
   return router;

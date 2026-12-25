@@ -1,7 +1,7 @@
 /**
  * @file backend/src/controllers/recipeRequestController.js
  * @description Express controller for guest/user recipe requests and immediate admin/manager alert notifications.
- * @exports listRecipeRequests, getPendingRecipeRequestAlerts, createRecipeRequest, acknowledgeRecipeRequest, deleteRecipeRequest
+ * @exports listRecipeRequests, getPendingRecipeRequestAlerts, createRecipeRequest, acknowledgeRecipeRequest, rejectRecipeRequest, deleteRecipeRequest
  */
 
 import { q } from "../db/index.js";
@@ -28,6 +28,7 @@ export async function ensureRecipeRequestsTable() {
       requested_by_email TEXT,
       status TEXT NOT NULL DEFAULT 'pending',
       acknowledged_at TIMESTAMPTZ,
+      rejection_reason TEXT,
       acknowledged_by_user_id BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -35,6 +36,7 @@ export async function ensureRecipeRequestsTable() {
       ON public.recipe_requests (status, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_recipe_requests_date
       ON public.recipe_requests (request_date DESC, created_at DESC);
+    ALTER TABLE public.recipe_requests ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
   `);
   tableEnsured = true;
 }
@@ -70,6 +72,7 @@ function formatRow(row) {
     requestedByName: row.requested_by_name || "",
     requestedByEmail: row.requested_by_email || "",
     status: row.status || "pending",
+    rejectionReason: row.rejection_reason || "",
     acknowledgedAt: row.acknowledged_at || null,
     acknowledgedByUserId:
       row.acknowledged_by_user_id != null ? String(row.acknowledged_by_user_id) : null,
@@ -103,7 +106,7 @@ export async function listRecipeRequests(req, res) {
       where.push(`rr.requested_by_user_id = $${params.length}`);
     }
 
-    if (statusParam === "pending" || statusParam === "acknowledged") {
+    if (statusParam === "pending" || statusParam === "acknowledged" || statusParam === "rejected") {
       params.push(statusParam);
       where.push(`rr.status = $${params.length}`);
     }
@@ -281,6 +284,33 @@ export async function acknowledgeRecipeRequest(req, res) {
   }
 }
 
+export async function rejectRecipeRequest(req, res) {
+  try {
+    await ensureRecipeRequestsTable();
+    const id = String(req.params.id || "").trim();
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({ error: "Invalid request ID." });
+    }
+    const reason = String(req.body?.reason || req.body?.rejectionReason || "").trim() || null;
+    const updated = await q(
+      `UPDATE public.recipe_requests
+          SET status = 'rejected',
+              rejection_reason = $3,
+              acknowledged_at = NOW(),
+              acknowledged_by_user_id = $2::bigint
+        WHERE id = $1::bigint
+        RETURNING *`,
+      [id, req.user?.id || null, reason],
+    );
+    if (!updated.rows[0]) {
+      return res.status(404).json({ error: "Recipe request not found." });
+    }
+    return res.json({ request: formatRow(updated.rows[0]) });
+  } catch (err) {
+    return res.status(500).json({ error: err?.message || "Failed to reject recipe request." });
+  }
+}
+
 export async function deleteRecipeRequest(req, res) {
   try {
     await ensureRecipeRequestsTable();
@@ -302,7 +332,7 @@ export async function deleteRecipeRequest(req, res) {
       if (String(row.requested_by_user_id) !== String(req.user?.id)) {
         return res.status(403).json({ error: "You can only delete your own recipe requests." });
       }
-      if (row.status !== "pending") {
+      if (row.status !== "pending" && row.status !== "rejected") {
         return res.status(400).json({ error: "Acknowledged requests cannot be deleted." });
       }
     }
