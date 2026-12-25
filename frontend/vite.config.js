@@ -93,6 +93,15 @@ export default defineConfig({
   },
   build: {
     target: "es2020",
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/pdfjs-dist")) return "vendor-pdfjs";
+          if (id.includes("node_modules/recharts")) return "vendor-recharts";
+          return undefined;
+        },
+      },
+    },
   },
   server: {
     host: "0.0.0.0",
