@@ -6,7 +6,7 @@
 
 import { q } from "../db/index.js";
 
-const MANAGED_ROLES = ["manager", "editor", "guest"];
+const MANAGED_ROLES = ["manager", "editor", "guest", "reviewer"];
 
 let tableEnsured = false;
 
@@ -30,6 +30,7 @@ function normalizeRules(rows = []) {
     manager: {},
     editor: {},
     guest: {},
+    reviewer: {},
   };
   for (const row of rows) {
     const role = String(row.role_name || "")
@@ -85,7 +86,7 @@ export async function updatePageAccess(req, res) {
         .toLowerCase();
       const pagePath = String(body.pagePath || "").trim();
       if (!MANAGED_ROLES.includes(role)) {
-        return res.status(400).json({ error: "Role must be manager, editor, or guest." });
+        return res.status(400).json({ error: "Role must be manager, editor, guest, or reviewer." });
       }
       if (!pagePath.startsWith("/")) {
         return res.status(400).json({ error: "Invalid page path." });

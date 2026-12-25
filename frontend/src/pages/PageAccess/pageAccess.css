@@ -150,11 +150,11 @@
   }
 
   .page-access-role-col {
-    width: 62px;
+    width: 50px;
   }
 
   .page-access-role-head > span {
-    font-size: 11px;
+    font-size: 10px;
   }
 
   .page-access-role-quick {
@@ -165,7 +165,7 @@
   .page-access-role-quick button {
     padding: 1px 6px;
     font-size: 9.5px;
-    min-width: 38px;
+    min-width: 32px;
   }
 
   .page-access-page-name {

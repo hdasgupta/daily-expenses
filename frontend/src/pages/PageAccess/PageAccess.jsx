@@ -30,12 +30,14 @@ const DEFAULT_ROLE_PERMS = {
   ],
   editor: ["add-expense"],
   guest: ["recipe-request"],
+  reviewer: ["report", "dashboard"],
 };
 
 const ROLE_LABELS = {
   manager: "Manager",
   editor: "Editor",
   guest: "Guest",
+  reviewer: "Reviewer",
 };
 
 function defaultAllowedForRole(item, role) {
@@ -94,6 +96,7 @@ export default function PageAccess() {
         manager: { ...(prev.manager || {}) },
         editor: { ...(prev.editor || {}) },
         guest: { ...(prev.guest || {}) },
+        reviewer: { ...(prev.reviewer || {}) },
       };
       next[role][item.path] = !current;
       return next;
@@ -106,6 +109,7 @@ export default function PageAccess() {
         manager: { ...(prev.manager || {}) },
         editor: { ...(prev.editor || {}) },
         guest: { ...(prev.guest || {}) },
+        reviewer: { ...(prev.reviewer || {}) },
       };
       for (const item of configurablePages) {
         if (item.guestOnly && role !== "guest") {
@@ -181,8 +185,8 @@ export default function PageAccess() {
             <div>
               <h2>Role Page Access</h2>
               <p className="page-access-subtitle">
-                Choose which pages <strong>Manager</strong>, <strong>Editor</strong>, and{" "}
-                <strong>Guest</strong> can see. Admin always retains full access to every page.
+                Choose which pages <strong>Manager</strong>, <strong>Editor</strong>,{" "}
+                <strong>Guest</strong>, and <strong>Reviewer</strong> can see. Admin always retains full access to every page.
               </p>
             </div>
           </div>
@@ -255,7 +259,7 @@ export default function PageAccess() {
               <tbody>
                 {groupedPages.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="page-access-empty-cell">
+                    <td colSpan={5} className="page-access-empty-cell">
                       No matching pages found.
                     </td>
                   </tr>
@@ -263,7 +267,7 @@ export default function PageAccess() {
                   groupedPages.map(([group, items]) => (
                     <React.Fragment key={group}>
                       <tr className="page-access-group-row">
-                        <td colSpan={4}>{group}</td>
+                        <td colSpan={5}>{group}</td>
                       </tr>
                       {items.map((item) => (
                         <tr key={item.path}>

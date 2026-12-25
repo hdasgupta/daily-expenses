@@ -36,6 +36,7 @@ const rolePermissions = {
     "job-status",
   ],
   guest: ["recipe-request"],
+  reviewer: ["report", "dashboard"],
 };
 
 export async function seedApplication() {

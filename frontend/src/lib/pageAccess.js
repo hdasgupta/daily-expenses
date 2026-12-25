@@ -6,12 +6,13 @@
 
 export const PAGE_ACCESS_STORAGE_KEY = "ui:page_access_rules";
 export const PAGE_ACCESS_CHANGED_EVENT = "app:page-access-changed";
-export const MANAGED_ROLES = ["manager", "editor", "guest"];
+export const MANAGED_ROLES = ["manager", "editor", "guest", "reviewer"];
 
 const EMPTY_RULES = {
   manager: {},
   editor: {},
   guest: {},
+  reviewer: {},
 };
 
 export function normalizePageAccessRules(raw) {
@@ -19,6 +20,7 @@ export function normalizePageAccessRules(raw) {
     manager: {},
     editor: {},
     guest: {},
+    reviewer: {},
   };
   if (!raw || typeof raw !== "object") return out;
   for (const role of MANAGED_ROLES) {
