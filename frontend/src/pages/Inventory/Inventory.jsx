@@ -832,6 +832,10 @@ export default function Inventory({ user }) {
 
   const submitTransaction = async (e) => {
     e.preventDefault();
+    if (txnForm.txnDate && txnForm.txnDate > todayKolkata()) {
+      showToast("Future dates are not allowed for stock movements.", "error");
+      return;
+    }
     if (!txnForm.itemId || txnForm.quantity === "" || Number(txnForm.quantity) < 0) {
       showToast("Select an item and enter a valid quantity.", "error");
       return;
