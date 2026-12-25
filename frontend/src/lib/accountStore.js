@@ -5,6 +5,7 @@
  */
 
 const ACCOUNTS_KEY = "daily-expenses:accounts";
+export const MAX_ACCOUNTS = 10;
 const ACTIVE_ACCOUNT_KEY = "daily-expenses:active-account";
 
 function safeParse(value, fallback) {
@@ -103,7 +104,14 @@ export function upsertAccount(user, token) {
     return null;
   }
 
-  const accounts = getAccounts().filter((item) => item.id !== account.id);
+  const existingAccounts = getAccounts();
+  const isAlreadyStored = existingAccounts.some((item) => item.id === account.id);
+  if (!isAlreadyStored && existingAccounts.length >= MAX_ACCOUNTS) {
+    throw new Error(
+      `You can stay logged in to at most ${MAX_ACCOUNTS} accounts at once. Sign out an account to add another.`,
+    );
+  }
+  const accounts = existingAccounts.filter((item) => item.id !== account.id);
   accounts.push(account);
   saveAccounts(accounts);
   setActiveAccountId(account.id);

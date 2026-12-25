@@ -14,7 +14,7 @@ import ReminderModal from "./components/ReminderModal/ReminderModal";
 import MissingStockOutBlocker from "./components/MissingStockOutBlocker/MissingStockOutBlocker";
 import RouteErrorBoundary from "./components/RouteErrorBoundary/RouteErrorBoundary";
 import Login from "./pages/Login/Login";
-import { api } from "./lib/api";
+import { api, showToast } from "./lib/api";
 import { isAuthenticatedRoute, routeForPath, routes } from "./config/routes";
 import {
   PAGE_ACCESS_CHANGED_EVENT,
@@ -39,6 +39,7 @@ import { useAuthBootstrap } from "./hooks/useAuthBootstrap";
 import { useNavigationSync } from "./hooks/useNavigationSync";
 import {
   clearAccounts,
+  MAX_ACCOUNTS,
   getAccounts,
   getActiveAccountId,
   removeAccount,
@@ -393,6 +394,13 @@ export default function App() {
   };
 
   const addAccount = () => {
+    if (getAccounts().length >= MAX_ACCOUNTS) {
+      showToast(
+        "error",
+        `You can stay logged in to at most ${MAX_ACCOUNTS} accounts at once. Sign out an account to add another.`,
+      );
+      return;
+    }
     setAddingAccount(true);
   };
 

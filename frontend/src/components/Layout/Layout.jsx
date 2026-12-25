@@ -12,6 +12,7 @@ import { useHolidayHighlights } from "../../hooks/useHolidayHighlights";
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
+import { MAX_ACCOUNTS } from "../../lib/accountStore";
 import {
   PAGE_ACCESS_CHANGED_EVENT,
   getCachedPageAccessRules,
@@ -1071,13 +1072,22 @@ export default function Layout({
                   <button
                     className="account-menu-action"
                     type="button"
+                    disabled={accounts.length >= MAX_ACCOUNTS}
+                    title={
+                      accounts.length >= MAX_ACCOUNTS
+                        ? `Maximum of ${MAX_ACCOUNTS} logged-in accounts reached`
+                        : undefined
+                    }
                     onClick={() => {
+                      if (accounts.length >= MAX_ACCOUNTS) return;
                       setAccountMenuOpen(false);
                       addAccount?.();
                     }}
                   >
                     <Plus size={16} />
-                    Add another account
+                    {accounts.length >= MAX_ACCOUNTS
+                      ? `Max ${MAX_ACCOUNTS} accounts reached`
+                      : "Add another account"}
                   </button>
 
                   <button
