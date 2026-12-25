@@ -49,3 +49,19 @@ export function getRoleMismatchMessage(userRole) {
   }
   return `Access denied: this is the DE ${APP_ROLE_LABEL} app. Please sign in with ${article} ${APP_ROLE_LABEL} account.`;
 }
+
+export const APP_ICON_BG_COLORS = {
+  universal: "#0F2A4A",
+  admin: "#7F1D1D",
+  manager: "#3730A3",
+  editor: "#9A3412",
+  guest: "#701A75",
+  reviewer: "#334155",
+};
+
+export const APP_ICON_BG =
+  APP_ICON_BG_COLORS[APP_UPDATE_CHANNEL] || APP_ICON_BG_COLORS.universal;
+
+if (typeof document !== "undefined" && document.documentElement) {
+  document.documentElement.style.setProperty("--app-icon-bg", APP_ICON_BG);
+}

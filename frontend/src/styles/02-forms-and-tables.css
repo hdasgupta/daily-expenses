@@ -416,10 +416,20 @@
   display: grid;
   place-items: center;
   margin: 0 auto 12px;
-  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+  padding: 9px;
+  overflow: hidden;
+  background: var(--app-icon-bg, #0F2A4A);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--app-icon-bg, #0F2A4A) 36%, transparent);
   color: #fff;
   font-size: 22px;
   font-weight: 800;
+}
+.login-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 .login-card h1 {
   text-align: center;
