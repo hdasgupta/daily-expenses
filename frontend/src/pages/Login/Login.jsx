@@ -4,6 +4,7 @@
  * @exports Login
  */
 
+import RoleLogoBadge from "../../components/RoleLogoBadge/RoleLogoBadge";
 import React, { useEffect, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import {
@@ -266,6 +267,7 @@ export default function Login({ onLogin, onCancel, initialPath, isAddingAccount 
       <div className="login-card card">
         <div className="login-logo">
           <img src="/logo.png" width="64" height="64" />
+          <RoleLogoBadge size="md" />
         </div>
         <h1>West Bengal Forum for Mental Health</h1>
         <p className="muted">Daily Expenses</p>

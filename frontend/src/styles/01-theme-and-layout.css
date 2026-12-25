@@ -308,8 +308,9 @@ html.dark {
   background: var(--app-icon-bg, #0F2A4A);
   border: 1px solid rgba(255, 255, 255, 0.16);
   padding: 5px;
+  position: relative;
   color: #fff;
-  overflow: hidden;
+  overflow: visible;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--app-icon-bg, #0F2A4A) 38%, transparent);
 }
 .brand-mark img {
@@ -1683,4 +1684,30 @@ html[data-theme^="holiday-"] table thead td.holiday-table-col {
   background: color-mix(in srgb, var(--primary) 20%, transparent) !important;
   color: var(--text) !important;
   border-bottom: 2px solid var(--primary) !important;
+}
+
+.role-logo-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px solid rgba(15, 23, 42, 0.9);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  z-index: 2;
+}
+.role-logo-badge--sm {
+  width: 18px;
+  height: 18px;
+  right: -5px;
+  bottom: -5px;
+}
+.role-logo-badge--md {
+  width: 26px;
+  height: 26px;
+  right: -6px;
+  bottom: -6px;
 }

@@ -23,6 +23,7 @@ import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoA
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
 import { APP_VERSION } from "../../lib/appVersion";
 import { APP_ROLE_LABEL } from "../../lib/appRole";
+import RoleLogoBadge from "../RoleLogoBadge/RoleLogoBadge";
 import Modal from "../Modal/Modal";
 import RequirementsModal from "../RequirementsModal/RequirementsModal";
 import AppUpdatePrompt, {
@@ -1172,6 +1173,7 @@ export default function Layout({
                 }
               }}
             />
+                      <RoleLogoBadge size="sm" />
           </div>
 
           <div className="brand-copy">

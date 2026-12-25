@@ -416,8 +416,9 @@
   display: grid;
   place-items: center;
   margin: 0 auto 12px;
+  position: relative;
   padding: 9px;
-  overflow: hidden;
+  overflow: visible;
   background: var(--app-icon-bg, #0F2A4A);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--app-icon-bg, #0F2A4A) 36%, transparent);
