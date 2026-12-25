@@ -142,7 +142,7 @@ export default function RecipeList() {
     }
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [showFloatingBanner, selectedLocationName, shortStartLabel, shortEndLabel, totalRecipes]);
+  }, [showFloatingBanner]);
   const scrollToFilters = useCallback(() => {
     setFiltersOpen(true);
     requestAnimationFrame(() => {
