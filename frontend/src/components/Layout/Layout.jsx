@@ -1019,11 +1019,6 @@ export default function Layout({
 
               {accountMenuOpen ? (
                 <>
-                  <div
-                    className="account-menu-backdrop"
-                    onClick={() => setAccountMenuOpen(false)}
-                    aria-hidden="true"
-                  />
                   <div className="account-menu" role="menu">
                   <div className="account-menu-title">Accounts</div>
 
@@ -1222,6 +1217,13 @@ export default function Layout({
         {open ? <X size={20} /> : <Menu size={20} />}
       </button>
 
+      {accountMenuOpen ? (
+        <div
+          className="account-menu-backdrop"
+          onClick={() => setAccountMenuOpen(false)}
+          aria-hidden="true"
+        />
+      ) : null}
       {open ? <div className="drawer-backdrop" onClick={() => setOpen(false)} /> : null}
 
       <aside ref={drawerRef} className={`navigation-drawer ${open ? "open" : ""}`}>
