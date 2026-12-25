@@ -1,6 +1,6 @@
 /**
  * @file frontend/scripts/prune-role-bundle.mjs
- * @description Removes unused heavy vendor chunks/assets from dist/ for role-specific Android APK builds.
+ * @description Removes unused heavy vendor chunks, worker assets, and unallowed lazy page chunks from dist/ for role-specific Android APK builds.
  */
 
 import fs from "node:fs";
@@ -11,15 +11,24 @@ const ROLE = String(process.env.VITE_APP_ROLE || "")
   .toLowerCase();
 
 const ROLE_PRUNE_PATTERNS = {
-  // Guest only uses Request Recipe and filtered FAQ (no PDF viewer, no GPay matcher, no charts).
-  guest: [/^vendor-pdfjs-/i, /^pdf\.worker/i, /^vendor-recharts-/i],
-  // Reviewer uses Manipulation pages (some use Recharts) and filtered FAQ, but no PDF viewer/GPay matcher.
-  reviewer: [/^vendor-pdfjs-/i, /^pdf\.worker/i],
+  // Guest only uses Request Recipe and filtered FAQ (no PDF viewer, no GPay matcher, no charts, no admin/entry pages).
+  guest: [
+    /^vendor-pdfjs-/i,
+    /^pdf\.worker/i,
+    /^vendor-recharts-/i,
+    /^(AuditPack|Dashboard|DashboardDetail|DashboardDrilldown|DietChart|Expense|Inventory|MarketingList|MarketingVsRecipe|OrderFrequency|PageAccess|PeriodicalDietCost|PriceTrend|RecipeFrequency|RecipeList|RecipeMaster|ReportDrilldown|Reports|StockOutVariance|SurvivorMonthlyReport)-.*\.(js|css|map)$/i,
+  ],
+  // Reviewer uses Manipulation pages (some use Recharts) and filtered FAQ, but no PDF viewer/GPay matcher or Guest Request Recipe page.
+  reviewer: [
+    /^vendor-pdfjs-/i,
+    /^pdf\.worker/i,
+    /^(AuditPack|Expense|Inventory|MarketingList|PageAccess|RecipeRequest)-.*\.(js|css|map)$/i,
+  ],
 };
 
 const patterns = ROLE_PRUNE_PATTERNS[ROLE];
 if (!patterns) {
-  console.log(`[prune-role-bundle] Role "${ROLE || "universal"}" keeps all vendor libraries.`);
+  console.log(`[prune-role-bundle] Role "${ROLE || "universal"}" keeps all vendor libraries and pages.`);
   process.exit(0);
 }
 
@@ -45,5 +54,5 @@ for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true })) {
 }
 
 console.log(
-  `[prune-role-bundle] Role "${ROLE}": removed ${removedCount} unused library asset(s), saved ${(removedBytes / (1024 * 1024)).toFixed(2)} MB.`,
+  `[prune-role-bundle] Role "${ROLE}": removed ${removedCount} unused library/page asset(s), saved ${(removedBytes / (1024 * 1024)).toFixed(2)} MB.`,
 );
