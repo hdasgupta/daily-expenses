@@ -8,6 +8,10 @@ android {
     def automaticVersionCode = project.findProperty("APP_VERSION_CODE") ?: "1"
     def automaticVersionName = project.findProperty("APP_VERSION_NAME") ?: "1.0"
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId "org.wbfmh.dailyexpenses"
 
@@ -21,6 +25,40 @@ android {
 
         aaptOptions {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+
+    flavorDimensions "role"
+
+    productFlavors {
+        admin {
+            dimension "role"
+            applicationIdSuffix ".admin"
+            buildConfigField "String", "APP_ROLE", '"admin"'
+        }
+
+        manager {
+            dimension "role"
+            applicationIdSuffix ".manager"
+            buildConfigField "String", "APP_ROLE", '"manager"'
+        }
+
+        editor {
+            dimension "role"
+            applicationIdSuffix ".editor"
+            buildConfigField "String", "APP_ROLE", '"editor"'
+        }
+
+        guest {
+            dimension "role"
+            applicationIdSuffix ".guest"
+            buildConfigField "String", "APP_ROLE", '"guest"'
+        }
+
+        reviewer {
+            dimension "role"
+            applicationIdSuffix ".reviewer"
+            buildConfigField "String", "APP_ROLE", '"reviewer"'
         }
     }
 

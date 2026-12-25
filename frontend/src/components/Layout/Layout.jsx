@@ -1,4 +1,5 @@
 /**
+import { APP_ROLE_LABEL } from "../../lib/appRole";
  * @file frontend/src/components/Layout/Layout.jsx
  * @description Shared React UI component for Layout.
  * @exports getNavigationItems, Layout
@@ -1171,7 +1172,10 @@ export default function Layout({
             </strong>
 
             <span>
-              {currentPageName ? `Daily Expenses · ${currentPageName}` : "Daily Expenses"}
+              {(() => {
+                const baseTitle = APP_ROLE_LABEL ? `Daily Expenses ${APP_ROLE_LABEL}` : "Daily Expenses";
+                return currentPageName ? `${baseTitle} · ${currentPageName}` : baseTitle;
+              })()}
             </span>
           </div>
         </div>

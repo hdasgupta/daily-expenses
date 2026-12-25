@@ -46,6 +46,7 @@ import {
   setActiveAccountId,
   upsertAccount,
 } from "./lib/accountStore";
+import { APP_ROLE_LABEL, isUserAllowedInApp } from "./lib/appRole";
 
 function isRouteAllowed(route, perms, role, pagePath = "", pageAccessRules = null) {
   if (!route) return false;
@@ -227,6 +228,15 @@ export default function App() {
        * Keep the successful login
        * response.
        */
+    }
+
+    if (!isUserAllowedInApp(normalizedUser?.role)) {
+      localStorage.removeItem("token");
+      showToast(
+        `This is the Daily Expenses ${APP_ROLE_LABEL} app. Please sign in with a ${APP_ROLE_LABEL} account.`,
+        "error",
+      );
+      return;
     }
 
     setUser(normalizedUser);
