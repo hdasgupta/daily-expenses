@@ -32,3 +32,20 @@ export function isUserAllowedInApp(role) {
 export const APP_UPDATE_CHANNEL = APP_ROLE || "universal";
 
 export const APP_APK_PREFIX = APP_ROLE ? `daily-expenses-${APP_ROLE}` : "daily-expenses";
+
+export function formatAppRoleLabel(role) {
+  const normalized = normalizeRole(role);
+  if (!normalized) return "Unknown";
+  return APP_ROLE_LABELS[normalized] || normalized.charAt(0).toUpperCase() + normalized.slice(1);
+}
+
+export function getRoleMismatchMessage(userRole) {
+  if (!APP_ROLE) return "";
+  const actualLabel = formatAppRoleLabel(userRole);
+  const article = /^[aeiou]/i.test(APP_ROLE_LABEL) ? "an" : "a";
+  const hasKnownRole = Boolean(APP_ROLE_LABELS[normalizeRole(userRole)]);
+  if (hasKnownRole) {
+    return `Access denied: your account role is ${actualLabel}, but this is the Daily Expenses ${APP_ROLE_LABEL} app. Please sign in with ${article} ${APP_ROLE_LABEL} account or use the Daily Expenses ${actualLabel} app.`;
+  }
+  return `Access denied: this is the Daily Expenses ${APP_ROLE_LABEL} app. Please sign in with ${article} ${APP_ROLE_LABEL} account.`;
+}

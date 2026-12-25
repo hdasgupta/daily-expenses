@@ -5,7 +5,8 @@
  */
 
 import { useEffect } from "react";
-import { api } from "../lib/api";
+import { api, showToast } from "../lib/api";
+import { getRoleMismatchMessage, isUserAllowedInApp } from "../lib/appRole";
 import { isAuthenticatedRoute, routeForPath } from "../config/routes";
 import { normalizePermissions, normalizeUser } from "../lib/permissions";
 import {
@@ -121,6 +122,18 @@ export function useAuthBootstrap({
           console.log("RAW permissions:", nextUser?.permissions);
 
           console.log("NORMALIZED permissions:", normalized?.permissions);
+
+          if (!isUserAllowedInApp(normalized?.role)) {
+            const message = getRoleMismatchMessage(normalized?.role);
+            localStorage.removeItem("token");
+            setUser(null);
+            setRawMe(null);
+            setAddingAccount(false);
+            setPath("/");
+            window.history.replaceState({}, "", "/");
+            showToast("error", message);
+            return;
+          }
 
           setUser(normalized);
 
