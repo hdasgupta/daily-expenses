@@ -261,6 +261,11 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 120;
+  max-height: calc(100vh - 80px);
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   width: min(360px, calc(100vw - 24px));
   padding: 8px;
   border: 1px solid var(--line);
@@ -342,6 +347,11 @@
     top: 56px;
     right: 12px;
     z-index: 120;
+    max-height: calc(100vh - 68px);
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
