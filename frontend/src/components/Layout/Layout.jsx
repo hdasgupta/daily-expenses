@@ -1018,7 +1018,13 @@ export default function Layout({
               </button>
 
               {accountMenuOpen ? (
-                <div className="account-menu" role="menu">
+                <>
+                  <div
+                    className="account-menu-backdrop"
+                    onClick={() => setAccountMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="account-menu" role="menu">
                   <div className="account-menu-title">Accounts</div>
 
                   {accounts.map((account) => {
@@ -1115,7 +1121,8 @@ export default function Layout({
                       Sign out all accounts
                     </button>
                   ) : null}
-                </div>
+                  </div>
+                </>
               ) : null}
             </div>
 
