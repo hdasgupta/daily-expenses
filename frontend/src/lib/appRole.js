@@ -28,3 +28,7 @@ export function isUserAllowedInApp(role) {
   if (!APP_ROLE) return true;
   return normalizeRole(role) === APP_ROLE;
 }
+
+export const APP_UPDATE_CHANNEL = APP_ROLE || "universal";
+
+export const APP_APK_PREFIX = APP_ROLE ? `daily-expenses-${APP_ROLE}` : "daily-expenses";

@@ -6,6 +6,7 @@
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { APP_VERSION } from "./appVersion";
+import { APP_APK_PREFIX, APP_ROLE, APP_UPDATE_CHANNEL } from "./appRole";
 
 export const GITHUB_REPO = "hdasgupta/daily-expenses";
 const GITHUB_LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
@@ -110,6 +111,33 @@ export async function fetchCommitsBetweenVersions(currentVersion, latestTag) {
   }
 }
 
+function findMatchingApkAsset(assets, latestVersion = "") {
+  const list = Array.isArray(assets) ? assets : [];
+  const exactExpected = latestVersion ? `${APP_APK_PREFIX}-${latestVersion}.apk`.toLowerCase() : "";
+  if (exactExpected) {
+    const exactMatch = list.find((a) => String(a?.name || "").trim().toLowerCase() === exactExpected);
+    if (exactMatch) return exactMatch;
+  }
+
+  if (APP_ROLE) {
+    const prefix = `${APP_APK_PREFIX}-`.toLowerCase();
+    return (
+      list.find((a) => {
+        const name = String(a?.name || "").trim().toLowerCase();
+        return name.startsWith(prefix) && name.endsWith(".apk");
+      }) || null
+    );
+  }
+
+  // Generic (universal) app: match daily-expenses-<version>.apk and never a role-specific APK.
+  return (
+    list.find((a) => {
+      const name = String(a?.name || "").trim().toLowerCase();
+      return /^daily-expenses-\d.*\.apk$/i.test(name);
+    }) || null
+  );
+}
+
 export async function checkForAndroidUpdate() {
   const currentVersion = await getInstalledAppVersion();
   const response = await fetch(GITHUB_LATEST_RELEASE_URL, {
@@ -127,12 +155,7 @@ export async function checkForAndroidUpdate() {
   const tagName = String(release?.tag_name || "").trim();
   const latestVersion = tagName.replace(/^v/i, "");
   const assets = Array.isArray(release?.assets) ? release.assets : [];
-  const apkAsset =
-    assets.find((a) =>
-      String(a?.name || "")
-        .toLowerCase()
-        .endsWith(".apk"),
-    ) || null;
+  const apkAsset = findMatchingApkAsset(assets, latestVersion);
 
   const updateAvailable =
     Boolean(latestVersion) &&
@@ -152,7 +175,9 @@ export async function checkForAndroidUpdate() {
     notes: String(release?.body || "").trim(),
     changes,
     apkUrl: apkAsset ? String(apkAsset.browser_download_url || "") : "",
-    apkName: apkAsset ? String(apkAsset.name || `daily-expenses-${latestVersion}.apk`) : "",
+    updateChannel: APP_UPDATE_CHANNEL,
+    apkPrefix: APP_APK_PREFIX,
+    apkName: apkAsset ? String(apkAsset.name || `${APP_APK_PREFIX}-${latestVersion}.apk`) : "",
     apkSize: apkAsset ? Number(apkAsset.size || 0) : 0,
   };
 }
@@ -176,7 +201,7 @@ export async function downloadUpdateSilently(updateInfo, onProgress) {
 
     const result = await AppUpdater.downloadApkSilently({
       url: updateInfo.apkUrl,
-      fileName: updateInfo.apkName || `daily-expenses-${updateInfo.latestVersion}.apk`,
+      fileName: updateInfo.apkName || `${APP_APK_PREFIX}-${updateInfo.latestVersion}.apk`,
       expectedSize: Number(updateInfo.apkSize || 0),
     });
     return result || { status: "ready", fileName: updateInfo.apkName };
@@ -211,7 +236,7 @@ export async function downloadAndInstallUpdate(updateInfo, onProgress) {
 
     const result = await AppUpdater.downloadAndInstallApk({
       url: updateInfo.apkUrl,
-      fileName: updateInfo.apkName || `daily-expenses-${updateInfo.latestVersion}.apk`,
+      fileName: updateInfo.apkName || `${APP_APK_PREFIX}-${updateInfo.latestVersion}.apk`,
       expectedSize: Number(updateInfo.apkSize || 0),
     });
     return result || { status: "installer_launched", fileName: updateInfo.apkName };
