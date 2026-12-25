@@ -280,7 +280,7 @@ html.dark {
   padding: 12px 22px;
 }
 .brand-row strong,
-.brand-row span {
+.brand-copy span {
   display: block;
 }
 .brand-copy {
@@ -293,7 +293,7 @@ html.dark {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.brand-row span {
+.brand-copy span {
   color: var(--muted);
   font-size: 12px;
   margin-top: 2px;
@@ -1686,6 +1686,8 @@ html[data-theme^="holiday-"] table thead td.holiday-table-col {
   border-bottom: 2px solid var(--primary) !important;
 }
 
+.brand-mark .role-logo-badge,
+.login-logo .role-logo-badge,
 .role-logo-badge {
   position: absolute;
   display: flex;
@@ -1694,6 +1696,7 @@ html[data-theme^="holiday-"] table thead td.holiday-table-col {
   padding: 0;
   margin: 0;
   line-height: 0;
+  font-size: 0;
   box-sizing: border-box;
   border-radius: 999px;
   background: #ffffff;
@@ -1704,8 +1707,11 @@ html[data-theme^="holiday-"] table thead td.holiday-table-col {
   z-index: 2;
 }
 .role-logo-badge svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: block;
-  flex-shrink: 0;
   margin: 0;
 }
 .role-logo-badge--sm {
