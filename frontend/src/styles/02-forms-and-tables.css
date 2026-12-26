@@ -733,3 +733,40 @@ input[type="file"].expense-proof-file-input:disabled::-webkit-file-upload-button
 .recipe-list-floating-head::-webkit-scrollbar {
   display: none;
 }
+
+/* Global floating sticky table header (managed by useStickyTableHeaders) */
+.global-sticky-thead-overlay {
+  position: fixed;
+  z-index: 24;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+  background: var(--soft-strong, var(--card));
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+  border-bottom: 1px solid var(--line);
+  pointer-events: auto;
+}
+
+.global-sticky-thead-overlay::-webkit-scrollbar {
+  display: none;
+}
+
+.global-sticky-thead-overlay th {
+  background: var(--soft-strong, var(--card));
+  position: static !important;
+}
+
+/* Smooth natural page vertical scroll for table wrappers without blocking touch scroll */
+.table-wrap,
+.page-access-table-wrap,
+.roles-table-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
