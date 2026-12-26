@@ -2684,8 +2684,77 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
     // ignore if ingredient_mappings does not exist
   }
 
-  // 6. Chronologically simulate stock consumption across Date -> Meal -> Recipe
+  // 5b. Load pending ("to be purchased") marketing list items up through cleanEnd so future
+  // inventory projections account for scheduled purchases on or before each meal date.
   const todayStr = todayIso();
+  let pendingPurchases = [];
+  try {
+    const pendRes = await q(
+      `SELECT m.id,
+              m.purchase_date::text AS purchase_date,
+              m.item_id,
+              COALESCE(i.name, m.item_name, 'Item') AS item_name,
+              m.quantity::float8 AS quantity,
+              m.unit_id,
+              u.name AS unit_name
+         FROM public.marketing_list_items m
+         LEFT JOIN public.items i ON i.id = m.item_id
+         LEFT JOIN public.units u ON u.id = m.unit_id
+        WHERE LOWER(TRIM(COALESCE(m.status, ''))) = 'pending'
+          AND m.item_id IS NOT NULL
+          AND COALESCE(m.quantity, 0) > 0
+          AND m.purchase_date IS NOT NULL
+          AND m.purchase_date <= $1::date
+          AND m.purchase_date >= $2::date
+          AND ($3 = '' OR m.location_id = NULLIF($3, '')::bigint)
+        ORDER BY m.purchase_date ASC, m.id ASC`,
+      [cleanEnd, todayStr, cleanLoc],
+    );
+    pendingPurchases = pendRes.rows || [];
+  } catch {
+    pendingPurchases = [];
+  }
+  let nextPurchaseIdx = 0;
+  const appliedPendingQtyByItem = {};
+
+  const applyPendingPurchasesUpTo = (targetDate) => {
+    while (nextPurchaseIdx < pendingPurchases.length) {
+      const pRow = pendingPurchases[nextPurchaseIdx];
+      const pDate = String(pRow?.purchase_date || "").slice(0, 10);
+      if (!pDate || pDate > targetDate) break;
+      nextPurchaseIdx += 1;
+
+      const idKey = String(pRow.item_id || "");
+      const qty = Number(pRow.quantity || 0);
+      if (!idKey || !Number.isFinite(qty) || qty <= 0) continue;
+
+      const unitId = pRow.unit_id ? String(pRow.unit_id) : "";
+      const unitName = pRow.unit_name || "";
+
+      if (!workingStock[idKey]) {
+        workingStock[idKey] = {
+          qty,
+          unitId,
+          unitName,
+          itemName: pRow.item_name || "Item",
+        };
+        appliedPendingQtyByItem[idKey] = (appliedPendingQtyByItem[idKey] || 0) + qty;
+      } else {
+        const converted = convertQty(
+          qty,
+          unitId,
+          unitName,
+          workingStock[idKey].unitId,
+          workingStock[idKey].unitName,
+        );
+        const addAmt = converted !== null ? converted : qty;
+        workingStock[idKey].qty += addAmt;
+        appliedPendingQtyByItem[idKey] = (appliedPendingQtyByItem[idKey] || 0) + addAmt;
+      }
+    }
+  };
+
+  // 6. Chronologically simulate stock consumption across Date -> Meal -> Recipe
   const byEntryId = {};
   for (const entry of entries) {
     const recipe = entry?.recipe && typeof entry.recipe === "object" ? entry.recipe : {};
@@ -2739,6 +2808,11 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
         items: [],
       };
       continue;
+    }
+
+    // Include any pending ("to be purchased") marketing items scheduled on or before this meal date
+    if (dateStr) {
+      applyPendingPurchasesUpTo(dateStr);
     }
 
     let probableItems = plannedStockOutByRecipe[recKey]?.length
@@ -2829,6 +2903,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
         stockOutUnitName: pItem.unitName || "",
         totalInStock: initial ? Number(initial.qty || 0) : 0,
         projectedInStock: availableQty,
+        plannedPurchaseAdded: Number(appliedPendingQtyByItem[pItem.itemId] || 0),
         stockUnitName: stock?.unitName || initial?.unitName || pItem.unitName || "",
         isEnough,
       });

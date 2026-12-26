@@ -1710,6 +1710,12 @@ export default function MarketingVsRecipe() {
                                   {formatInventoryAmount(it.projectedInStock, it.stockUnitName)}
                                 </div>
                               ) : null}
+                              {!proj?.alreadyDeducted && Number(it.plannedPurchaseAdded || 0) > 0 ? (
+                                <div style={{ fontSize: "0.75rem", color: "#15803d" }}>
+                                  Incl. to be purchased: +
+                                  {formatInventoryAmount(it.plannedPurchaseAdded, it.stockUnitName)}
+                                </div>
+                              ) : null}
                             </td>
                             <td>
                               <span
