@@ -393,7 +393,7 @@ export async function listIngredientMappings({
     return a.ingredientName.localeCompare(b.ingredientName);
   });
 
-  const safePageSize = Math.min(100, Math.max(5, Number(pageSize) || 20));
+  const safePageSize = Math.min(100000, Math.max(5, Number(pageSize) || 20));
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / safePageSize));
   const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);

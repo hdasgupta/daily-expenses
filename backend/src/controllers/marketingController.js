@@ -1012,7 +1012,7 @@ export async function listLocations(req, res) {
       })
     : filtered;
 
-  const pageSize = Math.min(100, Math.max(5, Number(req.query?.pageSize) || 10));
+  const pageSize = Math.min(100000, Math.max(5, Number(req.query?.pageSize) || 10));
   const page = Math.max(1, Number(rawPage) || 1);
   const start = (page - 1) * pageSize;
 

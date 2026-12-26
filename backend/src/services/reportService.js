@@ -271,7 +271,7 @@ export async function runReport(input) {
 
     if (!config.summarise && hasPagination) {
       const requestedPage = Math.max(1, Number.parseInt(input?.page, 10) || 1);
-      const pageSize = Math.min(200, Math.max(1, Number.parseInt(input?.pageSize, 10) || 20));
+      const pageSize = Math.min(100000, Math.max(1, Number.parseInt(input?.pageSize, 10) || 20));
       const searchText = String(input?.search || "").trim();
 
       const paginatedParams = [...params];

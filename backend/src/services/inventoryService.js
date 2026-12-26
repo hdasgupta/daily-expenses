@@ -472,7 +472,7 @@ export async function listInventoryBalances({
     return va.localeCompare(vb) * dir;
   });
 
-  const safePageSize = Math.min(100, Math.max(5, Number(pageSize) || 10));
+  const safePageSize = Math.min(100000, Math.max(5, Number(pageSize) || 10));
   const safePage = Math.max(1, Number(page) || 1);
   const startIdx = (safePage - 1) * safePageSize;
   const pagedRows = sorted.slice(startIdx, startIdx + safePageSize);
@@ -600,7 +600,7 @@ export async function listInventoryTransactions({
     });
   }
 
-  const safePageSize = Math.min(100, Math.max(5, Number(pageSize) || 10));
+  const safePageSize = Math.min(100000, Math.max(5, Number(pageSize) || 10));
   const safePage = Math.max(1, Number(page) || 1);
   const offset = (safePage - 1) * safePageSize;
   const baseWhere = `

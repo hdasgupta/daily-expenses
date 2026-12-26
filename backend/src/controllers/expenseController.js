@@ -41,9 +41,11 @@ const ONE_WEEK_EXPENSE_LOCK_ERROR = "Expenses that are 1 week old or older canno
 function paging(req) {
   return {
     page: Math.max(1, Number(req.query.page) || 1),
-    pageSize: [5, 10, 20, 50].includes(Number(req.query.pageSize))
-      ? Number(req.query.pageSize)
-      : 10,
+    pageSize:
+      [5, 10, 20, 50, 100].includes(Number(req.query.pageSize)) ||
+      Number(req.query.pageSize) >= 1000
+        ? Math.min(100000, Number(req.query.pageSize))
+        : 10,
     search: String(req.query.search || ""),
     sortColumn: String(req.query.sortColumn || "expense_date"),
     sortDirection: req.query.sortDirection === "asc" ? "asc" : "desc",

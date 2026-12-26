@@ -158,6 +158,21 @@ export function useAutoCollapsibleSections(mainRef, path) {
     };
     window.addEventListener("ui:animations-changed", syncAutoAnimateState);
 
+    let bypassingGuard = false;
+    const isCollapsibleToggleEl = (el) => {
+      if (!el || typeof el.matches !== "function") return false;
+      if (el.closest(".raja-widget, .drawer-tree-root, [role='dialog'], .modal, .modal-card")) {
+        return false;
+      }
+      if (el.hasAttribute("aria-haspopup")) return false;
+      return (
+        el.classList.contains("collapsible-form-toggle") ||
+        el.dataset?.sectionHeader === "true" ||
+        el.dataset?.autoCollapsibleHeader === "true" ||
+        (el.tagName === "BUTTON" && el.hasAttribute("aria-expanded"))
+      );
+    };
+
     const syncCollapsibilityState = () => {
       if (!isCollapsibilityEnabled()) {
         root.querySelectorAll(".auto-section-collapsed, .auto-collapsible-collapsed").forEach((el) => {
@@ -165,12 +180,6 @@ export function useAutoCollapsibleSections(mainRef, path) {
         });
         root.querySelectorAll("[data-section-collapsed='true']").forEach((el) => {
           el.removeAttribute("data-section-collapsed");
-        });
-        root.querySelectorAll("[aria-expanded='false']").forEach((el) => {
-          if (el.closest(".raja-widget") || el.closest(".drawer-tree-root")) return;
-          if (el.classList.contains("collapsible-form-toggle") || el.dataset?.autoCollapsibleHeader === "true") {
-            el.setAttribute("aria-expanded", "true");
-          }
         });
         root.querySelectorAll(".auto-collapsible-body, .collapsible-form-body").forEach((body) => {
           body.style.display = "";
@@ -181,17 +190,38 @@ export function useAutoCollapsibleSections(mainRef, path) {
           el.hidden = false;
           if (el.style.display === "none") el.style.display = "";
         });
+        // Expand any React-state-controlled collapsed sections that use button[aria-expanded="false"]
+        const collapsedBtns = Array.from(root.querySelectorAll('button[aria-expanded="false"]')).filter(
+          (btn) => isCollapsibleToggleEl(btn),
+        );
+        if (collapsedBtns.length > 0) {
+          bypassingGuard = true;
+          try {
+            collapsedBtns.forEach((btn) => {
+              if (btn.classList.contains("collapsible-form-toggle") || btn.dataset?.autoCollapsibleHeader === "true") {
+                btn.setAttribute("aria-expanded", "true");
+              } else {
+                btn.click();
+              }
+            });
+          } finally {
+            bypassingGuard = false;
+          }
+        }
       }
     };
     window.addEventListener("ui:collapsible-changed", syncCollapsibilityState);
     syncCollapsibilityState();
 
     const guardCollapsibleClick = (e) => {
-      if (isCollapsibilityEnabled()) return;
-      const hit = e.target?.closest?.(".collapsible-form-toggle, [data-section-header='true'], [data-auto-collapsible-header='true']");
-      if (hit && !hit.closest(".raja-widget")) {
+      if (bypassingGuard || isCollapsibilityEnabled()) return;
+      const hit = e.target?.closest?.(
+        ".collapsible-form-toggle, [data-section-header='true'], [data-auto-collapsible-header='true'], button[aria-expanded]",
+      );
+      if (hit && isCollapsibleToggleEl(hit)) {
         e.preventDefault();
         e.stopPropagation();
+        e.stopImmediatePropagation?.();
       }
     };
     root.addEventListener("click", guardCollapsibleClick, true);
