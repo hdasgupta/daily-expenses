@@ -530,6 +530,11 @@ export default function Reports({ user, navigate }) {
 
   const [result, setResult] = useState(null);
   const [reportPage, setReportPage] = useState(1);
+  const paginationEnabled = usePaginationEnabled();
+  const [reportPageSize, setReportPageSize] = useState(20);
+  const effectiveReportPageSize = paginationEnabled ? reportPageSize : ALL_ITEMS_PAGE_SIZE;
+  const [reportSearch, setReportSearch] = useState("");
+  const lastRunConfigRef = useRef(null);
   const prevPaginationEnabledRef = useRef(paginationEnabled);
   useEffect(() => {
     if (prevPaginationEnabledRef.current === paginationEnabled) return;
@@ -541,11 +546,6 @@ export default function Reports({ user, navigate }) {
       });
     }
   }, [paginationEnabled]);
-  const paginationEnabled = usePaginationEnabled();
-  const [reportPageSize, setReportPageSize] = useState(20);
-  const effectiveReportPageSize = paginationEnabled ? reportPageSize : ALL_ITEMS_PAGE_SIZE;
-  const [reportSearch, setReportSearch] = useState("");
-  const lastRunConfigRef = useRef(null);
   const reportSearchTimerRef = useRef(null);
   const suppressNextReportPageRef = useRef(false);
 
