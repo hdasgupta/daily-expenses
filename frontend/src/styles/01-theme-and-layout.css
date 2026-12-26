@@ -601,7 +601,7 @@ textarea:focus {
 }
 
 /* Sunday & Holiday Reddish Theme (applied on date-filtered pages) */
-html.holiday-theme {
+html.holiday-theme:not([data-theme="holiday-marigold"]):not([data-theme="holiday-amber"]):not([data-theme="holiday-night"]) {
   background: linear-gradient(145deg, #fff1f2, #ffe4e6 65%);
   --bg: #fff1f2;
   --bg-deep: #ffe4e6;
@@ -639,7 +639,7 @@ html.holiday-theme {
   --bg-pattern-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23be2d44' stroke-opacity='0.075' stroke-width='1'%3E%3Cpath d='M36 4L68 36L36 68L4 36Z'/%3E%3Cpath d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.055'/%3E%3Cpath d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.05'/%3E%3C/g%3E%3Ccircle cx='36' cy='36' r='2.1' fill='%23be2d44' fill-opacity='0.13'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%23e11d48' fill-opacity='0.12'/%3E%3Ccircle cx='72' cy='0' r='1.6' fill='%23e11d48' fill-opacity='0.12'/%3E%3Ccircle cx='0' cy='72' r='1.6' fill='%23e11d48' fill-opacity='0.12'/%3E%3Ccircle cx='72' cy='72' r='1.6' fill='%23e11d48' fill-opacity='0.12'/%3E%3C/svg%3E");
 }
 
-html.dark.holiday-theme {
+html.dark.holiday-theme:not([data-theme="holiday-amber"]):not([data-theme="holiday-night"]):not([data-theme="holiday-marigold"]) {
   background: linear-gradient(145deg, #3b1622, #4d1d2d 65%);
   --bg: #3e1724;
   --bg-deep: #4e1e2e;
@@ -1725,4 +1725,17 @@ html[data-theme^="holiday-"] table thead td.holiday-table-col {
   height: 26px;
   right: -6px;
   bottom: -6px;
+}
+
+
+/* Smooth crossfade transition when switching between normal and holiday/custom themes */
+html:not(.no-animations) body,
+html:not(.no-animations) .topbar,
+html:not(.no-animations) .card,
+html:not(.no-animations) .drawer,
+html:not(.no-animations) main,
+html:not(.no-animations) .table-wrap,
+html:not(.no-animations) input,
+html:not(.no-animations) select {
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
 }

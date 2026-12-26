@@ -36,6 +36,23 @@ function applyResolvedHolidayTheme() {
   const nextActive = Boolean(
     (defaultHolidayAllowedOnPath && defaultHolidayActive) || pageOverrideActive,
   );
+  // Set the saved custom holiday (or base) theme atomically BEFORE toggling .holiday-theme
+  // so the default reddish palette never flashes before React re-renders.
+  try {
+    if (nextActive) {
+      const savedHoliday = window.localStorage.getItem("ui:holiday_theme_preset");
+      if (savedHoliday) {
+        document.documentElement.dataset.theme = savedHoliday;
+      }
+    } else {
+      const savedBase = window.localStorage.getItem("ui:theme_preset");
+      if (savedBase) {
+        document.documentElement.dataset.theme = savedBase;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
   document.documentElement.classList.toggle("holiday-theme", nextActive);
   if (typeof window !== "undefined") {
     window.dispatchEvent(
