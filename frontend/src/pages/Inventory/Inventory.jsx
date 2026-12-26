@@ -1277,6 +1277,7 @@ export default function Inventory({ user }) {
               <table className="inventory-table inventory-stock-table">
                 <thead>
                   <tr>
+                    <th className="inventory-col-pin" aria-label="Pin"></th>
                     <th className="inventory-col-item">Item</th>
                     {!stockLocationTab && !locationId ? (
                       <th className="inventory-col-location">Location</th>
@@ -1289,8 +1290,7 @@ export default function Inventory({ user }) {
                 <tbody ref={stockSwipeAnim.rowsRef}>
                   {visibleStockRows.map((row) => (
                     <tr key={row.id} className={row.is_pinned ? "inventory-row-pinned" : undefined}>
-                      <td className="inventory-col-item">
-                        <div className="inventory-item-name-cell">
+                      <td className="inventory-col-pin">
                           <button
                             type="button"
                             className={`inventory-pin-icon-btn${row.is_pinned ? " is-pinned" : ""}`}
@@ -1332,6 +1332,9 @@ export default function Inventory({ user }) {
                           >
                             {row.is_pinned ? <PinOff size={14} /> : <Pin size={14} />}
                           </button>
+                      </td>
+                      <td className="inventory-col-item">
+                        <div className="inventory-item-name-cell">
                           <div className="inventory-item-name-wrap">
                             <strong>{row.item_name}</strong>
                             {activeTab === "all" ? (

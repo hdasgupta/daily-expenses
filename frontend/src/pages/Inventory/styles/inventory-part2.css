@@ -121,9 +121,20 @@
   color: #fbbf24;
 }
 
+.inventory-stock-table .inventory-col-pin {
+  position: static;
+  width: 34px;
+  min-width: 34px;
+  max-width: 38px;
+  padding-left: 6px;
+  padding-right: 4px;
+  text-align: center;
+}
+
 .inventory-stock-table .inventory-col-item {
-  min-width: 190px;
-  width: 240px;
+  min-width: 120px;
+  width: 140px;
+  max-width: 155px;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
