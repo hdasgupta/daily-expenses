@@ -9,6 +9,11 @@ on:
       - ".github/workflows/android-apk.yml"
 
   workflow_dispatch:
+    inputs:
+      roles:
+        description: "Roles to build: all, or comma-separated (universal,admin,manager,editor,guest,reviewer)"
+        required: false
+        default: "all"
 
 permissions:
   contents: write
@@ -74,6 +79,7 @@ jobs:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_BEFORE: ${{ github.event.before }}
           GITHUB_SHA: ${{ github.sha }}
+          TARGET_ROLES: ${{ github.event.inputs.roles }}
         run: |
           RESULT=$(node frontend/scripts/detect-affected-roles.mjs)
           echo "Role detection result: ${RESULT}"
