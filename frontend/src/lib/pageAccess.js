@@ -1,10 +1,11 @@
 /**
  * @file frontend/src/lib/pageAccess.js
- * @description Local cache, strict role eligibility limits, and evaluation helpers for admin-configured per-role page access rules.
- * @exports PAGE_ACCESS_STORAGE_KEY, PAGE_ACCESS_CHANGED_EVENT, MANAGED_ROLES, EDITOR_STATIC_PAGES, MANIPULATION_PAGES, BULK_UPLOAD_PAGES, ADMINISTRATION_PAGES, ADMIN_ONLY_PATHS, isPageEligibleForRole, getCachedPageAccessRules, setCachedPageAccessRules, resolveRolePageOverride
+ * @description Local cache, strict role eligibility limits, and evaluation helpers for admin-configured per-role and per-user page access rules.
+ * @exports PAGE_ACCESS_STORAGE_KEY, USER_PAGE_ACCESS_STORAGE_KEY, PAGE_ACCESS_CHANGED_EVENT, MANAGED_ROLES, EDITOR_STATIC_PAGES, MANIPULATION_PAGES, BULK_UPLOAD_PAGES, ADMINISTRATION_PAGES, ADMIN_ONLY_PATHS, isPageEligibleForRole, normalizePageAccessRules, normalizeUserPageAccessRules, getCachedPageAccessRules, setCachedPageAccessRules, getCachedUserPageAccessRules, setCachedUserPageAccessRules, resolveRolePageOverride
  */
 
 export const PAGE_ACCESS_STORAGE_KEY = "ui:page_access_rules";
+export const USER_PAGE_ACCESS_STORAGE_KEY = "ui:user_page_access_rules";
 export const PAGE_ACCESS_CHANGED_EVENT = "app:page-access-changed";
 export const MANAGED_ROLES = ["manager", "editor", "guest", "reviewer"];
 
@@ -102,6 +103,40 @@ export function normalizePageAccessRules(raw) {
   return out;
 }
 
+export function normalizeUserPageAccessRules(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [rawUserId, pagesMap] of Object.entries(raw)) {
+    const userId = String(rawUserId || "").trim();
+    if (!userId || !pagesMap || typeof pagesMap !== "object") continue;
+    const cleaned = {};
+    for (const [k, v] of Object.entries(pagesMap)) {
+      if (k.startsWith("/") && typeof v === "boolean") {
+        cleaned[k] = ALWAYS_ALLOWED_PAGES.has(k) ? true : v;
+      }
+    }
+    if (Object.keys(cleaned).length > 0) {
+      out[userId] = cleaned;
+    }
+  }
+  return out;
+}
+
+function dispatchPageAccessChanged(rules, userRules) {
+  try {
+    window.dispatchEvent(
+      new CustomEvent(PAGE_ACCESS_CHANGED_EVENT, {
+        detail: {
+          rules: rules ?? getCachedPageAccessRules(),
+          userRules: userRules ?? getCachedUserPageAccessRules(),
+        },
+      }),
+    );
+  } catch {
+    // ignore
+  }
+}
+
 export function getCachedPageAccessRules() {
   try {
     const raw = window.localStorage.getItem(PAGE_ACCESS_STORAGE_KEY);
@@ -120,13 +155,30 @@ export function setCachedPageAccessRules(rules, { dispatch = true } = {}) {
     // ignore storage errors
   }
   if (dispatch) {
-    try {
-      window.dispatchEvent(
-        new CustomEvent(PAGE_ACCESS_CHANGED_EVENT, { detail: { rules: normalized } }),
-      );
-    } catch {
-      // ignore
-    }
+    dispatchPageAccessChanged(normalized, undefined);
+  }
+  return normalized;
+}
+
+export function getCachedUserPageAccessRules() {
+  try {
+    const raw = window.localStorage.getItem(USER_PAGE_ACCESS_STORAGE_KEY);
+    if (!raw) return {};
+    return normalizeUserPageAccessRules(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
+export function setCachedUserPageAccessRules(userRules, { dispatch = true } = {}) {
+  const normalized = normalizeUserPageAccessRules(userRules);
+  try {
+    window.localStorage.setItem(USER_PAGE_ACCESS_STORAGE_KEY, JSON.stringify(normalized));
+  } catch {
+    // ignore storage errors
+  }
+  if (dispatch) {
+    dispatchPageAccessChanged(undefined, normalized);
   }
   return normalized;
 }
@@ -134,8 +186,9 @@ export function setCachedPageAccessRules(rules, { dispatch = true } = {}) {
 /**
  * Returns `true` if explicitly allowed, `false` if explicitly blocked (or ineligible for role),
  * or `null` to use default permission check.
+ * Checks user-specific override first (if userId is provided), then role-level override.
  */
-export function resolveRolePageOverride(pagePath, role, rules) {
+export function resolveRolePageOverride(pagePath, role, rules, userId = null, userRules = null) {
   const roleLower = String(role || "")
     .trim()
     .toLowerCase();
@@ -144,6 +197,17 @@ export function resolveRolePageOverride(pagePath, role, rules) {
   if (GUEST_ONLY_PAGES.has(cleanPath)) return roleLower === "guest";
   if (roleLower === "admin") return true;
   if (!isPageEligibleForRole(cleanPath, roleLower)) return false;
+
+  // User-level override takes precedence over role-level override
+  const uid = userId != null ? String(userId).trim() : "";
+  if (uid) {
+    const activeUserRules = userRules || getCachedUserPageAccessRules();
+    const userMap = activeUserRules?.[uid];
+    if (userMap && Object.prototype.hasOwnProperty.call(userMap, cleanPath)) {
+      return Boolean(userMap[cleanPath]);
+    }
+  }
+
   if (!MANAGED_ROLES.includes(roleLower)) return null;
   const activeRules = rules || getCachedPageAccessRules();
   const map = activeRules?.[roleLower];

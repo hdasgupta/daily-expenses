@@ -9,6 +9,7 @@ import { getNavigationItems } from "../../components/Layout/Layout";
 import {
   PAGE_ACCESS_CHANGED_EVENT,
   getCachedPageAccessRules,
+  getCachedUserPageAccessRules,
 } from "../../lib/pageAccess";
 import { ChevronDown, ChevronUp, ChevronsDownUp, Search, X } from "lucide-react";
 
@@ -519,11 +520,14 @@ export default function Faq({ user }) {
   const [openIds, setOpenIds] = useState(() => new Set(["gs-1", "exp-3", "rem-2", "ges-1"]));
   const [collapsibleEnabled, setCollapsibleEnabled] = useState(() => isCollapsibilityEnabled());
   const [pageAccessRules, setPageAccessRules] = useState(() => getCachedPageAccessRules());
+  const [userPageAccessRules, setUserPageAccessRules] = useState(() => getCachedUserPageAccessRules());
 
   useEffect(() => {
     const onAccessChanged = (e) => {
       if (e?.detail?.rules) setPageAccessRules(e.detail.rules);
       else setPageAccessRules(getCachedPageAccessRules());
+      if (e?.detail?.userRules) setUserPageAccessRules(e.detail.userRules);
+      else setUserPageAccessRules(getCachedUserPageAccessRules());
     };
     window.addEventListener(PAGE_ACCESS_CHANGED_EVENT, onAccessChanged);
     return () => window.removeEventListener(PAGE_ACCESS_CHANGED_EVENT, onAccessChanged);
@@ -536,10 +540,10 @@ export default function Faq({ user }) {
 
   const accessibleItems = useMemo(() => {
     if (isAdmin || !user) return FAQ_ITEMS;
-    const allowedNav = getNavigationItems(user?.permissions, user?.role, pageAccessRules);
+    const allowedNav = getNavigationItems(user?.permissions, user?.role, pageAccessRules, user?.id, userPageAccessRules);
     const allowedPaths = new Set(allowedNav.map((it) => it.path));
     return FAQ_ITEMS.filter((item) => isFaqItemAllowed(item, allowedPaths, false));
-  }, [user, isAdmin, pageAccessRules]);
+  }, [user, isAdmin, pageAccessRules, userPageAccessRules]);
 
   const visibleCategories = useMemo(() => {
     const present = new Set(accessibleItems.map((it) => it.category));

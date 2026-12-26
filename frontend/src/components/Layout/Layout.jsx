@@ -16,6 +16,7 @@ import { MAX_ACCOUNTS } from "../../lib/accountStore";
 import {
   PAGE_ACCESS_CHANGED_EVENT,
   getCachedPageAccessRules,
+  getCachedUserPageAccessRules,
   resolveRolePageOverride,
 } from "../../lib/pageAccess";
 import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoAnimatePlugins";
@@ -405,7 +406,7 @@ function normalizePermissions(permissions) {
   return [];
 }
 
-export function getNavigationItems(permissions, role = "", pageAccessRules = null) {
+export function getNavigationItems(permissions, role = "", pageAccessRules = null, userId = null, userPageAccessRules = null) {
   const normalized = normalizePermissions(permissions);
   const roleLower = String(role || "")
     .trim()
@@ -417,7 +418,7 @@ export function getNavigationItems(permissions, role = "", pageAccessRules = nul
     if (item.guestOnly && roleLower !== "guest") return false;
     if (item.adminOnly && !isAdmin) return false;
     if (isAdmin) return true;
-    const override = resolveRolePageOverride(item.path, roleLower, pageAccessRules);
+    const override = resolveRolePageOverride(item.path, roleLower, pageAccessRules, userId, userPageAccessRules);
     if (override !== null) return override;
     return (
       (item.alwaysAllowed || normalized.includes(item.permission)) &&
@@ -880,10 +881,13 @@ export default function Layout({
   }, [open, animationsEnabled]);
 
   const [pageAccessRules, setPageAccessRules] = useState(() => getCachedPageAccessRules());
+  const [userPageAccessRules, setUserPageAccessRules] = useState(() => getCachedUserPageAccessRules());
   useEffect(() => {
     const onChanged = (e) => {
       if (e?.detail?.rules) setPageAccessRules(e.detail.rules);
       else setPageAccessRules(getCachedPageAccessRules());
+      if (e?.detail?.userRules) setUserPageAccessRules(e.detail.userRules);
+      else setUserPageAccessRules(getCachedUserPageAccessRules());
     };
     window.addEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
     return () => window.removeEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
@@ -891,7 +895,7 @@ export default function Layout({
 
   const navigationItems = isMinimalPagesActive
     ? getNavigationItems(["add-expense"], "editor", {})
-    : getNavigationItems(user?.permissions, user?.role, pageAccessRules);
+    : getNavigationItems(user?.permissions, user?.role, pageAccessRules, user?.id, userPageAccessRules);
 
   useEffect(() => {
     if (!isMinimalPagesActive) return;

@@ -19,8 +19,10 @@ import { isAuthenticatedRoute, routeForPath, routes } from "./config/routes";
 import {
   PAGE_ACCESS_CHANGED_EVENT,
   getCachedPageAccessRules,
+  getCachedUserPageAccessRules,
   resolveRolePageOverride,
   setCachedPageAccessRules,
+  setCachedUserPageAccessRules,
 } from "./lib/pageAccess";
 import { normalizePermissions, normalizeUser } from "./lib/permissions";
 import {
@@ -48,7 +50,7 @@ import {
 } from "./lib/accountStore";
 import { getRoleMismatchMessage, isUserAllowedInApp } from "./lib/appRole";
 
-function isRouteAllowed(route, perms, role, pagePath = "", pageAccessRules = null) {
+function isRouteAllowed(route, perms, role, pagePath = "", pageAccessRules = null, userId = null, userPageAccessRules = null) {
   if (!route) return false;
   const roleLower = String(role || "")
     .trim()
@@ -57,7 +59,7 @@ function isRouteAllowed(route, perms, role, pagePath = "", pageAccessRules = nul
   if (roleLower === "admin") return true;
   if (route.adminOnly) return false;
   if (pagePath) {
-    const override = resolveRolePageOverride(pagePath, roleLower, pageAccessRules);
+    const override = resolveRolePageOverride(pagePath, roleLower, pageAccessRules, userId, userPageAccessRules);
     if (override !== null) return override;
   }
   if (!route.alwaysAllowed && !perms.includes(route.permission)) return false;
@@ -78,11 +80,14 @@ export default function App() {
 
   const [rawMe, setRawMe] = useState(null);
   const [pageAccessRules, setPageAccessRules] = useState(() => getCachedPageAccessRules());
+  const [userPageAccessRules, setUserPageAccessRules] = useState(() => getCachedUserPageAccessRules());
 
   useEffect(() => {
     const onChanged = (e) => {
       if (e?.detail?.rules) setPageAccessRules(e.detail.rules);
       else setPageAccessRules(getCachedPageAccessRules());
+      if (e?.detail?.userRules) setUserPageAccessRules(e.detail.userRules);
+      else setUserPageAccessRules(getCachedUserPageAccessRules());
     };
     window.addEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
     return () => window.removeEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
@@ -99,11 +104,22 @@ export default function App() {
       api("/page-access", { silent: true, silentToast: true })
         .then((res) => {
           if (!active || !res?.rules) return;
-          const prevJson = JSON.stringify(getCachedPageAccessRules());
-          const normalized = setCachedPageAccessRules(res.rules, { dispatch: false });
-          if (JSON.stringify(normalized) !== prevJson) {
-            setPageAccessRules(normalized);
-            setCachedPageAccessRules(normalized, { dispatch: true });
+          const prevRoleJson = JSON.stringify(getCachedPageAccessRules());
+          const nextRole = setCachedPageAccessRules(res.rules, { dispatch: false });
+          const roleChanged = JSON.stringify(nextRole) !== prevRoleJson;
+
+          let userChanged = false;
+          let nextUser = getCachedUserPageAccessRules();
+          if (res.userRules && typeof res.userRules === "object") {
+            const prevUserJson = JSON.stringify(nextUser);
+            nextUser = setCachedUserPageAccessRules(res.userRules, { dispatch: false });
+            userChanged = JSON.stringify(nextUser) !== prevUserJson;
+          }
+
+          if (roleChanged) setPageAccessRules(nextRole);
+          if (userChanged) setUserPageAccessRules(nextUser);
+          if (roleChanged || userChanged) {
+            setCachedPageAccessRules(nextRole, { dispatch: true });
           }
         })
         .catch(() => {});
@@ -190,8 +206,8 @@ export default function App() {
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
 
   const allowedItems = useMemo(
-    () => getNavigationItems(permissions, user?.role, pageAccessRules),
-    [permissions, user?.role, pageAccessRules],
+    () => getNavigationItems(permissions, user?.role, pageAccessRules, user?.id, userPageAccessRules),
+    [permissions, user?.role, pageAccessRules, user?.id, userPageAccessRules],
   );
 
   useEffect(() => {
@@ -201,7 +217,7 @@ export default function App() {
 
     const route = routeForPath(path);
 
-    const allowed = isRouteAllowed(route, permissions, user?.role, path, pageAccessRules);
+    const allowed = isRouteAllowed(route, permissions, user?.role, path, pageAccessRules, user?.id, userPageAccessRules);
 
     if (allowed) {
       storeAuthenticatedPath(currentLocation());
@@ -233,7 +249,7 @@ export default function App() {
       setPath(fallbackPath);
       storeAuthenticatedPath(fallback);
     }
-  }, [allowedItems, checking, isAdmin, isManagerOrAdmin, pageAccessRules, path, permissions, user]);
+  }, [allowedItems, checking, isAdmin, isManagerOrAdmin, pageAccessRules, userPageAccessRules, path, permissions, user]);
 
   const handleLogin = async (nextUser) => {
     let normalizedUser = normalizeUser(nextUser);
@@ -295,7 +311,7 @@ export default function App() {
 
     const requestedRoute = routeForPath(requestedPath);
 
-    const requestedAllowed = isRouteAllowed(requestedRoute, nextPermissions, normalizedUser?.role, requestedPath, pageAccessRules);
+    const requestedAllowed = isRouteAllowed(requestedRoute, nextPermissions, normalizedUser?.role, requestedPath, pageAccessRules, normalizedUser?.id, userPageAccessRules);
 
     const serverSavedPath =
       getStoredAuthenticatedPath() || String(normalizedUser?.lastOpenedPath || "").trim();
@@ -311,7 +327,7 @@ export default function App() {
       pageAccessRules,
     );
 
-    const fallback = getNavigationItems(nextPermissions, normalizedUser?.role, pageAccessRules)[0]?.path;
+    const fallback = getNavigationItems(nextPermissions, normalizedUser?.role, pageAccessRules, normalizedUser?.id, userPageAccessRules)[0]?.path;
 
     const destination = requestedAllowed
       ? requestedPath
@@ -335,7 +351,7 @@ export default function App() {
 
     const route = routeForPath(target);
 
-    if (!isRouteAllowed(route, permissions, user?.role, path, pageAccessRules)) {
+    if (!isRouteAllowed(route, permissions, user?.role, path, pageAccessRules, user?.id, userPageAccessRules)) {
       return;
     }
 
@@ -485,7 +501,7 @@ export default function App() {
   const fallbackPath = allowedItems[0]?.path;
 
   const Component =
-    (isRouteAllowed(route, permissions, user?.role, path, pageAccessRules) ? route?.component : null) ||
+    (isRouteAllowed(route, permissions, user?.role, path, pageAccessRules, user?.id, userPageAccessRules) ? route?.component : null) ||
     (fallbackPath ? routes[fallbackPath]?.component : null);
 
   /*
