@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
+import { ALL_ITEMS_PAGE_SIZE, usePaginationEnabled } from "../../hooks/usePaginationPreference";
 import {
   Bar,
   BarChart,
@@ -529,7 +530,20 @@ export default function Reports({ user, navigate }) {
 
   const [result, setResult] = useState(null);
   const [reportPage, setReportPage] = useState(1);
+  const prevPaginationEnabledRef = useRef(paginationEnabled);
+  useEffect(() => {
+    if (prevPaginationEnabledRef.current === paginationEnabled) return;
+    prevPaginationEnabledRef.current = paginationEnabled;
+    if (lastRunConfigRef.current) {
+      void runReportWithConfig(lastRunConfigRef.current, {
+        page: 1,
+        pageSize: paginationEnabled ? reportPageSize : ALL_ITEMS_PAGE_SIZE,
+      });
+    }
+  }, [paginationEnabled]);
+  const paginationEnabled = usePaginationEnabled();
   const [reportPageSize, setReportPageSize] = useState(20);
+  const effectiveReportPageSize = paginationEnabled ? reportPageSize : ALL_ITEMS_PAGE_SIZE;
   const [reportSearch, setReportSearch] = useState("");
   const lastRunConfigRef = useRef(null);
   const reportSearchTimerRef = useRef(null);
@@ -564,6 +578,7 @@ export default function Reports({ user, navigate }) {
   const [selections, setSelections] = useState([]);
   const [selectionPage, setSelectionPage] = useState(1);
   const [selectionsPageSize, setSelectionsPageSize] = useState(5);
+  const effectiveSelectionsPageSize = paginationEnabled ? selectionsPageSize : ALL_ITEMS_PAGE_SIZE;
   const [selectionSearch, setSelectionSearch] = useState("");
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingFilters, setShowFloatingFilters] = useState(false);
@@ -605,7 +620,7 @@ export default function Reports({ user, navigate }) {
   const selectionSwipeProps = useSwipePagination({
     page: selectionPage,
     total: filteredSelectionsCount,
-    pageSize: selectionsPageSize,
+    pageSize: effectiveSelectionsPageSize,
     setPage: setSelectionPage,
     disabled: !loadModal,
   });
@@ -703,14 +718,14 @@ export default function Reports({ user, navigate }) {
     const queryConfig = targetConfig || config;
     const isPaginatedRaw = !queryConfig.groupBy?.length && !queryConfig.summarise;
     const nextPage = paginationOverrides.page ?? 1;
-    const nextPageSize = paginationOverrides.pageSize ?? reportPageSize;
+    const nextPageSize = paginationOverrides.pageSize ?? effectiveReportPageSize;
     const nextSearch =
       paginationOverrides.search !== undefined ? paginationOverrides.search : reportSearch;
 
     lastRunConfigRef.current = queryConfig;
     if (isPaginatedRaw) {
       setReportPage(nextPage);
-      setReportPageSize(nextPageSize);
+      if (paginationEnabled && Number(nextPageSize) < ALL_ITEMS_PAGE_SIZE) setReportPageSize(nextPageSize);
       if (paginationOverrides.search !== undefined) {
         setReportSearch(nextSearch);
       }
@@ -752,7 +767,7 @@ export default function Reports({ user, navigate }) {
 
     if (data?.paginated) {
       setReportPage(Number(data.page) || nextPage);
-      setReportPageSize(Number(data.pageSize) || nextPageSize);
+      if (paginationEnabled && Number(data.pageSize) < ALL_ITEMS_PAGE_SIZE) setReportPageSize(Number(data.pageSize) || nextPageSize);
     }
 
     setResult(next);
@@ -1311,7 +1326,7 @@ export default function Reports({ user, navigate }) {
       }),
     );
     setSelectionPage((page) =>
-      Math.min(page, Math.max(1, Math.ceil(selections.length / selectionsPageSize))),
+      Math.min(page, Math.max(1, Math.ceil(selections.length / effectiveSelectionsPageSize))),
     );
   };
 
@@ -2155,7 +2170,7 @@ export default function Reports({ user, navigate }) {
         result={result}
         renderCell={renderCell}
         reportPage={reportPage}
-        reportPageSize={reportPageSize}
+        reportPageSize={effectiveReportPageSize}
         reportSearch={reportSearch}
         onReportPageChange={handleReportPageChange}
         onReportPageSizeChange={handleReportPageSizeChange}
@@ -2319,7 +2334,7 @@ export default function Reports({ user, navigate }) {
                     .includes(selectionSearch.trim().toLocaleLowerCase()),
                 ).length
               }
-              pageSize={selectionsPageSize}
+              pageSize={effectiveSelectionsPageSize}
               setPage={setSelectionPage}
               setPageSize={setSelectionsPageSize}
               search={selectionSearch}
@@ -2341,7 +2356,7 @@ export default function Reports({ user, navigate }) {
                   .toLocaleLowerCase()
                   .includes(selectionSearch.trim().toLocaleLowerCase()),
               )
-              .slice((selectionPage - 1) * selectionsPageSize, selectionPage * selectionsPageSize)
+              .slice((selectionPage - 1) * effectiveSelectionsPageSize, selectionPage * effectiveSelectionsPageSize)
               .map((selection) => (
                 <div className="selection-row" key={selection.id}>
                   <button
@@ -2427,7 +2442,7 @@ export default function Reports({ user, navigate }) {
                     .includes(selectionSearch.trim().toLocaleLowerCase()),
                 ).length
               }
-              pageSize={selectionsPageSize}
+              pageSize={effectiveSelectionsPageSize}
               setPage={setSelectionPage}
               setPageSize={setSelectionsPageSize}
               search={selectionSearch}

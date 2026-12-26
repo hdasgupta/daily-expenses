@@ -43,6 +43,7 @@ import { useSwipeTransition } from "../../hooks/useSwipeTransition";
 import Modal from "../../components/Modal/Modal";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import Pagination from "../../components/Pagination/Pagination";
+import { ALL_ITEMS_PAGE_SIZE, usePaginationEnabled } from "../../hooks/usePaginationPreference";
 import {
   formatDateKolkata,
   formatLongDateWithWeekday,
@@ -159,7 +160,9 @@ export default function Inventory({ user }) {
 
   // Pagination & sorting for Stock On Hand
   const [stockPage, setStockPage] = useState(1);
+  const paginationEnabled = usePaginationEnabled();
   const [stockPageSize, setStockPageSize] = useState(Number(initialPrefs?.stockPageSize) || 10);
+  const effectiveStockPageSize = paginationEnabled ? stockPageSize : ALL_ITEMS_PAGE_SIZE;
   const [stockSearch, setStockSearch] = useState("");
   const [stockSortCol, setStockSortCol] = useState(initialPrefs?.stockSortCol || "item_name");
   const [stockSortDir, setStockSortDir] = useState(
@@ -173,6 +176,7 @@ export default function Inventory({ user }) {
   const triggerTxnDateSwipe = useSwipeTransition(txnDateFilter, txnContentRef);
   const [txnPage, setTxnPage] = useState(1);
   const [txnPageSize, setTxnPageSize] = useState(Number(initialPrefs?.txnPageSize) || 10);
+  const effectiveTxnPageSize = paginationEnabled ? txnPageSize : ALL_ITEMS_PAGE_SIZE;
   const [prefsReady, setPrefsReady] = useState(false);
   const [txnSearch, setTxnSearch] = useState("");
   const [txnSortCol, setTxnSortCol] = useState(initialPrefs?.txnSortCol || "txn_date");
@@ -335,7 +339,7 @@ export default function Inventory({ user }) {
       const qs = new URLSearchParams({
         statusTab: activeTab,
         page: String(stockPage),
-        pageSize: String(stockPageSize),
+        pageSize: String(effectiveStockPageSize),
         sortCol: stockSortCol,
         sortDir: stockSortDir,
         _t: String(Date.now()),
@@ -372,7 +376,7 @@ export default function Inventory({ user }) {
     activeTab,
     stockLocationTab,
     stockPage,
-    stockPageSize,
+    effectiveStockPageSize,
     stockSearch,
     stockSortCol,
     stockSortDir,
@@ -389,7 +393,7 @@ export default function Inventory({ user }) {
         mode: "transactions",
         txnType: txnTab,
         page: String(txnPage),
-        pageSize: String(txnPageSize),
+        pageSize: String(effectiveTxnPageSize),
         sortCol: txnSortCol,
         sortDir: txnSortDir,
         _t: String(Date.now()),
@@ -436,7 +440,7 @@ export default function Inventory({ user }) {
     txnDateFilter,
     txnTab,
     txnPage,
-    txnPageSize,
+    effectiveTxnPageSize,
     txnSearch,
     txnSortCol,
     txnSortDir,
@@ -681,25 +685,25 @@ export default function Inventory({ user }) {
     return map;
   }, [serverLocationCounts]);
 
-  const stockPageCount = Math.max(1, Math.ceil(stockTotal / stockPageSize));
+  const stockPageCount = Math.max(1, Math.ceil(stockTotal / effectiveStockPageSize));
   const stockSwipeAnim = useSwipePagination({
     page: stockPage,
     total: stockTotal,
-    pageSize: stockPageSize,
+    pageSize: effectiveStockPageSize,
     setPage: setStockPage,
     dataKey: rows,
   });
   const txnSwipeAnim = useSwipePagination({
     page: txnPage,
     total: txnTotal,
-    pageSize: txnPageSize,
+    pageSize: effectiveTxnPageSize,
     setPage: setTxnPage,
     dataKey: transactions,
   });
   const safeStockPage = Math.min(stockPage, stockPageCount);
   const visibleStockRows = rows;
 
-  const txnPageCount = Math.max(1, Math.ceil(txnTotal / txnPageSize));
+  const txnPageCount = Math.max(1, Math.ceil(txnTotal / effectiveTxnPageSize));
   const safeTxnPage = Math.min(txnPage, txnPageCount);
   const visibleTxns = transactions;
 
@@ -1240,7 +1244,7 @@ export default function Inventory({ user }) {
           page={safeStockPage}
           setPage={setStockPage}
           total={stockTotal}
-          pageSize={stockPageSize}
+          pageSize={effectiveStockPageSize}
           setPageSize={(next) => {
             setStockPageSize(next);
             setStockPage(1);
@@ -1440,7 +1444,7 @@ export default function Inventory({ user }) {
           page={safeStockPage}
           setPage={setStockPage}
           total={stockTotal}
-          pageSize={stockPageSize}
+          pageSize={effectiveStockPageSize}
           setPageSize={(next) => {
             setStockPageSize(next);
             setStockPage(1);
@@ -1650,7 +1654,7 @@ export default function Inventory({ user }) {
           page={safeTxnPage}
           setPage={setTxnPage}
           total={txnTotal}
-          pageSize={txnPageSize}
+          pageSize={effectiveTxnPageSize}
           setPageSize={(next) => {
             setTxnPageSize(next);
             setTxnPage(1);
@@ -1768,7 +1772,7 @@ export default function Inventory({ user }) {
           page={safeTxnPage}
           setPage={setTxnPage}
           total={txnTotal}
-          pageSize={txnPageSize}
+          pageSize={effectiveTxnPageSize}
           setPageSize={(next) => {
             setTxnPageSize(next);
             setTxnPage(1);
