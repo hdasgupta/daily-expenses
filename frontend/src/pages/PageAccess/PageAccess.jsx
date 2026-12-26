@@ -114,7 +114,11 @@ export default function PageAccess() {
         reviewer: { ...(prev.reviewer || {}) },
       };
       for (const item of configurablePages) {
-        if (item.guestOnly && role !== "guest") {
+        if (item.alwaysAllowed) {
+          next[role][item.path] = true;
+          continue;
+        }
+        if (!isPageEligibleForRole(item.path, role)) {
           next[role][item.path] = false;
           continue;
         }
@@ -286,18 +290,27 @@ export default function PageAccess() {
                             </div>
                           </td>
                           {MANAGED_ROLES.map((role) => {
-                            const lockedOff = Boolean(item.guestOnly && role !== "guest");
+                            const lockedOn = Boolean(item.alwaysAllowed);
+                            const lockedOff = !lockedOn && !isPageEligibleForRole(item.path, role);
+                            const disabled = lockedOn || lockedOff;
                             const checked = isEffectiveAllowed(item, role, draftRules);
+                            const lockTitle = lockedOn
+                              ? "Always allowed for all roles"
+                              : item.guestOnly && role !== "guest"
+                                ? "Guest only"
+                                : lockedOff
+                                  ? `Not applicable for ${ROLE_LABELS[role]}`
+                                  : undefined;
                             return (
                               <td key={role} className="page-access-check-cell">
                                 <label
-                                  className={`page-access-checkbox-label${lockedOff ? " is-locked" : ""}`}
-                                  title={lockedOff ? "Guest only" : undefined}
+                                  className={`page-access-checkbox-label${disabled ? " is-locked" : ""}`}
+                                  title={lockTitle}
                                 >
                                   <input
                                     type="checkbox"
                                     checked={checked}
-                                    disabled={lockedOff}
+                                    disabled={disabled}
                                     onChange={() => toggleCell(item, role)}
                                     aria-label={`${item.label} visible to ${ROLE_LABELS[role]}`}
                                   />
