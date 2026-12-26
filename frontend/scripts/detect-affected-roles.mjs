@@ -43,6 +43,7 @@ const PAGE_ROLE_MAP = {
   AddSurvivor: ["universal", "admin", "manager"],
   MarketingLocations: ["universal", "admin", "manager"],
   JobStatus: ["universal", "admin", "manager"],
+  Roles: ["universal", "admin"],
   PageAccess: ["universal", "admin"],
   BulkUpload: ["universal", "admin"],
   BulkUploadCategoriesItems: ["universal", "admin"],
