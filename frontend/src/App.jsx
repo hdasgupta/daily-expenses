@@ -89,8 +89,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) return undefined;
     let active = true;
+    const roleLowerCheck = String(user?.role || "")
+      .trim()
+      .toLowerCase();
+
     const syncRules = () => {
       api("/page-access", { silent: true, silentToast: true })
         .then((res) => {
@@ -99,13 +103,22 @@ export default function App() {
           const normalized = setCachedPageAccessRules(res.rules, { dispatch: false });
           if (JSON.stringify(normalized) !== prevJson) {
             setPageAccessRules(normalized);
+            setCachedPageAccessRules(normalized, { dispatch: true });
           }
         })
         .catch(() => {});
     };
 
     syncRules();
-    const interval = window.setInterval(syncRules, 30000);
+
+    // Admin has full access (except guest-only Request Recipe) and does not need background polling.
+    if (roleLowerCheck === "admin") {
+      return () => {
+        active = false;
+      };
+    }
+
+    const interval = window.setInterval(syncRules, 10000);
     const onFocus = () => syncRules();
     const onVisible = () => {
       if (document.visibilityState === "visible") syncRules();
