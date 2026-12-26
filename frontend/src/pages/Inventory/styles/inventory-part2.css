@@ -206,11 +206,27 @@
 }
 
 .inventory-txn-table .inventory-col-item {
-  min-width: 190px;
-  width: 240px;
+  min-width: 120px;
+  width: 140px;
+  max-width: 155px;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.inventory-txn-table .inventory-item-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.inventory-txn-table .inventory-cat-badge {
+  display: inline-block;
+  margin-top: 2px;
+  margin-left: 0;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .inventory-item-name-wrap {
