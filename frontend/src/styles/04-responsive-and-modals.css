@@ -354,6 +354,10 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding-bottom: 6px;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 .dashboard-detail-chart-inner {
   width: 100%;
@@ -362,6 +366,10 @@
 .table-scroll {
   width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 .data-table {
   width: 100%;
@@ -431,8 +439,10 @@
 .dashboard-detail-chart {
   position: relative;
 }
-.dashboard-detail-chart .recharts-wrapper {
+.dashboard-detail-chart .recharts-wrapper,
+.dashboard-detail-chart .recharts-surface {
   position: relative;
+  touch-action: pan-x pan-y;
 }
 .dashboard-detail-chart .recharts-tooltip-wrapper {
   z-index: 1000 !important;

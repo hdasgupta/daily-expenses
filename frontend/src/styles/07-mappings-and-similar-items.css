@@ -426,6 +426,10 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   white-space: nowrap;
   padding: 7px 9px;
 }
+.dashboard-matrix-table {
+  touch-action: pan-x pan-y;
+  overscroll-behavior-y: auto;
+}
 .dashboard-matrix-table th:first-child,
 .dashboard-matrix-table td:first-child {
   width: 1%;
@@ -436,6 +440,10 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   z-index: 2;
   background: var(--card, #ffffff);
   box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 .dashboard-matrix-table tbody td.dashboard-matrix-type-col {
   padding: 8px 6px;
