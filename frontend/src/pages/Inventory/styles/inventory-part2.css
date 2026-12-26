@@ -335,3 +335,44 @@
   color: var(--primary);
   font-weight: 600;
 }
+
+/* Freeze Item column on both Stock On Hand and Recent Stock Movements (keep Date unfrozen) */
+.inventory-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+}
+
+.inventory-stock-table .inventory-col-item,
+.inventory-txn-table .inventory-col-item {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--card);
+  box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.14);
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.inventory-stock-table thead .inventory-col-item,
+.inventory-txn-table thead .inventory-col-item {
+  z-index: 4;
+  background: var(--soft-strong, var(--card));
+}
+
+.inventory-txn-table th:first-child,
+.inventory-txn-table td:first-child {
+  position: static;
+}
+
+.inventory-stock-table .inventory-col-item button,
+.inventory-txn-table .inventory-col-item button {
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
