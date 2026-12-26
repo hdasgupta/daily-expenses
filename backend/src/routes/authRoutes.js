@@ -10,6 +10,7 @@ import * as paginationController from "../controllers/paginationController.js";
 import * as jobStatusController from "../controllers/jobStatusController.js";
 import { auth, indiaTimezoneOnly, requireAdmin } from "../middleware/auth.js";
 import * as pageAccessController from "../controllers/pageAccessController.js";
+import * as rolesController from "../controllers/rolesController.js";
 import { checkDbConnection } from "../db/index.js";
 
 export function createPublicHealthAndSchedulerRouter() {
@@ -82,6 +83,11 @@ export function createAuthAndAccountRouter() {
   router.get("/page-access", auth, pageAccessController.getPageAccess);
   router.put("/page-access", auth, requireAdmin, pageAccessController.updatePageAccess);
   router.delete("/page-access", auth, requireAdmin, pageAccessController.resetPageAccess);
+
+  router.get("/roles/manage", auth, requireAdmin, rolesController.listManagedRoles);
+  router.post("/roles/manage", auth, requireAdmin, rolesController.createManagedRole);
+  router.put("/roles/manage/:id", auth, requireAdmin, rolesController.updateManagedRole);
+  router.delete("/roles/manage/:id", auth, requireAdmin, rolesController.deleteManagedRole);
 
   return router;
 }

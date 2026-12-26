@@ -313,6 +313,14 @@ export const navItems = [
   },
   {
     group: "Administration",
+    path: "/roles",
+    label: "Roles",
+    icon: KeyRound,
+    permission: "add-user",
+    adminOnly: true,
+  },
+  {
+    group: "Administration",
     path: "/page-access",
     label: "Page Access",
     icon: ShieldCheck,

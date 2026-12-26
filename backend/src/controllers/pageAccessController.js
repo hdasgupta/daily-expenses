@@ -33,6 +33,7 @@ const BULK_UPLOAD_PAGES = new Set([
 
 const ADMINISTRATION_PAGES = new Set([
   "/add-user",
+  "/roles",
   "/page-access",
   "/database-backup",
 ]);
@@ -42,6 +43,7 @@ const ADMIN_ONLY_PATHS = new Set([
   "/ingredient-mappings",
   "/similar-items",
   "/stock-out-reminder-times",
+  "/roles",
   "/page-access",
   "/database-backup",
 ]);
