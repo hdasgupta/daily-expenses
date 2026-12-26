@@ -740,14 +740,19 @@ input[type="file"].expense-proof-file-input:disabled::-webkit-file-upload-button
   z-index: 24;
   overflow-x: auto;
   overflow-y: hidden;
-  overscroll-behavior: auto;
+  overscroll-behavior-x: contain;
   overscroll-behavior-y: auto;
   touch-action: pan-x pan-y;
   scrollbar-width: none;
-  background: var(--soft-strong, var(--card));
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+  background: var(--card);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
   border-bottom: 1px solid var(--line);
   pointer-events: auto;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
 }
 
 .global-sticky-thead-overlay::-webkit-scrollbar {
@@ -759,14 +764,37 @@ input[type="file"].expense-proof-file-input:disabled::-webkit-file-upload-button
   position: static !important;
 }
 
-/* Smooth natural page vertical scroll for table wrappers without blocking touch scroll */
+/* Smooth natural page vertical scroll without triggering Android WebView sticky tile clipping */
 .table-wrap,
 .page-access-table-wrap,
 .roles-table-wrap {
   overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior: auto;
+  overscroll-behavior-x: contain;
   overscroll-behavior-y: auto;
   touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
+}
+
+/* Stabilize horizontally sticky columns & inline buttons in Android WebView */
+.cov-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--card);
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+thead .cov-sticky-col {
+  z-index: 3;
+  background: var(--soft-strong, var(--card));
+}
+
+.cov-sticky-col button {
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
