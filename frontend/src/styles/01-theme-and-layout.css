@@ -1132,6 +1132,9 @@ html.no-collapsible .requirements-bullet-chevron,
 html.no-collapsible .requirements-chevron,
 html.no-collapsible .collapsible-form-toggle svg,
 html.no-collapsible .collapsible-form-toggle-hint,
+html.no-collapsible main button[aria-expanded]:not([aria-haspopup]) svg.lucide-chevron-up,
+html.no-collapsible main button[aria-expanded]:not([aria-haspopup]) svg.lucide-chevron-down,
+html.no-collapsible main button[aria-expanded]:not([aria-haspopup]) svg.lucide-chevron-right,
 html.no-collapsible .requirements-section-toggle svg,
 html.no-collapsible .requirements-subsection-toggle svg,
 html.no-collapsible .requirements-subsubsection-toggle svg,
@@ -1150,6 +1153,7 @@ html.no-collapsible [data-auto-collapsible="true"] > [data-section-header="true"
 }
 
 html.no-collapsible [data-auto-collapsible="true"] > [data-section-header="true"],
+html.no-collapsible main button[aria-expanded]:not([aria-haspopup]),
 html.no-collapsible .collapsible-form-toggle,
 html.no-collapsible [data-auto-collapsible-header="true"],
 html.no-collapsible .drawer-section-toggle,
@@ -1738,4 +1742,23 @@ html:not(.no-animations) .table-wrap,
 html:not(.no-animations) input,
 html:not(.no-animations) select {
   transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+
+html.no-collapsible main button[aria-expanded]:not([aria-haspopup]):hover,
+html.no-collapsible main button[aria-expanded]:not([aria-haspopup]):active,
+html.no-collapsible main button[aria-expanded]:not([aria-haspopup]):focus,
+html.no-collapsible .collapsible-form-toggle:hover,
+html.no-collapsible .collapsible-form-toggle:active,
+html.no-collapsible .collapsible-form-toggle:focus,
+html.no-collapsible [data-auto-collapsible-header="true"]:hover,
+html.no-collapsible [data-auto-collapsible-header="true"]:active {
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  outline: none !important;
+}
+html.no-collapsible .raja-widget button[aria-expanded],
+html.no-collapsible [role="dialog"] button[aria-expanded] {
+  cursor: pointer !important;
+  pointer-events: auto !important;
 }

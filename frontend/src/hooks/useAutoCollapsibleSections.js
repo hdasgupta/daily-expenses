@@ -181,6 +181,16 @@ export function useAutoCollapsibleSections(mainRef, path) {
         root.querySelectorAll("[data-section-collapsed='true']").forEach((el) => {
           el.removeAttribute("data-section-collapsed");
         });
+        root.querySelectorAll("[data-section-header='true']").forEach((hdr) => {
+          if (hdr.getAttribute("role") === "button") {
+            hdr.dataset.prevRole = "button";
+            hdr.removeAttribute("role");
+          }
+          if (hdr.getAttribute("tabindex") === "0") {
+            hdr.dataset.prevTabindex = "0";
+            hdr.removeAttribute("tabindex");
+          }
+        });
         root.querySelectorAll(".auto-collapsible-body, .collapsible-form-body").forEach((body) => {
           body.style.display = "";
           body.hidden = false;
@@ -208,6 +218,17 @@ export function useAutoCollapsibleSections(mainRef, path) {
             bypassingGuard = false;
           }
         }
+      } else {
+        root.querySelectorAll("[data-section-header='true']").forEach((hdr) => {
+          if (hdr.dataset.prevRole === "button") {
+            hdr.setAttribute("role", "button");
+            delete hdr.dataset.prevRole;
+          }
+          if (hdr.dataset.prevTabindex === "0") {
+            hdr.setAttribute("tabindex", "0");
+            delete hdr.dataset.prevTabindex;
+          }
+        });
       }
     };
     window.addEventListener("ui:collapsible-changed", syncCollapsibilityState);
@@ -224,7 +245,20 @@ export function useAutoCollapsibleSections(mainRef, path) {
         e.stopImmediatePropagation?.();
       }
     };
+    const guardCollapsibleKeydown = (e) => {
+      if (bypassingGuard || isCollapsibilityEnabled()) return;
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const hit = e.target?.closest?.(
+        ".collapsible-form-toggle, [data-section-header='true'], [data-auto-collapsible-header='true'], button[aria-expanded]",
+      );
+      if (hit && isCollapsibleToggleEl(hit)) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation?.();
+      }
+    };
     root.addEventListener("click", guardCollapsibleClick, true);
+    root.addEventListener("keydown", guardCollapsibleKeydown, true);
 
     const enhance = () => {
       if (!isCollapsibilityEnabled()) {
@@ -400,6 +434,7 @@ export function useAutoCollapsibleSections(mainRef, path) {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener("ui:animations-changed", syncAutoAnimateState);
       root.removeEventListener("click", guardCollapsibleClick, true);
+      root.removeEventListener("keydown", guardCollapsibleKeydown, true);
       window.removeEventListener("ui:collapsible-changed", syncCollapsibilityState);
       observer.disconnect();
       root.removeEventListener("click", onClick);
