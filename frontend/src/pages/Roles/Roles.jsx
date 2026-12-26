@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { KeyRound, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 import { api, showToast } from "../../lib/api";
-import { isPageEligibleForRole } from "../../lib/pageAccess";
+import { isPageEligibleForRole, setCachedRoleApplicablePages } from "../../lib/pageAccess";
 import { navItems } from "../../components/Layout/Layout";
 import "./roles.css";
 
@@ -146,7 +146,16 @@ export default function Roles() {
               method: "PUT",
               body: JSON.stringify(payload),
             });
-      if (Array.isArray(res?.roles)) setRoles(res.roles);
+      if (Array.isArray(res?.roles)) {
+        setRoles(res.roles);
+        const applicableMap = {};
+        for (const r of res.roles) {
+          if (Array.isArray(r.applicablePages)) {
+            applicableMap[String(r.name || "").trim().toLowerCase()] = r.applicablePages;
+          }
+        }
+        setCachedRoleApplicablePages(applicableMap, { dispatch: true });
+      }
       showToast(
         "success",
         editor.mode === "create"
@@ -167,7 +176,16 @@ export default function Roles() {
       const res = await api(`/roles/manage/${encodeURIComponent(role.id)}`, {
         method: "DELETE",
       });
-      if (Array.isArray(res?.roles)) setRoles(res.roles);
+      if (Array.isArray(res?.roles)) {
+        setRoles(res.roles);
+        const applicableMap = {};
+        for (const r of res.roles) {
+          if (Array.isArray(r.applicablePages)) {
+            applicableMap[String(r.name || "").trim().toLowerCase()] = r.applicablePages;
+          }
+        }
+        setCachedRoleApplicablePages(applicableMap, { dispatch: true });
+      }
       setConfirmDeleteId(null);
       if (editor?.id === role.id) closeEditor();
       showToast("success", `Role "${formatRoleTitle(role.name)}" removed.`);

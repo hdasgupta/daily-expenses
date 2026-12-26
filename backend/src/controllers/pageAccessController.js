@@ -1,6 +1,7 @@
 /**
  * @file backend/src/controllers/pageAccessController.js
- * @description Express controller for admin-managed per-role and per-user page visibility overrides with strict role boundaries.
+ * @description Express controller for admin-managed per-role and per-user page visibility overrides
+ *              respecting dynamic role applicable pages configured on the Roles page.
  * @exports ensureRolePageAccessTable, getPageAccess, updatePageAccess, resetPageAccess
  */
 
@@ -51,15 +52,27 @@ const ADMIN_ONLY_PATHS = new Set([
 const GUEST_ONLY_PAGES = new Set(["/recipe-request"]);
 const ALWAYS_ALLOWED_PAGES = new Set(["/faq"]);
 
-function isPageEligibleForRole(pagePath, role) {
+function isPageEligibleForRole(pagePath, role, applicableByRole = null) {
   const roleLower = String(role || "")
     .trim()
     .toLowerCase();
   const cleanPath = String(pagePath || "").trim();
   if (!cleanPath.startsWith("/")) return false;
   if (ALWAYS_ALLOWED_PAGES.has(cleanPath)) return true;
-  if (GUEST_ONLY_PAGES.has(cleanPath)) return roleLower === "guest";
+  if (roleLower === "admin") return true;
   if (ADMIN_ONLY_PATHS.has(cleanPath)) return false;
+
+  // Dynamic selection from the Roles page takes precedence when configured for this role
+  if (
+    applicableByRole &&
+    typeof applicableByRole === "object" &&
+    Array.isArray(applicableByRole[roleLower])
+  ) {
+    return applicableByRole[roleLower].includes(cleanPath);
+  }
+
+  // Default fallback boundaries for built-in roles when no Roles-page override is saved
+  if (GUEST_ONLY_PAGES.has(cleanPath)) return roleLower === "guest";
   if (roleLower === "manager") {
     return !BULK_UPLOAD_PAGES.has(cleanPath) && !ADMINISTRATION_PAGES.has(cleanPath);
   }
@@ -105,10 +118,38 @@ export async function ensureRolePageAccessTable() {
       PRIMARY KEY (user_id, page_path)
     );
   `);
+  await q(`
+    CREATE TABLE IF NOT EXISTS public.role_applicable_pages (
+      role_name TEXT NOT NULL,
+      page_path TEXT NOT NULL,
+      updated_by_user_id BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (role_name, page_path)
+    );
+  `);
   tableEnsured = true;
 }
 
-function normalizeRules(rows = []) {
+async function fetchApplicablePagesByRole() {
+  const res = await q(
+    `SELECT role_name, page_path
+       FROM public.role_applicable_pages
+      ORDER BY role_name, page_path`,
+  );
+  const map = {};
+  for (const row of res.rows) {
+    const r = String(row.role_name || "")
+      .trim()
+      .toLowerCase();
+    const p = String(row.page_path || "").trim();
+    if (!r || !p.startsWith("/")) continue;
+    if (!map[r]) map[r] = [];
+    if (!map[r].includes(p)) map[r].push(p);
+  }
+  return map;
+}
+
+function normalizeRules(rows = [], applicableByRole = null) {
   const rules = {
     manager: {},
     editor: {},
@@ -121,12 +162,14 @@ function normalizeRules(rows = []) {
       .toLowerCase();
     const pagePath = String(row.page_path || "").trim();
     if (!MANAGED_ROLES.includes(role) || !pagePath.startsWith("/")) continue;
-    rules[role][pagePath] = isPageEligibleForRole(pagePath, role) ? Boolean(row.allowed) : false;
+    rules[role][pagePath] = isPageEligibleForRole(pagePath, role, applicableByRole)
+      ? Boolean(row.allowed)
+      : false;
   }
   return rules;
 }
 
-function normalizeUserRules(rows = [], roleByUserId = {}) {
+function normalizeUserRules(rows = [], roleByUserId = {}, applicableByRole = null) {
   const userRules = {};
   for (const row of rows) {
     const userId = String(row.user_id || "").trim();
@@ -134,7 +177,7 @@ function normalizeUserRules(rows = [], roleByUserId = {}) {
     if (!userId || !pagePath.startsWith("/")) continue;
     const role = roleByUserId[userId];
     const allowed = role
-      ? isPageEligibleForRole(pagePath, role)
+      ? isPageEligibleForRole(pagePath, role, applicableByRole)
         ? Boolean(row.allowed)
         : false
       : Boolean(row.allowed);
@@ -163,7 +206,7 @@ async function fetchManagedUsers() {
 }
 
 async function buildAdminPayload() {
-  const [roleRes, userRes, users] = await Promise.all([
+  const [roleRes, userRes, users, applicablePages] = await Promise.all([
     q(
       `SELECT role_name, page_path, allowed
          FROM public.role_page_access
@@ -175,13 +218,15 @@ async function buildAdminPayload() {
          FROM public.user_page_access`,
     ),
     fetchManagedUsers(),
+    fetchApplicablePagesByRole(),
   ]);
   const roleByUserId = {};
   for (const u of users) roleByUserId[u.id] = u.role;
   return {
-    rules: normalizeRules(roleRes.rows),
-    userRules: normalizeUserRules(userRes.rows, roleByUserId),
+    rules: normalizeRules(roleRes.rows, applicablePages),
+    userRules: normalizeUserRules(userRes.rows, roleByUserId, applicablePages),
     users,
+    applicablePages,
   };
 }
 
@@ -197,7 +242,7 @@ export async function getPageAccess(req, res) {
     const roleLower = String(req.user?.role || "")
       .trim()
       .toLowerCase();
-    const [roleRes, userRes] = await Promise.all([
+    const [roleRes, userRes, applicablePagesAll] = await Promise.all([
       q(
         `SELECT role_name, page_path, allowed
            FROM public.role_page_access
@@ -212,12 +257,18 @@ export async function getPageAccess(req, res) {
             [userId],
           )
         : Promise.resolve({ rows: [] }),
+      fetchApplicablePagesByRole(),
     ]);
 
+    const applicablePages =
+      roleLower && Array.isArray(applicablePagesAll[roleLower])
+        ? { [roleLower]: applicablePagesAll[roleLower] }
+        : {};
     const roleByUserId = userId ? { [String(userId)]: roleLower } : {};
     return res.json({
-      rules: normalizeRules(roleRes.rows),
-      userRules: normalizeUserRules(userRes.rows, roleByUserId),
+      rules: normalizeRules(roleRes.rows, applicablePages),
+      userRules: normalizeUserRules(userRes.rows, roleByUserId, applicablePages),
+      applicablePages,
     });
   } catch (err) {
     return res.status(500).json({ error: err?.message || "Failed to load page access rules." });
@@ -229,6 +280,7 @@ export async function updatePageAccess(req, res) {
     await ensureRolePageAccessTable();
     const body = req.body || {};
     const updatedBy = req.user?.id || null;
+    const applicablePages = await fetchApplicablePagesByRole();
 
     // 1. Role-level updates
     const roleEntries = [];
@@ -244,7 +296,7 @@ export async function updatePageAccess(req, res) {
           if (typeof rawAllowed === "boolean") {
             const clamped = ALWAYS_ALLOWED_PAGES.has(pagePath)
               ? true
-              : isPageEligibleForRole(pagePath, role)
+              : isPageEligibleForRole(pagePath, role, applicablePages)
                 ? rawAllowed
                 : false;
             roleEntries.push({ role, pagePath, allowed: clamped });
@@ -265,9 +317,9 @@ export async function updatePageAccess(req, res) {
       if (ALWAYS_ALLOWED_PAGES.has(pagePath) && !body.allowed) {
         return res.status(400).json({ error: "Filtered FAQ must stay accessible for all roles." });
       }
-      if (body.allowed && !isPageEligibleForRole(pagePath, role)) {
+      if (body.allowed && !isPageEligibleForRole(pagePath, role, applicablePages)) {
         return res.status(400).json({
-          error: `Page ${pagePath} is not permitted for the ${role} role.`,
+          error: `Page ${pagePath} is not applicable for the ${role} role.`,
         });
       }
       roleEntries.push({ role, pagePath, allowed: body.allowed });
@@ -293,7 +345,7 @@ export async function updatePageAccess(req, res) {
         if (typeof rawAllowed === "boolean") {
           const clamped = ALWAYS_ALLOWED_PAGES.has(pagePath)
             ? true
-            : isPageEligibleForRole(pagePath, targetUser.role)
+            : isPageEligibleForRole(pagePath, targetUser.role, applicablePages)
               ? rawAllowed
               : false;
           userUpserts.push({ userId, pagePath, allowed: clamped });
@@ -327,9 +379,9 @@ export async function updatePageAccess(req, res) {
         if (ALWAYS_ALLOWED_PAGES.has(pagePath) && !body.allowed) {
           return res.status(400).json({ error: "Filtered FAQ must stay accessible for all users." });
         }
-        if (body.allowed && !isPageEligibleForRole(pagePath, targetUser.role)) {
+        if (body.allowed && !isPageEligibleForRole(pagePath, targetUser.role, applicablePages)) {
           return res.status(400).json({
-            error: `Page ${pagePath} is not permitted for the ${targetUser.role} role.`,
+            error: `Page ${pagePath} is not applicable for the ${targetUser.role} role.`,
           });
         }
         userUpserts.push({ userId: uid, pagePath, allowed: body.allowed });

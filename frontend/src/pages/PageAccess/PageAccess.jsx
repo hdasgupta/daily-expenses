@@ -10,11 +10,14 @@ import { api, showToast } from "../../lib/api";
 import {
   MANAGED_ROLES,
   getCachedPageAccessRules,
+  getCachedRoleApplicablePages,
   getCachedUserPageAccessRules,
   isPageEligibleForRole,
   normalizePageAccessRules,
+  normalizeRoleApplicablePages,
   normalizeUserPageAccessRules,
   setCachedPageAccessRules,
+  setCachedRoleApplicablePages,
   setCachedUserPageAccessRules,
 } from "../../lib/pageAccess";
 import { normalizePermissions } from "../../lib/permissions";
@@ -59,6 +62,7 @@ export default function PageAccess() {
   );
 
   const [activeTab, setActiveTab] = useState("role"); // "role" | "user"
+  const [applicablePages, setApplicablePages] = useState(() => getCachedRoleApplicablePages());
   const [savedRules, setSavedRules] = useState(() => getCachedPageAccessRules());
   const [draftRules, setDraftRules] = useState(() => getCachedPageAccessRules());
 
@@ -72,7 +76,14 @@ export default function PageAccess() {
   const [saving, setSaving] = useState(false);
 
   const applyServerPayload = useCallback((res, { dispatch = false } = {}) => {
-    const normalizedRole = normalizePageAccessRules(res?.rules);
+    const normalizedApplicable =
+      res?.applicablePages && typeof res.applicablePages === "object"
+        ? normalizeRoleApplicablePages(res.applicablePages)
+        : getCachedRoleApplicablePages();
+    setApplicablePages(normalizedApplicable);
+    setCachedRoleApplicablePages(normalizedApplicable, { dispatch: false });
+
+    const normalizedRole = normalizePageAccessRules(res?.rules, normalizedApplicable);
     setSavedRules(normalizedRole);
     setDraftRules(normalizedRole);
     setCachedPageAccessRules(normalizedRole, { dispatch: false });
@@ -116,28 +127,31 @@ export default function PageAccess() {
     [users, selectedUserId],
   );
 
-  const isEffectiveAllowed = useCallback((item, role, rulesObj) => {
-    if (item.alwaysAllowed) return true;
-    if (!isPageEligibleForRole(item.path, role)) return false;
-    const map = rulesObj?.[role];
-    if (map && Object.prototype.hasOwnProperty.call(map, item.path)) {
-      return Boolean(map[item.path]);
-    }
-    return defaultAllowedForRole(item, role);
-  }, []);
+  const isEffectiveAllowed = useCallback(
+    (item, role, rulesObj) => {
+      if (item.alwaysAllowed) return true;
+      if (!isPageEligibleForRole(item.path, role, applicablePages)) return false;
+      const map = rulesObj?.[role];
+      if (map && Object.prototype.hasOwnProperty.call(map, item.path)) {
+        return Boolean(map[item.path]);
+      }
+      return defaultAllowedForRole(item, role);
+    },
+    [applicablePages],
+  );
 
   const isUserEffectiveAllowed = useCallback(
     (item, userObj, roleRulesObj, userRulesObj) => {
       if (!userObj) return false;
       if (item.alwaysAllowed) return true;
-      if (!isPageEligibleForRole(item.path, userObj.role)) return false;
+      if (!isPageEligibleForRole(item.path, userObj.role, applicablePages)) return false;
       const uMap = userRulesObj?.[String(userObj.id)];
       if (uMap && Object.prototype.hasOwnProperty.call(uMap, item.path)) {
         return Boolean(uMap[item.path]);
       }
       return isEffectiveAllowed(item, userObj.role, roleRulesObj);
     },
-    [isEffectiveAllowed],
+    [applicablePages, isEffectiveAllowed],
   );
 
   const hasUserOverride = useCallback((item, userObj, userRulesObj) => {
@@ -148,7 +162,7 @@ export default function PageAccess() {
 
   // Role tab mutations
   const toggleCell = (item, role) => {
-    if (item.alwaysAllowed || !isPageEligibleForRole(item.path, role)) return;
+    if (item.alwaysAllowed || !isPageEligibleForRole(item.path, role, applicablePages)) return;
     setDraftRules((prev) => {
       const current = isEffectiveAllowed(item, role, prev);
       const next = {
@@ -175,7 +189,7 @@ export default function PageAccess() {
           next[role][item.path] = true;
           continue;
         }
-        if (!isPageEligibleForRole(item.path, role)) {
+        if (!isPageEligibleForRole(item.path, role, applicablePages)) {
           next[role][item.path] = false;
           continue;
         }
@@ -188,7 +202,7 @@ export default function PageAccess() {
   // User tab mutations
   const toggleUserCell = (item) => {
     if (!selectedUser) return;
-    if (item.alwaysAllowed || !isPageEligibleForRole(item.path, selectedUser.role)) return;
+    if (item.alwaysAllowed || !isPageEligibleForRole(item.path, selectedUser.role, applicablePages)) return;
     const uid = String(selectedUser.id);
     setDraftUserRules((prev) => {
       const current = isUserEffectiveAllowed(item, selectedUser, savedRules, prev);
@@ -221,7 +235,7 @@ export default function PageAccess() {
       const next = { ...prev };
       const uMap = { ...(next[uid] || {}) };
       for (const item of configurablePages) {
-        if (item.alwaysAllowed || !isPageEligibleForRole(item.path, selectedUser.role)) continue;
+        if (item.alwaysAllowed || !isPageEligibleForRole(item.path, selectedUser.role, applicablePages)) continue;
         uMap[item.path] = allowed;
       }
       next[uid] = uMap;
@@ -551,7 +565,7 @@ export default function PageAccess() {
                           </td>
                           {MANAGED_ROLES.map((role) => {
                             const lockedOn = Boolean(item.alwaysAllowed);
-                            const lockedOff = !lockedOn && !isPageEligibleForRole(item.path, role);
+                            const lockedOff = !lockedOn && !isPageEligibleForRole(item.path, role, applicablePages);
                             const disabled = lockedOn || lockedOff;
                             const checked = isEffectiveAllowed(item, role, draftRules);
                             const lockTitle = lockedOn
@@ -559,7 +573,7 @@ export default function PageAccess() {
                               : item.guestOnly && role !== "guest"
                                 ? "Guest only"
                                 : lockedOff
-                                  ? `Not applicable for ${ROLE_LABELS[role]}`
+                                  ? `Not applicable for ${ROLE_LABELS[role]} (enable in Roles)`
                                   : undefined;
                             return (
                               <td key={role} className="page-access-check-cell">
@@ -614,7 +628,7 @@ export default function PageAccess() {
                       {items.map((item) => {
                         const lockedOn = Boolean(item.alwaysAllowed);
                         const lockedOff =
-                          !lockedOn && !isPageEligibleForRole(item.path, selectedUser.role);
+                          !lockedOn && !isPageEligibleForRole(item.path, selectedUser.role, applicablePages);
                         const disabled = lockedOn || lockedOff;
                         const overridden = !disabled && hasUserOverride(item, selectedUser, draftUserRules);
                         const checked = isUserEffectiveAllowed(
@@ -628,7 +642,7 @@ export default function PageAccess() {
                           : item.guestOnly && selectedUser.role !== "guest"
                             ? "Guest only"
                             : lockedOff
-                              ? `Not applicable for ${ROLE_LABELS[selectedUser.role] || selectedUser.role}`
+                              ? `Not applicable for ${ROLE_LABELS[selectedUser.role] || selectedUser.role} (enable in Roles)`
                               : undefined;
                         return (
                           <tr key={item.path}>

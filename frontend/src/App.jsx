@@ -19,9 +19,11 @@ import { isAuthenticatedRoute, routeForPath, routes } from "./config/routes";
 import {
   PAGE_ACCESS_CHANGED_EVENT,
   getCachedPageAccessRules,
+  getCachedRoleApplicablePages,
   getCachedUserPageAccessRules,
   resolveRolePageOverride,
   setCachedPageAccessRules,
+  setCachedRoleApplicablePages,
   setCachedUserPageAccessRules,
 } from "./lib/pageAccess";
 import { normalizePermissions, normalizeUser } from "./lib/permissions";
@@ -104,6 +106,13 @@ export default function App() {
       api("/page-access", { silent: true, silentToast: true })
         .then((res) => {
           if (!active || !res?.rules) return;
+          let applicableChanged = false;
+          if (res.applicablePages && typeof res.applicablePages === "object") {
+            const prevApplicableJson = JSON.stringify(getCachedRoleApplicablePages());
+            const nextApplicable = setCachedRoleApplicablePages(res.applicablePages, { dispatch: false });
+            applicableChanged = JSON.stringify(nextApplicable) !== prevApplicableJson;
+          }
+
           const prevRoleJson = JSON.stringify(getCachedPageAccessRules());
           const nextRole = setCachedPageAccessRules(res.rules, { dispatch: false });
           const roleChanged = JSON.stringify(nextRole) !== prevRoleJson;
@@ -118,7 +127,7 @@ export default function App() {
 
           if (roleChanged) setPageAccessRules(nextRole);
           if (userChanged) setUserPageAccessRules(nextUser);
-          if (roleChanged || userChanged) {
+          if (roleChanged || userChanged || applicableChanged) {
             setCachedPageAccessRules(nextRole, { dispatch: true });
           }
         })
