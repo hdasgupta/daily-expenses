@@ -556,6 +556,12 @@ export default function RecipeList() {
       const b = getMonthBounds(today);
       setStartDate(b.start);
       setEndDate(b.end);
+    } else if (preset === "past-7") {
+      setStartDate(addDaysIso(today, -6));
+      setEndDate(today);
+    } else if (preset === "next-7") {
+      setStartDate(today);
+      setEndDate(addDaysIso(today, 6));
     } else if (preset === "last-30") {
       setStartDate(addDaysIso(today, -29));
       setEndDate(today);
@@ -852,6 +858,8 @@ export default function RecipeList() {
               }}
             >
               {[
+                ["past-7", "Past 7 Days"],
+                ["next-7", "Next 7 Days"],
                 ["this-week", "This Week"],
                 ["next-week", "Next Week"],
                 ["this-month", "This Month"],

@@ -113,7 +113,7 @@ function setAutoTitle(el, reason) {
   }
 }
 
-const EXCLUDED_HOLIDAY_HIGHLIGHT_PATHS = new Set(["/stock-out-variance"]);
+const EXCLUDED_HOLIDAY_HIGHLIGHT_PATHS = new Set(["/stock-out-variance", "/diet-chart-excel"]);
 
 export function useHolidayHighlights(mainRef, path) {
   const holidays = useHolidaysList();
