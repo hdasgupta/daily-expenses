@@ -144,6 +144,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 .smart-multiselect-search {
   display: flex;
@@ -212,6 +216,9 @@
   gap: 3px;
   max-height: 220px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding-right: 2px;
   scrollbar-width: thin;
 }

@@ -427,7 +427,8 @@
 }
 
 /* Dashboard Detail Smart Multi-Select Filter Bar */
-.dashboard-detail-filter-bar {
+.dashboard-detail-filter-bar,
+.dashboard-detail-filter-card {
   margin-bottom: 14px;
   padding: 16px 18px;
   overflow: visible;
@@ -439,7 +440,8 @@
     color-mix(in srgb, var(--soft) 45%, var(--card)) 100%
   );
 }
-.dashboard-detail-filter-head {
+.dashboard-detail-filter-head,
+.dashboard-detail-filter-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -490,6 +492,10 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  z-index: 1;
+}
+.smart-multiselect.is-open {
+  z-index: 40;
 }
 
 /* File / Folder Tree Hierarchy for Sidebar Navigation */
