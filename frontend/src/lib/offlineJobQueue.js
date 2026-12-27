@@ -18,6 +18,7 @@ const NON_QUEUEABLE_PREFIXES = [
   "/client-errors",
   "/me/last-page",
   "/marketing-locations/track-selection",
+  "/expenses/check-anomalies",
 ];
 
 let isFlushing = false;

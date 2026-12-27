@@ -32,6 +32,7 @@ import {
 import { api, assetUrl } from "../../lib/api";
 import {
   OFFLINE_QUEUE_EVENT,
+  isOfflineTempId,
   listOfflineJobs,
   removeOfflineJobWithDependents,
 } from "../../lib/offlineJobQueue";
@@ -882,6 +883,28 @@ function resolvedShares(totalCost, shares) {
   };
 }
 
+function isValidMarketingItemId(value) {
+  const trimmed = String(value ?? "").trim();
+  return /^\d+$/.test(trimmed) || isOfflineTempId(trimmed);
+}
+
+function getLinkedMarketingItemIdsFromStorage() {
+  try {
+    const mp = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
+    if (Array.isArray(mp?.marketingItemIds)) {
+      return mp.marketingItemIds
+        .map((v) => String(v ?? "").trim())
+        .filter(isValidMarketingItemId);
+    }
+    if (mp?.marketingItemId && isValidMarketingItemId(mp.marketingItemId)) {
+      return [String(mp.marketingItemId).trim()];
+    }
+  } catch {
+    // ignore invalid storage payload
+  }
+  return [];
+}
+
 export default function Expense({ user } = {}) {
   const isAdmin =
     String(user?.role || "")
@@ -1681,17 +1704,7 @@ export default function Expense({ user } = {}) {
       return;
     }
 
-    let marketingItemIds = [];
-    try {
-      const mp = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
-      if (Array.isArray(mp?.marketingItemIds)) {
-        marketingItemIds = mp.marketingItemIds.filter((v) => /^\d+$/.test(String(v ?? "").trim()));
-      } else if (mp?.marketingItemId && /^\d+$/.test(String(mp.marketingItemId).trim())) {
-        marketingItemIds = [mp.marketingItemId];
-      }
-    } catch {
-      marketingItemIds = [];
-    }
+    const marketingItemIds = getLinkedMarketingItemIdsFromStorage();
     const hasMarketingPrefill = marketingItemIds.length > 0;
     if (!editingId && !hasMarketingPrefill) {
       setFormError(
@@ -1713,36 +1726,40 @@ export default function Expense({ user } = {}) {
       locationIdSnapshot: form.locationId || "",
     };
 
-    try {
-      const survivorIds = (Array.isArray(form.shares) ? form.shares : [])
-        .map((s) => s?.survivorId)
-        .filter(Boolean);
-      const check = await api("/expenses/check-anomalies", {
-        method: "POST",
-        body: JSON.stringify({
-          expenseDate: payload.expenseDate,
-          totalCost: payload.totalCost,
-          locationId: payload.locationId || null,
-          survivorIds,
-          excludeId: editingId || null,
-        }),
-        loadingMessage: "Checking for duplicates & anomalies…",
-      });
-      if (check?.hasAnomalies) {
-        setAnomalyWarnData(check);
-        setAnomalyPendingSave(saveContext);
-        setAnomalyWarnModalOpen(true);
-        return;
+    const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (!isOfflineNow) {
+      try {
+        const survivorIds = (Array.isArray(form.shares) ? form.shares : [])
+          .map((s) => s?.survivorId)
+          .filter(Boolean);
+        const check = await api("/expenses/check-anomalies", {
+          method: "POST",
+          skipOfflineQueue: true,
+          body: JSON.stringify({
+            expenseDate: payload.expenseDate,
+            totalCost: payload.totalCost,
+            locationId: payload.locationId || null,
+            survivorIds,
+            excludeId: editingId || null,
+          }),
+          loadingMessage: "Checking for duplicates & anomalies…",
+        });
+        if (check?.hasAnomalies) {
+          setAnomalyWarnData(check);
+          setAnomalyPendingSave(saveContext);
+          setAnomalyWarnModalOpen(true);
+          return;
+        }
+      } catch {
+        window.dispatchEvent(
+          new CustomEvent("app:toast", {
+            detail: {
+              type: "warning",
+              message: "Could not run duplicate/anomaly check. Saving expense anyway.",
+            },
+          }),
+        );
       }
-    } catch {
-      window.dispatchEvent(
-        new CustomEvent("app:toast", {
-          detail: {
-            type: "warning",
-            message: "Could not run duplicate/anomaly check. Saving expense anyway.",
-          },
-        }),
-      );
     }
 
     await executeSaveExpense(saveContext);
@@ -3218,76 +3235,52 @@ export default function Expense({ user } = {}) {
                   </div>
                 ) : null}
 
-                {!editingId &&
-                  (() => {
-                    let linked = false;
-                    try {
-                      const mp = JSON.parse(
-                        localStorage.getItem("marketing-purchase-prefill") || "null",
-                      );
-                      linked = Boolean(
-                        (Array.isArray(mp?.marketingItemIds) &&
-                          mp.marketingItemIds.some((v) => /^\d+$/.test(String(v ?? "").trim()))) ||
-                        (mp?.marketingItemId && /^\d+$/.test(String(mp.marketingItemId).trim())),
-                      );
-                    } catch {
-                      linked = false;
-                    }
-                    return !linked ? (
-                      <div
-                        className="notice"
-                        style={{
-                          marginBottom: "8px",
-                          fontSize: "0.84rem",
-                          lineHeight: 1.45,
-                          textAlign: "left",
-                        }}
-                      >
-                        <span>
-                          New expenses must be linked to a Marketing List item. Open{" "}
-                          <strong>Marketing List</strong> and use <strong>Purchase</strong> to add
-                          an expense.
-                        </span>
-                      </div>
-                    ) : null;
-                  })()}
-                <div className="form-actions">
-                  <button
-                    className="primary"
-                    type="submit"
-                    disabled={
-                      isSelectedDateLocked ||
-                      (!editingId &&
-                        (() => {
-                          try {
-                            const mp = JSON.parse(
-                              localStorage.getItem("marketing-purchase-prefill") || "null",
-                            );
-                            const linked =
-                              (Array.isArray(mp?.marketingItemIds) &&
-                                mp.marketingItemIds.some((v) =>
-                                  /^\d+$/.test(String(v ?? "").trim()),
-                                )) ||
-                              (mp?.marketingItemId &&
-                                /^\d+$/.test(String(mp.marketingItemId).trim()));
-                            return !linked;
-                          } catch {
-                            return true;
-                          }
-                        })())
-                    }
-                    title={
-                      isSelectedDateLocked
-                        ? "Expenses that are 1 week old or older cannot be edited"
-                        : !editingId
-                          ? "New expenses must be linked from the Marketing List"
-                          : undefined
-                    }
+                {!editingId && getLinkedMarketingItemIdsFromStorage().length === 0 ? (
+                  <div
+                    className="notice"
+                    style={{
+                      marginBottom: "8px",
+                      fontSize: "0.84rem",
+                      lineHeight: 1.45,
+                      textAlign: "left",
+                    }}
                   >
-                    <UploadCloud size={18} />
+                    <span>
+                      New expenses must be linked to a Marketing List item. Open{" "}
+                      <strong>Marketing List</strong> and use <strong>Purchase</strong> to add
+                      an expense.
+                    </span>
+                  </div>
+                ) : null}
+                <div className="form-actions">
+                  {(() => {
+                    const hasLinkedMarketing =
+                      Boolean(editingId) || getLinkedMarketingItemIdsFromStorage().length > 0;
+                    const hasValidShares = Boolean(shareCalculation.valid);
+                    const isAddDisabled =
+                      isSelectedDateLocked || !hasLinkedMarketing || !hasValidShares;
 
-                    {editingId ? "Update expense" : "Add expense"}
-                  </button>
+                    return (
+                      <button
+                        className="primary"
+                        type="submit"
+                        disabled={isAddDisabled}
+                        title={
+                          isSelectedDateLocked
+                            ? "Expenses that are 1 week old or older cannot be edited"
+                            : !hasLinkedMarketing
+                              ? "New expenses must be linked from the Marketing List"
+                              : !hasValidShares
+                                ? shareCalculation.reason || "Add valid survivor share details"
+                                : undefined
+                        }
+                      >
+                        <UploadCloud size={18} />
+
+                        {editingId ? "Update expense" : "Add expense"}
+                      </button>
+                    );
+                  })()}
 
                   <button
                     className="secondary"
