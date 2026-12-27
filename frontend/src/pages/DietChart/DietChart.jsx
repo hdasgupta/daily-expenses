@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { api, downloadApiPostBlob, showToast } from "../../lib/api";
 import { OFFLINE_QUEUE_EVENT, listOfflineJobs } from "../../lib/offlineJobQueue";
+import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import { saveOrOpenBlob } from "../../lib/download";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
@@ -604,6 +605,103 @@ export default function DietChart({ user } = {}) {
     }
   };
 
+  const getOfflineCachedBalances = useCallback(async () => {
+    const hit =
+      (await getOfflineCache("inventory:latest-balances:all")) ||
+      (await getOfflineCache("inventory:latest-balances:in_stock")) ||
+      (await getOfflineCache("inventory:latest-balances:low_stock")) ||
+      (await getOfflineCache("inventory:latest-balances"));
+    return hit?.data && typeof hit.data === "object" ? hit.data : null;
+  }, []);
+
+  const getOfflineTodayStockOutForRecipe = useCallback(
+    async (recName, mealName = "", catsList = []) => {
+      const targetDate = String(date || todayKolkata()).slice(0, 10);
+      const recLower = String(recName || "").trim().toLowerCase();
+      const mealLower = String(mealName || "").trim().toLowerCase();
+      const targetLoc = locationId ? String(locationId) : "";
+      const catsSource = Array.isArray(catsList) && catsList.length ? catsList : marketingCategories;
+
+      const resolveCatId = (rawCatId, rawCatName) => {
+        if (rawCatId) return String(rawCatId);
+        const normName = String(rawCatName || "").trim().toLowerCase();
+        if (!normName) return "";
+        const found = (catsSource || []).find(
+          (c) => String(c.name || "").trim().toLowerCase() === normName,
+        );
+        return found ? String(found.id) : "";
+      };
+
+      const matched = [];
+      const seen = new Set();
+
+      const addItem = (item) => {
+        const itemId = String(item.itemId || "").trim();
+        if (!itemId || seen.has(itemId)) return;
+        seen.add(itemId);
+        matched.push(item);
+      };
+
+      // 1. Read today's cached stock-out transactions (populated by warmup & Inventory page)
+      try {
+        const txnHit = await getOfflineCache(`inventory:latest-txns:${targetDate}:stock_out`);
+        const rawData = txnHit?.data;
+        const txnRows = Array.isArray(rawData)
+          ? rawData
+          : Array.isArray(rawData?.rows)
+            ? rawData.rows
+            : [];
+        for (const r of txnRows) {
+          const rRecipe = String(r.recipe_name || r.recipeName || "").trim().toLowerCase();
+          if (!rRecipe || rRecipe !== recLower) continue;
+          const rMeal = String(r.food_timing || r.foodTiming || "").trim().toLowerCase();
+          if (mealLower && rMeal && rMeal !== mealLower) continue;
+          const rLoc = r.location_id != null ? String(r.location_id) : "";
+          if (targetLoc && rLoc && rLoc !== targetLoc) continue;
+          addItem({
+            itemId: Number(r.item_id || r.itemId),
+            itemName: r.item_name || r.itemName || "",
+            categoryId: resolveCatId(r.category_id || r.categoryId, r.category_name || r.categoryName),
+            categoryName: r.category_name || r.categoryName || "",
+            quantity: Number(r.quantity || 0),
+            unitId: r.unit_id || r.unitId || null,
+            unitName: r.unit_name || r.unitName || "",
+            foodTiming: r.food_timing || r.foodTiming || "",
+            recipeName: r.recipe_name || r.recipeName || "",
+          });
+        }
+      } catch {
+        // ignore cache read errors
+      }
+
+      // 2. Also include dietChartStockOuts (includes today's diet-chart stock-outs + offline queued entries)
+      for (const s of dietChartStockOuts || []) {
+        const sRecipe = String(s.recipeName || "").trim().toLowerCase();
+        if (!sRecipe || sRecipe !== recLower) continue;
+        const sMeal = String(s.foodTiming || "").trim().toLowerCase();
+        if (mealLower && sMeal && sMeal !== mealLower) continue;
+        addItem({
+          itemId: Number(s.itemId),
+          itemName: s.itemName || "",
+          categoryId: resolveCatId(s.categoryId, s.categoryName),
+          categoryName: s.categoryName || "",
+          quantity: Number(s.quantity || 0),
+          unitId: s.unitId || null,
+          unitName: s.unitName || "",
+          foodTiming: s.foodTiming || "",
+          recipeName: s.recipeName || "",
+        });
+      }
+
+      return {
+        date: targetDate,
+        source: "offline_today_cache",
+        items: matched,
+      };
+    },
+    [date, locationId, marketingCategories, dietChartStockOuts],
+  );
+
   useEffect(() => {
     if (!batchInvOpen) return;
     const recName = String(batchInvMeta?.recipeName || "").trim();
@@ -623,18 +721,27 @@ export default function DietChart({ user } = {}) {
         if (locationId) lastQs.set("locationId", locationId);
         const balQs = new URLSearchParams();
         if (locationId) balQs.set("locationId", locationId);
-        const [cats, uList, lastRes, balRes] = await Promise.all([
+        const offlineNow = isOffline || (typeof navigator !== "undefined" && navigator.onLine === false);
+        const [cats, uList, fetchedLastRes, fetchedBalRes] = await Promise.all([
           marketingCategories.length
             ? Promise.resolve(marketingCategories)
             : api("/meta/categories", { silent: true }).catch(() => []),
           marketingUnits.length
             ? Promise.resolve(marketingUnits)
             : api("/meta/units", { silent: true }).catch(() => []),
-          api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, { silent: true }).catch(
-            () => null,
-          ),
-          api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
+          offlineNow
+            ? Promise.resolve(null)
+            : api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, {
+                silent: true,
+              }).catch(() => null),
+          offlineNow
+            ? Promise.resolve(null)
+            : api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
         ]);
+        const lastRes =
+          fetchedLastRes || (await getOfflineTodayStockOutForRecipe(recName, mealName, cats));
+        const balRes =
+          Array.isArray(fetchedBalRes?.rows) ? fetchedBalRes : await getOfflineCachedBalances();
         if (cancelled) return;
         if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
         if (Array.isArray(balRes?.rows)) {
@@ -901,6 +1008,19 @@ export default function DietChart({ user } = {}) {
     if (!name) return;
     let cancelled = false;
     setStockOutModalLoading((prev) => prev || !stockOutModalData);
+    const offlineNow = isOffline || (typeof navigator !== "undefined" && navigator.onLine === false);
+    if (offlineNow) {
+      getOfflineTodayStockOutForRecipe(name)
+        .then((res) => {
+          if (!cancelled) setStockOutModalData(res || null);
+        })
+        .finally(() => {
+          if (!cancelled) setStockOutModalLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
     const qs = new URLSearchParams({ recipeName: name });
     if (locationId) qs.set("locationId", locationId);
     api(`/inventory?mode=recipe-last-stock-out&${qs.toString()}`, {
@@ -909,8 +1029,9 @@ export default function DietChart({ user } = {}) {
       .then((res) => {
         if (!cancelled) setStockOutModalData(res || null);
       })
-      .catch(() => {
-        if (!cancelled) setStockOutModalData((prev) => prev || null);
+      .catch(async () => {
+        const fallback = await getOfflineTodayStockOutForRecipe(name);
+        if (!cancelled) setStockOutModalData(fallback || null);
       })
       .finally(() => {
         if (!cancelled) setStockOutModalLoading(false);
@@ -918,7 +1039,7 @@ export default function DietChart({ user } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [stockOutModalOpen, stockOutModalRecipe, locationId]);
+  }, [stockOutModalOpen, stockOutModalRecipe, locationId, isOffline, getOfflineTodayStockOutForRecipe]);
 
   const openLastStockOut = (entry) => {
     const resolved = resolveEntryRecipe(entry, recipesMap);
@@ -1120,15 +1241,66 @@ export default function DietChart({ user } = {}) {
 
   const loadDietChartStockOuts = useCallback(async () => {
     let serverList = [];
-    try {
-      const qs = new URLSearchParams({ date });
-      if (locationId) qs.set("locationId", locationId);
-      const list = await api(`/inventory?mode=diet-chart-stock-outs&${qs.toString()}`, {
-        silent: true,
-      });
-      serverList = Array.isArray(list) ? list : [];
-    } catch {
-      serverList = [];
+    const targetDateKey = String(date || todayKolkata()).slice(0, 10);
+    const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (!offlineNow) {
+      try {
+        const qs = new URLSearchParams({ date });
+        if (locationId) qs.set("locationId", locationId);
+        const list = await api(`/inventory?mode=diet-chart-stock-outs&${qs.toString()}`, {
+          silent: true,
+        });
+        serverList = Array.isArray(list) ? list : [];
+        void setOfflineCache(`inventory:latest-diet-chart-stock-outs:${targetDateKey}`, serverList);
+      } catch {
+        serverList = [];
+      }
+    }
+
+    if (offlineNow || serverList.length === 0) {
+      try {
+        const [dcHit, txnHit] = await Promise.all([
+          getOfflineCache(`inventory:latest-diet-chart-stock-outs:${targetDateKey}`),
+          getOfflineCache(`inventory:latest-txns:${targetDateKey}:stock_out`),
+        ]);
+        const cachedDc = Array.isArray(dcHit?.data) ? dcHit.data : [];
+        const rawTxns = txnHit?.data;
+        const cachedTxnRows = Array.isArray(rawTxns)
+          ? rawTxns
+          : Array.isArray(rawTxns?.rows)
+            ? rawTxns.rows
+            : [];
+        const fromTxns = cachedTxnRows
+          .filter((r) => String(r.recipe_name || r.recipeName || "").trim())
+          .map((r) => ({
+            id: Number(r.id) || r.id,
+            itemId: Number(r.item_id || r.itemId),
+            itemName: r.item_name || r.itemName || "",
+            categoryId: r.category_id || r.categoryId || null,
+            categoryName: r.category_name || r.categoryName || "",
+            quantity: Number(r.quantity || 0),
+            unitId: r.unit_id || r.unitId || null,
+            unitName: r.unit_name || r.unitName || "",
+            foodTiming: r.food_timing || r.foodTiming || "",
+            recipeName: r.recipe_name || r.recipeName || "",
+            notes: r.notes || "",
+          }));
+
+        if (cachedDc.length > 0 || fromTxns.length > 0) {
+          const seenIds = new Set(serverList.map((x) => String(x.id)));
+          const merged = [...serverList];
+          for (const item of [...cachedDc, ...fromTxns]) {
+            const k = String(item.id);
+            if (!seenIds.has(k)) {
+              seenIds.add(k);
+              merged.push(item);
+            }
+          }
+          serverList = merged;
+        }
+      } catch {
+        // ignore offline cache fallback errors
+      }
     }
 
     try {
@@ -1243,20 +1415,28 @@ export default function DietChart({ user } = {}) {
         lastQs.set("locationId", locationId);
         balQs.set("locationId", locationId);
       }
-      const [cats, uList, lastRes, balRes] = await Promise.all([
+      const offlineNow = isOffline || (typeof navigator !== "undefined" && navigator.onLine === false);
+      const [cats, uList, fetchedLastRes, fetchedBalRes] = await Promise.all([
         marketingCategories.length
           ? Promise.resolve(marketingCategories)
           : api("/meta/categories", { silent: true }).catch(() => []),
         unitsList.length
           ? Promise.resolve(unitsList)
           : api("/meta/units", { silent: true }).catch(() => []),
-        recName
+        recName && !offlineNow
           ? api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, {
               silent: true,
             }).catch(() => null)
           : Promise.resolve(null),
-        api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
+        offlineNow
+          ? Promise.resolve(null)
+          : api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
       ]);
+      const lastRes =
+        fetchedLastRes ||
+        (recName ? await getOfflineTodayStockOutForRecipe(recName, mealName, cats) : null);
+      const balRes =
+        Array.isArray(fetchedBalRes?.rows) ? fetchedBalRes : await getOfflineCachedBalances();
       if (Array.isArray(cats) && cats.length) setMarketingCategories(cats);
       if (Array.isArray(uList) && uList.length) {
         setMarketingUnits(uList);

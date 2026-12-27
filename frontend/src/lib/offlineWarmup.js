@@ -127,7 +127,14 @@ export async function warmOfflineMasterData({ force = false } = {}) {
           api(`/inventory?mode=diet-chart-stock-outs&date=${encodeURIComponent(todayIso)}`, {
             silent: true,
             silentToast: true,
-          }).catch(() => null),
+          })
+            .then(async (list) => {
+              if (Array.isArray(list)) {
+                await setOfflineCache(`inventory:latest-diet-chart-stock-outs:${todayIso}`, list);
+              }
+              return list;
+            })
+            .catch(() => null),
         ]);
       }
 
