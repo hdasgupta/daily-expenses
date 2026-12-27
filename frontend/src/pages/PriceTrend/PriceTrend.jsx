@@ -667,10 +667,10 @@ export default function PriceTrend({ user }) {
               <span>Normalized to 1 {trend.unitName}</span>
             </div>
             <div className="table-scroll">
-              <table className="data-table">
+              <table className="data-table price-trend-sticky-table">
                 <thead>
                   <tr>
-                    <th>Date</th>
+                    <th className="price-trend-sticky-col">Date</th>
                     <th>Location</th>
                     <th className="number-cell">Quantity</th>
                     <th className="number-cell">Approx. Price</th>
@@ -681,7 +681,7 @@ export default function PriceTrend({ user }) {
                 <tbody>
                   {chartData.map((row) => (
                     <tr key={row.id}>
-                      <td>{formatLongDateWithWeekday(row.date)}</td>
+                      <td className="price-trend-sticky-col">{formatLongDateWithWeekday(row.date)}</td>
                       <td>{row.locationName}</td>
                       <td className="number-cell">
                         {row.quantity} {row.unitName}
