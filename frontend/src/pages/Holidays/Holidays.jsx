@@ -7,10 +7,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CalendarHeart, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import Pagination from "../../components/Pagination/Pagination";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
+import { usePagination } from "../../hooks/usePagination";
 import { formatLongDateWithWeekday, todayKolkata } from "../../utils/dates.js";
 import { isSundayDate, setHolidaysCache, useHolidayTheme } from "../../hooks/useHolidayTheme";
 import "./holidays.css";
+
+const HOLIDAY_SORT_OPTIONS = [
+  { value: "holidayDate", label: "Date" },
+  { value: "name", label: "Holiday Name" },
+  { value: "notes", label: "Notes" },
+];
 
 export default function Holidays() {
   const [rows, setRows] = useState([]);
@@ -20,6 +28,8 @@ export default function Holidays() {
   const [yearFilter, setYearFilter] = useState(
     () => String(todayKolkata() || "").slice(0, 4) || "all",
   );
+  const [page, setPage] = useState(1);
+  const pagination = usePagination("holidays", "holidayDate", "asc");
   const [form, setForm] = useState({
     holidayDate: todayKolkata(),
     name: "",
@@ -67,9 +77,44 @@ export default function Holidays() {
   }, [rows]);
 
   const filteredRows = useMemo(() => {
-    if (yearFilter === "all") return rows;
-    return rows.filter((r) => String(r.holidayDate || "").startsWith(`${yearFilter}-`));
-  }, [rows, yearFilter]);
+    const byYear =
+      yearFilter === "all"
+        ? rows
+        : rows.filter((r) => String(r.holidayDate || "").startsWith(`${yearFilter}-`));
+    const q = String(pagination.search || "").trim().toLowerCase();
+    const searched = q
+      ? byYear.filter((r) => {
+          const weekday = isSundayDate(r.holidayDate)
+            ? "sunday"
+            : formatLongDateWithWeekday(r.holidayDate).split(",")[0].toLowerCase();
+          return (
+            String(r.holidayDate || "").toLowerCase().includes(q) ||
+            String(r.name || "").toLowerCase().includes(q) ||
+            String(r.notes || "").toLowerCase().includes(q) ||
+            weekday.includes(q)
+          );
+        })
+      : byYear;
+    const sortCol = pagination.sortColumn || "holidayDate";
+    const dir = pagination.sortDirection === "desc" ? -1 : 1;
+    return [...searched].sort((a, b) => {
+      const av = String(a?.[sortCol] || "");
+      const bv = String(b?.[sortCol] || "");
+      return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
+    });
+  }, [rows, yearFilter, pagination.search, pagination.sortColumn, pagination.sortDirection]);
+
+  const effectivePageSize = Math.max(1, Number(pagination.pageSize) || 10);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / effectivePageSize));
+  const currentPage = Math.min(Math.max(1, page), totalPages);
+  const pagedRows = useMemo(() => {
+    const start = (currentPage - 1) * effectivePageSize;
+    return filteredRows.slice(start, start + effectivePageSize);
+  }, [filteredRows, currentPage, effectivePageSize]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [yearFilter, pagination.search, pagination.sortColumn, pagination.sortDirection, pagination.pageSize]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -248,15 +293,35 @@ export default function Holidays() {
           ))}
         </div>
 
+        <div style={{ marginTop: "0.75rem" }}>
+          <Pagination
+            page={currentPage}
+            total={filteredRows.length}
+            pageSize={pagination.pageSize}
+            setPage={setPage}
+            setPageSize={pagination.setPageSize}
+            search={pagination.search}
+            setSearch={pagination.setSearch}
+            sortColumn={pagination.sortColumn}
+            sortDirection={pagination.sortDirection}
+            setSort={pagination.setSort}
+            sortOptions={HOLIDAY_SORT_OPTIONS}
+            resetKey={`${yearFilter}|${pagination.search}|${pagination.sortColumn}|${pagination.sortDirection}|${pagination.pageSize}`}
+          />
+        </div>
+
         {loading ? (
           <div className="empty-card" style={{ marginTop: "0.75rem" }}>
             Loading holidays…
           </div>
         ) : !filteredRows.length ? (
           <div className="empty-card" style={{ marginTop: "0.75rem" }}>
-            No holidays marked yet. Sundays are always styled automatically.
+            {pagination.search.trim()
+              ? "No holidays match your search."
+              : "No holidays marked yet. Sundays are always styled automatically."}
           </div>
         ) : (
+          <>
           <div className="table-scroll" style={{ marginTop: "0.75rem" }}>
             <table>
               <thead>
@@ -269,7 +334,7 @@ export default function Holidays() {
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.map((row) => {
+                {pagedRows.map((row) => {
                   const sun = isSundayDate(row.holidayDate);
                   return (
                     <tr key={row.id}>
@@ -313,6 +378,23 @@ export default function Holidays() {
               </tbody>
             </table>
           </div>
+          <div style={{ marginTop: "0.75rem" }}>
+            <Pagination
+              page={currentPage}
+              total={filteredRows.length}
+              pageSize={pagination.pageSize}
+              setPage={setPage}
+              setPageSize={pagination.setPageSize}
+              search={pagination.search}
+              setSearch={pagination.setSearch}
+              sortColumn={pagination.sortColumn}
+              sortDirection={pagination.sortDirection}
+              setSort={pagination.setSort}
+              sortOptions={HOLIDAY_SORT_OPTIONS}
+              resetKey={`${yearFilter}|${pagination.search}|${pagination.sortColumn}|${pagination.sortDirection}|${pagination.pageSize}`}
+            />
+          </div>
+          </>
         )}
       </div>
     </div>
