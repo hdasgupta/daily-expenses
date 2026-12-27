@@ -10,6 +10,7 @@ import { useAutoCollapsibleSections } from "../../hooks/useAutoCollapsibleSectio
 import { useSectionReveal } from "../../hooks/useSectionReveal";
 import { useHolidayHighlights } from "../../hooks/useHolidayHighlights";
 import { useStickyTableHeaders } from "../../hooks/useStickyTableHeaders";
+import { useProgressiveTableScroll } from "../../hooks/useProgressiveTableScroll";
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
@@ -531,6 +532,7 @@ export default function Layout({
   useSectionReveal(mainContentRef, path);
   useHolidayHighlights(mainContentRef, path);
   useStickyTableHeaders(mainContentRef, path);
+  useProgressiveTableScroll(mainContentRef, path);
   useDefaultHolidayTheme(path);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [requirementsOpen, setRequirementsOpen] = useState(() => {
