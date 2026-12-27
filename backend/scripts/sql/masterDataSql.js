@@ -89,7 +89,14 @@ export const masterDataSql = {
            COALESCE(i.show_in_inventory,true) AS show_in_inventory,
            COALESCE(m.order_count, 0)::int AS order_count,
            COALESCE(e.expense_count, 0)::int AS expense_count,
-           COALESCE(m.last_unit_id, e.last_unit_id) AS unit_id
+           COALESCE(m.last_unit_id, e.last_unit_id) AS unit_id,
+           lp.latest_total_cost,
+           lp.latest_quantity,
+           lp.latest_unit_name,
+           CASE
+             WHEN COALESCE(lp.latest_quantity, 0) > 0 THEN (lp.latest_total_cost / lp.latest_quantity)::float8
+             ELSE NULL
+           END AS latest_price_per_unit
       FROM public.items i
       LEFT JOIN (
         SELECT item_id,
@@ -107,6 +114,31 @@ export const masterDataSql = {
          WHERE item_id IS NOT NULL
          GROUP BY item_id
       ) e ON e.item_id = i.id
+      LEFT JOIN LATERAL (
+        SELECT ml.approximate_cost::float8 AS latest_total_cost,
+               COALESCE(NULLIF(ml.quantity, 0), NULLIF(ml.purchased_quantity, 0), NULLIF(ex.quantity, 0))::float8 AS latest_quantity,
+               COALESCE(u.name, pu.name, eu.name) AS latest_unit_name
+          FROM public.marketing_list_items ml
+          LEFT JOIN public.expenses ex ON ex.id = ml.expense_id
+          LEFT JOIN public.units pu ON pu.id = ml.purchased_unit_id
+          LEFT JOIN public.units u ON u.id = ml.unit_id
+          LEFT JOIN public.units eu ON eu.id = ex.unit_id
+         WHERE ml.status = 'purchased'
+           AND (
+             ml.item_id = i.id
+             OR (
+               ml.item_id IS NULL
+               AND LOWER(TRIM(ml.item_name)) = LOWER(TRIM(i.name))
+               AND (ml.category_id IS NULL OR ml.category_id = i.category_id)
+             )
+           )
+           AND COALESCE(ml.approximate_cost, 0) > 0
+         ORDER BY (COALESCE(NULLIF(ml.quantity, 0), NULLIF(ml.purchased_quantity, 0), NULLIF(ex.quantity, 0), 0) > 0) DESC,
+                  ml.purchase_date DESC,
+                  ml.updated_at DESC,
+                  ml.id DESC
+         LIMIT 1
+      ) lp ON true
      WHERE i.category_id = $1
      ORDER BY COALESCE(m.order_count, 0) DESC, COALESCE(e.expense_count, 0) DESC, LOWER(i.name) ASC, i.id ASC
   `,

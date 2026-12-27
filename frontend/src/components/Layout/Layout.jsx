@@ -12,6 +12,7 @@ import { useHolidayHighlights } from "../../hooks/useHolidayHighlights";
 import { useStickyTableHeaders } from "../../hooks/useStickyTableHeaders";
 import { useProgressiveTableScroll } from "../../hooks/useProgressiveTableScroll";
 import OfflineSyncBar from "../OfflineSyncBar/OfflineSyncBar";
+import { warmOfflineMasterData } from "../../lib/offlineWarmup";
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
@@ -535,6 +536,19 @@ export default function Layout({
   useStickyTableHeaders(mainContentRef, path);
   useProgressiveTableScroll(mainContentRef, path);
   useDefaultHolidayTheme(path);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void warmOfflineMasterData();
+    }, 1500);
+    const onOnline = () => {
+      void warmOfflineMasterData({ force: true });
+    };
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("online", onOnline);
+    };
+  }, []);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [requirementsOpen, setRequirementsOpen] = useState(() => {
     try {

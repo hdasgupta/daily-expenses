@@ -12,9 +12,11 @@ export function getCacheTtlMs(path, options) {
   if (
     cleanPath === "/meta/categories" ||
     cleanPath === "/meta/units" ||
+    cleanPath.startsWith("/meta/items/") ||
+    cleanPath === "/categories" ||
     cleanPath === "/marketing-locations"
   ) {
-    return 30 * 1000;
+    return 5 * 60 * 1000;
   }
   return 0;
 }
@@ -39,7 +41,10 @@ export function invalidateCacheForMutation(path) {
   if (
     cleanPath.startsWith("/meta") ||
     cleanPath.startsWith("/categories") ||
+    cleanPath.startsWith("/items") ||
     cleanPath.startsWith("/units") ||
+    cleanPath.startsWith("/expenses") ||
+    cleanPath.startsWith("/marketing-list") ||
     cleanPath.startsWith("/marketing-locations") ||
     cleanPath.startsWith("/bulk-upload") ||
     cleanPath.startsWith("/inventory/recipe-categories") ||
@@ -49,6 +54,8 @@ export function invalidateCacheForMutation(path) {
       if (
         key.includes(":/meta/categories") ||
         key.includes(":/meta/units") ||
+        key.includes(":/meta/items/") ||
+        key.includes(":/categories") ||
         key.includes(":/marketing-locations")
       ) {
         responseCache.delete(key);

@@ -1,0 +1,93 @@
+/**
+ * @file frontend/src/lib/offlineWarmup.js
+ * @description Silently prefetches and caches categories, items, units, and item unit prices in IndexedDB for offline mode.
+ * @exports warmOfflineMasterData, getCachedItemUnitPrice, getAllCachedItemUnitPrices
+ */
+
+import { api } from "./api";
+import { getOfflineCache, setOfflineCache } from "./offlineCache";
+
+const UNIT_PRICE_CACHE_KEY = "master:item-unit-prices";
+let warmingPromise = null;
+let lastWarmAt = 0;
+const MIN_WARM_INTERVAL_MS = 5 * 60 * 1000;
+
+export async function warmOfflineMasterData({ force = false } = {}) {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return;
+  if (!navigator.onLine) return;
+  if (!localStorage.getItem("token")) return;
+
+  const now = Date.now();
+  if (!force && warmingPromise) return warmingPromise;
+  if (!force && lastWarmAt && now - lastWarmAt < MIN_WARM_INTERVAL_MS) return;
+
+  warmingPromise = (async () => {
+    try {
+      const [categories] = await Promise.all([
+        api("/meta/categories", { silent: true, silentToast: true }).catch(() => null),
+        api("/meta/units", { silent: true, silentToast: true }).catch(() => null),
+      ]);
+
+      if (!Array.isArray(categories) || !categories.length) return;
+
+      const unitPricesByItemId = {};
+      const batchSize = 4;
+
+      for (let i = 0; i < categories.length; i += batchSize) {
+        if (!navigator.onLine) break;
+        const batch = categories.slice(i, i + batchSize);
+        const results = await Promise.all(
+          batch.map((cat) =>
+            api(`/meta/items/${encodeURIComponent(cat.id)}`, {
+              silent: true,
+              silentToast: true,
+            }).catch(() => null),
+          ),
+        );
+
+        for (let j = 0; j < results.length; j += 1) {
+          const items = results[j];
+          const cat = batch[j];
+          if (!Array.isArray(items)) continue;
+          for (const item of items) {
+            const unitPrice = Number(item?.latest_price_per_unit);
+            unitPricesByItemId[String(item.id)] = {
+              itemId: Number(item.id),
+              itemName: item.name || "",
+              categoryId: Number(cat.id),
+              categoryName: cat.name || "",
+              unitId: item.unit_id ? Number(item.unit_id) : null,
+              latestTotalCost:
+                item.latest_total_cost != null ? Number(item.latest_total_cost) : null,
+              latestQuantity:
+                item.latest_quantity != null ? Number(item.latest_quantity) : null,
+              latestUnitName: item.latest_unit_name || null,
+              latestPricePerUnit:
+                Number.isFinite(unitPrice) && unitPrice > 0 ? unitPrice : null,
+            };
+          }
+        }
+      }
+
+      if (Object.keys(unitPricesByItemId).length > 0) {
+        await setOfflineCache(UNIT_PRICE_CACHE_KEY, unitPricesByItemId);
+      }
+      lastWarmAt = Date.now();
+    } finally {
+      warmingPromise = null;
+    }
+  })();
+
+  return warmingPromise;
+}
+
+export async function getAllCachedItemUnitPrices() {
+  const hit = await getOfflineCache(UNIT_PRICE_CACHE_KEY);
+  return hit?.data && typeof hit.data === "object" ? hit.data : {};
+}
+
+export async function getCachedItemUnitPrice(itemId) {
+  if (!itemId) return null;
+  const all = await getAllCachedItemUnitPrices();
+  return all[String(itemId)] || null;
+}
