@@ -7,6 +7,7 @@
 import { api } from "./api";
 import { getOfflineCache, setOfflineCache } from "./offlineCache";
 import { todayKolkata } from "../utils/dates";
+import { ALL_ITEMS_PAGE_SIZE, isPaginationEnabled } from "../hooks/usePaginationPreference";
 
 const UNIT_PRICE_CACHE_KEY = "master:item-unit-prices";
 const SURVIVORS_CACHE_KEY = "master:survivors";
@@ -88,18 +89,37 @@ export async function warmOfflineMasterData({ force = false } = {}) {
             `/expenses?date=${encodeURIComponent(todayIso)}&page=1&pageSize=10&search=&sortColumn=expense_date&sortDirection=desc`,
             { silent: true, silentToast: true },
           ).catch(() => null),
-          api("/inventory?statusTab=in_stock&page=1&pageSize=10&sortCol=item_name&sortDir=asc", {
-            silent: true,
-            silentToast: true,
-          }).catch(() => null),
-          api(
-            `/inventory?mode=transactions&txnType=stock_out&page=1&pageSize=10&sortCol=txn_date&sortDir=desc&txnDate=${encodeURIComponent(todayIso)}`,
-            { silent: true, silentToast: true },
-          ).catch(() => null),
-          api(
-            `/inventory?mode=transactions&txnType=stock_in&page=1&pageSize=10&sortCol=txn_date&sortDir=desc&txnDate=${encodeURIComponent(todayIso)}`,
-            { silent: true, silentToast: true },
-          ).catch(() => null),
+          ...["low_stock", "in_stock", "out_of_stock", "all"].map((tab) => {
+            const pageSize = isPaginationEnabled() ? 10 : ALL_ITEMS_PAGE_SIZE;
+            return api(
+              `/inventory?statusTab=${tab}&page=1&pageSize=${pageSize}&sortCol=item_name&sortDir=asc`,
+              { silent: true, silentToast: true },
+            )
+              .then(async (res) => {
+                if (res && typeof res === "object") {
+                  await setOfflineCache(`inventory:latest-balances:${tab}`, res);
+                  if (tab === "low_stock") {
+                    await setOfflineCache("inventory:latest-balances", res);
+                  }
+                }
+                return res;
+              })
+              .catch(() => null);
+          }),
+          ...["stock_in", "stock_out", "adjustment"].map((txnType) => {
+            const pageSize = isPaginationEnabled() ? 10 : ALL_ITEMS_PAGE_SIZE;
+            return api(
+              `/inventory?mode=transactions&txnType=${txnType}&page=1&pageSize=${pageSize}&sortCol=txn_date&sortDir=desc&txnDate=${encodeURIComponent(todayIso)}`,
+              { silent: true, silentToast: true },
+            )
+              .then(async (res) => {
+                if (res && typeof res === "object") {
+                  await setOfflineCache(`inventory:latest-txns:${todayIso}:${txnType}`, res);
+                }
+                return res;
+              })
+              .catch(() => null);
+          }),
           api(`/diet-chart?date=${encodeURIComponent(todayIso)}`, {
             silent: true,
             silentToast: true,

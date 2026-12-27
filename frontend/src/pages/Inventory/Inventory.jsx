@@ -27,6 +27,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
 import {
   OFFLINE_QUEUE_EVENT,
   listOfflineJobs,
@@ -381,6 +382,10 @@ export default function Inventory({ user }) {
       const balRes = await api(`/inventory?${qs.toString()}`, { silent: isSilent });
       initialBalLoadedRef.current = true;
       if (reqId !== balSeqRef.current) return;
+      if (balRes && typeof balRes === "object") {
+        void setOfflineCache(`inventory:latest-balances:${activeTab}`, balRes);
+        void setOfflineCache("inventory:latest-balances", balRes);
+      }
       const fetchedRows = Array.isArray(balRes?.rows) ? balRes.rows : [];
       setRows(fetchedRows);
       setStockTotal(Number(balRes?.total ?? fetchedRows.length));
@@ -396,7 +401,28 @@ export default function Inventory({ user }) {
         },
       );
     } catch (e) {
-      showToast(e?.message || "Unable to load inventory.", "error");
+      const fallbackHit =
+        (await getOfflineCache(`inventory:latest-balances:${activeTab}`)) ||
+        (await getOfflineCache("inventory:latest-balances"));
+      if (fallbackHit?.data && typeof fallbackHit.data === "object") {
+        const balRes = fallbackHit.data;
+        const fetchedRows = Array.isArray(balRes?.rows) ? balRes.rows : [];
+        setRows(fetchedRows);
+        setStockTotal(Number(balRes?.total ?? fetchedRows.length));
+        setStockStatusBaseCount(Number(balRes?.statusBaseCount ?? fetchedRows.length));
+        setServerLocationCounts(balRes?.locationCounts || {});
+        setServerItemStockLookup(balRes?.itemStockLookup || {});
+        setSummary(
+          balRes?.summary || {
+            totalTracked: 0,
+            inStockCount: 0,
+            lowStockCount: 0,
+            outOfStockCount: 0,
+          },
+        );
+      } else {
+        showToast(e?.message || "Unable to load inventory.", "error");
+      }
     } finally {
       setLoading(false);
     }
@@ -447,6 +473,10 @@ export default function Inventory({ user }) {
       const res = await api(`/inventory?${qs.toString()}`, { silent: isSilent });
       initialTxnLoadedRef.current = true;
       if (reqId !== txnSeqRef.current) return;
+      const txnDateKey = String(txnDateFilter || todayKolkata()).slice(0, 10);
+      if (res && typeof res === "object") {
+        void setOfflineCache(`inventory:latest-txns:${txnDateKey}:${txnTab}`, res);
+      }
       if (Array.isArray(res)) {
         setTransactions(res);
         setTxnTotal(res.length);
@@ -457,9 +487,24 @@ export default function Inventory({ user }) {
         setStockOutSummary(res?.stockOutSummary || { totalCost: 0, pricedCount: 0, totalCount: 0 });
       }
     } catch (e) {
-      const msg = e?.message || "Unable to load stock movements.";
-      setTxnError(msg);
-      showToast(msg, "error");
+      const txnDateKey = String(txnDateFilter || todayKolkata()).slice(0, 10);
+      const fallbackHit = await getOfflineCache(`inventory:latest-txns:${txnDateKey}:${txnTab}`);
+      if (fallbackHit?.data) {
+        const res = fallbackHit.data;
+        if (Array.isArray(res)) {
+          setTransactions(res);
+          setTxnTotal(res.length);
+        } else {
+          setTransactions(Array.isArray(res?.rows) ? res.rows : []);
+          setTxnTotal(Number(res?.total || 0));
+          if (res?.counts) setTxnCounts(res.counts);
+          setStockOutSummary(res?.stockOutSummary || { totalCost: 0, pricedCount: 0, totalCount: 0 });
+        }
+      } else {
+        const msg = e?.message || "Unable to load stock movements.";
+        setTxnError(msg);
+        showToast(msg, "error");
+      }
     } finally {
       setTxnLoading(false);
     }
