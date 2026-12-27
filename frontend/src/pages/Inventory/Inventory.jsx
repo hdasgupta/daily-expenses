@@ -28,6 +28,11 @@ import {
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
 import {
+  OFFLINE_QUEUE_EVENT,
+  listOfflineJobs,
+  removeOfflineJobWithDependents,
+} from "../../lib/offlineJobQueue";
+import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
   getCurrentGpsPosition,
@@ -191,7 +196,26 @@ export default function Inventory({ user }) {
     outOfStockCount: 0,
   });
   const [transactions, setTransactions] = useState([]);
+  const [offlineInventoryJobs, setOfflineInventoryJobs] = useState([]);
+  const [offlineDeletedTxnIds, setOfflineDeletedTxnIds] = useState(() => new Set());
   const [txnTotal, setTxnTotal] = useState(0);
+
+  const refreshOfflineInventoryJobs = useCallback(async () => {
+    const jobs = await listOfflineJobs();
+    const invCreates = [];
+    const deletedIds = new Set();
+    for (const job of jobs) {
+      const clean = String(job?.path || "").split("?")[0].toLowerCase();
+      if (job.method === "POST" && clean === "/inventory") {
+        invCreates.push(job);
+      } else if (job.method === "DELETE") {
+        const m = clean.match(/^\/inventory\/transactions\/([^/]+)$/);
+        if (m) deletedIds.add(String(m[1]));
+      }
+    }
+    setOfflineInventoryJobs(invCreates);
+    setOfflineDeletedTxnIds(deletedIds);
+  }, []);
   const [txnCounts, setTxnCounts] = useState({ stock_in: 0, stock_out: 0, adjustment: 0 });
   const [stockOutSummary, setStockOutSummary] = useState({
     totalCost: 0,
@@ -700,9 +724,83 @@ export default function Inventory({ user }) {
   const safeStockPage = Math.min(stockPage, stockPageCount);
   const visibleStockRows = rows;
 
+  useEffect(() => {
+    void refreshOfflineInventoryJobs();
+    const onQueueChange = (e) => {
+      void refreshOfflineInventoryJobs();
+      if (e?.detail?.succeeded > 0 && !e?.detail?.syncing) {
+        void loadInventory(true);
+      }
+    };
+    window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+  }, [refreshOfflineInventoryJobs, loadInventory]);
+
+  const offlineTxnRows = useMemo(() => {
+    const result = [];
+    const scopedLocId =
+      /^\d+$/.test(String(txnLocationScope || ""))
+        ? String(txnLocationScope)
+        : txnLocationScope === "selected" && locationId
+          ? String(locationId)
+          : "";
+
+    for (const job of offlineInventoryJobs) {
+      let payload = null;
+      try {
+        payload = job.body ? JSON.parse(job.body) : null;
+      } catch {
+        payload = null;
+      }
+      if (!payload) continue;
+
+      const locObj = locations.find((l) => String(l.id) === String(payload.locationId));
+      const jobLocId = payload.locationId != null ? String(payload.locationId) : "";
+      if (scopedLocId && jobLocId && jobLocId !== scopedLocId) continue;
+
+      const buildRow = (itemId, quantity, unitId, txnType, suffix = "") => {
+        if (txnTab && txnTab !== txnType) return;
+        const balItem = balances.find((b) => String(b.item_id) === String(itemId));
+        const formItem = txnItems.find((it) => String(it.id) === String(itemId));
+        const unitObj = units.find((u) => String(u.id) === String(unitId));
+        result.push({
+          id: suffix ? `offline:${job.id}:${suffix}` : job.tempId || `offline:${job.id}`,
+          offlineJobId: job.id,
+          isOffline: true,
+          offlineStatus: job.status || "pending",
+          offlineError: job.lastError || null,
+          txn_date: String(payload.txnDate || todayKolkata()).slice(0, 10),
+          txn_type: txnType,
+          item_id: itemId,
+          item_name: balItem?.item_name || formItem?.name || `Item #${itemId}`,
+          category_name: balItem?.category_name || "",
+          location_name: locObj?.name || "",
+          quantity: Number(quantity || 0),
+          unit_name: unitObj?.name || balItem?.unit_name || "",
+          source_type: payload.action === "recipe-stock-out-batch" ? "recipe_stock_out" : "manual",
+          notes: payload.notes || "",
+        });
+      };
+
+      if (payload.action === "transaction") {
+        buildRow(payload.itemId, payload.quantity, payload.unitId, payload.txnType || "stock_out");
+      } else if (payload.action === "recipe-stock-out-batch" && Array.isArray(payload.items)) {
+        payload.items.forEach((it, idx) => {
+          buildRow(it.itemId, it.quantity, it.unitId, "stock_out", String(idx));
+        });
+      }
+    }
+    return result;
+  }, [offlineInventoryJobs, txnTab, txnLocationScope, locationId, locations, balances, txnItems, units]);
+
   const txnPageCount = Math.max(1, Math.ceil(txnTotal / effectiveTxnPageSize));
   const safeTxnPage = Math.min(txnPage, txnPageCount);
-  const visibleTxns = transactions;
+  const visibleTxns = useMemo(() => {
+    const filteredServer = offlineDeletedTxnIds.size
+      ? transactions.filter((t) => !offlineDeletedTxnIds.has(String(t.id)))
+      : transactions;
+    return safeTxnPage === 1 ? [...offlineTxnRows, ...filteredServer] : filteredServer;
+  }, [transactions, offlineDeletedTxnIds, offlineTxnRows, safeTxnPage]);
 
   const stockSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
   const txnSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
@@ -847,7 +945,7 @@ export default function Inventory({ user }) {
     }
     setSavingTxn(true);
     try {
-      await api("/inventory", {
+      const res = await api("/inventory", {
         method: "POST",
         body: JSON.stringify({
           action: "transaction",
@@ -870,7 +968,10 @@ export default function Inventory({ user }) {
         loadingMessage: "Saving stock movement…",
       });
       setTxnModalOpen(false);
-      showToast("Inventory updated.", "success");
+      if (!res?.offlineQueued) {
+        showToast("Inventory updated.", "success");
+      }
+      await refreshOfflineInventoryJobs();
       await loadInventory();
     } catch (err) {
       showToast(err.message || "Failed to update inventory.", "error");
@@ -1760,7 +1861,22 @@ export default function Inventory({ user }) {
                         <td>{formatDateKolkata(txn.txn_date)}</td>
                         <td className="inventory-col-item">
                           <div className="inventory-item-cell">
-                            <strong>{txn.item_name}</strong>
+                            <strong>
+                              {txn.item_name}
+                              {txn.isOffline ? (
+                                <span
+                                  className={`offline-data-badge status-${txn.offlineStatus || "pending"}`}
+                                  style={{ marginLeft: "6px" }}
+                                  title={
+                                    txn.offlineStatus === "failed"
+                                      ? `Sync failed: ${txn.offlineError || "Unknown error"}`
+                                      : "Added offline — will sync automatically when back online"
+                                  }
+                                >
+                                  {txn.offlineStatus === "failed" ? "Offline · Failed" : "Offline"}
+                                </span>
+                              ) : null}
+                            </strong>
                             {txn.category_name ? (
                               <div>
                                 <span className="inventory-cat-badge">{txn.category_name}</span>
@@ -2494,12 +2610,21 @@ export default function Inventory({ user }) {
           setDeleteStockOutTarget(null);
           setDeletingStockOutId(String(target.id));
           try {
-            await api(`/inventory/transactions/${target.id}`, {
-              method: "DELETE",
-              loadingMessage: "Deleting stock out & restoring inventory…",
-            });
-            showToast("Stock Out deleted and inventory restored.", "success");
-            await loadInventory();
+            if (target.isOffline && target.offlineJobId) {
+              await removeOfflineJobWithDependents(target.offlineJobId);
+              await refreshOfflineInventoryJobs();
+              showToast("Offline stock out removed from queue.", "success");
+            } else {
+              const res = await api(`/inventory/transactions/${target.id}`, {
+                method: "DELETE",
+                loadingMessage: "Deleting stock out & restoring inventory…",
+              });
+              await refreshOfflineInventoryJobs();
+              if (!res?.offlineQueued) {
+                showToast("Stock Out deleted and inventory restored.", "success");
+                await loadInventory();
+              }
+            }
           } catch (err) {
             showToast(err.message || "Failed to delete stock out.", "error");
           } finally {

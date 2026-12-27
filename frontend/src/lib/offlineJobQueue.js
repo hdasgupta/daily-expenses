@@ -52,6 +52,7 @@ function inferResourceTag(path, method) {
   if (clean === "/items") return "item";
   if (clean === "/marketing-list") return "ml";
   if (clean === "/expenses") return "exp";
+  if (clean === "/inventory") return "inv";
   return null;
 }
 

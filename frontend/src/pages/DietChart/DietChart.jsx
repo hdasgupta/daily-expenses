@@ -37,6 +37,7 @@ import {
   X,
 } from "lucide-react";
 import { api, downloadApiPostBlob, showToast } from "../../lib/api";
+import { OFFLINE_QUEUE_EVENT, listOfflineJobs } from "../../lib/offlineJobQueue";
 import { saveOrOpenBlob } from "../../lib/download";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
 import { resolveIngredientStockStatus } from "../../lib/recipeStockStatus";
@@ -853,10 +854,12 @@ export default function DietChart({ user } = {}) {
       } else {
         closeBatchUpdateInventory();
       }
-      showToast(
-        `Updated inventory with ${res?.submittedCount || valid.length} stock out item(s).`,
-        "success",
-      );
+      if (!res?.offlineQueued) {
+        showToast(
+          `Updated inventory with ${res?.submittedCount || valid.length} stock out item(s).`,
+          "success",
+        );
+      }
       await Promise.all([
         loadDietChartStockOuts(),
         loadRecipesCatalogue(true, true),
@@ -1108,20 +1111,98 @@ export default function DietChart({ user } = {}) {
   const load = useCallback(() => setReloadTick((t) => t + 1), []);
 
   const loadDietChartStockOuts = useCallback(async () => {
+    let serverList = [];
     try {
       const qs = new URLSearchParams({ date });
       if (locationId) qs.set("locationId", locationId);
       const list = await api(`/inventory?mode=diet-chart-stock-outs&${qs.toString()}`, {
         silent: true,
       });
-      setDietChartStockOuts(Array.isArray(list) ? list : []);
+      serverList = Array.isArray(list) ? list : [];
     } catch {
-      setDietChartStockOuts([]);
+      serverList = [];
     }
-  }, [date, locationId]);
+
+    try {
+      const jobs = await listOfflineJobs();
+      const deletedIds = new Set();
+      const offlineRows = [];
+      const targetDate = String(date || "").slice(0, 10);
+      const targetLoc = locationId ? String(locationId) : "";
+
+      for (const job of jobs) {
+        const clean = String(job?.path || "").split("?")[0].toLowerCase();
+        if (job.method === "DELETE") {
+          const m = clean.match(/^\/inventory\/transactions\/([^/]+)$/);
+          if (m) deletedIds.add(String(m[1]));
+          continue;
+        }
+        if (job.method !== "POST" || clean !== "/inventory") continue;
+        let payload = null;
+        try {
+          payload = job.body ? JSON.parse(job.body) : null;
+        } catch {
+          payload = null;
+        }
+        if (!payload) continue;
+        const jobDate = String(payload.txnDate || "").slice(0, 10);
+        if (targetDate && jobDate && jobDate !== targetDate) continue;
+        const jobLoc = payload.locationId != null ? String(payload.locationId) : "";
+        if (targetLoc && jobLoc && jobLoc !== targetLoc) continue;
+
+        if (payload.action === "recipe-stock-out-batch" && Array.isArray(payload.items)) {
+          payload.items.forEach((it, idx) => {
+            if (!it?.itemId || !(Number(it.quantity) > 0)) return;
+            const unitObj = (marketingUnits || []).find((u) => String(u.id) === String(it.unitId));
+            offlineRows.push({
+              id: `offline:${job.id}:${idx}`,
+              isOffline: true,
+              itemId: Number(it.itemId) || it.itemId,
+              quantity: Number(it.quantity),
+              unitId: it.unitId || null,
+              unitName: unitObj?.name || "",
+              txnDate: jobDate || targetDate,
+              foodTiming: payload.foodTiming || null,
+              recipeName: payload.recipeName || null,
+              notes: payload.notes || "",
+            });
+          });
+        } else if (payload.action === "transaction" && payload.txnType === "stock_out") {
+          const unitObj = (marketingUnits || []).find((u) => String(u.id) === String(payload.unitId));
+          offlineRows.push({
+            id: job.tempId || `offline:${job.id}`,
+            isOffline: true,
+            itemId: Number(payload.itemId) || payload.itemId,
+            quantity: Number(payload.quantity),
+            unitId: payload.unitId || null,
+            unitName: unitObj?.name || "",
+            txnDate: jobDate || targetDate,
+            foodTiming: payload.foodTiming || null,
+            recipeName: payload.recipeName || null,
+            notes: payload.notes || "",
+          });
+        }
+      }
+
+      const filteredServer = deletedIds.size
+        ? serverList.filter((row) => !deletedIds.has(String(row?.id ?? "")))
+        : serverList;
+      setDietChartStockOuts([...offlineRows, ...filteredServer]);
+    } catch {
+      setDietChartStockOuts(serverList);
+    }
+  }, [date, locationId, marketingUnits]);
 
   useEffect(() => {
     void loadDietChartStockOuts();
+  }, [loadDietChartStockOuts]);
+
+  useEffect(() => {
+    const onQueueChange = () => {
+      void loadDietChartStockOuts();
+    };
+    window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
   }, [loadDietChartStockOuts]);
 
   useEffect(() => {
@@ -1295,7 +1376,7 @@ export default function DietChart({ user } = {}) {
     }
     setSavingIngStockOut(true);
     try {
-      await api("/inventory", {
+      const res = await api("/inventory", {
         method: "POST",
         body: JSON.stringify({
           action: "transaction",
@@ -1312,7 +1393,9 @@ export default function DietChart({ user } = {}) {
         loadingMessage: "Registering Stock Out…",
       });
       setIngStockOutOpen(false);
-      showToast("Stock Out registered for recipe.", "success");
+      if (!res?.offlineQueued) {
+        showToast("Stock Out registered for recipe.", "success");
+      }
       await Promise.all([
         loadDietChartStockOuts(),
         loadRecipesCatalogue(true, true),
