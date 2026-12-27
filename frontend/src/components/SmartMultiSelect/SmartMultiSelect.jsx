@@ -101,6 +101,7 @@ export default function SmartMultiSelect({
         type="button"
         className="smart-multiselect-trigger"
         onClick={() => setOpen((prev) => !prev)}
+        aria-haspopup="listbox"
         aria-expanded={open}
       >
         <div className="smart-multiselect-trigger-content">
@@ -158,7 +159,6 @@ export default function SmartMultiSelect({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`Search ${label.toLowerCase()}…`}
-              autoFocus
             />
             {query ? (
               <button
