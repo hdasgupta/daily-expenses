@@ -366,7 +366,22 @@ export async function listInventoryBalances({
             b.reorder_level::float8 AS reorder_level,
             COALESCE(b.is_pinned, false) AS is_pinned,
             b.pinned_at,
-            b.updated_at
+            b.updated_at,
+            (
+              SELECT MAX(t.txn_date)
+                FROM public.inventory_transactions t
+               WHERE t.item_id = b.item_id
+                 AND (b.location_id IS NULL OR t.location_id = b.location_id)
+                 AND t.txn_type = 'stock_out'
+            ) AS last_stock_out_date,
+            (
+              SELECT MAX(t.txn_date)
+                FROM public.inventory_transactions t
+               WHERE t.item_id = b.item_id
+                 AND (b.location_id IS NULL OR t.location_id = b.location_id)
+                 AND t.txn_type = 'stock_in'
+            ) AS last_stock_in_date,
+            CURRENT_DATE AS today_date
        FROM public.inventory_balances b
        JOIN public.items i ON i.id = b.item_id
        JOIN public.categories c ON c.id = i.category_id
@@ -393,28 +408,74 @@ export async function listInventoryBalances({
     [cleanLoc, cleanCat, cleanSearch],
   );
 
+  const EXPIRY_WARN_DAYS = 30;
+  const EXPIRY_CRITICAL_DAYS = 60;
+  const parseYmdUtc = (val) => {
+    if (!val) return null;
+    const str = val instanceof Date ? val.toISOString().slice(0, 10) : String(val).slice(0, 10);
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+    if (!m) return null;
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  };
+
   const allRows = (res.rows || []).map((row) => {
     const qty = Number(row.quantity_on_hand || 0);
     const reorder = Number(row.reorder_level || 0);
     const status =
       qty <= 0 ? "out_of_stock" : reorder > 0 && qty <= reorder ? "low_stock" : "in_stock";
+    const lastOutStr = row.last_stock_out_date ? String(row.last_stock_out_date).slice(0, 10) : null;
+    const lastInStr = row.last_stock_in_date ? String(row.last_stock_in_date).slice(0, 10) : null;
+    const todayMs = parseYmdUtc(row.today_date) ?? Date.now();
+    const refMs =
+      parseYmdUtc(lastOutStr) ??
+      parseYmdUtc(lastInStr) ??
+      (row.updated_at ? parseYmdUtc(new Date(row.updated_at)) : null);
+    const daysWithoutStockOut =
+      qty > 0 && refMs !== null ? Math.max(0, Math.floor((todayMs - refMs) / 86400000)) : 0;
+    const isStaleExpiryAlert = qty > 0 && daysWithoutStockOut >= EXPIRY_WARN_DAYS;
+    const expiryAlertLevel = !isStaleExpiryAlert
+      ? null
+      : daysWithoutStockOut >= EXPIRY_CRITICAL_DAYS
+        ? "critical"
+        : "warning";
+
     return {
       ...row,
       quantity_on_hand: Math.round(qty * 1000) / 1000,
       reorder_level: Math.round(reorder * 1000) / 1000,
       status,
+      last_stock_out_date: lastOutStr,
+      last_stock_in_date: lastInStr,
+      days_without_stock_out: daysWithoutStockOut,
+      is_stale_expiry_alert: isStaleExpiryAlert,
+      expiry_alert_level: expiryAlertLevel,
     };
   });
 
   const inStockList = allRows.filter((r) => r.status === "in_stock");
   const lowStockList = allRows.filter((r) => r.status === "low_stock");
   const outOfStockList = allRows.filter((r) => r.status === "out_of_stock");
+  const staleExpiryList = allRows
+    .filter((r) => r.is_stale_expiry_alert)
+    .sort((a, b) => b.days_without_stock_out - a.days_without_stock_out);
 
   const summary = {
     totalTracked: allRows.length,
     inStockCount: inStockList.length,
     lowStockCount: lowStockList.length,
     outOfStockCount: outOfStockList.length,
+    staleExpiryCount: staleExpiryList.length,
+    staleExpiryItems: staleExpiryList.slice(0, 12).map((r) => ({
+      id: r.id,
+      item_id: r.item_id,
+      item_name: r.item_name,
+      location_name: r.location_name || "All",
+      days_without_stock_out: r.days_without_stock_out,
+      last_stock_out_date: r.last_stock_out_date,
+      expiry_alert_level: r.expiry_alert_level,
+      quantity_on_hand: r.quantity_on_hand,
+      unit_name: r.unit_name,
+    })),
   };
 
   const isPaginated = page !== null && page !== undefined && String(page) !== "";

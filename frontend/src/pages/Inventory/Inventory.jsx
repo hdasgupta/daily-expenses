@@ -1177,6 +1177,40 @@ export default function Inventory({ user }) {
           </span>
         </div>
 
+        {summary?.staleExpiryCount > 0 ? (
+          <div className="inventory-expiry-alert-banner" role="alert">
+            <div className="inventory-expiry-alert-head">
+              <AlertTriangle size={16} />
+              <strong>
+                Expiry Alert: {summary.staleExpiryCount} item
+                {summary.staleExpiryCount === 1 ? "" : "s"} in stock for 30+ days without stock-out
+              </strong>
+            </div>
+            {Array.isArray(summary.staleExpiryItems) && summary.staleExpiryItems.length ? (
+              <div className="inventory-expiry-alert-chips">
+                {summary.staleExpiryItems.slice(0, 8).map((item) => (
+                  <span
+                    key={item.id}
+                    className={`inventory-expiry-chip is-${item.expiry_alert_level || "warning"}`}
+                    title={
+                      item.last_stock_out_date
+                        ? `Last stock-out: ${item.last_stock_out_date} (${item.days_without_stock_out} days ago)`
+                        : `No stock-out recorded for ${item.days_without_stock_out} days`
+                    }
+                  >
+                    {item.item_name} · {item.days_without_stock_out}d
+                  </span>
+                ))}
+                {summary.staleExpiryCount > 8 ? (
+                  <span className="inventory-expiry-chip is-more">
+                    +{summary.staleExpiryCount - 8} more
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="inventory-tabs" role="tablist" aria-label="Stock status tabs">
           <button
             type="button"
@@ -1366,6 +1400,19 @@ export default function Inventory({ user }) {
                             ) : null}
                             {row.category_name ? (
                               <span className="inventory-cat-badge">{row.category_name}</span>
+                            ) : null}
+                            {row.is_stale_expiry_alert ? (
+                              <span
+                                className={`inventory-expiry-badge is-${row.expiry_alert_level || "warning"}`}
+                                title={
+                                  row.last_stock_out_date
+                                    ? `Expiry alert: ${row.days_without_stock_out} days without stock-out (last: ${row.last_stock_out_date})`
+                                    : `Expiry alert: in stock ${row.days_without_stock_out} days with no stock-out recorded`
+                                }
+                              >
+                                <AlertTriangle size={11} />
+                                {row.days_without_stock_out}d no out
+                              </span>
                             ) : null}
                           </div>
                         </div>

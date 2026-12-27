@@ -403,3 +403,87 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+
+/* Expiry alerts for items remaining in stock 30+ days without stock-out */
+.inventory-expiry-alert-banner {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--line));
+  background: color-mix(in srgb, #f59e0b 11%, var(--card));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inventory-expiry-alert-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  color: #b45309;
+}
+
+.dark .inventory-expiry-alert-head {
+  color: #fbbf24;
+}
+
+.inventory-expiry-alert-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inventory-expiry-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, #f59e0b 40%, var(--line));
+  background: color-mix(in srgb, #f59e0b 15%, var(--card));
+  color: #92400e;
+}
+
+.dark .inventory-expiry-chip {
+  color: #fde68a;
+}
+
+.inventory-expiry-chip.is-critical {
+  border-color: color-mix(in srgb, #ef4444 45%, var(--line));
+  background: color-mix(in srgb, #ef4444 15%, var(--card));
+  color: #b91c1c;
+}
+
+.dark .inventory-expiry-chip.is-critical {
+  color: #fca5a5;
+}
+
+.inventory-expiry-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--line));
+  background: color-mix(in srgb, #f59e0b 16%, var(--card));
+  color: #b45309;
+}
+
+.dark .inventory-expiry-badge {
+  color: #fbbf24;
+}
+
+.inventory-expiry-badge.is-critical {
+  border-color: color-mix(in srgb, #ef4444 45%, var(--line));
+  background: color-mix(in srgb, #ef4444 16%, var(--card));
+  color: #dc2626;
+}
+
+.dark .inventory-expiry-badge.is-critical {
+  color: #f87171;
+}
