@@ -11,7 +11,7 @@ import { flushSync } from "react-dom";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";
-import { useCollapsibleMap, useCollapsibleState } from "../../hooks/useCollapsiblePreference";
+import { isCollapsibilityEnabled, useCollapsibleMap, useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import {
   AlertTriangle,
   BookOpen,
@@ -2516,25 +2516,28 @@ export default function DietChart({ user } = {}) {
                   hasMealApproxPrice = true;
                 }
               }
-              const isCollapsed = Boolean(collapsedMeals[m]);
+              const collapsibleMealsOn = isCollapsibilityEnabled();
+              const isCollapsed = collapsibleMealsOn ? Boolean(collapsedMeals[m]) : false;
               return (
                 <section className="diet-meal-card" key={m}>
                   <header
-                    style={{ cursor: "pointer" }}
-                    onClick={() => toggleMealCollapse(m)}
-                    aria-expanded={!isCollapsed}
+                    style={{ cursor: collapsibleMealsOn ? "pointer" : "default" }}
+                    onClick={collapsibleMealsOn ? () => toggleMealCollapse(m) : undefined}
+                    aria-expanded={collapsibleMealsOn ? !isCollapsed : undefined}
                   >
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        color: "var(--muted)",
-                        flexShrink: 0,
-                      }}
-                      aria-hidden="true"
-                    >
-                      {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
-                    </span>
+                    {collapsibleMealsOn ? (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          color: "var(--muted)",
+                          flexShrink: 0,
+                        }}
+                        aria-hidden="true"
+                      >
+                        {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                      </span>
+                    ) : null}
                     <h2>
                       {m}
                       {hasMealApproxPrice ? (

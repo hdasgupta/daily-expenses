@@ -1762,3 +1762,11 @@ html.no-collapsible [role="dialog"] button[aria-expanded] {
   cursor: pointer !important;
   pointer-events: auto !important;
 }
+
+html.no-collapsible .diet-meal-card > header {
+  cursor: default !important;
+}
+html.no-collapsible .diet-meal-card > header svg.lucide-chevron-right,
+html.no-collapsible .diet-meal-card > header svg.lucide-chevron-down {
+  display: none !important;
+}
