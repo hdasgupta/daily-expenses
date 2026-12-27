@@ -242,7 +242,7 @@ export default function IngredientMappings() {
           <table className="data-table ing-map-table">
             <thead>
               <tr>
-                <th>Recipe Ingredient</th>
+                <th className="ing-map-sticky-col">Recipe Ingredient</th>
                 <th>Status</th>
                 <th>Mapped Database Item</th>
                 <th style={{ width: "180px" }}>Actions</th>
@@ -265,7 +265,7 @@ export default function IngredientMappings() {
                   const isSkipped = row.mappingStatus === "skipped";
                   return (
                     <tr key={row.ingredientKey}>
-                      <td>
+                      <td className="ing-map-sticky-col">
                         <div className="ing-map-name">{row.ingredientName}</div>
                         <div className="ing-map-meta">
                           <span>

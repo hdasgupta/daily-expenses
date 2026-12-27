@@ -325,7 +325,8 @@ input[type="file"].expense-proof-file-input:disabled::-webkit-file-upload-button
 .global-sticky-thead-overlay th.audit-pack-sticky-col,
 .global-sticky-thead-overlay th.price-trend-sticky-col,
 .global-sticky-thead-overlay th.order-freq-sticky-col,
-.global-sticky-thead-overlay th.recipe-freq-sticky-col {
+.global-sticky-thead-overlay th.recipe-freq-sticky-col,
+.global-sticky-thead-overlay th.ing-map-sticky-col {
   position: sticky !important;
   left: 0 !important;
   z-index: 6 !important;
