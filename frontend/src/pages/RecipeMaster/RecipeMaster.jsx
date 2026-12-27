@@ -55,6 +55,7 @@ import {
   recordLocationSelection,
 } from "../../lib/locationTracker";
 import { formatDateKolkata, isOneWeekOldOrOlder, todayKolkata } from "../../utils/dates.js";
+import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import "../DietChart/dietChart.css";
 
 const LOCAL_RECIPE_USAGE_KEY = "recipe-master-usage-counts-v1";
@@ -271,12 +272,19 @@ const MEAL_OPTIONS = [
 ];
 
 function AddToDietChartModal({ recipe, locations, onClose, onSubmit, saving, error }) {
+  const isOffline = useOfflineStatus();
   const [form, setForm] = useState({
     date: todayKolkata(),
     locationId: "",
     meal: "Breakfast",
     servings: recipe?.servings || 2,
   });
+
+  useEffect(() => {
+    if (!isOffline) return;
+    const todayIso = todayKolkata();
+    setForm((f) => (f.date === todayIso ? f : { ...f, date: todayIso }));
+  }, [isOffline]);
   const [autoHint, setAutoHint] = useState("");
   const [scheduledMeals, setScheduledMeals] = useState(new Set());
   const [scheduledEntries, setScheduledEntries] = useState([]);
@@ -427,9 +435,12 @@ function AddToDietChartModal({ recipe, locations, onClose, onSubmit, saving, err
           <input
             required
             type="date"
-            value={form.date}
-            onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
-            disabled={saving}
+            value={isOffline ? todayKolkata() : form.date}
+            onChange={(e) => {
+              if (isOffline) return;
+              setForm((f) => ({ ...f, date: e.target.value }));
+            }}
+            disabled={saving || isOffline}
           />
           {isDateLocked && (
             <small className="diet-auto-location-hint" style={{ color: "var(--danger, #dc2626)" }}>
