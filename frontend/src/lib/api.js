@@ -14,6 +14,18 @@ import {
   responseCache,
 } from "./apiCache";
 import { inferLoadingMessage } from "./apiLoadingMessages";
+import {
+  clearOfflineCache,
+  getOfflineCache,
+  invalidateOfflineCacheForMutation,
+  isCacheableOfflinePath,
+  setOfflineCache,
+} from "./offlineCache";
+import {
+  canQueueOfflineMutation,
+  enqueueOfflineJob,
+  initOfflineSync,
+} from "./offlineJobQueue";
 const BACKEND_API_BASE_URL = "https://daily-expenses-8pbr.vercel.app/api";
 
 function isCapacitorNative() {
@@ -98,6 +110,7 @@ const resolvedBaseUrl =
     ? BACKEND_API_BASE_URL
     : requestedBaseUrl;
 const baseUrl = resolvedBaseUrl.replace(/\/$/, "");
+initOfflineSync(baseUrl);
 
 const TRANSIENT_STATUS_CODES = new Set([502, 503, 504]);
 
@@ -239,7 +252,40 @@ export async function api(path, options = {}) {
       }
     }
 
-    const { retryTransient, transientRetries, noCache, cache, ...requestOptions } = options;
+    const {
+      retryTransient,
+      transientRetries,
+      noCache,
+      cache,
+      skipOfflineQueue,
+      offlineLabel,
+      ...requestOptions
+    } = options;
+
+    const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+
+    // If offline and GET request is cacheable, serve persistent IndexedDB cache right away
+    if (isOfflineNow && isGet && isCacheableOfflinePath(path)) {
+      const offlineHit = await getOfflineCache(cacheKey);
+      if (offlineHit && offlineHit.data !== undefined) {
+        return cloneCachedData(offlineHit.data);
+      }
+    }
+
+    // If offline and mutation is queueable, persist job in sequential FIFO queue
+    if (isOfflineNow && canQueueOfflineMutation(path, method, { ...options, skipOfflineQueue })) {
+      const queued = await enqueueOfflineJob({
+        path,
+        method,
+        body: requestOptions.body,
+        headers,
+        label: offlineLabel,
+      });
+      if (!options.silentToast && !options.silent) {
+        showToast("information", "Saved offline. Will sync automatically when back online.");
+      }
+      return { offlineQueued: true, jobId: queued.id };
+    }
 
     const executeRequest = async () => {
       let response = await fetchWithTransientRetry(
@@ -293,6 +339,7 @@ export async function api(path, options = {}) {
       result = await executeRequest();
       if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
         invalidateCacheForMutation(path);
+        void invalidateOfflineCacheForMutation(path);
       }
     }
 
@@ -321,6 +368,7 @@ export async function api(path, options = {}) {
     if (!ok) {
       if (status === 401) {
         responseCache.clear();
+        void clearOfflineCache();
         window.dispatchEvent(
           new CustomEvent("app:auth-expired", {
             detail: { token },
@@ -342,6 +390,10 @@ export async function api(path, options = {}) {
       });
     }
 
+    if (isGet && isCacheableOfflinePath(path)) {
+      void setOfflineCache(cacheKey, cloneCachedData(data));
+    }
+
     if (options.toast) {
       showToast(options.toast.type || "information", options.toast.message || "Done.");
     } else if (
@@ -355,6 +407,33 @@ export async function api(path, options = {}) {
     return data;
   } catch (error) {
     const isFetchFailure = error instanceof TypeError && error.message.includes("fetch");
+
+    if (isFetchFailure && isGet && isCacheableOfflinePath(path)) {
+      const offlineHit = await getOfflineCache(cacheKey);
+      if (offlineHit && offlineHit.data !== undefined) {
+        if (!options.silent && !options.silentToast) {
+          showToast("information", "Network unavailable — showing cached data.");
+        }
+        return cloneCachedData(offlineHit.data);
+      }
+    }
+
+    if (
+      isFetchFailure &&
+      canQueueOfflineMutation(path, method, { ...options, skipOfflineQueue: options.skipOfflineQueue })
+    ) {
+      const queued = await enqueueOfflineJob({
+        path,
+        method,
+        body: options.body,
+        headers,
+        label: options.offlineLabel,
+      });
+      if (!options.silentToast && !options.silent) {
+        showToast("information", "Saved offline. Will sync automatically when back online.");
+      }
+      return { offlineQueued: true, jobId: queued.id };
+    }
     const message = isFetchFailure
       ? `Unable to reach the backend API at ${baseUrl} (${error.message}). Verify the backend and API proxy configuration.`
       : error.message;

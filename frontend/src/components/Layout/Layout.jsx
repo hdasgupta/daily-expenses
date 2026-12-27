@@ -11,6 +11,7 @@ import { useSectionReveal } from "../../hooks/useSectionReveal";
 import { useHolidayHighlights } from "../../hooks/useHolidayHighlights";
 import { useStickyTableHeaders } from "../../hooks/useStickyTableHeaders";
 import { useProgressiveTableScroll } from "../../hooks/useProgressiveTableScroll";
+import OfflineSyncBar from "../OfflineSyncBar/OfflineSyncBar";
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
@@ -1383,6 +1384,7 @@ export default function Layout({
       </aside>
 
       <main className="main-content" ref={mainContentRef}>
+        <OfflineSyncBar />
         {children}
       </main>
 
