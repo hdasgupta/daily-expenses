@@ -699,7 +699,7 @@ export default function DietChart({ user } = {}) {
         items: matched,
       };
     },
-    [date, locationId, marketingCategories, dietChartStockOuts],
+    [date, locationId, dietChartStockOuts],
   );
 
   useEffect(() => {
