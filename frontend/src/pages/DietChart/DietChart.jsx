@@ -39,6 +39,7 @@ import {
 import { api, downloadApiPostBlob, showToast } from "../../lib/api";
 import { OFFLINE_QUEUE_EVENT, listOfflineJobs } from "../../lib/offlineJobQueue";
 import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
+import { getAllCachedItemUnitPrices } from "../../lib/offlineWarmup";
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import { saveOrOpenBlob } from "../../lib/download";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
@@ -693,10 +694,74 @@ export default function DietChart({ user } = {}) {
         });
       }
 
+      let cachedPrices = {};
+      try {
+        cachedPrices = (await getAllCachedItemUnitPrices()) || {};
+      } catch {
+        cachedPrices = {};
+      }
+
+      const normUnitKey = (u) => {
+        const s = String(u || "")
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z]/g, "");
+        if (["g", "gm", "gms", "gram", "grams"].includes(s)) return "g";
+        if (["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"].includes(s)) return "kg";
+        if (["ml", "milliliter", "millilitre", "milliliters", "millilitres"].includes(s)) return "ml";
+        if (["l", "ltr", "ltrs", "liter", "liters", "litre", "litres"].includes(s)) return "l";
+        if (["pc", "pcs", "piece", "pieces", "no", "nos", "unit", "units"].includes(s)) return "pc";
+        return s;
+      };
+
+      const computeOfflineApproxPrice = (item) => {
+        if (item.approxPrice != null && Number.isFinite(Number(item.approxPrice))) {
+          return Number(item.approxPrice);
+        }
+        const qty = Number(item.quantity || 0);
+        if (!(qty > 0)) return null;
+        const priceInfo = cachedPrices[String(item.itemId)];
+        if (!priceInfo) return null;
+
+        let unitRate = Number(priceInfo.latestPricePerUnit);
+        if (!(Number.isFinite(unitRate) && unitRate > 0)) {
+          const totalCost = Number(priceInfo.latestTotalCost);
+          const latestQty = Number(priceInfo.latestQuantity);
+          if (Number.isFinite(totalCost) && totalCost > 0 && Number.isFinite(latestQty) && latestQty > 0) {
+            unitRate = totalCost / latestQty;
+          }
+        }
+        if (!(Number.isFinite(unitRate) && unitRate > 0)) return null;
+
+        const fromU = normUnitKey(item.unitName);
+        const toU = normUnitKey(priceInfo.latestUnitName);
+        let convertedQty = qty;
+        if (fromU && toU && fromU !== toU) {
+          if (fromU === "g" && toU === "kg") convertedQty = qty / 1000;
+          else if (fromU === "kg" && toU === "g") convertedQty = qty * 1000;
+          else if (fromU === "ml" && toU === "l") convertedQty = qty / 1000;
+          else if (fromU === "l" && toU === "ml") convertedQty = qty * 1000;
+        }
+        return Math.round(convertedQty * unitRate * 100) / 100;
+      };
+
+      const enrichedItems = matched.map((it, idx) => {
+        const priceInfo = cachedPrices[String(it.itemId)] || null;
+        return {
+          ...it,
+          id: it.id || `offline-so-${it.itemId}-${idx}`,
+          itemName: it.itemName || priceInfo?.itemName || `Item #${it.itemId}`,
+          categoryName: it.categoryName || priceInfo?.categoryName || "",
+          approxPrice: computeOfflineApproxPrice(it),
+        };
+      });
+
       return {
         date: targetDate,
+        recipeName: recName,
+        foodTiming: mealName || enrichedItems[0]?.foodTiming || "",
         source: "offline_today_cache",
-        items: matched,
+        items: enrichedItems,
       };
     },
     [date, locationId, dietChartStockOuts],
