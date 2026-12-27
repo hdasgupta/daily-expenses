@@ -372,36 +372,35 @@
   touch-action: pan-x pan-y;
 }
 
+.inventory-stock-table,
+.inventory-txn-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
 .inventory-stock-table .inventory-col-item,
 .inventory-txn-table .inventory-col-item {
   position: sticky;
   left: 0;
   z-index: 2;
-  background: var(--card);
+  background-color: var(--card, #ffffff);
+  background-clip: padding-box;
   box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.14);
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+}
+
+.inventory-stock-table tbody tr.inventory-row-pinned .inventory-col-item {
+  background-color: color-mix(in srgb, #d97706 7%, var(--card, #ffffff));
 }
 
 .inventory-stock-table thead .inventory-col-item,
 .inventory-txn-table thead .inventory-col-item {
   z-index: 4;
-  background: var(--soft-strong, var(--card));
+  background-color: var(--soft-strong, var(--card, #ffffff));
 }
 
 .inventory-txn-table th:first-child,
 .inventory-txn-table td:first-child {
   position: static;
-}
-
-.inventory-stock-table .inventory-col-item button,
-.inventory-txn-table .inventory-col-item button {
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 
 /* Expiry alerts for items remaining in stock 30+ days without stock-out */
