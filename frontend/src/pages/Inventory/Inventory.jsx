@@ -760,8 +760,8 @@ export default function Inventory({ user }) {
 
       const buildRow = (itemId, quantity, unitId, txnType, suffix = "") => {
         if (txnTab && txnTab !== txnType) return;
-        const balItem = balances.find((b) => String(b.item_id) === String(itemId));
-        const formItem = txnItems.find((it) => String(it.id) === String(itemId));
+        const balItem = rows.find((b) => String(b.item_id) === String(itemId));
+        const formItem = modalItems.find((it) => String(it.id) === String(itemId));
         const unitObj = units.find((u) => String(u.id) === String(unitId));
         result.push({
           id: suffix ? `offline:${job.id}:${suffix}` : job.tempId || `offline:${job.id}`,
@@ -791,7 +791,7 @@ export default function Inventory({ user }) {
       }
     }
     return result;
-  }, [offlineInventoryJobs, txnTab, txnLocationScope, locationId, locations, balances, txnItems, units]);
+  }, [offlineInventoryJobs, txnTab, txnLocationScope, locationId, locations, rows, modalItems, units]);
 
   const txnPageCount = Math.max(1, Math.ceil(txnTotal / effectiveTxnPageSize));
   const safeTxnPage = Math.min(txnPage, txnPageCount);
