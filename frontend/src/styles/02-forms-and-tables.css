@@ -766,7 +766,8 @@ input[type="file"].expense-proof-file-input:disabled::-webkit-file-upload-button
 
 /* Keep horizontally frozen column headers frozen inside the floating sticky header overlay too */
 .global-sticky-thead-overlay th.cov-sticky-col,
-.global-sticky-thead-overlay th.inventory-col-item {
+.global-sticky-thead-overlay th.inventory-col-item,
+.global-sticky-thead-overlay th.roles-sticky-col {
   position: sticky !important;
   left: 0 !important;
   z-index: 6 !important;

@@ -250,7 +250,7 @@ export default function Roles() {
             <table className="roles-table">
               <thead>
                 <tr>
-                  <th>Role</th>
+                  <th className="roles-sticky-col">Role</th>
                   <th>Type</th>
                   <th className="roles-center-col">Users</th>
                   <th className="roles-center-col">Applicable Pages</th>
@@ -260,7 +260,7 @@ export default function Roles() {
               <tbody>
                 {roles.map((role) => (
                   <tr key={role.id} className={editor?.id === role.id ? "is-editing" : undefined}>
-                    <td>
+                    <td className="roles-sticky-col">
                       <div className="roles-name">{formatRoleTitle(role.name)}</div>
                       <div className="roles-slug">{role.name}</div>
                     </td>
@@ -299,35 +299,33 @@ export default function Roles() {
                             Cancel
                           </button>
                         </div>
-                      ) : (
-                        {!role.isProtected ? (
-                          <div className="roles-action-group">
-                            <button
-                              type="button"
-                              className="roles-action-btn"
-                              onClick={() => openEdit(role)}
-                              title={`Edit ${role.name}`}
-                            >
-                              <Pencil size={14} />
-                              <span>Edit</span>
-                            </button>
-                            <button
-                              type="button"
-                              className="roles-action-btn is-danger"
-                              disabled={saving || role.userCount > 0}
-                              onClick={() => setConfirmDeleteId(role.id)}
-                              title={
-                                role.userCount > 0
-                                  ? `Reassign ${role.userCount} user(s) before deleting`
-                                  : `Delete ${role.name}`
-                              }
-                            >
-                              <Trash2 size={14} />
-                              <span>Remove</span>
-                            </button>
-                          </div>
-                        ) : null}
-                      )}
+                      ) : !role.isProtected ? (
+                        <div className="roles-action-group">
+                          <button
+                            type="button"
+                            className="roles-action-btn"
+                            onClick={() => openEdit(role)}
+                            title={`Edit ${role.name}`}
+                          >
+                            <Pencil size={14} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="roles-action-btn is-danger"
+                            disabled={saving || role.userCount > 0}
+                            onClick={() => setConfirmDeleteId(role.id)}
+                            title={
+                              role.userCount > 0
+                                ? `Reassign ${role.userCount} user(s) before deleting`
+                                : `Delete ${role.name}`
+                            }
+                          >
+                            <Trash2 size={14} />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
