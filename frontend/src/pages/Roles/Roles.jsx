@@ -300,17 +300,17 @@ export default function Roles() {
                           </button>
                         </div>
                       ) : (
-                        <div className="roles-action-group">
-                          <button
-                            type="button"
-                            className="roles-action-btn"
-                            onClick={() => openEdit(role)}
-                            title={role.isProtected ? "View protected role" : `Edit ${role.name}`}
-                          >
-                            <Pencil size={14} />
-                            <span>Edit</span>
-                          </button>
-                          {!role.isProtected ? (
+                        {!role.isProtected ? (
+                          <div className="roles-action-group">
+                            <button
+                              type="button"
+                              className="roles-action-btn"
+                              onClick={() => openEdit(role)}
+                              title={`Edit ${role.name}`}
+                            >
+                              <Pencil size={14} />
+                              <span>Edit</span>
+                            </button>
                             <button
                               type="button"
                               className="roles-action-btn is-danger"
@@ -325,8 +325,8 @@ export default function Roles() {
                               <Trash2 size={14} />
                               <span>Remove</span>
                             </button>
-                          ) : null}
-                        </div>
+                          </div>
+                        ) : null}
                       )}
                     </td>
                   </tr>
