@@ -1,13 +1,14 @@
 /**
  * @file frontend/src/lib/offlineWarmup.js
  * @description Silently prefetches and caches categories, items, units, and item unit prices in IndexedDB for offline mode.
- * @exports warmOfflineMasterData, getCachedItemUnitPrice, getAllCachedItemUnitPrices
+ * @exports warmOfflineMasterData, getCachedItemUnitPrice, getAllCachedItemUnitPrices, getCachedSurvivors
  */
 
 import { api } from "./api";
 import { getOfflineCache, setOfflineCache } from "./offlineCache";
 
 const UNIT_PRICE_CACHE_KEY = "master:item-unit-prices";
+const SURVIVORS_CACHE_KEY = "master:survivors";
 let warmingPromise = null;
 let lastWarmAt = 0;
 const MIN_WARM_INTERVAL_MS = 5 * 60 * 1000;
@@ -23,10 +24,15 @@ export async function warmOfflineMasterData({ force = false } = {}) {
 
   warmingPromise = (async () => {
     try {
-      const [categories] = await Promise.all([
+      const [categories, , survivors] = await Promise.all([
         api("/meta/categories", { silent: true, silentToast: true }).catch(() => null),
         api("/meta/units", { silent: true, silentToast: true }).catch(() => null),
+        api("/meta/survivors", { silent: true, silentToast: true }).catch(() => null),
       ]);
+
+      if (Array.isArray(survivors)) {
+        await setOfflineCache(SURVIVORS_CACHE_KEY, survivors);
+      }
 
       if (!Array.isArray(categories) || !categories.length) return;
 
@@ -90,4 +96,9 @@ export async function getCachedItemUnitPrice(itemId) {
   if (!itemId) return null;
   const all = await getAllCachedItemUnitPrices();
   return all[String(itemId)] || null;
+}
+
+export async function getCachedSurvivors() {
+  const hit = await getOfflineCache(SURVIVORS_CACHE_KEY);
+  return Array.isArray(hit?.data) ? hit.data : [];
 }

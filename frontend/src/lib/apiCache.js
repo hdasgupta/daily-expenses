@@ -12,6 +12,7 @@ export function getCacheTtlMs(path, options) {
   if (
     cleanPath === "/meta/categories" ||
     cleanPath === "/meta/units" ||
+    cleanPath === "/meta/survivors" ||
     cleanPath.startsWith("/meta/items/") ||
     cleanPath === "/categories" ||
     cleanPath === "/marketing-locations"
@@ -43,6 +44,7 @@ export function invalidateCacheForMutation(path) {
     cleanPath.startsWith("/categories") ||
     cleanPath.startsWith("/items") ||
     cleanPath.startsWith("/units") ||
+    cleanPath.startsWith("/survivors") ||
     cleanPath.startsWith("/expenses") ||
     cleanPath.startsWith("/marketing-list") ||
     cleanPath.startsWith("/marketing-locations") ||
@@ -54,6 +56,7 @@ export function invalidateCacheForMutation(path) {
       if (
         key.includes(":/meta/categories") ||
         key.includes(":/meta/units") ||
+        key.includes(":/meta/survivors") ||
         key.includes(":/meta/items/") ||
         key.includes(":/categories") ||
         key.includes(":/marketing-locations")
