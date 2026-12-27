@@ -21,8 +21,10 @@ import {
 import {
   getAccounts,
   getActiveAccountId,
+  getOfflineSessionSnapshot,
   migrateLegacyTokenAccount,
   removeAccount,
+  saveOfflineSessionSnapshot,
   setActiveAccountId,
   upsertAccount,
 } from "../lib/accountStore";
@@ -109,7 +111,24 @@ export function useAuthBootstrap({
 
     window.addEventListener("app:auth-expired", expired);
 
-    const token = localStorage.getItem("token");
+    let token = String(localStorage.getItem("token") || "").trim();
+    const localAccounts = getAccounts();
+    const activeAcctId = getActiveAccountId();
+    const localActiveAccount =
+      localAccounts.find((a) => String(a.id) === String(activeAcctId)) || localAccounts[0] || null;
+    const localSnapshot = getOfflineSessionSnapshot();
+
+    if (!token) {
+      const fallbackToken = String(localActiveAccount?.token || localSnapshot?.token || "").trim();
+      if (fallbackToken) {
+        token = fallbackToken;
+        try {
+          localStorage.setItem("token", fallbackToken);
+        } catch {
+          // ignore
+        }
+      }
+    }
 
     if (!token) {
       setChecking(false);
@@ -192,7 +211,7 @@ export function useAuthBootstrap({
         try {
           const cacheKey = `auth:me:${token.slice(-16)}`;
           const hit = await getOfflineCache(cacheKey);
-          const cachedProfile = hit?.data || activeAccountSnapshot;
+          const cachedProfile = hit?.data || activeAccountSnapshot || localSnapshot?.user || null;
           if (cachedProfile && (cachedProfile.email || cachedProfile.role)) {
             applyRestoredUser(cachedProfile);
             return true;
@@ -202,6 +221,10 @@ export function useAuthBootstrap({
         }
         if (activeAccountSnapshot && (activeAccountSnapshot.email || activeAccountSnapshot.role)) {
           applyRestoredUser(activeAccountSnapshot);
+          return true;
+        }
+        if (localSnapshot?.user && (localSnapshot.user.email || localSnapshot.user.role)) {
+          applyRestoredUser(localSnapshot.user);
           return true;
         }
         return false;
@@ -218,6 +241,7 @@ export function useAuthBootstrap({
             const activeToken = localStorage.getItem("token") || token;
             if (activeToken && nextUser) {
               void setOfflineCache(`auth:me:${activeToken.slice(-16)}`, nextUser);
+              saveOfflineSessionSnapshot(nextUser, activeToken);
             }
           } catch {
             // ignore
@@ -341,8 +365,14 @@ export function useAuthBootstrap({
             );
           }
         })
-        .catch(async () => {
-          if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        .catch(async (error) => {
+          const msg = String(error?.message || "").toLowerCase();
+          const isAuthFail =
+            msg.includes("invalid or expired token") ||
+            msg.includes("authentication required") ||
+            msg.includes("account is unavailable") ||
+            msg.includes("request failed (401)");
+          if (!isAuthFail) {
             await tryRestoreOfflineSession();
           }
         })

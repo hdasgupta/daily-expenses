@@ -188,3 +188,39 @@ export function migrateLegacyTokenAccount(user, token) {
   upsertAccount(user, token);
   return getAccounts();
 }
+
+const OFFLINE_SESSION_KEY = "daily-expenses:offline-session";
+
+export function saveOfflineSessionSnapshot(user, token) {
+  try {
+    const normalizedToken = String(token || "").trim();
+    if (!normalizedToken || !user) return;
+    const payload = {
+      token: normalizedToken,
+      user: {
+        id: user.id ?? null,
+        email: String(user.email || user.loginId || "").trim(),
+        fullName: user.fullName || user.full_name || user.name || "",
+        role: String(user.role || "").trim(),
+        permissions: Array.isArray(user.permissions) ? user.permissions : [],
+      },
+      savedAt: Date.now(),
+    };
+    localStorage.setItem(OFFLINE_SESSION_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getOfflineSessionSnapshot() {
+  try {
+    const parsed = safeParse(localStorage.getItem(OFFLINE_SESSION_KEY) || "null", null);
+    if (!parsed || typeof parsed !== "object") return null;
+    const token = String(parsed.token || "").trim();
+    const user = parsed.user && typeof parsed.user === "object" ? parsed.user : null;
+    if (!token || !user || (!user.email && !user.role)) return null;
+    return { token, user };
+  } catch {
+    return null;
+  }
+}
