@@ -42,6 +42,7 @@ import {
   getAccounts,
   getActiveAccountId,
   removeAccount,
+  saveOfflineSessionSnapshot,
   setActiveAccountId,
   upsertAccount,
 } from "./lib/accountStore";
@@ -257,6 +258,14 @@ export default function App() {
 
   const handleLogin = async (nextUser) => {
     let normalizedUser = normalizeUser(nextUser);
+    try {
+      const activeTok = localStorage.getItem("token");
+      if (activeTok && normalizedUser) {
+        saveOfflineSessionSnapshot(normalizedUser, activeTok);
+      }
+    } catch {
+      // ignore
+    }
 
     try {
       const refreshedUser = await api("/me", {

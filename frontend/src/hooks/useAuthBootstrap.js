@@ -144,7 +144,8 @@ export function useAuthBootstrap({
       const applyRestoredUser = (rawProfile, { restoreRoute = true } = {}) => {
         setRawMe(rawProfile);
         const normalized = normalizeUser(rawProfile);
-        if (!isUserAllowedInApp(normalized?.role)) {
+        const offlineNowCheck = typeof navigator !== "undefined" && navigator.onLine === false;
+        if (!offlineNowCheck && !isUserAllowedInApp(normalized?.role)) {
           const message = getRoleMismatchMessage(normalized?.role);
           localStorage.removeItem("token");
           setUser(null);
@@ -231,7 +232,14 @@ export function useAuthBootstrap({
       };
 
       if (isOfflineNow) {
-        void tryRestoreOfflineSession().finally(() => setChecking(false));
+        const immediateProfile = activeAccountSnapshot || localSnapshot?.user || null;
+        if (immediateProfile && (immediateProfile.email || immediateProfile.role)) {
+          applyRestoredUser(immediateProfile);
+          setChecking(false);
+          void tryRestoreOfflineSession();
+        } else {
+          void tryRestoreOfflineSession().finally(() => setChecking(false));
+        }
       } else {
       api("/me", {
         loadingMessage: "Checking your session…",
