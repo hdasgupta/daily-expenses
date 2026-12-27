@@ -844,7 +844,7 @@ thead .cov-sticky-col {
   background: var(--soft-strong, var(--soft));
 }
 
-/* Frozen Date column for Price Trend latest records table */
+/* Frozen 90-degree rotated Date column for Price Trend latest records table */
 .price-trend-sticky-table {
   border-collapse: separate;
   border-spacing: 0;
@@ -854,16 +854,40 @@ thead .cov-sticky-col {
   position: sticky;
   left: 0;
   z-index: 2;
-  background: var(--card);
+  background-color: var(--card, #ffffff) !important;
+  background-clip: padding-box;
+  opacity: 1 !important;
+  width: 46px;
+  min-width: 44px;
+  max-width: 52px;
+  padding: 8px 4px;
+  text-align: center;
+  vertical-align: middle;
   white-space: nowrap;
-  box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.14);
+  box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.16);
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
+.price-trend-sticky-table tbody tr:hover .price-trend-sticky-col {
+  background-color: var(--soft, var(--card, #ffffff)) !important;
+}
+
 .price-trend-sticky-table thead th.price-trend-sticky-col {
   z-index: 3;
-  background: var(--soft-strong, var(--soft));
+  background-color: var(--soft-strong, var(--soft, #e7f3fc)) !important;
+}
+
+.price-trend-date-vertical {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1.15;
+  font-size: 11.5px;
+  margin: 0 auto;
 }

@@ -681,7 +681,9 @@ export default function PriceTrend({ user }) {
                 <tbody>
                   {chartData.map((row) => (
                     <tr key={row.id}>
-                      <td className="price-trend-sticky-col">{formatLongDateWithWeekday(row.date)}</td>
+                      <td className="price-trend-sticky-col">
+                        <span className="price-trend-date-vertical">{formatLongDateWithWeekday(row.date)}</span>
+                      </td>
                       <td>{row.locationName}</td>
                       <td className="number-cell">
                         {row.quantity} {row.unitName}
