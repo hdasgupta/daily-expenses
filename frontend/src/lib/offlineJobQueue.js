@@ -393,11 +393,15 @@ export async function flushOfflineQueue() {
         await invalidateOfflineCacheForMutation(resolvedPath);
         succeeded += 1;
       } catch (err) {
-        await putJob({
-          ...job,
-          status: "pending",
-          lastError: err?.message || "Network unavailable",
-        });
+        try {
+          await putJob({
+            ...job,
+            status: "pending",
+            lastError: err?.message || "Network unavailable",
+          });
+        } catch {
+          // ignore IDB write error while offline
+        }
         pausedForOffline = true;
         break;
       }

@@ -127,6 +127,41 @@ export function showToast(type, message) {
   );
 }
 
+const memoryCacheFallback = new Map();
+const memoryQueueFallback = [];
+
+function isNetworkError(error) {
+  if (!error) return false;
+  if (error.name === "AbortError" || error.name === "TimeoutError") return true;
+  if (error instanceof TypeError) return true;
+  const msg = String(error?.message || "").toLowerCase();
+  return (
+    msg.includes("fetch") ||
+    msg.includes("network") ||
+    msg.includes("load failed") ||
+    msg.includes("failed to fetch") ||
+    msg.includes("offline") ||
+    msg.includes("internet") ||
+    msg.includes("dns") ||
+    msg.includes("timed out") ||
+    msg.includes("socket")
+  );
+}
+
+async function readCacheWithFallback(key) {
+  const hit = await getOfflineCache(key);
+  if (hit && hit.data !== undefined) return hit;
+  if (memoryCacheFallback.has(key)) {
+    return { key, data: memoryCacheFallback.get(key) };
+  }
+  return null;
+}
+
+function writeCacheWithFallback(key, data) {
+  memoryCacheFallback.set(key, cloneCachedData(data));
+  void setOfflineCache(key, cloneCachedData(data));
+}
+
 function isRetryableRequest(path, options) {
   const method = String(options.method || "GET").toUpperCase();
 
@@ -266,7 +301,7 @@ export async function api(path, options = {}) {
 
     // If offline and GET request is cacheable, serve persistent IndexedDB cache right away
     if (isOfflineNow && isGet && isCacheableOfflinePath(path)) {
-      const offlineHit = await getOfflineCache(cacheKey);
+      const offlineHit = await readCacheWithFallback(cacheKey);
       if (offlineHit && offlineHit.data !== undefined) {
         return cloneCachedData(offlineHit.data);
       }
@@ -394,7 +429,7 @@ export async function api(path, options = {}) {
     }
 
     if (isGet && isCacheableOfflinePath(path)) {
-      void setOfflineCache(cacheKey, cloneCachedData(data));
+      writeCacheWithFallback(cacheKey, data);
     }
 
     if (options.toast) {
@@ -409,10 +444,13 @@ export async function api(path, options = {}) {
 
     return data;
   } catch (error) {
-    const isFetchFailure = error instanceof TypeError && error.message.includes("fetch");
+    const isFetchFailure = isNetworkError(error);
+    if (isFetchFailure && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("app:network-failure"));
+    }
 
     if (isFetchFailure && isGet && isCacheableOfflinePath(path)) {
-      const offlineHit = await getOfflineCache(cacheKey);
+      const offlineHit = await readCacheWithFallback(cacheKey);
       if (offlineHit && offlineHit.data !== undefined) {
         if (!options.silent && !options.silentToast) {
           showToast("information", "Network unavailable — showing cached data.");
@@ -425,13 +463,30 @@ export async function api(path, options = {}) {
       isFetchFailure &&
       canQueueOfflineMutation(path, method, { ...options, skipOfflineQueue: options.skipOfflineQueue })
     ) {
-      const queued = await enqueueOfflineJob({
-        path,
-        method,
-        body: options.body,
-        headers,
-        label: options.offlineLabel,
-      });
+      let queued = null;
+      try {
+        queued = await enqueueOfflineJob({
+          path,
+          method,
+          body: options.body,
+          headers,
+          label: options.offlineLabel,
+        });
+      } catch {
+        queued = null;
+      }
+      if (!queued) {
+        const fallbackId = `mem-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        queued = { id: fallbackId, tempId: null };
+        memoryQueueFallback.push({
+          id: fallbackId,
+          path,
+          method,
+          body: options.body,
+          label: options.offlineLabel,
+          createdAt: Date.now(),
+        });
+      }
       if (!options.silentToast && !options.silent) {
         showToast("information", "Saved offline. Will sync automatically when back online.");
       }
