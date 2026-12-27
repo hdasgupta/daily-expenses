@@ -8,7 +8,7 @@ import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 import "./marketing.css";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";
 import {
@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
+  CloudOff,
   Eye,
   FileText,
   LocateFixed,
@@ -32,6 +33,11 @@ import {
   X,
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import {
+  OFFLINE_QUEUE_EVENT,
+  listOfflineJobs,
+  removeOfflineJob,
+} from "../../lib/offlineJobQueue";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -542,6 +548,16 @@ export default function MarketingList({ user, navigate }) {
     return creatorRole === "admin" || creatorRole === "manager";
   };
   const [rows, setRows] = useState([]);
+  const [offlineJobs, setOfflineJobs] = useState([]);
+
+  const refreshOfflineJobs = useCallback(async () => {
+    const jobs = await listOfflineJobs();
+    const creates = jobs.filter((job) => {
+      const clean = String(job?.path || "").split("?")[0].toLowerCase();
+      return job.method === "POST" && clean === "/marketing-list";
+    });
+    setOfflineJobs(creates);
+  }, []);
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
   const [locations, setLocations] = useState([]);
@@ -1163,12 +1179,63 @@ export default function MarketingList({ user, navigate }) {
     return { dateLocationCount: count, dateLocationCategoryCounts: byCat };
   }, [rows, form.purchaseDate, form.locationId, showingAllUnpurchased]);
 
+  useEffect(() => {
+    void refreshOfflineJobs();
+    const onQueueChange = (e) => {
+      void refreshOfflineJobs();
+      if (Number(e?.detail?.succeeded || 0) > 0) {
+        void load();
+      }
+    };
+    window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+  }, [refreshOfflineJobs]);
+
+  const offlineMarketingRows = useMemo(() => {
+    return offlineJobs
+      .map((job) => {
+        let payload = {};
+        try {
+          payload = job.body ? JSON.parse(job.body) : {};
+        } catch {
+          payload = {};
+        }
+        const itemName = String(payload.itemName || "").trim();
+        if (!itemName) return null;
+        const cat = categories.find((c) => String(c.id) === String(payload.categoryId));
+        const unit = units.find((u) => String(u.id) === String(payload.unitId));
+        const loc = locations.find((l) => String(l.id) === String(payload.locationId));
+        return {
+          id: `offline:${job.id}`,
+          offlineJobId: job.id,
+          isOffline: true,
+          offlineStatus: job.status || "pending",
+          offlineError: job.lastError || null,
+          purchase_date: String(payload.purchaseDate || "").slice(0, 10),
+          location_id: payload.locationId || "",
+          location_name: loc?.name || "",
+          category_id: payload.categoryId || "",
+          category_name: cat?.name || "",
+          item_id: payload.itemId || "",
+          item_name: itemName,
+          quantity: payload.quantity || "",
+          unit_id: payload.unitId || "",
+          unit_name: unit?.name || "",
+          approximate_cost: payload.approximateCost || null,
+          status: "pending",
+          created_at: new Date(job.createdAt || Date.now()).toISOString(),
+        };
+      })
+      .filter(Boolean);
+  }, [offlineJobs, categories, units, locations]);
+
   const filteredRows = useMemo(() => {
     const term = String(pagination.search || "")
       .trim()
       .toLowerCase();
     const selectedDate = String(form.purchaseDate || "").slice(0, 10);
-    const filtered = rows.filter((row) => {
+    const mergedRows = offlineMarketingRows.length ? [...offlineMarketingRows, ...rows] : rows;
+    const filtered = mergedRows.filter((row) => {
       if (String(row.purchase_date || "").slice(0, 10) !== selectedDate) return false;
       if (showingAllUnpurchased && String(row.status || "").toLowerCase() !== "pending")
         return false;
@@ -1207,6 +1274,7 @@ export default function MarketingList({ user, navigate }) {
     return filtered;
   }, [
     rows,
+    offlineMarketingRows,
     form.purchaseDate,
     form.locationId,
     form.categoryId,
@@ -1704,6 +1772,7 @@ export default function MarketingList({ user, navigate }) {
         body: JSON.stringify(payload),
       });
       void recordLocationSelection(form.locationId, { coords, source: "marketing_list_save" });
+      void refreshOfflineJobs();
       userEditedCostRef.current = false;
       setAutoCostHint("");
       if (editing) {
@@ -1731,6 +1800,14 @@ export default function MarketingList({ user, navigate }) {
     setRemoving(true);
     setError("");
     try {
+      if (row.isOffline && row.offlineJobId) {
+        await removeOfflineJob(row.offlineJobId);
+        await refreshOfflineJobs();
+        if (String(editing) === String(row.id)) resetForm();
+        setSelectedIds((current) => current.filter((id) => id !== String(row.id)));
+        setPendingRemoval(null);
+        return;
+      }
       await api(`/marketing-list/${row.id}`, { method: "DELETE" });
       if (String(editing) === String(row.id)) resetForm();
       setSelectedIds((current) => current.filter((id) => id !== String(row.id)));
@@ -2977,12 +3054,13 @@ export default function MarketingList({ user, navigate }) {
                 const isSelected = selectedIds.includes(String(row.id));
                 return (
                   <article
-                    className={`marketing-item-card status-${status}${isSelected ? " is-selected" : ""}`}
+                    className={`marketing-item-card status-${status}${isSelected ? " is-selected" : ""}${row.isOffline ? " is-offline-item" : ""}`}
                     key={row.id}
                   >
                     <div className="marketing-item-card-top">
                       {status === "pending" &&
                         !rowLocked &&
+                        !row.isOffline &&
                         canSelectMarketingItems &&
                         !isProtectedForEditor(row) && (
                           <label
@@ -3003,21 +3081,49 @@ export default function MarketingList({ user, navigate }) {
                         <ShoppingBasket size={21} />
                       </div>
                       <div className="marketing-item-name">
-                        <h3>{row.item_name || "Unnamed item"}</h3>
-                        <p>{row.category_name || "Uncategorized"}</p>
+                        <h3 style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
+                          <span>{row.item_name || "Unnamed item"}</span>
+                          {row.isOffline ? (
+                            <span
+                              className={`offline-data-badge status-${row.offlineStatus || "pending"}`}
+                              title={
+                                row.offlineStatus === "failed"
+                                  ? `Sync failed: ${row.offlineError || "Unknown error"}`
+                                  : row.offlineStatus === "syncing"
+                                    ? "Syncing to server…"
+                                    : "Added offline — will sync automatically when back online"
+                              }
+                            >
+                              <CloudOff size={12} />
+                              {row.offlineStatus === "failed"
+                                ? "Offline · Failed"
+                                : row.offlineStatus === "syncing"
+                                  ? "Syncing…"
+                                  : "Offline"}
+                            </span>
+                          ) : null}
+                        </h3>
+                        <p>
+                          {row.category_name || "Uncategorized"}
+                          {row.isOffline && row.offlineStatus === "failed" && row.offlineError
+                            ? ` · ${row.offlineError}`
+                            : ""}
+                        </p>
                       </div>
                       {status === "pending" && !rowLocked && (
                         <div className="marketing-item-icon-actions">
                           <button
                             type="button"
                             className="marketing-item-edit-icon"
-                            disabled={isProtectedForEditor(row)}
+                            disabled={row.isOffline || isProtectedForEditor(row)}
                             onClick={() => edit(row)}
                             aria-label={`Edit ${row.item_name || "marketing item"}`}
                             title={
-                              isProtectedForEditor(row)
-                                ? "Editors cannot modify items created by an Admin or Manager"
-                                : "Edit item"
+                              row.isOffline
+                                ? "Available to edit after syncing"
+                                : isProtectedForEditor(row)
+                                  ? "Editors cannot modify items created by an Admin or Manager"
+                                  : "Edit item"
                             }
                           >
                             <Pencil size={16} />

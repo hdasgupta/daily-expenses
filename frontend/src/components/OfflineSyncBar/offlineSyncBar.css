@@ -204,3 +204,8 @@
   border-style: dashed;
   border-color: color-mix(in srgb, #d97706 45%, var(--line));
 }
+
+.marketing-item-card.is-offline-item {
+  border-style: dashed;
+  border-color: color-mix(in srgb, #d97706 45%, var(--line));
+}
