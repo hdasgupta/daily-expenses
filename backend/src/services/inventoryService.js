@@ -408,8 +408,8 @@ export async function listInventoryBalances({
     [cleanLoc, cleanCat, cleanSearch],
   );
 
-  const EXPIRY_WARN_DAYS = 30;
-  const EXPIRY_CRITICAL_DAYS = 60;
+  const EXPIRY_WARN_DAYS = 7;
+  const EXPIRY_CRITICAL_DAYS = 21;
   const parseYmdUtc = (val) => {
     if (!val) return null;
     const str = val instanceof Date ? val.toISOString().slice(0, 10) : String(val).slice(0, 10);

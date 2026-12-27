@@ -1180,7 +1180,7 @@ export default function Inventory({ user }) {
               <AlertTriangle size={16} />
               <strong>
                 Expiry Alert: {summary.staleExpiryCount} item
-                {summary.staleExpiryCount === 1 ? "" : "s"} in stock for 30+ days without stock-out
+                {summary.staleExpiryCount === 1 ? "" : "s"} in stock for 7+ days without stock-out
               </strong>
             </div>
             {Array.isArray(summary.staleExpiryItems) && summary.staleExpiryItems.length ? (
