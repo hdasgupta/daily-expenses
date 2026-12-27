@@ -769,7 +769,8 @@ input[type="file"].expense-proof-file-input:disabled::-webkit-file-upload-button
 .global-sticky-thead-overlay th.inventory-col-item,
 .global-sticky-thead-overlay th.roles-sticky-col,
 .global-sticky-thead-overlay th.audit-pack-sticky-col,
-.global-sticky-thead-overlay th.price-trend-sticky-col {
+.global-sticky-thead-overlay th.price-trend-sticky-col,
+.global-sticky-thead-overlay th.order-freq-sticky-col {
   position: sticky !important;
   left: 0 !important;
   z-index: 6 !important;
@@ -845,12 +846,14 @@ thead .cov-sticky-col {
 }
 
 /* Frozen 90-degree rotated Date column for Price Trend latest records table */
-.price-trend-sticky-table {
+.price-trend-sticky-table,
+.order-freq-sticky-table {
   border-collapse: separate;
   border-spacing: 0;
 }
 
-.price-trend-sticky-table .price-trend-sticky-col {
+.price-trend-sticky-table .price-trend-sticky-col,
+.order-freq-sticky-table .order-freq-sticky-col {
   position: sticky;
   left: 0;
   z-index: 2;
@@ -871,16 +874,19 @@ thead .cov-sticky-col {
   -webkit-backface-visibility: hidden;
 }
 
-.price-trend-sticky-table tbody tr:hover .price-trend-sticky-col {
+.price-trend-sticky-table tbody tr:hover .price-trend-sticky-col,
+.order-freq-sticky-table tbody tr:hover .order-freq-sticky-col {
   background-color: var(--soft, var(--card, #ffffff)) !important;
 }
 
-.price-trend-sticky-table thead th.price-trend-sticky-col {
+.price-trend-sticky-table thead th.price-trend-sticky-col,
+.order-freq-sticky-table thead th.order-freq-sticky-col {
   z-index: 3;
   background-color: var(--soft-strong, var(--soft, #e7f3fc)) !important;
 }
 
-.price-trend-date-vertical {
+.price-trend-date-vertical,
+.order-freq-week-vertical {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   display: inline-flex;

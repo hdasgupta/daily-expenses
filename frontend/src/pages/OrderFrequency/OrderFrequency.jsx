@@ -587,10 +587,10 @@ export default function OrderFrequency({ user }) {
           <section className="card">
             <h3 style={{ marginTop: 0 }}>Weekly Breakdown</h3>
             <div className="table-scroll">
-              <table className="data-table">
+              <table className="data-table order-freq-sticky-table">
                 <thead>
                   <tr>
-                    <th>Week</th>
+                    <th className="order-freq-sticky-col">Week</th>
                     <th>Orders</th>
                     <th>Total Ordered ({data.unitName})</th>
                   </tr>
@@ -598,7 +598,9 @@ export default function OrderFrequency({ user }) {
                 <tbody>
                   {data.weeks.map((w) => (
                     <tr key={w.weekStart}>
-                      <td>{w.weekRange}</td>
+                      <td className="order-freq-sticky-col">
+                        <span className="order-freq-week-vertical">{w.weekRange}</span>
+                      </td>
                       <td>{w.orderCount}</td>
                       <td>
                         <strong>{formatAmount(w.totalQuantity, data.unitName)}</strong>
