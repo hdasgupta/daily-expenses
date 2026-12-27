@@ -12,7 +12,7 @@ import { api } from "../../lib/api";
 import {
   OFFLINE_QUEUE_EVENT,
   listOfflineJobs,
-  removeOfflineJob,
+  removeOfflineJobWithDependents,
 } from "../../lib/offlineJobQueue";
 import Pagination from "../../components/Pagination/Pagination";
 import Modal from "../../components/Modal/Modal";
@@ -68,6 +68,7 @@ export default function CategoriesItems() {
         }
         return {
           jobId: job.id,
+          tempId: job.tempId || null,
           status: job.status || "pending",
           lastError: job.lastError || null,
           categoryId: String(payload.categoryId || ""),
@@ -186,7 +187,7 @@ export default function CategoriesItems() {
   const removeItem = async () => {
     if (String(deleteItemId || "").startsWith("offline:")) {
       const jobId = String(deleteItemId).slice("offline:".length);
-      await removeOfflineJob(jobId);
+      await removeOfflineJobWithDependents(jobId);
       setDeleteItemId(null);
       await refreshOfflineItemJobs();
       return;
@@ -216,7 +217,7 @@ export default function CategoriesItems() {
         return true;
       })
       .map((entry) => ({
-        id: `offline:${entry.jobId}`,
+        id: entry.tempId || `offline:${entry.jobId}`,
         offlineJobId: entry.jobId,
         isOffline: true,
         offlineStatus: entry.status,

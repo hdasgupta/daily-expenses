@@ -284,7 +284,7 @@ export async function api(path, options = {}) {
       if (!options.silentToast && !options.silent) {
         showToast("information", "Saved offline. Will sync automatically when back online.");
       }
-      return { offlineQueued: true, jobId: queued.id };
+      return { offlineQueued: true, jobId: queued.id, id: queued.tempId || undefined, tempId: queued.tempId || null };
     }
 
     const executeRequest = async () => {
@@ -432,7 +432,7 @@ export async function api(path, options = {}) {
       if (!options.silentToast && !options.silent) {
         showToast("information", "Saved offline. Will sync automatically when back online.");
       }
-      return { offlineQueued: true, jobId: queued.id };
+      return { offlineQueued: true, jobId: queued.id, id: queued.tempId || undefined, tempId: queued.tempId || null };
     }
     const message = isFetchFailure
       ? `Unable to reach the backend API at ${baseUrl} (${error.message}). Verify the backend and API proxy configuration.`

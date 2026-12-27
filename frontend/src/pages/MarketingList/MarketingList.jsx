@@ -36,7 +36,7 @@ import { api, showToast } from "../../lib/api";
 import {
   OFFLINE_QUEUE_EVENT,
   listOfflineJobs,
-  removeOfflineJob,
+  removeOfflineJobWithDependents,
 } from "../../lib/offlineJobQueue";
 import {
   describeAutoMatchReason,
@@ -556,7 +556,27 @@ export default function MarketingList({ user, navigate }) {
       const clean = String(job?.path || "").split("?")[0].toLowerCase();
       return job.method === "POST" && clean === "/marketing-list";
     });
-    setOfflineJobs(creates);
+    const purchasedTempIds = new Set();
+    for (const job of jobs) {
+      if (job.method !== "POST") continue;
+      const clean = String(job?.path || "").split("?")[0];
+      const match = clean.match(/^\/marketing-list\/(offline_temp:[^/]+)\/purchased$/i);
+      if (match) purchasedTempIds.add(match[1]);
+      if (clean.toLowerCase() === "/marketing-list/purchased-bulk" && job.body) {
+        try {
+          const parsed = JSON.parse(job.body);
+          for (const id of parsed?.itemIds || []) {
+            if (typeof id === "string" && id.startsWith("offline_temp:")) purchasedTempIds.add(id);
+          }
+        } catch {}
+      }
+    }
+    setOfflineJobs(
+      creates.map((j) => ({
+        ...j,
+        _offlinePurchased: j.tempId ? purchasedTempIds.has(j.tempId) : false,
+      })),
+    );
   }, []);
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
@@ -1206,7 +1226,7 @@ export default function MarketingList({ user, navigate }) {
         const unit = units.find((u) => String(u.id) === String(payload.unitId));
         const loc = locations.find((l) => String(l.id) === String(payload.locationId));
         return {
-          id: `offline:${job.id}`,
+          id: job.tempId || `offline:${job.id}`,
           offlineJobId: job.id,
           isOffline: true,
           offlineStatus: job.status || "pending",
@@ -1222,7 +1242,7 @@ export default function MarketingList({ user, navigate }) {
           unit_id: payload.unitId || "",
           unit_name: unit?.name || "",
           approximate_cost: payload.approximateCost || null,
-          status: "pending",
+          status: job._offlinePurchased ? "purchased" : "pending",
           created_at: new Date(job.createdAt || Date.now()).toISOString(),
         };
       })
@@ -1801,7 +1821,7 @@ export default function MarketingList({ user, navigate }) {
     setError("");
     try {
       if (row.isOffline && row.offlineJobId) {
-        await removeOfflineJob(row.offlineJobId);
+        await removeOfflineJobWithDependents(row.offlineJobId);
         await refreshOfflineJobs();
         if (String(editing) === String(row.id)) resetForm();
         setSelectedIds((current) => current.filter((id) => id !== String(row.id)));
@@ -3060,7 +3080,6 @@ export default function MarketingList({ user, navigate }) {
                     <div className="marketing-item-card-top">
                       {status === "pending" &&
                         !rowLocked &&
-                        !row.isOffline &&
                         canSelectMarketingItems &&
                         !isProtectedForEditor(row) && (
                           <label

@@ -6,7 +6,7 @@ import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
  */
 
 import { useHolidayTheme } from "../../hooks/useHolidayTheme";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import {
@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronDown,
   ChevronRight,
+  CloudOff,
   Eye,
   FileText,
   FileUp,
@@ -29,6 +30,11 @@ import {
   X,
 } from "lucide-react";
 import { api, assetUrl } from "../../lib/api";
+import {
+  OFFLINE_QUEUE_EVENT,
+  listOfflineJobs,
+  removeOfflineJobWithDependents,
+} from "../../lib/offlineJobQueue";
 import { scanUnlinkedGpayPdfs } from "../../lib/gpayPdfMatcher";
 import {
   describeAutoMatchReason,
@@ -924,6 +930,25 @@ export default function Expense({ user } = {}) {
   const [survivors, setSurvivors] = useState([]);
 
   const [rows, setRows] = useState([]);
+  const [offlineExpenseJobs, setOfflineExpenseJobs] = useState([]);
+  const [offlineProofTempIds, setOfflineProofTempIds] = useState(() => new Set());
+
+  const refreshOfflineExpenseJobs = useCallback(async () => {
+    const jobs = await listOfflineJobs();
+    const creates = jobs.filter((job) => {
+      const clean = String(job?.path || "").split("?")[0].toLowerCase();
+      return job.method === "POST" && clean === "/expenses";
+    });
+    const proofIds = new Set();
+    for (const job of jobs) {
+      if (job.method !== "POST") continue;
+      const clean = String(job?.path || "").split("?")[0];
+      const m = clean.match(/^\/expenses\/(offline_temp:[^/]+)\/proof$/i);
+      if (m) proofIds.add(m[1]);
+    }
+    setOfflineExpenseJobs(creates);
+    setOfflineProofTempIds(proofIds);
+  }, []);
   const [total, setTotal] = useState(0);
   const [dateTotalAmount, setDateTotalAmount] = useState(0);
   const [filteredTotalAmount, setFilteredTotalAmount] = useState(0);
@@ -1643,6 +1668,7 @@ export default function Expense({ user } = {}) {
     setForm(emptyForm(savedDate, locationIdSnapshot || defaultLocationIdRef.current || ""));
     resetProofInput();
 
+    await refreshOfflineExpenseJobs();
     await loadExpenses(1, savedDate);
   };
 
@@ -1789,7 +1815,78 @@ export default function Expense({ user } = {}) {
     });
   };
 
+  useEffect(() => {
+    void refreshOfflineExpenseJobs();
+    const onQueueChange = (e) => {
+      void refreshOfflineExpenseJobs();
+      if (Number(e?.detail?.succeeded || 0) > 0) {
+        void loadExpenses();
+      }
+    };
+    window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+  }, [refreshOfflineExpenseJobs]);
+
+  const offlineExpenseRows = useMemo(() => {
+    const selectedDate = String(date || "").slice(0, 10);
+    const term = String(pagination.search || "").trim().toLowerCase();
+    return offlineExpenseJobs
+      .map((job) => {
+        let payload = {};
+        try {
+          payload = job.body ? JSON.parse(job.body) : {};
+        } catch {
+          payload = {};
+        }
+        const expDate = String(payload.expenseDate || "").slice(0, 10);
+        if (selectedDate && expDate && expDate !== selectedDate) return null;
+        const cat = categories.find((c) => String(c.id) === String(payload.categoryId));
+        const unit = units.find((u) => String(u.id) === String(payload.unitId));
+        const loc = locations.find((l) => String(l.id) === String(payload.locationId));
+        const rowId = job.tempId || `offline:${job.id}`;
+        const row = {
+          id: rowId,
+          offlineJobId: job.id,
+          isOffline: true,
+          offlineStatus: job.status || "pending",
+          offlineError: job.lastError || null,
+          hasOfflineProof: job.tempId ? offlineProofTempIds.has(job.tempId) : false,
+          expense_date: expDate || selectedDate,
+          total_cost: payload.totalCost ?? 0,
+          category: cat?.name || "Category",
+          item: payload.otherItem || payload.itemName || (payload.itemId ? "Item" : "Total"),
+          other_item: payload.otherItem || "",
+          location_name: loc?.name || "",
+          quantity: payload.quantity ?? "",
+          unit: unit?.name || "",
+          comment: payload.comment || "",
+          shares: Array.isArray(payload.shares) ? payload.shares : [],
+          marketing_items: [],
+        };
+        if (term) {
+          const hay = `${row.category} ${row.item} ${row.location_name} ${row.total_cost} ${row.comment}`.toLowerCase();
+          if (!hay.includes(term)) return null;
+        }
+        return row;
+      })
+      .filter(Boolean);
+  }, [offlineExpenseJobs, offlineProofTempIds, date, pagination.search, categories, units, locations]);
+
+  const displayExpenseRows = useMemo(
+    () => (page === 1 ? [...offlineExpenseRows, ...rows] : rows),
+    [page, offlineExpenseRows, rows],
+  );
+
   const remove = async () => {
+    const targetOffline = offlineExpenseJobs.find(
+      (j) => (j.tempId || `offline:${j.id}`) === String(deleteId || ""),
+    );
+    if (targetOffline) {
+      await removeOfflineJobWithDependents(targetOffline.id);
+      setDeleteId(null);
+      await refreshOfflineExpenseJobs();
+      return;
+    }
     await api(`/expenses/${deleteId}`, {
       method: "DELETE",
       loadingMessage: "Removing expense…",
@@ -1812,6 +1909,7 @@ export default function Expense({ user } = {}) {
       body: data,
       loadingMessage: "Uploading proof…",
     });
+    await refreshOfflineExpenseJobs();
 
     setProofFile(null);
     setProofExpense(null);
@@ -3329,13 +3427,45 @@ export default function Expense({ user } = {}) {
         />
 
         <div className="list-stack" ref={listSwipeProps.rowsRef}>
-          {rows.map((row) => (
-            <article className="list-card expense-card" key={row.id}>
+          {displayExpenseRows.map((row) => (
+            <article
+              className={`list-card expense-card${row.isOffline ? " is-offline-item" : ""}`}
+              key={row.id}
+            >
               <div className="list-main">
-                <strong>
-                  {formatExpenseDate(row.expense_date)} · ₹{Number(row.total_cost).toFixed(2)} ·{" "}
-                  {row.category} · {row.item || row.other_item || "Total"}
-                  {row.location_name ? ` · ${row.location_name}` : ""}
+                <strong style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
+                  <span>
+                    {formatExpenseDate(row.expense_date)} · ₹{Number(row.total_cost || 0).toFixed(2)} ·{" "}
+                    {row.category} · {row.item || row.other_item || "Total"}
+                    {row.location_name ? ` · ${row.location_name}` : ""}
+                  </span>
+                  {row.isOffline ? (
+                    <span
+                      className={`offline-data-badge status-${row.offlineStatus || "pending"}`}
+                      title={
+                        row.offlineStatus === "failed"
+                          ? `Sync failed: ${row.offlineError || "Unknown error"}`
+                          : row.offlineStatus === "syncing"
+                            ? "Syncing to server…"
+                            : "Added offline — will sync automatically when back online"
+                      }
+                    >
+                      <CloudOff size={12} />
+                      {row.offlineStatus === "failed"
+                        ? "Offline · Failed"
+                        : row.offlineStatus === "syncing"
+                          ? "Syncing…"
+                          : "Offline"}
+                    </span>
+                  ) : null}
+                  {row.hasOfflineProof ? (
+                    <span
+                      className="offline-data-badge status-syncing"
+                      title="Proof attachment queued — will upload when back online"
+                    >
+                      Proof queued
+                    </span>
+                  ) : null}
                 </strong>
 
                 {row.quantity !== null && row.quantity !== undefined && row.quantity !== "" ? (
@@ -3412,11 +3542,13 @@ export default function Expense({ user } = {}) {
                 <button
                   className="icon-button soft"
                   title={
-                    isOneWeekOldOrOlder(row.expense_date)
-                      ? "Locked: 1 week old or older"
-                      : "Update expense"
+                    row.isOffline
+                      ? "Available to edit after syncing"
+                      : isOneWeekOldOrOlder(row.expense_date)
+                        ? "Locked: 1 week old or older"
+                        : "Update expense"
                   }
-                  disabled={isOneWeekOldOrOlder(row.expense_date)}
+                  disabled={row.isOffline || isOneWeekOldOrOlder(row.expense_date)}
                   onClick={() => beginEdit(row)}
                 >
                   <Edit3Icon />
@@ -3466,7 +3598,7 @@ export default function Expense({ user } = {}) {
             </article>
           ))}
 
-          {!rows.length ? (
+          {!displayExpenseRows.length ? (
             <div className="empty-card">No expenses recorded for this date.</div>
           ) : null}
         </div>

@@ -1,14 +1,16 @@
 /**
  * @file frontend/src/lib/offlineJobQueue.js
- * @description Persistent sequential FIFO job queue for offline mutations, auto-flushing when online.
- * @exports OFFLINE_QUEUE_EVENT, canQueueOfflineMutation, enqueueOfflineJob, listOfflineJobs, removeOfflineJob, retryOfflineJob, retryAllFailedJobs, clearFailedJobs, flushOfflineQueue, initOfflineSync
+ * @description Persistent sequential FIFO job queue for offline mutations (including FormData proofs and relational temp-ID resolution).
+ * @exports OFFLINE_QUEUE_EVENT, makeOfflineTempId, isOfflineTempId, canQueueOfflineMutation, enqueueOfflineJob, listOfflineJobs, removeOfflineJob, retryOfflineJob, retryAllFailedJobs, clearFailedJobs, flushOfflineQueue, initOfflineSync
  */
 
 import { QUEUE_STORE, openOfflineDb } from "./offlineDb";
-import { invalidateOfflineCacheForMutation } from "./offlineCache";
+import { getOfflineCache, invalidateOfflineCacheForMutation, setOfflineCache } from "./offlineCache";
 import { invalidateCacheForMutation } from "./apiCache";
 
 export const OFFLINE_QUEUE_EVENT = "app:offline-queue-changed";
+const TEMP_ID_MAP_KEY = "offline:temp-id-map";
+const TEMP_ID_REGEX = /offline_temp:[a-z]+:[a-z0-9-]+/gi;
 
 const NON_QUEUEABLE_PREFIXES = [
   "/auth/",
@@ -36,9 +38,28 @@ function emitQueueChange(extra = {}) {
   );
 }
 
+export function isOfflineTempId(value) {
+  return typeof value === "string" && value.startsWith("offline_temp:");
+}
+
+function inferResourceTag(path, method) {
+  if (String(method || "").toUpperCase() !== "POST") return null;
+  const clean = String(path || "")
+    .split("?")[0]
+    .toLowerCase();
+  if (clean === "/categories") return "cat";
+  if (clean === "/items") return "item";
+  if (clean === "/marketing-list") return "ml";
+  if (clean === "/expenses") return "exp";
+  return null;
+}
+
+export function makeOfflineTempId(tag, jobId) {
+  return `offline_temp:${tag}:${jobId}`;
+}
+
 export function canQueueOfflineMutation(path, method, options = {}) {
   if (options.skipOfflineQueue) return false;
-  if (options.body instanceof FormData) return false;
   const upper = String(method || "GET").toUpperCase();
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(upper)) return false;
   const clean = String(path || "")
@@ -51,6 +72,38 @@ export function canQueueOfflineMutation(path, method, options = {}) {
 function buildJobLabel(method, path) {
   const clean = String(path || "").split("?")[0];
   return `${String(method || "POST").toUpperCase()} ${clean}`;
+}
+
+async function loadTempIdMap() {
+  const hit = await getOfflineCache(TEMP_ID_MAP_KEY);
+  return hit?.data && typeof hit.data === "object" ? { ...hit.data } : {};
+}
+
+async function saveTempIdMap(map) {
+  await setOfflineCache(TEMP_ID_MAP_KEY, map);
+}
+
+function replaceTempIdsInString(input, idMap) {
+  if (typeof input !== "string" || !input.includes("offline_temp:")) return input;
+  return input.replace(TEMP_ID_REGEX, (match) => (idMap[match] ? String(idMap[match]) : match));
+}
+
+function serializeFormData(fd) {
+  const fields = [];
+  const files = [];
+  for (const [key, value] of fd.entries()) {
+    if (typeof Blob !== "undefined" && value instanceof Blob) {
+      files.push({
+        key,
+        name: value.name || "proof",
+        type: value.type || "application/octet-stream",
+        blob: value,
+      });
+    } else {
+      fields.push({ key, value: String(value ?? "") });
+    }
+  }
+  return { fields, files };
 }
 
 export async function listOfflineJobs() {
@@ -105,22 +158,62 @@ export async function removeOfflineJob(id) {
   });
 }
 
+export async function removeOfflineJobWithDependents(id) {
+  const jobs = await listOfflineJobs();
+  const target = jobs.find((j) => j.id === id);
+  if (!target) return;
+  await removeOfflineJob(id);
+  if (target.tempId) {
+    for (const job of jobs) {
+      if (job.id === id) continue;
+      const inPath = String(job.path || "").includes(target.tempId);
+      const inBody = String(job.body || "").includes(target.tempId);
+      const inFields =
+        Array.isArray(job.fields) &&
+        job.fields.some((f) => String(f.value || "").includes(target.tempId));
+      if (inPath || inBody || inFields) {
+        await removeOfflineJob(job.id);
+      }
+    }
+  }
+}
+
 export async function enqueueOfflineJob({ path, method, body, headers, label }) {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const upperMethod = String(method || "POST").toUpperCase();
+  const tag = inferResourceTag(path, upperMethod);
+  const tempId = tag ? makeOfflineTempId(tag, id) : null;
+
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const serializedFd = isFormData ? serializeFormData(body) : null;
+
   const safeHeaders = {};
   if (headers && typeof headers === "object") {
     for (const [k, v] of Object.entries(headers)) {
-      if (k.toLowerCase() === "authorization") continue; // always read fresh token on replay
+      const lower = k.toLowerCase();
+      if (lower === "authorization") continue; // always read fresh token on replay
+      if (isFormData && lower === "content-type") continue; // let browser set multipart boundary
       safeHeaders[k] = String(v);
     }
   }
+
   const job = {
     id,
+    tempId,
     path: String(path || ""),
-    method: String(method || "POST").toUpperCase(),
-    body: typeof body === "string" ? body : body != null ? JSON.stringify(body) : null,
+    method: upperMethod,
+    isFormData,
+    body: isFormData
+      ? null
+      : typeof body === "string"
+        ? body
+        : body != null
+          ? JSON.stringify(body)
+          : null,
+    fields: serializedFd ? serializedFd.fields : [],
+    files: serializedFd ? serializedFd.files : [],
     headers: safeHeaders,
-    label: label || buildJobLabel(method, path),
+    label: label || buildJobLabel(upperMethod, path),
     createdAt: Date.now(),
     status: "pending",
     attempts: 0,
@@ -163,6 +256,13 @@ export async function clearFailedJobs() {
   }
 }
 
+function extractCreatedId(parsed) {
+  if (!parsed || typeof parsed !== "object") return null;
+  const candidate =
+    parsed.id ?? parsed.row?.id ?? parsed.item?.id ?? parsed.expense?.id ?? parsed.data?.id ?? null;
+  return candidate != null && candidate !== "" ? String(candidate) : null;
+}
+
 export async function flushOfflineQueue() {
   if (isFlushing) return;
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
@@ -174,6 +274,8 @@ export async function flushOfflineQueue() {
   isFlushing = true;
   emitQueueChange({ syncing: true });
 
+  const idMap = await loadTempIdMap();
+  let idMapDirty = false;
   let succeeded = 0;
   let failed = 0;
   let pausedForOffline = false;
@@ -189,22 +291,57 @@ export async function flushOfflineQueue() {
       await putJob({ ...job, status: "syncing" });
       emitQueueChange({ syncing: true });
 
+      const resolvedPath = replaceTempIdsInString(job.path, idMap);
       const token =
         typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
-      const reqHeaders = {
-        "Content-Type": "application/json",
-        ...(job.headers || {}),
-      };
+      const reqHeaders = { ...(job.headers || {}) };
+      if (!job.isFormData && !reqHeaders["Content-Type"]) {
+        reqHeaders["Content-Type"] = "application/json";
+      }
       if (token) {
         reqHeaders.Authorization = `Bearer ${token}`;
       }
 
+      let reqBody = undefined;
+      if (job.method !== "GET" && job.method !== "HEAD") {
+        if (job.isFormData) {
+          const fd = new FormData();
+          for (const f of job.fields || []) {
+            fd.append(f.key, replaceTempIdsInString(String(f.value ?? ""), idMap));
+          }
+          for (const file of job.files || []) {
+            if (file?.blob) {
+              fd.append(file.key, file.blob, file.name || "proof");
+            }
+          }
+          reqBody = fd;
+        } else if (job.body != null) {
+          reqBody = replaceTempIdsInString(job.body, idMap);
+        }
+      }
+
+      // Guard: if a dependent job still references an unresolved offline_temp ID, fail loudly with clear message
+      const unresolvedMatch =
+        resolvedPath.match(TEMP_ID_REGEX) ||
+        (typeof reqBody === "string" ? reqBody.match(TEMP_ID_REGEX) : null);
+      if (unresolvedMatch) {
+        failed += 1;
+        const msg = `Dependency (${unresolvedMatch[0]}) did not finish syncing yet.`;
+        await putJob({
+          ...job,
+          status: "failed",
+          attempts: Number(job.attempts || 0) + 1,
+          lastError: msg,
+        });
+        emitToast("error", `Offline job failed (${job.label}): ${msg}`);
+        continue;
+      }
+
       try {
-        const res = await fetch(`${resolvedBaseUrl}${job.path}`, {
+        const res = await fetch(`${resolvedBaseUrl}${resolvedPath}`, {
           method: job.method,
           headers: reqHeaders,
-          body:
-            job.method === "GET" || job.method === "HEAD" ? undefined : job.body ?? undefined,
+          body: reqBody,
         });
 
         if (res.status === 401) {
@@ -214,23 +351,20 @@ export async function flushOfflineQueue() {
             lastError: "Authentication expired. Sign in and retry.",
           });
           pausedForAuth = true;
-          emitToast(
-            "error",
-            `Offline sync paused: sign in again to sync ${job.label}.`,
-          );
+          emitToast("error", `Offline sync paused: sign in again to sync ${job.label}.`);
           break;
         }
 
+        const text = await res.text();
+        let parsed = null;
+        try {
+          parsed = text ? JSON.parse(text) : null;
+        } catch {
+          parsed = null;
+        }
+
         if (!res.ok) {
-          let errMsg = `HTTP ${res.status}`;
-          try {
-            const text = await res.text();
-            const parsed = text ? JSON.parse(text) : null;
-            if (parsed?.error) errMsg = parsed.error;
-            else if (parsed?.message) errMsg = parsed.message;
-          } catch {
-            // keep HTTP status message
-          }
+          const errMsg = parsed?.error || parsed?.message || `HTTP ${res.status}`;
           failed += 1;
           await putJob({
             ...job,
@@ -242,13 +376,20 @@ export async function flushOfflineQueue() {
           continue;
         }
 
-        // Success: remove job and invalidate stale caches
+        // Record tempId -> real server ID mapping for downstream relational jobs
+        if (job.tempId) {
+          const realId = extractCreatedId(parsed);
+          if (realId) {
+            idMap[job.tempId] = realId;
+            idMapDirty = true;
+          }
+        }
+
         await removeOfflineJob(job.id);
-        invalidateCacheForMutation(job.path);
-        await invalidateOfflineCacheForMutation(job.path);
+        invalidateCacheForMutation(resolvedPath);
+        await invalidateOfflineCacheForMutation(resolvedPath);
         succeeded += 1;
       } catch (err) {
-        // Network error / went offline again — stop and keep job pending in order
         await putJob({
           ...job,
           status: "pending",
@@ -259,15 +400,15 @@ export async function flushOfflineQueue() {
       }
     }
   } finally {
+    if (idMapDirty) {
+      await saveTempIdMap(idMap);
+    }
     isFlushing = false;
     emitQueueChange({ syncing: false, succeeded, failed, pausedForOffline, pausedForAuth });
   }
 
   if (succeeded > 0 && failed === 0 && !pausedForOffline && !pausedForAuth) {
-    emitToast(
-      "success",
-      `Synced ${succeeded} offline change${succeeded === 1 ? "" : "s"}.`,
-    );
+    emitToast("success", `Synced ${succeeded} offline change${succeeded === 1 ? "" : "s"}.`);
   } else if (succeeded > 0 && failed > 0) {
     emitToast(
       "error",
