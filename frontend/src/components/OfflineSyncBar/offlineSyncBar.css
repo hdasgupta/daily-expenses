@@ -164,3 +164,43 @@
     transform: rotate(360deg);
   }
 }
+
+.offline-data-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, #d97706 45%, var(--line));
+  background: color-mix(in srgb, #d97706 14%, var(--card));
+  color: #b45309;
+}
+
+.dark .offline-data-badge {
+  color: #fbbf24;
+}
+
+.offline-data-badge.status-syncing {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+
+.offline-data-badge.status-failed {
+  border-color: color-mix(in srgb, #dc2626 45%, var(--line));
+  background: color-mix(in srgb, #dc2626 14%, var(--card));
+  color: #b91c1c;
+}
+
+.dark .offline-data-badge.status-failed {
+  color: #fca5a5;
+}
+
+.list-card.is-offline-item {
+  border-style: dashed;
+  border-color: color-mix(in srgb, #d97706 45%, var(--line));
+}

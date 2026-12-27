@@ -4,11 +4,16 @@
  * @exports CategoriesItems
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
-import { Edit3, Plus, RotateCcw, Tags, Trash2 } from "lucide-react";
+import { CloudOff, Edit3, Plus, RotateCcw, Tags, Trash2 } from "lucide-react";
 import { api } from "../../lib/api";
+import {
+  OFFLINE_QUEUE_EVENT,
+  listOfflineJobs,
+  removeOfflineJob,
+} from "../../lib/offlineJobQueue";
 import Pagination from "../../components/Pagination/Pagination";
 import Modal from "../../components/Modal/Modal";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
@@ -45,6 +50,34 @@ export default function CategoriesItems() {
   );
   const [deleteCategoryId, setDeleteCategoryId] = usePersistedModalState("deleteCategoryId", null);
   const [deleteItemId, setDeleteItemId] = usePersistedModalState("deleteItemId", null);
+  const [offlineItemJobs, setOfflineItemJobs] = useState([]);
+
+  const refreshOfflineItemJobs = useCallback(async () => {
+    const jobs = await listOfflineJobs();
+    const itemCreates = jobs
+      .filter((job) => {
+        const clean = String(job?.path || "").split("?")[0].toLowerCase();
+        return job.method === "POST" && clean === "/items";
+      })
+      .map((job) => {
+        let payload = {};
+        try {
+          payload = job.body ? JSON.parse(job.body) : {};
+        } catch {
+          payload = {};
+        }
+        return {
+          jobId: job.id,
+          status: job.status || "pending",
+          lastError: job.lastError || null,
+          categoryId: String(payload.categoryId || ""),
+          name: String(payload.name || "").trim(),
+          showInInventory: payload.showInInventory !== false,
+        };
+      })
+      .filter((entry) => entry.name && entry.categoryId);
+    setOfflineItemJobs(itemCreates);
+  }, []);
 
   const loadCategories = () =>
     api("/categories", { loadingMessage: "Loading categories…" }).then(setCategories);
@@ -66,7 +99,17 @@ export default function CategoriesItems() {
 
   useEffect(() => {
     loadCategories().catch(() => {});
-  }, []);
+    void refreshOfflineItemJobs();
+    const onQueueChange = (e) => {
+      void refreshOfflineItemJobs();
+      if (Number(e?.detail?.succeeded || 0) > 0) {
+        void loadCategories().catch(() => {});
+        void loadItems().catch(() => {});
+      }
+    };
+    window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+  }, [refreshOfflineItemJobs]);
   useEffect(() => {
     loadItems().catch(() => {});
   }, [
@@ -126,7 +169,7 @@ export default function CategoriesItems() {
     setItemModal(null);
     setItemName("");
     setItemCategoryId(categoryId);
-    await Promise.all([loadItems(), loadCategories()]);
+    await Promise.all([loadItems(), loadCategories(), refreshOfflineItemJobs()]);
   };
 
   const removeCategory = async () => {
@@ -141,10 +184,54 @@ export default function CategoriesItems() {
   };
 
   const removeItem = async () => {
+    if (String(deleteItemId || "").startsWith("offline:")) {
+      const jobId = String(deleteItemId).slice("offline:".length);
+      await removeOfflineJob(jobId);
+      setDeleteItemId(null);
+      await refreshOfflineItemJobs();
+      return;
+    }
     await api(`/items/${deleteItemId}`, { method: "DELETE", loadingMessage: "Removing item…" });
     setDeleteItemId(null);
     await Promise.all([loadItems(), loadCategories()]);
   };
+
+  const offlineCountByCategory = useMemo(() => {
+    const counts = {};
+    for (const entry of offlineItemJobs) {
+      counts[entry.categoryId] = (counts[entry.categoryId] || 0) + 1;
+    }
+    return counts;
+  }, [offlineItemJobs]);
+
+  const visibleOfflineItems = useMemo(() => {
+    if (!categoryId) return [];
+    const catName =
+      categories.find((c) => String(c.id) === String(categoryId))?.name || "";
+    const q = String(pagination.search || "").trim().toLowerCase();
+    return offlineItemJobs
+      .filter((entry) => {
+        if (entry.categoryId !== String(categoryId)) return false;
+        if (q && !entry.name.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .map((entry) => ({
+        id: `offline:${entry.jobId}`,
+        offlineJobId: entry.jobId,
+        isOffline: true,
+        offlineStatus: entry.status,
+        offlineError: entry.lastError,
+        name: entry.name,
+        category_id: entry.categoryId,
+        category: catName,
+        show_in_inventory: entry.showInInventory,
+      }));
+  }, [offlineItemJobs, categoryId, categories, pagination.search]);
+
+  const displayItems = useMemo(
+    () => (page === 1 ? [...visibleOfflineItems, ...items] : items),
+    [page, visibleOfflineItems, items],
+  );
 
   const addCategory = () => {
     setCategoryName("");
@@ -183,7 +270,13 @@ export default function CategoriesItems() {
             <option value="">Select category</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
-                {category.name} ({Number(category.total_item_count || 0)})
+                {category.name} (
+                {Number(category.total_item_count || 0) +
+                  Number(offlineCountByCategory[String(category.id)] || 0)}
+                )
+                {offlineCountByCategory[String(category.id)]
+                  ? ` · ${offlineCountByCategory[String(category.id)]} offline`
+                  : ""}
                 {category.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
               </option>
             ))}
@@ -222,22 +315,46 @@ export default function CategoriesItems() {
             ]}
           />
           <div className="list-stack" ref={swipeProps.rowsRef}>
-            {items.map((item) => {
+            {displayItems.map((item) => {
               const unitPrice = Number(item.latest_price_per_unit);
               const priceLabel =
                 Number.isFinite(unitPrice) && unitPrice > 0
                   ? `Approx ₹${unitPrice.toFixed(2)} / ${item.latest_unit_name || "unit"}`
                   : "";
+              const isOffline = Boolean(item.isOffline);
               return (
-                <article className="list-card" key={item.id}>
+                <article
+                  className={`list-card${isOffline ? " is-offline-item" : ""}`}
+                  key={item.id}
+                >
                   <div className="list-main">
-                    <strong>
-                      {item.name}
-                      {item.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
+                    <strong style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
+                      <span>
+                        {item.name}
+                        {item.show_in_inventory === false ? " (Hidden in Inventory)" : ""}
+                      </span>
+                      {isOffline ? (
+                        <span
+                          className={`offline-data-badge status-${item.offlineStatus || "pending"}`}
+                          title={
+                            item.offlineStatus === "failed"
+                              ? `Sync failed: ${item.offlineError || "Unknown error"}`
+                              : item.offlineStatus === "syncing"
+                                ? "Syncing to server…"
+                                : "Added offline — will sync automatically when back online"
+                          }
+                        >
+                          <CloudOff size={12} />
+                          {item.offlineStatus === "failed"
+                            ? "Offline · Failed"
+                            : item.offlineStatus === "syncing"
+                              ? "Syncing…"
+                              : "Offline"}
+                        </span>
+                      ) : null}
                       {priceLabel ? (
                         <span
                           style={{
-                            marginLeft: "8px",
                             fontSize: "0.82rem",
                             fontWeight: 600,
                             color: "var(--primary, #1769aa)",
@@ -247,12 +364,18 @@ export default function CategoriesItems() {
                         </span>
                       ) : null}
                     </strong>
-                    <span>{item.category}</span>
+                    <span>
+                      {item.category}
+                      {isOffline && item.offlineStatus === "failed" && item.offlineError
+                        ? ` · ${item.offlineError}`
+                        : ""}
+                    </span>
                   </div>
                   <div className="row-actions">
                     <button
                       className="icon-button soft"
-                      title="Update item"
+                      title={isOffline ? "Available to edit after syncing" : "Update item"}
+                      disabled={isOffline}
                       onClick={() => {
                         setItemName(item.name);
                         setItemCategoryId(item.category_id);
@@ -263,7 +386,7 @@ export default function CategoriesItems() {
                     </button>
                     <button
                       className="icon-button danger-soft"
-                      title="Remove item"
+                      title={isOffline ? "Remove queued offline item" : "Remove item"}
                       onClick={() => setDeleteItemId(item.id)}
                     >
                       <Trash2 size={17} />
@@ -272,7 +395,7 @@ export default function CategoriesItems() {
                 </article>
               );
             })}
-            {!items.length ? <div className="empty-card">No items in this category.</div> : null}
+            {!displayItems.length ? <div className="empty-card">No items in this category.</div> : null}
           </div>
           <Pagination
             page={page}
