@@ -566,63 +566,98 @@ export default function RecipeFrequency({ user }) {
               {data.locationName} · {data.categoryName} · {formatDateKolkata(data.rangeStart)} –{" "}
               {formatDateKolkata(data.rangeEnd)} (Sunday – Saturday)
             </p>
-            <div style={{ width: "100%", height: 340 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 24, right: 16, left: 0, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                  <XAxis dataKey="weekLabel" />
-                  <YAxis />
-                  <Tooltip
-                    formatter={(val, name) =>
-                      Number(val) > 0 ? [formatAmount(val, data.unitName), name] : [null, null]
-                    }
-                    labelFormatter={(_, payload) => {
-                      const p = payload?.[0]?.payload;
-                      if (!p) return "";
-                      return `Week (Sun–Sat): ${p.weekRange} · Total: ${formatAmount(
-                        p.totalQuantity,
-                        data.unitName,
-                      )}`;
-                    }}
-                  />
-                  {recipes.length ? <Legend wrapperStyle={{ fontSize: "0.8rem" }} /> : null}
-                  {recipes.length ? (
-                    recipes.map((r, idx) => (
+            <div className="dashboard-detail-chart-scroll">
+              <div style={{ width: "100%", minWidth: 320, height: 320 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 20, right: 16, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                    <XAxis dataKey="weekLabel" tick={{ fontSize: 12 }} />
+                    <YAxis width={48} tick={{ fontSize: 11 }} />
+                    <Tooltip
+                      formatter={(val, name) =>
+                        Number(val) > 0 ? [formatAmount(val, data.unitName), name] : [null, null]
+                      }
+                      labelFormatter={(_, payload) => {
+                        const p = payload?.[0]?.payload;
+                        if (!p) return "";
+                        return `Week (Sun–Sat): ${p.weekRange} · Total: ${formatAmount(
+                          p.totalQuantity,
+                          data.unitName,
+                        )}`;
+                      }}
+                    />
+                    {recipes.length ? (
+                      recipes.map((r, idx) => (
+                        <Bar
+                          key={r.recipeName}
+                          dataKey={`r_${idx}`}
+                          name={r.recipeName}
+                          stackId="recipes"
+                          fill={STACK_COLORS[idx % STACK_COLORS.length]}
+                          maxBarSize={64}
+                        />
+                      ))
+                    ) : (
                       <Bar
-                        key={r.recipeName}
-                        dataKey={`r_${idx}`}
-                        name={r.recipeName}
-                        stackId="recipes"
-                        fill={STACK_COLORS[idx % STACK_COLORS.length]}
-                        radius={idx === recipes.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
-                      />
-                    ))
-                  ) : (
-                    <Bar
-                      dataKey="totalQuantity"
-                      fill="var(--primary, #1769aa)"
-                      radius={[6, 6, 0, 0]}
-                    >
-                      <LabelList
                         dataKey="totalQuantity"
-                        position="top"
-                        formatter={(val) => formatAmount(val, data.unitName)}
-                      />
-                    </Bar>
-                  )}
-                </BarChart>
-              </ResponsiveContainer>
+                        fill="var(--primary, #1769aa)"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={64}
+                      >
+                        <LabelList
+                          dataKey="totalQuantity"
+                          position="top"
+                          formatter={(val) => formatAmount(val, data.unitName)}
+                        />
+                      </Bar>
+                    )}
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
+            {recipes.length ? (
+              <div
+                className="recipe-freq-legend"
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "6px 12px",
+                  marginTop: 10,
+                  maxHeight: 110,
+                  overflowY: "auto",
+                  fontSize: "0.78rem",
+                  color: "var(--text)",
+                }}
+              >
+                {recipes.map((r, idx) => (
+                  <span
+                    key={r.recipeName}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+                  >
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: 2,
+                        backgroundColor: STACK_COLORS[idx % STACK_COLORS.length],
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span>{r.recipeName}</span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </section>
 
           <section className="card">
             <h3 style={{ marginTop: 0 }}>Recipes Using {data.itemName} (Last 4 Weeks)</h3>
             {recipes.length ? (
               <div className="table-scroll">
-                <table className="data-table">
+                <table className="data-table recipe-freq-sticky-table">
                   <thead>
                     <tr>
-                      <th>Recipe</th>
+                      <th className="recipe-freq-sticky-col">Recipe</th>
                       <th>Frequency</th>
                       <th>Total Qty ({data.unitName})</th>
                       {chartData.map((w) => (
@@ -634,7 +669,7 @@ export default function RecipeFrequency({ user }) {
                   <tbody>
                     {recipes.map((r) => (
                       <tr key={r.recipeName}>
-                        <td>
+                        <td className="recipe-freq-sticky-col">
                           <strong>{r.recipeName}</strong>
                         </td>
                         <td>{r.frequency}</td>
