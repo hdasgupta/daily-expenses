@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { api, downloadApiPostBlob, showToast } from "../../lib/api";
 import { OFFLINE_QUEUE_EVENT, listOfflineJobs } from "../../lib/offlineJobQueue";
+import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import { saveOrOpenBlob } from "../../lib/download";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
 import { resolveIngredientStockStatus } from "../../lib/recipeStockStatus";
@@ -497,7 +498,14 @@ export default function DietChart({ user } = {}) {
     "stockOutModalData",
     null,
   );
+  const isOffline = useOfflineStatus();
   const [dietChartStockOuts, setDietChartStockOuts] = useState([]);
+
+  useEffect(() => {
+    if (!isOffline) return;
+    const todayIso = todayKolkata();
+    setDate((current) => (current === todayIso ? current : todayIso));
+  }, [isOffline]);
   const [ingStockOutOpen, setIngStockOutOpen] = usePersistedModalState("ingStockOutOpen", false);
   const [ingStockOutForm, setIngStockOutForm] = usePersistedModalState("ingStockOutForm", {
     categoryId: "",
@@ -2441,7 +2449,11 @@ export default function DietChart({ user } = {}) {
                 id="diet-chart-date"
                 type="date"
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                disabled={isOffline}
+                onChange={(e) => {
+                  if (isOffline) return;
+                  setDate(e.target.value);
+                }}
               />
               <span className="date-long-preview">{formatLongDateWithWeekday(date)}</span>
               {holidayInfo.isHolidayTheme ? (
@@ -2451,6 +2463,7 @@ export default function DietChart({ user } = {}) {
                 <button
                   type="button"
                   className="diet-secondary date-nav-btn"
+                  disabled={isOffline}
                   onClick={() =>
                     triggerDateSwipe("prev", () =>
                       setDate((current) => shiftIsoDate(current || todayKolkata(), -1)),
@@ -2463,7 +2476,7 @@ export default function DietChart({ user } = {}) {
                 <button
                   type="button"
                   className="diet-secondary date-nav-btn"
-                  disabled={date === todayKolkata()}
+                  disabled={isOffline || date === todayKolkata()}
                   onClick={() => {
                     const target = todayKolkata();
                     if (date !== target) {
@@ -2477,6 +2490,7 @@ export default function DietChart({ user } = {}) {
                 <button
                   type="button"
                   className="diet-secondary date-nav-btn"
+                  disabled={isOffline}
                   onClick={() =>
                     triggerDateSwipe("next", () =>
                       setDate((current) => shiftIsoDate(current || todayKolkata(), 1)),

@@ -6,6 +6,7 @@
 
 import { api } from "./api";
 import { getOfflineCache, setOfflineCache } from "./offlineCache";
+import { todayKolkata } from "../utils/dates";
 
 const UNIT_PRICE_CACHE_KEY = "master:item-unit-prices";
 const SURVIVORS_CACHE_KEY = "master:survivors";
@@ -78,6 +79,38 @@ export async function warmOfflineMasterData({ force = false } = {}) {
       if (Object.keys(unitPricesByItemId).length > 0) {
         await setOfflineCache(UNIT_PRICE_CACHE_KEY, unitPricesByItemId);
       }
+
+      if (navigator.onLine) {
+        const todayIso = todayKolkata();
+        await Promise.all([
+          api("/marketing-list", { silent: true, silentToast: true }).catch(() => null),
+          api(
+            `/expenses?date=${encodeURIComponent(todayIso)}&page=1&pageSize=10&search=&sortColumn=expense_date&sortDirection=desc`,
+            { silent: true, silentToast: true },
+          ).catch(() => null),
+          api("/inventory?statusTab=in_stock&page=1&pageSize=10&sortCol=item_name&sortDir=asc", {
+            silent: true,
+            silentToast: true,
+          }).catch(() => null),
+          api(
+            `/inventory?mode=transactions&txnType=stock_out&page=1&pageSize=10&sortCol=txn_date&sortDir=desc&txnDate=${encodeURIComponent(todayIso)}`,
+            { silent: true, silentToast: true },
+          ).catch(() => null),
+          api(
+            `/inventory?mode=transactions&txnType=stock_in&page=1&pageSize=10&sortCol=txn_date&sortDir=desc&txnDate=${encodeURIComponent(todayIso)}`,
+            { silent: true, silentToast: true },
+          ).catch(() => null),
+          api(`/diet-chart?date=${encodeURIComponent(todayIso)}`, {
+            silent: true,
+            silentToast: true,
+          }).catch(() => null),
+          api(`/inventory?mode=diet-chart-stock-outs&date=${encodeURIComponent(todayIso)}`, {
+            silent: true,
+            silentToast: true,
+          }).catch(() => null),
+        ]);
+      }
+
       lastWarmAt = Date.now();
     } finally {
       warmingPromise = null;

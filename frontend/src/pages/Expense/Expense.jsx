@@ -6,6 +6,7 @@ import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
  */
 
 import { useHolidayTheme } from "../../hooks/useHolidayTheme";
+import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
@@ -1044,7 +1045,18 @@ export default function Expense({ user } = {}) {
   const scanSeqRef = useRef(0);
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
   const [showFloatingDate, setShowFloatingDate] = useState(false);
+  const isOffline = useOfflineStatus();
   const isMarketingLocked = Boolean(hasLinkedMarketingList && !editingId);
+  const isDateLocked = isMarketingLocked || isOffline;
+
+  useEffect(() => {
+    if (!isOffline) return;
+    const todayIso = today();
+    setDate(todayIso);
+    setForm((current) =>
+      current.expenseDate === todayIso ? current : { ...current, expenseDate: todayIso },
+    );
+  }, [isOffline]);
   const holidayInfo = useHolidayTheme(form.expenseDate);
   const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-expense", false);
   useEffect(() => {
@@ -2754,10 +2766,10 @@ export default function Expense({ user } = {}) {
                 type="date"
                 max={today()}
                 value={form.expenseDate}
-                readOnly={isMarketingLocked}
-                disabled={isMarketingLocked}
+                readOnly={isDateLocked}
+                disabled={isDateLocked}
                 onChange={(e) => {
-                  if (isMarketingLocked) return;
+                  if (isDateLocked) return;
                   setDate(e.target.value);
                   updateField("expenseDate", e.target.value);
                   setPage(1);
@@ -2781,7 +2793,7 @@ export default function Expense({ user } = {}) {
                 <button
                   type="button"
                   className="secondary date-nav-btn"
-                  disabled={isMarketingLocked}
+                  disabled={isDateLocked}
                   onClick={() => {
                     triggerExpenseDateSwipe("prev", () => {
                       const target = shiftIsoDate(form.expenseDate || today(), -1);
@@ -2796,7 +2808,7 @@ export default function Expense({ user } = {}) {
                 <button
                   type="button"
                   className="secondary date-nav-btn"
-                  disabled={isMarketingLocked || form.expenseDate === today()}
+                  disabled={isDateLocked || form.expenseDate === today()}
                   onClick={() => {
                     const target = today();
                     setDate(target);
@@ -2809,7 +2821,7 @@ export default function Expense({ user } = {}) {
                 <button
                   type="button"
                   className="secondary date-nav-btn"
-                  disabled={isMarketingLocked || !form.expenseDate || form.expenseDate >= today()}
+                  disabled={isDateLocked || !form.expenseDate || form.expenseDate >= today()}
                   onClick={() => {
                     triggerExpenseDateSwipe("next", () => {
                       const candidate = shiftIsoDate(form.expenseDate || today(), 1);

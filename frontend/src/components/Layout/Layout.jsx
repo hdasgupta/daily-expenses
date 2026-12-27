@@ -13,6 +13,15 @@ import { useStickyTableHeaders } from "../../hooks/useStickyTableHeaders";
 import { useProgressiveTableScroll } from "../../hooks/useProgressiveTableScroll";
 import OfflineSyncBar from "../OfflineSyncBar/OfflineSyncBar";
 import { warmOfflineMasterData } from "../../lib/offlineWarmup";
+import { useOfflineStatus } from "../../hooks/useOfflineStatus";
+
+const OFFLINE_ALLOWED_PATHS = new Set([
+  "/marketing-list",
+  "/add-expense",
+  "/inventory",
+  "/diet-chart",
+  "/food-chart",
+]);
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
@@ -918,17 +927,23 @@ export default function Layout({
     return () => window.removeEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
   }, []);
 
-  const navigationItems = isMinimalPagesActive
+  const isOffline = useOfflineStatus();
+
+  const rawNavigationItems = isMinimalPagesActive
     ? getNavigationItems(["add-expense"], "editor", {})
     : getNavigationItems(user?.permissions, user?.role, pageAccessRules, user?.id, userPageAccessRules);
 
+  const navigationItems = isOffline
+    ? rawNavigationItems.filter((item) => OFFLINE_ALLOWED_PATHS.has(item.path))
+    : rawNavigationItems;
+
   useEffect(() => {
-    if (!isMinimalPagesActive) return;
+    if (!isMinimalPagesActive && !isOffline) return;
     const allowedPaths = new Set(navigationItems.map((it) => it.path));
     if (path && !allowedPaths.has(path)) {
-      navigate?.("/marketing-list");
+      navigate?.(navigationItems[0]?.path || "/marketing-list");
     }
-  }, [isMinimalPagesActive, path]);
+  }, [isMinimalPagesActive, isOffline, path]);
 
   const isNavItemActive = (item) =>
     path === item.path ||
@@ -1217,7 +1232,8 @@ export default function Layout({
             <span>
               {(() => {
                 const baseTitle = APP_ROLE_LABEL ? `Daily Expenses ${APP_ROLE_LABEL}` : "Daily Expenses";
-                return currentPageName ? `${baseTitle} · ${currentPageName}` : baseTitle;
+                const appTitle = isOffline ? `${baseTitle} (Offline)` : baseTitle;
+                return currentPageName ? `${appTitle} · ${currentPageName}` : appTitle;
               })()}
             </span>
           </div>

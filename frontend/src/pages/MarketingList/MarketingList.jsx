@@ -6,6 +6,7 @@ import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
  */
 
 import { useHolidayTheme } from "../../hooks/useHolidayTheme";
+import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import "./marketing.css";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -548,7 +549,16 @@ export default function MarketingList({ user, navigate }) {
     return creatorRole === "admin" || creatorRole === "manager";
   };
   const [rows, setRows] = useState([]);
+  const isOffline = useOfflineStatus();
   const [offlineJobs, setOfflineJobs] = useState([]);
+
+  useEffect(() => {
+    if (!isOffline) return;
+    const todayIso = todayKolkata();
+    setForm((current) =>
+      current.purchaseDate === todayIso ? current : { ...current, purchaseDate: todayIso },
+    );
+  }, [isOffline]);
 
   const refreshOfflineJobs = useCallback(async () => {
     const jobs = await listOfflineJobs();
@@ -2578,7 +2588,9 @@ export default function MarketingList({ user, navigate }) {
                 required
                 type="date"
                 value={form.purchaseDate}
+                disabled={isOffline}
                 onChange={(event) => {
+                  if (isOffline) return;
                   change("purchaseDate", event.target.value);
                   setPage(1);
                 }}
@@ -2603,7 +2615,7 @@ export default function MarketingList({ user, navigate }) {
                   onClick={() =>
                     triggerMktDateSwipe("prev", () => goToMarketingDate(previousMarketingDate))
                   }
-                  disabled={!previousMarketingDate}
+                  disabled={isOffline || !previousMarketingDate}
                   title={
                     previousMarketingDate
                       ? `Go to ${displayDate(previousMarketingDate)}`
@@ -2616,7 +2628,7 @@ export default function MarketingList({ user, navigate }) {
                 <button
                   type="button"
                   className="secondary date-nav-btn"
-                  disabled={form.purchaseDate === todayKolkata()}
+                  disabled={isOffline || form.purchaseDate === todayKolkata()}
                   onClick={() => goToMarketingDate(todayKolkata())}
                   title="Reset date to today"
                 >
@@ -2628,7 +2640,7 @@ export default function MarketingList({ user, navigate }) {
                   onClick={() =>
                     triggerMktDateSwipe("next", () => goToMarketingDate(nextMarketingDate))
                   }
-                  disabled={!nextMarketingDate}
+                  disabled={isOffline || !nextMarketingDate}
                   title={
                     nextMarketingDate
                       ? `Go to ${displayDate(nextMarketingDate)}`

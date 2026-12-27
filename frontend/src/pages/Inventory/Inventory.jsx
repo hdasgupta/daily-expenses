@@ -40,6 +40,7 @@ import {
   pickBestLocation,
 } from "../../lib/locationTracker";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
+import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
 import Modal from "../../components/Modal/Modal";
@@ -196,7 +197,15 @@ export default function Inventory({ user }) {
     outOfStockCount: 0,
   });
   const [transactions, setTransactions] = useState([]);
+  const isOffline = useOfflineStatus();
   const [offlineInventoryJobs, setOfflineInventoryJobs] = useState([]);
+
+  useEffect(() => {
+    if (!isOffline) return;
+    const todayIso = todayKolkata();
+    setTxnDateFilter(todayIso);
+    setTxnForm((c) => (c.txnDate === todayIso ? c : { ...c, txnDate: todayIso }));
+  }, [isOffline]);
   const [offlineDeletedTxnIds, setOfflineDeletedTxnIds] = useState(() => new Set());
   const [txnTotal, setTxnTotal] = useState(0);
 
@@ -1674,6 +1683,7 @@ export default function Inventory({ user }) {
               className="icon-button"
               aria-label="Previous date"
               title="Previous date"
+              disabled={isOffline}
               onClick={() => {
                 triggerTxnDateSwipe("prev", () => {
                   const base = txnDateFilter || todayKolkata();
@@ -1690,7 +1700,9 @@ export default function Inventory({ user }) {
                 type="date"
                 value={txnDateFilter}
                 max={todayKolkata()}
+                disabled={isOffline}
                 onChange={(e) => {
+                  if (isOffline) return;
                   const val = e.target.value;
                   const maxDate = todayKolkata();
                   setTxnDateFilter(val && val > maxDate ? maxDate : val);
@@ -1703,7 +1715,7 @@ export default function Inventory({ user }) {
               className="icon-button"
               aria-label="Next date"
               title="Next date"
-              disabled={!txnDateFilter || txnDateFilter >= todayKolkata()}
+              disabled={isOffline || !txnDateFilter || txnDateFilter >= todayKolkata()}
               onClick={() => {
                 triggerTxnDateSwipe("next", () => {
                   const next = shiftIsoDate(txnDateFilter, 1);
@@ -1716,7 +1728,7 @@ export default function Inventory({ user }) {
               <ChevronRight size={16} />
             </button>
           </div>
-          {txnDateFilter ? (
+          {txnDateFilter && !isOffline ? (
             <button
               type="button"
               className="secondary"
@@ -2006,7 +2018,9 @@ export default function Inventory({ user }) {
               type="date"
               max={todayKolkata()}
               value={txnForm.txnDate}
+              disabled={isOffline}
               onChange={(e) => {
+                if (isOffline) return;
                 const val = e.target.value;
                 const maxDate = todayKolkata();
                 setTxnForm((c) => ({ ...c, txnDate: val && val > maxDate ? maxDate : val }));
