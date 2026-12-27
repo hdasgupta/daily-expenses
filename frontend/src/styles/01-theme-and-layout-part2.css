@@ -1,0 +1,407 @@
+.page-heading > button,
+.page-heading > a,
+.page-heading > :last-child:not(:first-child) button,
+.page-heading > :last-child:not(:first-child) a {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  padding: 6px 10px;
+}
+.page-heading > :last-child:not(:first-child):not(button):not(a) button,
+.page-heading > :last-child:not(:first-child):not(button):not(a) a {
+  width: 100%;
+}
+.page-heading h1 {
+  margin: 0;
+  font-size: 25px;
+}
+.page-heading p,
+.subheading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.subheading {
+  margin: 28px 0 12px;
+}
+.subheading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: var(--shadow);
+  padding: 18px;
+  margin-bottom: 18px;
+}
+.section-label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding-bottom: 6px;
+}
+.section-title {
+  justify-content: flex-start;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.form-stack label,
+.category-toolbar label,
+.pagination-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--text);
+  padding: 10px 11px;
+  outline: none;
+}
+textarea {
+  resize: vertical;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.primary,
+.secondary,
+.danger,
+.link-button {
+  border-radius: 9px;
+  padding: 10px 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+}
+.primary {
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+}
+.secondary {
+  color: var(--text);
+  background: var(--soft);
+  border-color: var(--line);
+}
+.danger {
+  color: #fff;
+  background: var(--danger);
+}
+.link-button {
+  color: var(--primary);
+  background: transparent;
+  border: 0;
+}
+.full-width {
+  width: 100%;
+}
+
+.main-content.page-loading-blank {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.drawer-item-pending {
+  opacity: 0;
+  transform: translateX(-28px);
+  will-change: opacity, transform;
+}
+
+.section-reveal-pending {
+  opacity: 0;
+  transform: translateX(-36px);
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-content.page-loading-blank {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+  }
+  .drawer-item-pending,
+  .section-reveal-pending {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Sunday & Holiday Reddish Theme (applied on date-filtered pages) */
+html.holiday-theme:not([data-theme="holiday-marigold"]):not([data-theme="holiday-amber"]):not([data-theme="holiday-night"]) {
+  background: linear-gradient(145deg, #fff1f2, #ffe4e6 65%);
+  --bg: #fff1f2;
+  --bg-deep: #ffe4e6;
+  --card: #fffafb;
+  --text: #3d1820;
+  --muted: #8a5660;
+  --line: #f1cdd3;
+  --primary: #be2d44;
+  --primary-deep: #981e32;
+  --danger: #6d28d9;
+  --danger-soft: #f3e8ff;
+  --soft: #fff0f2;
+  --soft-strong: #ffe1e6;
+  --shadow: 0 12px 35px rgba(152, 30, 50, 0.1);
+  --aero-surface: rgba(255, 245, 247, 0.56);
+  --aero-surface-strong: rgba(255, 236, 240, 0.64);
+  --aero-header-sheen: linear-gradient(
+    180deg,
+    rgba(255, 245, 247, 0.78) 0%,
+    rgba(255, 224, 230, 0.48) 52%,
+    rgba(254, 205, 214, 0.5) 100%
+  );
+  --aero-drawer-bg: linear-gradient(
+    155deg,
+    rgba(255, 242, 244, 0.72) 0%,
+    rgba(255, 224, 230, 0.52) 55%,
+    rgba(253, 205, 214, 0.56) 100%
+  );
+  --aero-border: rgba(244, 168, 181, 0.62);
+  --aero-highlight: rgba(255, 255, 255, 0.78);
+  --bg-ambient-glow:
+    radial-gradient(620px circle at 12% 10%, rgba(244, 63, 94, 0.14), transparent 62%),
+    radial-gradient(540px circle at 88% 18%, rgba(225, 29, 72, 0.1), transparent 60%),
+    radial-gradient(680px circle at 52% 92%, rgba(190, 45, 68, 0.11), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23be2d44' stroke-opacity='0.075' stroke-width='1'%3E%3Cpath d='M36 4L68 36L36 68L4 36Z'/%3E%3Cpath d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.055'/%3E%3Cpath d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.05'/%3E%3C/g%3E%3Ccircle cx='36' cy='36' r='2.1' fill='%23be2d44' fill-opacity='0.13'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%23e11d48' fill-opacity='0.12'/%3E%3Ccircle cx='72' cy='0' r='1.6' fill='%23e11d48' fill-opacity='0.12'/%3E%3Ccircle cx='0' cy='72' r='1.6' fill='%23e11d48' fill-opacity='0.12'/%3E%3Ccircle cx='72' cy='72' r='1.6' fill='%23e11d48' fill-opacity='0.12'/%3E%3C/svg%3E");
+}
+
+html.dark.holiday-theme:not([data-theme="holiday-amber"]):not([data-theme="holiday-night"]):not([data-theme="holiday-marigold"]) {
+  background: linear-gradient(145deg, #3b1622, #4d1d2d 65%);
+  --bg: #3e1724;
+  --bg-deep: #4e1e2e;
+  --card: #562233;
+  --text: #fff1f3;
+  --muted: #f0c2cc;
+  --line: #8c3f55;
+  --primary: #fda4af;
+  --primary-deep: #f43f5e;
+  --danger: #d8b4fe;
+  --danger-soft: #3b1d5a;
+  --soft: #66283c;
+  --soft-strong: #7a3149;
+  --shadow: 0 12px 32px rgba(24, 6, 12, 0.28);
+  --aero-surface: rgba(96, 36, 56, 0.52);
+  --aero-surface-strong: rgba(112, 42, 66, 0.58);
+  --aero-header-sheen: linear-gradient(
+    180deg,
+    rgba(190, 56, 86, 0.44) 0%,
+    rgba(116, 36, 58, 0.52) 52%,
+    rgba(80, 24, 42, 0.6) 100%
+  );
+  --aero-drawer-bg: linear-gradient(
+    155deg,
+    rgba(148, 42, 68, 0.62) 0%,
+    rgba(92, 28, 48, 0.56) 55%,
+    rgba(64, 20, 34, 0.62) 100%
+  );
+  --aero-border: rgba(253, 164, 175, 0.38);
+  --aero-highlight: rgba(255, 228, 232, 0.2);
+  --bg-ambient-glow:
+    radial-gradient(640px circle at 14% 12%, rgba(251, 113, 133, 0.26), transparent 62%),
+    radial-gradient(560px circle at 86% 20%, rgba(244, 63, 94, 0.22), transparent 60%),
+    radial-gradient(700px circle at 50% 92%, rgba(253, 164, 175, 0.18), transparent 64%);
+  --bg-pattern-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23fda4af' stroke-opacity='0.12' stroke-width='1'%3E%3Cpath d='M36 4L68 36L36 68L4 36Z'/%3E%3Cpath d='M36 16L56 36L36 56L16 36Z' stroke-opacity='0.08'/%3E%3Cpath d='M0 36H16M56 36H72M36 0V16M36 56V72' stroke-opacity='0.07'/%3E%3C/g%3E%3Ccircle cx='36' cy='36' r='2.1' fill='%23fda4af' fill-opacity='0.2'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='%23fb7185' fill-opacity='0.18'/%3E%3Ccircle cx='72' cy='0' r='1.6' fill='%23fb7185' fill-opacity='0.18'/%3E%3Ccircle cx='0' cy='72' r='1.6' fill='%23fb7185' fill-opacity='0.18'/%3E%3Ccircle cx='72' cy='72' r='1.6' fill='%23fb7185' fill-opacity='0.18'/%3E%3C/svg%3E");
+}
+
+.holiday-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+  white-space: nowrap;
+}
+
+/* Sunday & Holiday Highlights for Date-Filtered Sections & Tables */
+.holiday-section {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 241, 242, 0.92),
+    rgba(255, 228, 230, 0.78)
+  ) !important;
+  border-color: rgba(225, 29, 72, 0.34) !important;
+  box-shadow: 0 10px 26px rgba(190, 45, 68, 0.09);
+}
+
+.dark .holiday-section {
+  background: linear-gradient(145deg, rgba(116, 38, 60, 0.86), rgba(88, 28, 46, 0.82)) !important;
+  border-color: rgba(253, 164, 175, 0.48) !important;
+  box-shadow: 0 10px 26px rgba(24, 6, 12, 0.26);
+}
+
+input[type="date"].holiday-date-input {
+  border-color: #be2d44 !important;
+  background: #fff1f2 !important;
+  color: #6b1525 !important;
+}
+
+.dark input[type="date"].holiday-date-input {
+  border-color: #fda4af !important;
+  background: #66283c !important;
+  color: #fff1f3 !important;
+}
+
+table tbody tr.holiday-table-row > td,
+table tbody tr.holiday-table-row > th {
+  background: rgba(244, 63, 94, 0.11) !important;
+}
+
+table tbody tr.holiday-table-row > td:first-child,
+table tbody tr.holiday-table-row > th:first-child {
+  box-shadow: inset 3px 0 0 #be2d44;
+}
+
+.dark table tbody tr.holiday-table-row > td,
+.dark table tbody tr.holiday-table-row > th {
+  background: rgba(251, 113, 133, 0.15) !important;
+}
+
+.dark table tbody tr.holiday-table-row > td:first-child,
+.dark table tbody tr.holiday-table-row > th:first-child {
+  box-shadow: inset 3px 0 0 #fb7185;
+}
+
+table thead th.holiday-table-col,
+table thead td.holiday-table-col {
+  background: rgba(225, 29, 72, 0.18) !important;
+  color: #981e32 !important;
+  border-bottom: 2px solid #be2d44 !important;
+}
+
+table tbody td.holiday-table-col,
+table tbody th.holiday-table-col {
+  background: rgba(244, 63, 94, 0.11) !important;
+}
+
+.dark table thead th.holiday-table-col,
+.dark table thead td.holiday-table-col {
+  background: rgba(251, 113, 133, 0.24) !important;
+  color: #fecdd3 !important;
+  border-bottom: 2px solid #fb7185 !important;
+}
+
+.dark table tbody td.holiday-table-col,
+.dark table tbody th.holiday-table-col {
+  background: rgba(251, 113, 133, 0.15) !important;
+}
+
+.mvr-diet-date-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.mvr-holiday-badge-rotated {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  padding: 6px 3px;
+  font-size: 0.68rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+/* High-contrast readable overrides for red/danger text on holiday/Sunday reddish theme */
+html.holiday-theme .required-star,
+html.holiday-theme .icon-button.danger,
+html.holiday-theme .msob-alert-icon,
+html.holiday-theme .msob-icon-btn.is-remove,
+html.holiday-theme .diet-error,
+html.holiday-theme .diet-stock-out-btn,
+html.holiday-theme .diet-stock-badge.out-of-stock,
+html.holiday-theme .diet-recipe-feedback-btn.is-diet-chart-readonly.is-dislike:disabled,
+html.holiday-theme .cov-text-shortfall,
+html.holiday-theme .cov-pill-shortfall,
+html.holiday-theme .mvr-compact-recipe-chip.is-stock-red,
+html.holiday-theme .mvr-legend-item.is-stock-red,
+html.holiday-theme .mvr-status-pill.is-insufficient,
+html.holiday-theme .mvr-mkt-item-name.is-stock-red,
+html.holiday-theme .inventory-kpi-card.is-danger strong,
+html.holiday-theme .inventory-status-pill.out_of_stock,
+html.holiday-theme .inventory-txn-badge.stock_out,
+html.holiday-theme .inventory-status-icon-badge.is-out_of_stock,
+html.holiday-theme .sov-kpi-value.is-over,
+html.holiday-theme .sov-badge.is-over,
+html.holiday-theme .sov-delta-pos,
+html.holiday-theme .marketing-page .marketing-error,
+html.holiday-theme .marketing-locations-page .location-card-actions button.location-delete-icon,
+html.holiday-theme .marketing-page.marketing-list-page button.marketing-item-remove-icon,
+html.holiday-theme .marketing-page.marketing-list-page button.marketing-bulk-remove-btn:hover,
+html.holiday-theme .marketing-list-page .marketing-audit-badge.duplicate,
+html.holiday-theme [style*="color: #dc2626"],
+html.holiday-theme [style*="color:#dc2626"],
+html.holiday-theme [style*="color: #ef4444"],
+html.holiday-theme [style*="color:#ef4444"],
+html.holiday-theme [style*="color: #b91c1c"],
+html.holiday-theme [style*="color:#b91c1c"],
+html.holiday-theme [style*="color: #991b1b"],
+html.holiday-theme [style*="color:#991b1b"],
+html.holiday-theme [style*="color: #be123c"],
+html.holiday-theme [style*="color:#be123c"],
+html.holiday-theme [style*="color: #e11d48"],
+html.holiday-theme [style*="color:#e11d48"],
+html.holiday-theme [style*="color: rgb(220, 38, 38)"],
+html.holiday-theme [style*="color: rgb(239, 68, 68)"],
+html.holiday-theme [style*="color: rgb(185, 28, 28)"],
+html.holiday-theme [style*="color: rgb(153, 27, 27)"],
+html.holiday-theme [style*="color: rgb(190, 18, 60)"],
+html.holiday-theme [style*="color: rgb(225, 29, 72)"] {
+  color: #6d28d9 !important;
+}
+
+html.holiday-theme .diet-stock-badge.out-of-stock,
+html.holiday-theme .cov-pill-shortfall,
+html.holiday-theme .mvr-status-pill.is-insufficient,
+html.holiday-theme .inventory-status-pill.out_of_stock,
+html.holiday-theme .inventory-txn-badge.stock_out,
+html.holiday-theme .inventory-status-icon-badge.is-out_of_stock,
+html.holiday-theme .sov-badge.is-over,
+html.holiday-theme .marketing-list-page .marketing-audit-badge.duplicate,
+html.holiday-theme .msob-badge {
+  background: #f3e8ff !important;
+  color: #6d28d9 !important;
+  border-color: rgba(109, 40, 217, 0.35) !important;
+}
+
+html.holiday-theme button.mvr-compact-recipe-chip.is-stock-red,
+html.holiday-theme .diet-stock-out-btn,
+html.holiday-theme .diet-recipe-feedback-btn.is-diet-chart-readonly.is-dislike:disabled {
+  border-color: rgba(109, 40, 217, 0.45) !important;
+}
+
