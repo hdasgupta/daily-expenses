@@ -22,6 +22,7 @@ export async function getIngredientMappings(req, res, next) {
       status: req.query.status,
       sortColumn: req.query.sortColumn,
       sortDirection: req.query.sortDirection,
+      includeMeta: req.query.includeMeta !== "0",
       userId: req.user?.id || null,
     });
     res.json(data);

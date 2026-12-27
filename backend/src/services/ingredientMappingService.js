@@ -216,11 +216,16 @@ async function loadPreparedDbItems() {
   }));
 }
 
-async function syncMissingIngredientMappings(dbItems, { reRunAuto = false, userId = null } = {}) {
-  const existingRes = await q(
-    `SELECT ingredient_key, item_id, mapping_status
-       FROM public.recipe_ingredient_item_mappings`,
-  );
+async function syncMissingIngredientMappings(
+  dbItems,
+  { reRunAuto = false, userId = null, existingRows = null } = {},
+) {
+  const existingRes = existingRows
+    ? { rows: existingRows }
+    : await q(
+        `SELECT ingredient_key, ingredient_name, item_id, mapping_status, updated_at
+           FROM public.recipe_ingredient_item_mappings`,
+      );
   const existingByKey = new Map();
   for (const row of existingRes.rows || []) {
     existingByKey.set(row.ingredient_key, row);
@@ -292,6 +297,7 @@ async function syncMissingIngredientMappings(dbItems, { reRunAuto = false, userI
   return {
     insertedCount: toInsert.length,
     updatedAutoCount: toAutoUpdate.length,
+    rows: existingRes.rows || [],
   };
 }
 
@@ -302,22 +308,38 @@ export async function listIngredientMappings({
   status = "all",
   sortColumn = "recipe_count",
   sortDirection = "desc",
+  includeMeta = true,
   userId = null,
 } = {}) {
   await ensureIngredientMappingSchema();
-  const [dbItems, categories] = await Promise.all([
+  const [dbItems, categories, storedRes] = await Promise.all([
     loadPreparedDbItems(),
-    loadAllCategoriesForMapping(),
+    includeMeta ? loadAllCategoriesForMapping() : Promise.resolve(null),
+    q(
+      `SELECT ingredient_key, ingredient_name, item_id, mapping_status, updated_at
+         FROM public.recipe_ingredient_item_mappings`,
+    ),
   ]);
-  await syncMissingIngredientMappings(dbItems, { reRunAuto: false, userId });
+
+  let storedRows = storedRes.rows || [];
+  if (storedRows.length < UNIQUE_INGREDIENTS.length) {
+    const syncResult = await syncMissingIngredientMappings(dbItems, {
+      reRunAuto: false,
+      userId,
+      existingRows: storedRows,
+    });
+    if (syncResult.insertedCount > 0 || syncResult.updatedAutoCount > 0) {
+      const refreshed = await q(
+        `SELECT ingredient_key, ingredient_name, item_id, mapping_status, updated_at
+           FROM public.recipe_ingredient_item_mappings`,
+      );
+      storedRows = refreshed.rows || [];
+    }
+  }
 
   const dbItemById = new Map(dbItems.map((it) => [it.id, it]));
-  const storedRes = await q(
-    `SELECT ingredient_key, ingredient_name, item_id, mapping_status, updated_at
-       FROM public.recipe_ingredient_item_mappings`,
-  );
   const storedByKey = new Map();
-  for (const row of storedRes.rows || []) {
+  for (const row of storedRows) {
     storedByKey.set(row.ingredient_key, row);
   }
 
@@ -399,20 +421,23 @@ export async function listIngredientMappings({
   const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
   const start = (safePage - 1) * safePageSize;
 
-  return {
+  const payload = {
     rows: filtered.slice(start, start + safePageSize),
     total,
     page: safePage,
     pageSize: safePageSize,
     summary,
-    items: dbItems.map((it) => ({
+  };
+  if (includeMeta) {
+    payload.items = dbItems.map((it) => ({
       id: it.id,
       name: it.name,
       categoryId: it.categoryId,
       categoryName: it.categoryName,
-    })),
-    categories,
-  };
+    }));
+    payload.categories = categories || [];
+  }
+  return payload;
 }
 
 export async function setIngredientMappingCategoryAccepted({

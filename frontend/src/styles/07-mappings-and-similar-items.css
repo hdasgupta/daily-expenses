@@ -205,6 +205,53 @@ button.diet-secondary.whatsapp-share-btn:hover:not(:disabled) {
   flex-shrink: 0;
 }
 
+.ing-map-item-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 210px;
+  max-width: 320px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.ing-map-item-trigger.is-mapped {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ing-map-item-trigger:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, var(--card));
+}
+
+.ing-map-item-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ing-map-item-trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ing-map-item-trigger-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
 .ing-map-picker-list {
   display: flex;
   flex-direction: column;

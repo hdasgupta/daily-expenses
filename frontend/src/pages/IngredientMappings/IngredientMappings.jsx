@@ -63,8 +63,12 @@ export default function IngredientMappings() {
   const loadSeqRef = useRef(0);
   const initialLoadedRef = useRef(false);
 
-  const loadMappings = async ({ silent = initialLoadedRef.current } = {}) => {
-    if (!pagination.ready) return;
+  const metaLoadedRef = useRef(false);
+
+  const loadMappings = async ({
+    silent = initialLoadedRef.current,
+    includeMeta = !metaLoadedRef.current,
+  } = {}) => {
     const reqId = ++loadSeqRef.current;
     const params = new URLSearchParams({
       page: String(page),
@@ -73,6 +77,7 @@ export default function IngredientMappings() {
       status: statusFilter,
       sortColumn: String(pagination.sortColumn || "recipe_count"),
       sortDirection: String(pagination.sortDirection || "desc"),
+      includeMeta: includeMeta ? "1" : "0",
     });
     const res = await api(`/ingredient-mappings?${params.toString()}`, {
       loadingMessage: silent ? undefined : "Loading ingredient mappings…",
@@ -86,6 +91,9 @@ export default function IngredientMappings() {
     if (res?.summary) setSummary(res.summary);
     if (Array.isArray(res?.items)) setDbItems(res.items);
     if (Array.isArray(res?.categories)) setCategories(res.categories);
+    if (Array.isArray(res?.items) && Array.isArray(res?.categories)) {
+      metaLoadedRef.current = true;
+    }
   };
 
   useEffect(() => {
@@ -97,22 +105,11 @@ export default function IngredientMappings() {
     pagination.search,
     pagination.sortColumn,
     pagination.sortDirection,
-    pagination.ready,
   ]);
 
   useEffect(() => {
     setPage(1);
   }, [pagination.search, pagination.pageSize, statusFilter]);
-
-  const groupedItems = useMemo(() => {
-    const groups = new Map();
-    for (const item of dbItems) {
-      const cat = item.categoryName || "Other";
-      if (!groups.has(cat)) groups.set(cat, []);
-      groups.get(cat).push(item);
-    }
-    return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [dbItems]);
 
   const filteredPickerItems = useMemo(() => {
     const q = pickerSearch.trim().toLowerCase();
@@ -281,45 +278,26 @@ export default function IngredientMappings() {
                       </td>
                       <td>
                         <div className="ing-map-select-row">
-                          <select
-                            value={row.itemId ? String(row.itemId) : ""}
-                            disabled={isBusy}
-                            onChange={(e) => {
-                              const nextId = e.target.value;
-                              if (!nextId) {
-                                void updateRowMapping(row.ingredientKey, { action: "unmap" });
-                              } else {
-                                void updateRowMapping(row.ingredientKey, {
-                                  action: "manual",
-                                  itemId: Number(nextId),
-                                });
-                              }
-                            }}
-                          >
-                            <option value="">
-                              {isSkipped ? "— Skipped —" : "— Select database item —"}
-                            </option>
-                            {groupedItems.map(([catName, catItems]) => (
-                              <optgroup key={catName} label={catName}>
-                                {catItems.map((it) => (
-                                  <option key={it.id} value={String(it.id)}>
-                                    {it.name}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            ))}
-                          </select>
                           <button
                             type="button"
-                            className="secondary ing-map-pick-btn"
+                            className={`ing-map-item-trigger${row.itemId ? " is-mapped" : ""}`}
                             disabled={isBusy}
                             title="Search & pick database item"
                             onClick={() => {
                               setPickerRow(row);
-                              setPickerSearch(row.ingredientName.split("(")[0].trim());
+                              setPickerSearch(
+                                row.itemName || row.ingredientName.split("(")[0].trim(),
+                              );
                             }}
                           >
-                            <Search size={14} />
+                            <span className="ing-map-item-trigger-text">
+                              {row.itemName
+                                ? `${row.itemName}${row.categoryName ? ` · ${row.categoryName}` : ""}`
+                                : isSkipped
+                                  ? "— Skipped —"
+                                  : "— Select database item —"}
+                            </span>
+                            <Search size={14} className="ing-map-item-trigger-icon" />
                           </button>
                         </div>
                       </td>
@@ -465,7 +443,7 @@ export default function IngredientMappings() {
                               String(c.id) === String(cat.id) ? { ...c, accepted: nextVal } : c,
                             ),
                           );
-                          await loadMappings({ silent: true });
+                          await loadMappings({ silent: true, includeMeta: true });
                         } finally {
                           setSavingCatId("");
                         }
