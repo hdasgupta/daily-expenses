@@ -767,7 +767,8 @@ input[type="file"].expense-proof-file-input:disabled::-webkit-file-upload-button
 /* Keep horizontally frozen column headers frozen inside the floating sticky header overlay too */
 .global-sticky-thead-overlay th.cov-sticky-col,
 .global-sticky-thead-overlay th.inventory-col-item,
-.global-sticky-thead-overlay th.roles-sticky-col {
+.global-sticky-thead-overlay th.roles-sticky-col,
+.global-sticky-thead-overlay th.audit-pack-sticky-col {
   position: sticky !important;
   left: 0 !important;
   z-index: 6 !important;
@@ -812,4 +813,32 @@ thead .cov-sticky-col {
   -webkit-transform: translateZ(0);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+}
+
+/* Compact frozen first column for Audit Pack breakdown & stock-out tables */
+.audit-pack-compact-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.audit-pack-compact-table .audit-pack-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--card);
+  width: 120px;
+  min-width: 100px;
+  max-width: 140px;
+  white-space: normal;
+  word-break: break-word;
+  box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.14);
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.audit-pack-compact-table thead th.audit-pack-sticky-col {
+  z-index: 3;
+  background: var(--soft-strong, var(--soft));
 }

@@ -492,10 +492,10 @@ export default function AuditPack() {
                 </p>
               ) : (
                 <div className="table-scroll">
-                  <table className="data-table">
+                  <table className="data-table audit-pack-compact-table">
                     <thead>
                       <tr>
-                        <th>Category</th>
+                        <th className="audit-pack-sticky-col">Category</th>
                         <th>Items</th>
                         <th>Total</th>
                       </tr>
@@ -503,7 +503,7 @@ export default function AuditPack() {
                     <tbody>
                       {preview.categoryBreakdown.map((c) => (
                         <tr key={c.category}>
-                          <td>{c.category}</td>
+                          <td className="audit-pack-sticky-col">{c.category}</td>
                           <td>{c.count}</td>
                           <td style={{ whiteSpace: "nowrap" }}>
                             <strong>{money(c.total)}</strong>
@@ -524,10 +524,10 @@ export default function AuditPack() {
                 </p>
               ) : (
                 <div className="table-scroll">
-                  <table className="data-table">
+                  <table className="data-table audit-pack-compact-table">
                     <thead>
                       <tr>
-                        <th>Survivor</th>
+                        <th className="audit-pack-sticky-col">Survivor</th>
                         <th>Expenses</th>
                         <th>Total</th>
                       </tr>
@@ -535,7 +535,7 @@ export default function AuditPack() {
                     <tbody>
                       {preview.survivorBreakdown.map((sv) => (
                         <tr key={sv.survivorId || sv.survivorName}>
-                          <td>{sv.survivorName}</td>
+                          <td className="audit-pack-sticky-col">{sv.survivorName}</td>
                           <td>{sv.expenseCount}</td>
                           <td style={{ whiteSpace: "nowrap" }}>
                             <strong>{money(sv.totalAmount)}</strong>
@@ -553,10 +553,10 @@ export default function AuditPack() {
             <div className="card" style={{ display: "grid", gap: "0.5rem" }}>
               <h3 style={{ margin: 0, fontSize: "1rem" }}>Top Stock-Out Items (Diet Summary)</h3>
               <div className="table-scroll">
-                <table className="data-table">
+                <table className="data-table audit-pack-compact-table">
                   <thead>
                     <tr>
-                      <th>Item</th>
+                      <th className="audit-pack-sticky-col">Item</th>
                       <th>Txns</th>
                       <th>Total Stock-Out</th>
                     </tr>
@@ -564,7 +564,7 @@ export default function AuditPack() {
                   <tbody>
                     {preview.stockOutSummary.map((st, idx) => (
                       <tr key={`${st.item}-${st.unit}-${idx}`}>
-                        <td>{st.item}</td>
+                        <td className="audit-pack-sticky-col">{st.item}</td>
                         <td>{st.txnCount}</td>
                         <td style={{ whiteSpace: "nowrap" }}>
                           {st.totalQty} {st.unit}
