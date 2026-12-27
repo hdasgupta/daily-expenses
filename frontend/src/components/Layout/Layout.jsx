@@ -22,6 +22,7 @@ const OFFLINE_ALLOWED_PATHS = new Set([
   "/diet-chart",
   "/food-chart",
   "/recipe-master",
+  "/recipe-request",
 ]);
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";

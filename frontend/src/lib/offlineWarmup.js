@@ -127,6 +127,8 @@ export async function warmOfflineMasterData({ force = false } = {}) {
           api("/recipes", { silent: true, silentToast: true }).catch(() => null),
           api("/ingredient-mappings/skipped", { silent: true, silentToast: true }).catch(() => null),
           api("/recipe-master/preferences", { silent: true, silentToast: true }).catch(() => null),
+          api("/marketing-locations", { silent: true, silentToast: true }).catch(() => null),
+          api("/recipe-requests?status=all", { silent: true, silentToast: true }).catch(() => null),
           api(`/inventory?mode=diet-chart-stock-outs&date=${encodeURIComponent(todayIso)}`, {
             silent: true,
             silentToast: true,

@@ -19,6 +19,8 @@ import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import Modal from "../../components/Modal/Modal";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { api, showToast } from "../../lib/api";
+import { OFFLINE_QUEUE_EVENT, listOfflineJobs, removeOfflineJobWithDependents } from "../../lib/offlineJobQueue";
+import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import "./recipeRequest.css";
 
 const DIET_TIMINGS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
@@ -80,7 +82,18 @@ export default function RecipeRequest({ user }) {
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
   const [rejecting, setRejecting] = useState(false);
+  const isOffline = useOfflineStatus();
   const [statusFilter, setStatusFilter] = useState("all");
+  const [offlineJobs, setOfflineJobs] = useState([]);
+
+  const refreshOfflineJobs = useCallback(async () => {
+    const jobs = await listOfflineJobs();
+    const creates = jobs.filter((job) => {
+      const clean = String(job?.path || "").split("?")[0].toLowerCase();
+      return job.method === "POST" && clean === "/recipe-requests";
+    });
+    setOfflineJobs(creates);
+  }, []);
 
   // Form state
   const [requestDate, setRequestDate] = useState(() => todayIsoKolkata());
@@ -140,6 +153,22 @@ export default function RecipeRequest({ user }) {
   useEffect(() => {
     void loadRequests();
   }, [loadRequests]);
+
+  useEffect(() => {
+    void refreshOfflineJobs();
+    const onQueueChange = () => {
+      void refreshOfflineJobs();
+      void loadRequests();
+    };
+    window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+  }, [refreshOfflineJobs, loadRequests]);
+
+  useEffect(() => {
+    if (!isOffline) return;
+    const todayIso = todayIsoKolkata();
+    setRequestDate((prev) => (prev === todayIso ? prev : todayIso));
+  }, [isOffline]);
 
   useEffect(() => {
     const onUpdated = () => {
@@ -219,6 +248,7 @@ export default function RecipeRequest({ user }) {
       } catch {
         // ignore
       }
+      await refreshOfflineJobs();
       await loadRequests();
     } catch (err) {
       setFormError(err?.message || "Could not submit recipe request.");
@@ -271,8 +301,14 @@ export default function RecipeRequest({ user }) {
     if (!deleteTarget?.id) return;
     setDeleting(true);
     try {
-      await api(`/recipe-requests/${deleteTarget.id}`, { method: "DELETE" });
-      showToast("success", "Recipe request removed.");
+      if (deleteTarget.isOffline && deleteTarget.offlineJobId) {
+        await removeOfflineJobWithDependents(deleteTarget.offlineJobId);
+        await refreshOfflineJobs();
+        showToast("success", "Offline recipe request removed from queue.");
+      } else {
+        await api(`/recipe-requests/${deleteTarget.id}`, { method: "DELETE" });
+        showToast("success", "Recipe request removed.");
+      }
       setDeleteTarget(null);
       try {
         window.dispatchEvent(new CustomEvent("app:recipe-requests-updated"));
@@ -312,8 +348,12 @@ export default function RecipeRequest({ user }) {
               <input
                 type="date"
                 required
-                value={requestDate}
-                onChange={(e) => setRequestDate(e.target.value)}
+                disabled={isOffline}
+                value={isOffline ? todayIsoKolkata() : requestDate}
+                onChange={(e) => {
+                  if (isOffline) return;
+                  setRequestDate(e.target.value);
+                }}
               />
             </label>
 
@@ -463,13 +503,49 @@ export default function RecipeRequest({ user }) {
           </div>
         </div>
 
-        {loadingList ? (
-          <p className="recipe-request-empty">Loading recipe requests…</p>
-        ) : requests.length === 0 ? (
-          <p className="recipe-request-empty">No recipe requests found.</p>
-        ) : (
-          <div className="recipe-request-list">
-            {requests.map((item) => {
+        {(() => {
+          const todayIso = todayIsoKolkata();
+          const offlineRows = offlineJobs
+            .map((job) => {
+              let payload = null;
+              try {
+                payload = job.body ? JSON.parse(job.body) : null;
+              } catch {
+                payload = null;
+              }
+              if (!payload) return null;
+              const reqDate = String(payload.requestDate || todayIso).slice(0, 10);
+              if (isOffline && reqDate !== todayIso) return null;
+              return {
+                id: job.tempId || `offline:${job.id}`,
+                offlineJobId: job.id,
+                isOffline: true,
+                offlineStatus: job.status || "pending",
+                offlineError: job.lastError || null,
+                status: "pending",
+                source: payload.recipeId ? "recipe_master" : "custom",
+                requestDate: reqDate,
+                dietTiming: payload.dietTiming || "Lunch",
+                locationName: payload.locationName || "",
+                recipeName: payload.recipeName || "Recipe request",
+                notes: payload.notes || "",
+                requestedByName: user?.fullName || user?.name || "",
+                createdAt: job.createdAt || Date.now(),
+              };
+            })
+            .filter(Boolean)
+            .filter((row) => statusFilter === "all" || row.status === statusFilter);
+          const mergedRequests = [...offlineRows, ...requests];
+
+          if (loadingList && mergedRequests.length === 0) {
+            return <p className="recipe-request-empty">Loading recipe requests…</p>;
+          }
+          if (mergedRequests.length === 0) {
+            return <p className="recipe-request-empty">No recipe requests found.</p>;
+          }
+          return (
+            <div className="recipe-request-list">
+              {mergedRequests.map((item) => {
               const isPending = item.status === "pending";
               const isRejected = item.status === "rejected";
               const canDelete = isManagerOrAdmin || isPending || isRejected;
@@ -495,6 +571,18 @@ export default function RecipeRequest({ user }) {
                       <span className="recipe-request-source-tag">
                         {item.source === "recipe_master" ? "Recipe Master" : "Custom"}
                       </span>
+                      {item.isOffline ? (
+                        <span
+                          className={`offline-data-badge status-${item.offlineStatus || "pending"}`}
+                          title={
+                            item.offlineStatus === "failed"
+                              ? `Sync failed: ${item.offlineError || "Unknown error"}`
+                              : "Added offline — will sync automatically when back online"
+                          }
+                        >
+                          {item.offlineStatus === "failed" ? "Offline · Failed" : "Offline"}
+                        </span>
+                      ) : null}
                     </div>
                     <div className="recipe-request-meta">
                       <span>{formatDisplayDate(item.requestDate)}</span>
@@ -554,9 +642,10 @@ export default function RecipeRequest({ user }) {
                   </div>
                 </article>
               );
-            })}
-          </div>
-        )}
+              })}
+            </div>
+          );
+        })()}
       </section>
 
       <Modal
