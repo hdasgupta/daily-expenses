@@ -7,6 +7,7 @@ import express from "express";
 import cors from "cors";
 import { env, loadEnv } from "./config/env.js";
 import { initDb, pool } from "./db/index.js";
+import { cleanupUnusedTables } from "./db/cleanupUnusedTables.js";
 import { seedApplication } from "./services/bootstrapService.js";
 import { createRouter } from "./routes/index.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
@@ -240,6 +241,7 @@ async function start() {
 
     await initDb();
     await ensureOneTimeReportEmailSchedulerSchema();
+    await cleanupUnusedTables();
 
     console.log("Backend startup: database initialized");
 
