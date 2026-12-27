@@ -367,13 +367,16 @@ export async function api(path, options = {}) {
 
     if (!ok) {
       if (status === 401) {
-        responseCache.clear();
-        void clearOfflineCache();
-        window.dispatchEvent(
-          new CustomEvent("app:auth-expired", {
-            detail: { token },
-          }),
-        );
+        const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+        if (!isOfflineNow) {
+          responseCache.clear();
+          void clearOfflineCache();
+          window.dispatchEvent(
+            new CustomEvent("app:auth-expired", {
+              detail: { token },
+            }),
+          );
+        }
       }
 
       throw new Error(data?.error || `Request failed (${status}) for ${path}`);

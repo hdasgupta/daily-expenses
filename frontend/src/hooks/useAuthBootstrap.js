@@ -6,6 +6,7 @@
 
 import { useEffect } from "react";
 import { api, showToast } from "../lib/api";
+import { getOfflineCache, setOfflineCache } from "../lib/offlineCache";
 import { getRoleMismatchMessage, isUserAllowedInApp } from "../lib/appRole";
 import { isAuthenticatedRoute, routeForPath } from "../config/routes";
 import { normalizePermissions, normalizeUser } from "../lib/permissions";
@@ -46,6 +47,11 @@ export function useAuthBootstrap({
     };
 
     const expired = (event) => {
+      const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+      if (isOfflineNow) {
+        return;
+      }
+
       const eventToken = String(event?.detail?.token || "").trim();
       const currentToken = String(localStorage.getItem("token") || "").trim();
 
@@ -108,10 +114,114 @@ export function useAuthBootstrap({
     if (!token) {
       setChecking(false);
     } else {
+      const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+      const accountsSnapshot = getAccounts();
+      const activeAccountIdSnapshot = getActiveAccountId();
+      const activeAccountSnapshot =
+        accountsSnapshot.find((a) => String(a.id) === String(activeAccountIdSnapshot)) ||
+        accountsSnapshot[0] ||
+        null;
+
+      const applyRestoredUser = (rawProfile, { restoreRoute = true } = {}) => {
+        setRawMe(rawProfile);
+        const normalized = normalizeUser(rawProfile);
+        if (!isUserAllowedInApp(normalized?.role)) {
+          const message = getRoleMismatchMessage(normalized?.role);
+          localStorage.removeItem("token");
+          setUser(null);
+          setRawMe(null);
+          setAddingAccount(false);
+          setPath("/");
+          window.history.replaceState({}, "", "/");
+          showToast("error", message);
+          return false;
+        }
+        setUser(normalized);
+        const activeToken = localStorage.getItem("token");
+        if (activeToken && normalized?.email) {
+          upsertAccount(normalized, activeToken);
+          setAccounts(getAccounts());
+        } else if (activeToken && getAccounts().length === 0) {
+          migrateLegacyTokenAccount(normalized, activeToken);
+          setAccounts(getAccounts());
+        }
+        try {
+          localStorage.setItem(
+            "daily-expenses:error-user",
+            JSON.stringify({
+              fullName: normalized?.fullName || normalized?.full_name || null,
+              email: normalized?.email || null,
+            }),
+          );
+        } catch {
+          // Ignore storage failures
+        }
+        if (restoreRoute && normalizePath(window.location.pathname) === "/") {
+          const savedPath =
+            getStoredAuthenticatedPath() || String(normalized?.lastOpenedPath || "").trim();
+          if (savedPath && savedPath !== "/") {
+            const [savedRawPath] = savedPath.split("?");
+            const normalizedSavedPath = normalizePath(savedRawPath);
+            const savedRoute = routeForPath(normalizedSavedPath);
+            const savedPermissions = normalizePermissions(normalized?.permissions);
+            const savedRole = String(normalized?.role || "").trim().toLowerCase();
+            const roleOk =
+              savedRoute &&
+              (!savedRoute.guestOnly || savedRole === "guest") &&
+              (!savedRoute.adminOnly || savedRole === "admin") &&
+              (!savedRoute.managerOrAdminOnly ||
+                savedRole === "admin" ||
+                savedRole === "manager");
+            if (
+              savedRoute &&
+              roleOk &&
+              (savedRoute.alwaysAllowed ||
+                savedRole === "admin" ||
+                savedPermissions.includes(savedRoute.permission))
+            ) {
+              setLastSyncedServerPath(savedPath);
+              window.history.replaceState({}, "", savedPath);
+              setPath(normalizedSavedPath);
+            }
+          }
+        }
+        return true;
+      };
+
+      const tryRestoreOfflineSession = async () => {
+        try {
+          const cacheKey = `auth:me:${token.slice(-16)}`;
+          const hit = await getOfflineCache(cacheKey);
+          const cachedProfile = hit?.data || activeAccountSnapshot;
+          if (cachedProfile && (cachedProfile.email || cachedProfile.role)) {
+            applyRestoredUser(cachedProfile);
+            return true;
+          }
+        } catch {
+          // ignore
+        }
+        if (activeAccountSnapshot && (activeAccountSnapshot.email || activeAccountSnapshot.role)) {
+          applyRestoredUser(activeAccountSnapshot);
+          return true;
+        }
+        return false;
+      };
+
+      if (isOfflineNow) {
+        void tryRestoreOfflineSession().finally(() => setChecking(false));
+      } else {
       api("/me", {
         loadingMessage: "Checking your session…",
       })
         .then((nextUser) => {
+          try {
+            const activeToken = localStorage.getItem("token") || token;
+            if (activeToken && nextUser) {
+              void setOfflineCache(`auth:me:${activeToken.slice(-16)}`, nextUser);
+            }
+          } catch {
+            // ignore
+          }
           setRawMe(nextUser);
 
           const normalized = normalizeUser(nextUser);
@@ -231,9 +341,15 @@ export function useAuthBootstrap({
             );
           }
         })
+        .catch(async () => {
+          if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            await tryRestoreOfflineSession();
+          }
+        })
         .finally(() => {
           setChecking(false);
         });
+      }
     }
 
     return () => {
