@@ -21,6 +21,7 @@ import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { api, showToast } from "../../lib/api";
 import { OFFLINE_QUEUE_EVENT, listOfflineJobs, removeOfflineJobWithDependents } from "../../lib/offlineJobQueue";
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
+import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
 import "./recipeRequest.css";
 
 const DIET_TIMINGS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
@@ -107,6 +108,48 @@ export default function RecipeRequest({ user }) {
   const [formError, setFormError] = useState("");
 
   const loadLocationsAndRecipes = useCallback(async () => {
+    const extractRecipes = (raw) => {
+      if (Array.isArray(raw?.recipes)) return raw.recipes;
+      if (Array.isArray(raw)) return raw;
+      return [];
+    };
+
+    const readCachedRecipes = async () => {
+      try {
+        const ssRaw = sessionStorage.getItem("recipe-master:recipes-cache:v1");
+        if (ssRaw) {
+          const parsed = JSON.parse(ssRaw);
+          const list = extractRecipes(parsed);
+          if (list.length) return list;
+        }
+      } catch {
+        // ignore
+      }
+      try {
+        const lsRaw = localStorage.getItem("recipe-request:recipes-cache:v1");
+        if (lsRaw) {
+          const parsed = JSON.parse(lsRaw);
+          const list = extractRecipes(parsed);
+          if (list.length) return list;
+        }
+      } catch {
+        // ignore
+      }
+      try {
+        const hit = await getOfflineCache("recipes:catalog");
+        const list = extractRecipes(hit?.data);
+        if (list.length) return list;
+      } catch {
+        // ignore
+      }
+      return [];
+    };
+
+    const cachedRecipes = await readCachedRecipes();
+    if (cachedRecipes.length) {
+      setRecipes((prev) => (prev.length ? prev : cachedRecipes));
+    }
+
     try {
       const [locRes, recRes] = await Promise.all([
         api("/marketing-locations", { silent: true }).catch(() => null),
@@ -120,14 +163,26 @@ export default function RecipeRequest({ user }) {
       setLocations(locList);
       setLocationId((prev) => prev || (locList[0]?.id != null ? String(locList[0].id) : ""));
 
-      const recList = Array.isArray(recRes?.recipes)
-        ? recRes.recipes
-        : Array.isArray(recRes)
-          ? recRes
-          : [];
-      setRecipes(recList);
+      const recList = extractRecipes(recRes);
+      if (recList.length) {
+        setRecipes(recList);
+        try {
+          localStorage.setItem("recipe-request:recipes-cache:v1", JSON.stringify(recList));
+        } catch {
+          // ignore
+        }
+        try {
+          void setOfflineCache("recipes:catalog", recList);
+        } catch {
+          // ignore
+        }
+      } else if (cachedRecipes.length) {
+        setRecipes(cachedRecipes);
+      }
     } catch {
-      // handled silently
+      if (cachedRecipes.length) {
+        setRecipes(cachedRecipes);
+      }
     }
   }, []);
 

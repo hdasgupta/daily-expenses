@@ -124,7 +124,14 @@ export async function warmOfflineMasterData({ force = false } = {}) {
             silent: true,
             silentToast: true,
           }).catch(() => null),
-          api("/recipes", { silent: true, silentToast: true }).catch(() => null),
+          api("/recipes", { silent: true, silentToast: true })
+            .then(async (res) => {
+              if (res) {
+                await setOfflineCache("recipes:catalog", res);
+              }
+              return res;
+            })
+            .catch(() => null),
           api("/ingredient-mappings/skipped", { silent: true, silentToast: true }).catch(() => null),
           api("/recipe-master/preferences", { silent: true, silentToast: true }).catch(() => null),
           api("/marketing-locations", { silent: true, silentToast: true }).catch(() => null),
