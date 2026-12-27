@@ -31,14 +31,9 @@ import {
   clearStoredAuthenticatedPath,
   currentLocation,
   getStoredAuthenticatedPath,
-  isCapacitorNative,
   normalizePath,
-  pushNavHistoryEntry,
-  readNavHistory,
   storeAuthenticatedPath,
-  writeNavHistory,
 } from "./lib/navigationHistory";
-import { useSchedulerHeartbeat } from "./hooks/useSchedulerHeartbeat";
 import { useAuthBootstrap } from "./hooks/useAuthBootstrap";
 import { useNavigationSync } from "./hooks/useNavigationSync";
 import {

@@ -7,7 +7,6 @@
 import cron from "node-cron";
 import { q } from "../db/index.js";
 import { getDashboardDefinition, runDashboardReport } from "./dashboardReportService.js";
-import { buildScheduledReportPdf } from "./scheduledReportPdfService.js";
 import { sendReportEmail } from "./mailService.js";
 import { buildScheduledReportHtml } from "./emailReportHtmlService.js";
 import { signedObjectUrl } from "./storageService.js";

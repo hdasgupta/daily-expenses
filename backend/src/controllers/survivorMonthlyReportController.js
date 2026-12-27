@@ -5,7 +5,6 @@
  */
 
 import { getSurvivorMonthlyReport } from "../services/survivorMonthlyReportService.js";
-import { buildSurvivorMonthlyReportPdf } from "../services/survivorMonthlyReportPdfService.js";
 import { buildInteractiveHtmlReport } from "../services/interactiveTableHtmlService.js";
 
 export async function getMonthlyReport(req, res) {

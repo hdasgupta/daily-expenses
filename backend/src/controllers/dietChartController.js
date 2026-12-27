@@ -6,7 +6,6 @@
 
 import { assertEditorCanModifyRecord } from "../middleware/auth.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
-import { buildWeeklyDietChartPdf } from "../services/weeklyDietChartPdfService.js";
 import {
   buildDietChartRecipeExcel,
   enumerateDateRange,

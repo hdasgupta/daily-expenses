@@ -16,7 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
-  LocateFixed,
   Package,
   PackageX,
   Pin,
@@ -31,11 +30,9 @@ import { api, showToast } from "../../lib/api";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
-  formatLocationOptionLabel,
   getCurrentGpsPosition,
   isValidCoordinates,
   pickBestLocation,
-  recordLocationSelection,
 } from "../../lib/locationTracker";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";

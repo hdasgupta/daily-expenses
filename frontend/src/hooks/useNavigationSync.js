@@ -10,7 +10,6 @@ import { normalizePermissions } from "../lib/permissions";
 import {
   currentLocation,
   getStoredAuthenticatedPath,
-  isCapacitorNative,
   normalizePath,
   pushNavHistoryEntry,
   readNavHistory,

@@ -6,7 +6,6 @@
 
 import { q } from "../db/index.js";
 import { cleanConfig, buildReportPdfData } from "./reportService.js";
-import { buildReportPdf } from "./reportPdfService.js";
 import { sendReportEmail } from "./mailService.js";
 import { buildExpenseReportHtml } from "./emailReportHtmlService.js";
 import { notifyAdminFailure } from "./adminAlertService.js";

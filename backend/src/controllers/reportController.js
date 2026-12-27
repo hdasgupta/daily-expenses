@@ -15,7 +15,6 @@ import {
   shareSelection,
   unshareSelection,
 } from "../services/reportService.js";
-import { buildReportPdf } from "../services/reportPdfService.js";
 import { buildInteractiveHtmlReport } from "../services/interactiveTableHtmlService.js";
 import { sendReportEmail } from "../services/mailService.js";
 import { buildExpenseReportHtml } from "../services/emailReportHtmlService.js";

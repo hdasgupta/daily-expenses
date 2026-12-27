@@ -4,7 +4,7 @@
  * @exports MarketingLocations
  */
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import {
   ChevronDown,
@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
 import {
-  fetchLocationsWithGps,
   formatDistanceLabel,
   getCurrentGpsPosition,
   isValidCoordinates,

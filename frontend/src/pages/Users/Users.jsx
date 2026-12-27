@@ -11,7 +11,6 @@ import { ChevronDown, ChevronRight, Edit3, Plus, RotateCcw, Trash2 } from "lucid
 import { api } from "../../lib/api";
 import Pagination from "../../components/Pagination/Pagination";
 import PasswordField from "../../components/PasswordField/PasswordField";
-import Modal from "../../components/Modal/Modal";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import { usePagination } from "../../hooks/usePagination";
 import { useSwipePagination } from "../../hooks/useSwipePagination";

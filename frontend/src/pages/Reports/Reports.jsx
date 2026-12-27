@@ -49,7 +49,6 @@ import { api, downloadApiPostBlob, showToast } from "../../lib/api";
 import { saveOrOpenBlob } from "../../lib/download";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
 import WhatsAppIcon from "../../components/WhatsAppIcon/WhatsAppIcon";
-import { openRemoteFile } from "../../lib/download";
 import Pagination from "../../components/Pagination/Pagination";
 import { useSwipePagination } from "../../hooks/useSwipePagination";
 import Modal from "../../components/Modal/Modal";

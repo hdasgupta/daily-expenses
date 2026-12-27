@@ -30,7 +30,6 @@ import {
   Plus,
   RotateCcw,
   Search,
-  ShoppingBasket,
   Sparkles,
   ThumbsDown,
   ThumbsUp,

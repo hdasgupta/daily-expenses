@@ -13,7 +13,6 @@ import {
   clearStoredAuthenticatedPath,
   currentLocation,
   getStoredAuthenticatedPath,
-  isCapacitorNative,
   normalizePath,
   setLastSyncedServerPath,
   storeAuthenticatedPath,

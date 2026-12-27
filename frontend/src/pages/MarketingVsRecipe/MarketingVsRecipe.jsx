@@ -9,7 +9,6 @@ import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import {
   Calendar,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   ChevronUp,
   ClipboardList,
@@ -41,7 +40,7 @@ import { useSwipePagination } from "../../hooks/useSwipePagination";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
 import { usePagination } from "../../hooks/usePagination";
 import { formatInventoryAmount } from "../../lib/inventoryFormat";
-import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../../utils/dates";
+import { formatDateKolkata, todayKolkata } from "../../utils/dates";
 import "../DietChart/dietChart.css";
 
 const MEALS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
