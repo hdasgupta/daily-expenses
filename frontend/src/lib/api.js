@@ -111,6 +111,7 @@ const resolvedBaseUrl =
     : requestedBaseUrl;
 const baseUrl = resolvedBaseUrl.replace(/\/$/, "");
 initOfflineSync(baseUrl);
+let hadNetworkFailure = false;
 
 const TRANSIENT_STATUS_CODES = new Set([502, 503, 504]);
 
@@ -352,6 +353,10 @@ export async function api(path, options = {}) {
         );
       }
 
+      if (hadNetworkFailure && typeof window !== "undefined") {
+        hadNetworkFailure = false;
+        window.dispatchEvent(new CustomEvent("app:network-restored"));
+      }
       const text = await response.text();
       return {
         ok: response.ok,
@@ -446,6 +451,7 @@ export async function api(path, options = {}) {
   } catch (error) {
     const isFetchFailure = isNetworkError(error);
     if (isFetchFailure && typeof window !== "undefined") {
+      hadNetworkFailure = true;
       window.dispatchEvent(new CustomEvent("app:network-failure"));
     }
 

@@ -576,7 +576,7 @@ export async function refreshAllCachesOnReconnect() {
 let detectedOffline = typeof navigator !== "undefined" && navigator.onLine === false;
 let probingOnline = false;
 let lastOnlineProbeDispatchAt = 0;
-const ONLINE_PROBE_COOLDOWN_MS = 30 * 1000;
+const ONLINE_PROBE_COOLDOWN_MS = 15 * 1000;
 
 async function probeServerReachability() {
   if (probingOnline || !detectedOffline || !resolvedBaseUrl) return;
@@ -600,6 +600,7 @@ async function probeServerReachability() {
     if (res && res.ok) {
       detectedOffline = false;
       lastOnlineProbeDispatchAt = Date.now();
+      window.dispatchEvent(new CustomEvent("app:network-restored"));
       window.dispatchEvent(new Event("online"));
     }
   } catch {
@@ -634,9 +635,20 @@ export function initOfflineSync(apiBaseUrl) {
     emitToast("information", "You are offline. Cached data is shown and changes will be queued.");
   });
   window.addEventListener("app:network-failure", () => {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (!detectedOffline) {
       detectedOffline = true;
       emitQueueChange({ online: false });
+    }
+  });
+  window.addEventListener("app:network-restored", () => {
+    if (detectedOffline) {
+      detectedOffline = false;
+      lastOnlineProbeDispatchAt = Date.now();
+      emitQueueChange({ online: true });
+      void (async () => {
+        await flushOfflineQueue();
+        await refreshAllCachesOnReconnect();
+      })();
     }
   });
 
@@ -655,7 +667,7 @@ export function initOfflineSync(apiBaseUrl) {
     if (detectedOffline) {
       void probeServerReachability();
     }
-  }, 15000);
+  }, 8000);
 
   if (typeof navigator !== "undefined" && navigator.onLine) {
     void flushOfflineQueue();
