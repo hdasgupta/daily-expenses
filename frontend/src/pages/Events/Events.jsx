@@ -39,7 +39,7 @@ function formatDateTime(value) {
   }
 }
 
-export default function Events() {
+export default function Events({ user } = {}) {
   const [events, setEvents] = useState([]);
   const [users, setUsers] = useState([]);
   const [locations, setLocations] = useState([]);
@@ -47,11 +47,18 @@ export default function Events() {
   const [error, setError] = useState("");
   const [gpsReady, setGpsReady] = useState(false);
 
-  const [userId, setUserId] = useState("");
+  const [userId, setUserId] = useState(() => (user?.id != null ? String(user.id) : ""));
   const [date, setDate] = useState(() => todayKolkata());
   const [locationId, setLocationId] = useState("");
   const [action, setAction] = useState("");
   const userPickedLocRef = useRef(false);
+  const userPickedUserRef = useRef(false);
+
+  useEffect(() => {
+    if (!userPickedUserRef.current && user?.id != null && !userId) {
+      setUserId(String(user.id));
+    }
+  }, [user?.id, userId]);
 
   // Detect nearest location based on GPS on mount
   useEffect(() => {
@@ -152,7 +159,13 @@ export default function Events() {
       >
         <label className="field-stack">
           <span>User</span>
-          <select value={userId} onChange={(e) => setUserId(e.target.value)}>
+          <select
+            value={userId}
+            onChange={(e) => {
+              userPickedUserRef.current = true;
+              setUserId(e.target.value);
+            }}
+          >
             <option value="">All users</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
@@ -226,7 +239,9 @@ export default function Events() {
                 const badgeStyle = ACTION_BADGE_STYLE[ev.action] || {};
                 return (
                   <tr key={ev.id}>
-                    <td style={{ whiteSpace: "nowrap" }}>{formatDateTime(ev.event_at)}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {formatDateTime(ev.event_at || ev.created_at || ev.updated_at)}
+                    </td>
                     <td style={{ whiteSpace: "nowrap" }}>
                       {String(ev.event_date || "").slice(0, 10) || "—"}
                     </td>
