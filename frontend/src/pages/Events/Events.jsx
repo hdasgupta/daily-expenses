@@ -5,7 +5,9 @@
  * @exports default Events
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Pagination from "../../components/Pagination/Pagination";
+import { usePagination } from "../../hooks/usePagination";
 import { RefreshCw, Activity, MapPin } from "lucide-react";
 import { api } from "../../lib/api";
 import { todayKolkata } from "../../utils/dates";
@@ -58,6 +60,8 @@ export default function Events({ user } = {}) {
   const [date, setDate] = useState(() => todayKolkata());
   const [locationId, setLocationId] = useState("");
   const [action, setAction] = useState("");
+  const [page, setPage] = useState(1);
+  const pagination = usePagination("events", "event_at", "desc");
   const userPickedLocRef = useRef(false);
   const userPickedUserRef = useRef(false);
 
@@ -120,9 +124,59 @@ export default function Events({ user } = {}) {
   }, [userId, date, locationId, action, locations.length]);
 
   useEffect(() => {
+    setPage(1);
+  }, [userId, date, locationId, action, pagination.search, pagination.pageSize]);
+
+  useEffect(() => {
     if (!gpsReady) return;
     void loadEvents();
   }, [gpsReady, loadEvents]);
+
+  const filteredEvents = useMemo(() => {
+    const q = String(pagination.search || "").trim().toLowerCase();
+    const list = !q
+      ? events
+      : events.filter((ev) => {
+          const pageName = TABLE_PAGE_NAMES[ev.table_name] || ev.table_name || "";
+          return [
+            ev.username,
+            ev.location_name,
+            ev.action,
+            pageName,
+            ev.record_id,
+            ev.summary,
+            ev.event_date,
+          ]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q));
+        });
+
+    const sortCol = pagination.sortColumn || "event_at";
+    const dir = pagination.sortDirection === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => {
+      if (sortCol === "event_at") {
+        const ta = new Date(a.event_at || a.created_at || a.updated_at || 0).getTime();
+        const tb = new Date(b.event_at || b.created_at || b.updated_at || 0).getTime();
+        return (ta - tb) * dir;
+      }
+      const va = String(
+        sortCol === "page" ? TABLE_PAGE_NAMES[a.table_name] || a.table_name || "" : a[sortCol] || "",
+      ).toLowerCase();
+      const vb = String(
+        sortCol === "page" ? TABLE_PAGE_NAMES[b.table_name] || b.table_name || "" : b[sortCol] || "",
+      ).toLowerCase();
+      return va.localeCompare(vb) * dir;
+    });
+  }, [events, pagination.search, pagination.sortColumn, pagination.sortDirection]);
+
+  const totalEvents = filteredEvents.length;
+  const effectivePageSize = Math.max(1, Number(pagination.pageSize) || 10);
+  const pageCount = Math.max(1, Math.ceil(totalEvents / effectivePageSize));
+  const safePage = Math.min(Math.max(1, page), pageCount);
+  const visibleEvents = useMemo(() => {
+    const start = (safePage - 1) * effectivePageSize;
+    return filteredEvents.slice(start, start + effectivePageSize);
+  }, [filteredEvents, safePage, effectivePageSize]);
 
   return (
     <div className="page-stack">
@@ -228,21 +282,24 @@ export default function Events({ user } = {}) {
             No events found for the selected filters.
           </p>
         ) : (
-          <table className="data-table" style={{ width: "100%", borderCollapse: "collapse" }}>
+          <table
+            className="data-table"
+            style={{ width: "100%", minWidth: 980, borderCollapse: "collapse" }}
+          >
             <thead>
               <tr>
-                <th style={{ textAlign: "left" }}>Timestamp (IST)</th>
-                <th style={{ textAlign: "left" }}>Date</th>
-                <th style={{ textAlign: "left" }}>User</th>
-                <th style={{ textAlign: "left" }}>Location</th>
-                <th style={{ textAlign: "left" }}>Action</th>
-                <th style={{ textAlign: "left" }}>Page</th>
-                <th style={{ textAlign: "left" }}>Record</th>
-                <th style={{ textAlign: "left" }}>Summary</th>
+                <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>Timestamp (IST)</th>
+                <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>Date</th>
+                <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>User</th>
+                <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>Location</th>
+                <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>Action</th>
+                <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>Page</th>
+                <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>Record</th>
+                <th style={{ textAlign: "left", minWidth: 360, width: "38%" }}>Summary</th>
               </tr>
             </thead>
             <tbody>
-              {events.map((ev) => {
+              {visibleEvents.map((ev) => {
                 const badgeStyle = ACTION_BADGE_STYLE[ev.action] || {};
                 return (
                   <tr key={ev.id}>
@@ -272,7 +329,9 @@ export default function Events({ user } = {}) {
                     </td>
                     <td>{TABLE_PAGE_NAMES[ev.table_name] || ev.table_name}</td>
                     <td>{ev.record_id ? `#${ev.record_id}` : "—"}</td>
-                    <td>{ev.summary}</td>
+                    <td style={{ minWidth: 360, width: "38%", whiteSpace: "normal", lineHeight: 1.4 }}>
+                      {ev.summary}
+                    </td>
                   </tr>
                 );
               })}
@@ -280,6 +339,27 @@ export default function Events({ user } = {}) {
           </table>
         )}
       </div>
+
+      <Pagination
+        page={safePage}
+        total={totalEvents}
+        pageSize={effectivePageSize}
+        setPage={setPage}
+        setPageSize={pagination.setPageSize}
+        search={pagination.search}
+        setSearch={pagination.setSearch}
+        sortColumn={pagination.sortColumn || "event_at"}
+        sortDirection={pagination.sortDirection || "desc"}
+        setSort={pagination.setSort}
+        sortOptions={[
+          { value: "event_at", label: "Timestamp" },
+          { value: "event_date", label: "Date" },
+          { value: "username", label: "User" },
+          { value: "action", label: "Action" },
+          { value: "page", label: "Page" },
+        ]}
+        resetKey={`${userId}|${date}|${locationId}|${action}`}
+      />
     </div>
   );
 }
