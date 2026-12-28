@@ -1,7 +1,8 @@
 /**
  * @file backend/src/controllers/eventsController.js
  * @description Admin-only Events API that scans existing transaction tables
- * (marketing_list_items, expenses, inventory_transactions, food_chart_entries) directly with no extra table.
+ * (marketing_list_items, expenses, inventory_transactions, food_chart_entries) using
+ * created_by, created_at, updated_by, and updated_at columns to emit ADD / MODIFY / DELETE events.
  * @exports listEvents
  */
 
@@ -29,72 +30,118 @@ export async function listEvents(req, res, next) {
     };
 
     const userCond = (col) => (filterUserId ? `AND ${col} = ${bind(filterUserId)}` : "");
-    const dateCond = (col) => (filterDate ? `AND ${col} = ${bind(filterDate)}` : "");
+    const dateCond = (tsCol) =>
+      filterDate
+        ? `AND (${tsCol} AT TIME ZONE 'Asia/Kolkata')::date = ${bind(filterDate)}::date`
+        : "";
     const locCond = (col) => (filterLocationId ? `AND ${col} = ${bind(filterLocationId)}` : "");
 
     const sql = `
       WITH combined AS (
-        -- 1. Marketing List Items
+        -- 1a. Marketing List Items (ADD via created_by / created_at)
         SELECT
-          ('ml-' || m.id || '-' || CASE WHEN m.status = 'removed' THEN 'del' WHEN m.updated_at > m.created_at + interval '1 second' THEN 'mod' ELSE 'add' END) AS id,
-          m.purchase_date::text AS event_date,
+          ('ml-add-' || m.id) AS id,
+          (m.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
+          m.created_by AS user_id,
+          u.full_name AS username,
+          r.name AS role,
+          m.location_id AS location_id,
+          loc.name AS location_name,
+          'ADD' AS action,
+          'marketing_list_items' AS table_name,
+          m.id::text AS record_id,
+          (m.item_name || COALESCE(' (' || m.quantity || ')', '') || ' — added (status: ' || m.status || ')') AS summary,
+          m.created_at AS event_at
+        FROM public.marketing_list_items m
+        LEFT JOIN public.users u ON u.id = m.created_by
+        LEFT JOIN public.roles r ON r.id = u.role_id
+        LEFT JOIN public.marketing_locations loc ON loc.id = m.location_id
+        WHERE 1=1
+          ${dateCond("m.created_at")}
+          ${userCond("m.created_by")}
+          ${locCond("m.location_id")}
+
+        UNION ALL
+
+        -- 1b. Marketing List Items (MODIFY / DELETE via updated_by / updated_at)
+        SELECT
+          ('ml-upd-' || m.id) AS id,
+          (m.updated_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
           COALESCE(m.updated_by, m.created_by) AS user_id,
           u.full_name AS username,
           r.name AS role,
           m.location_id AS location_id,
           loc.name AS location_name,
-          CASE
-            WHEN m.status = 'removed' THEN 'DELETE'
-            WHEN m.updated_at > m.created_at + interval '1 second' THEN 'MODIFY'
-            ELSE 'ADD'
-          END AS action,
+          CASE WHEN m.status = 'removed' THEN 'DELETE' ELSE 'MODIFY' END AS action,
           'marketing_list_items' AS table_name,
           m.id::text AS record_id,
-          (m.item_name || COALESCE(' (' || m.quantity || ')', '') || ' — status: ' || m.status) AS summary,
-          GREATEST(m.created_at, m.updated_at) AS event_at
+          (m.item_name || COALESCE(' (' || m.quantity || ')', '') || ' — ' || CASE WHEN m.status = 'removed' THEN 'removed' ELSE 'updated (status: ' || m.status || ')' END) AS summary,
+          m.updated_at AS event_at
         FROM public.marketing_list_items m
         LEFT JOIN public.users u ON u.id = COALESCE(m.updated_by, m.created_by)
         LEFT JOIN public.roles r ON r.id = u.role_id
         LEFT JOIN public.marketing_locations loc ON loc.id = m.location_id
-        WHERE 1=1
-          ${dateCond("m.purchase_date")}
+        WHERE (m.updated_at > m.created_at + interval '1 second' OR m.status = 'removed')
+          ${dateCond("m.updated_at")}
           ${userCond("COALESCE(m.updated_by, m.created_by)")}
           ${locCond("m.location_id")}
 
         UNION ALL
 
-        -- 2. Expenses
+        -- 2a. Expenses (ADD via created_by / created_at)
         SELECT
-          ('exp-' || e.id) AS id,
-          e.expense_date::text AS event_date,
+          ('exp-add-' || e.id) AS id,
+          (e.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
           e.created_by AS user_id,
           u.full_name AS username,
           r.name AS role,
           NULL::bigint AS location_id,
           NULL::text AS location_name,
-          CASE
-            WHEN e.updated_at > e.created_at + interval '1 second' THEN 'MODIFY'
-            ELSE 'ADD'
-          END AS action,
+          'ADD' AS action,
           'expenses' AS table_name,
           e.id::text AS record_id,
           (COALESCE(it.name, e.other_item, 'Expense') || ' — ₹' || e.total_cost || ' (' || e.expense_type || ')') AS summary,
-          GREATEST(e.created_at, e.updated_at) AS event_at
+          e.created_at AS event_at
         FROM public.expenses e
         LEFT JOIN public.users u ON u.id = e.created_by
         LEFT JOIN public.roles r ON r.id = u.role_id
         LEFT JOIN public.items it ON it.id = e.item_id
         WHERE 1=1
-          ${dateCond("e.expense_date")}
+          ${dateCond("e.created_at")}
           ${userCond("e.created_by")}
           ${filterLocationId ? "AND 1=0" : ""}
 
         UNION ALL
 
-        -- 3. Inventory Transactions
+        -- 2b. Expenses (MODIFY via updated_at)
         SELECT
-          ('inv-' || t.id) AS id,
-          t.txn_date::text AS event_date,
+          ('exp-upd-' || e.id) AS id,
+          (e.updated_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
+          e.created_by AS user_id,
+          u.full_name AS username,
+          r.name AS role,
+          NULL::bigint AS location_id,
+          NULL::text AS location_name,
+          'MODIFY' AS action,
+          'expenses' AS table_name,
+          e.id::text AS record_id,
+          (COALESCE(it.name, e.other_item, 'Expense') || ' — updated ₹' || e.total_cost || ' (' || e.expense_type || ')') AS summary,
+          e.updated_at AS event_at
+        FROM public.expenses e
+        LEFT JOIN public.users u ON u.id = e.created_by
+        LEFT JOIN public.roles r ON r.id = u.role_id
+        LEFT JOIN public.items it ON it.id = e.item_id
+        WHERE e.updated_at > e.created_at + interval '1 second'
+          ${dateCond("e.updated_at")}
+          ${userCond("e.created_by")}
+          ${filterLocationId ? "AND 1=0" : ""}
+
+        UNION ALL
+
+        -- 3. Inventory Transactions (ADD via created_by / created_at)
+        SELECT
+          ('inv-add-' || t.id) AS id,
+          (t.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
           t.created_by AS user_id,
           u.full_name AS username,
           r.name AS role,
@@ -111,16 +158,16 @@ export async function listEvents(req, res, next) {
         LEFT JOIN public.items it ON it.id = t.item_id
         LEFT JOIN public.marketing_locations loc ON loc.id = t.location_id
         WHERE 1=1
-          ${dateCond("t.txn_date")}
+          ${dateCond("t.created_at")}
           ${userCond("t.created_by")}
           ${locCond("t.location_id")}
 
         UNION ALL
 
-        -- 4. Diet Chart Entries (food_chart_entries)
+        -- 4. Diet Chart Entries (ADD via user_id / created_at)
         SELECT
-          ('fc-' || f.id) AS id,
-          f.chart_date::text AS event_date,
+          ('fc-add-' || f.id) AS id,
+          (f.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
           f.user_id AS user_id,
           u.full_name AS username,
           r.name AS role,
@@ -135,7 +182,7 @@ export async function listEvents(req, res, next) {
         LEFT JOIN public.users u ON u.id = f.user_id
         LEFT JOIN public.roles r ON r.id = u.role_id
         WHERE 1=1
-          ${dateCond("f.chart_date")}
+          ${dateCond("f.created_at")}
           ${userCond("f.user_id")}
           ${filterLocationId ? "AND 1=0" : ""}
       )
