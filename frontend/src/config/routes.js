@@ -86,6 +86,7 @@ import StockOutVariance from "../pages/StockOutVariance/StockOutVariance";
 import AuditPack from "../pages/AuditPack/AuditPack";
 import Holidays from "../pages/Holidays/Holidays";
 import DatabaseBackup from "../pages/DatabaseBackup/DatabaseBackup";
+import Events from "../pages/Events/Events";
 import Faq from "../pages/Faq/Faq";
 
 export const routes = {
