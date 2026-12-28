@@ -215,8 +215,15 @@ export default function RecipeRequest({ user }) {
       void refreshOfflineJobs();
       void loadRequests();
     };
+    const onOnlineRefresh = () => {
+      void loadRequests();
+    };
     window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
-    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+    window.addEventListener("online", onOnlineRefresh);
+    return () => {
+      window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+      window.removeEventListener("online", onOnlineRefresh);
+    };
   }, [refreshOfflineJobs, loadRequests]);
 
   useEffect(() => {

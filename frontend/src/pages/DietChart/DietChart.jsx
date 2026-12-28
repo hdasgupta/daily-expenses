@@ -1544,12 +1544,24 @@ export default function DietChart({ user } = {}) {
   }, [loadDietChartStockOuts]);
 
   useEffect(() => {
-    const onQueueChange = () => {
+    const onQueueChange = (e) => {
       void loadDietChartStockOuts();
+      const d = e?.detail || {};
+      if (Number(d.succeeded || 0) > 0 || d.syncing === false || d.online === true) {
+        load();
+      }
+    };
+    const onOnlineRefresh = () => {
+      void loadDietChartStockOuts();
+      load();
     };
     window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
-    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
-  }, [loadDietChartStockOuts]);
+    window.addEventListener("online", onOnlineRefresh);
+    return () => {
+      window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+      window.removeEventListener("online", onOnlineRefresh);
+    };
+  }, [loadDietChartStockOuts, load]);
 
   useEffect(() => {
     if (!ingStockOutOpen || !ingStockOutForm.categoryId) {

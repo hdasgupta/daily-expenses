@@ -782,12 +782,20 @@ export default function Inventory({ user }) {
     void refreshOfflineInventoryJobs();
     const onQueueChange = (e) => {
       void refreshOfflineInventoryJobs();
-      if (e?.detail?.succeeded > 0 && !e?.detail?.syncing) {
+      const d = e?.detail || {};
+      if (Number(d.succeeded || 0) > 0 || d.syncing === false || d.online === true) {
         void loadInventory(true);
       }
     };
+    const onOnlineRefresh = () => {
+      void loadInventory(true);
+    };
     window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
-    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+    window.addEventListener("online", onOnlineRefresh);
+    return () => {
+      window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+      window.removeEventListener("online", onOnlineRefresh);
+    };
   }, [refreshOfflineInventoryJobs, loadInventory]);
 
   const offlineTxnRows = useMemo(() => {

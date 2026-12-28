@@ -1209,16 +1209,27 @@ export default function MarketingList({ user, navigate }) {
     return { dateLocationCount: count, dateLocationCategoryCounts: byCat };
   }, [rows, form.purchaseDate, form.locationId, showingAllUnpurchased]);
 
+  const loadRef = useRef(load);
+  loadRef.current = load;
+
   useEffect(() => {
     void refreshOfflineJobs();
     const onQueueChange = (e) => {
       void refreshOfflineJobs();
-      if (Number(e?.detail?.succeeded || 0) > 0) {
-        void load();
+      const d = e?.detail || {};
+      if (Number(d.succeeded || 0) > 0 || d.syncing === false || d.online === true) {
+        void loadRef.current?.();
       }
     };
+    const onOnlineRefresh = () => {
+      void loadRef.current?.();
+    };
     window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
-    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+    window.addEventListener("online", onOnlineRefresh);
+    return () => {
+      window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
+      window.removeEventListener("online", onOnlineRefresh);
+    };
   }, [refreshOfflineJobs]);
 
   const offlineMarketingRows = useMemo(() => {
