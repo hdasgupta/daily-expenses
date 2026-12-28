@@ -320,6 +320,7 @@ export const navItems = [
   },
   {
     group: "Administration",
+    subGroup: "Users",
     path: "/add-user",
     label: "Add users",
     icon: UserRound,
@@ -327,6 +328,7 @@ export const navItems = [
   },
   {
     group: "Administration",
+    subGroup: "Users",
     path: "/roles",
     label: "Roles",
     icon: KeyRound,
@@ -335,6 +337,7 @@ export const navItems = [
   },
   {
     group: "Administration",
+    subGroup: "Users",
     path: "/page-access",
     label: "Page Access",
     icon: ShieldCheck,
