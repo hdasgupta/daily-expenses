@@ -825,7 +825,8 @@ export default function DietChart({ user } = {}) {
           return hitLoc?.data || hitBase?.data || hitPlanned?.data || null;
         };
 
-        const [cats, uList, fetchedLastRes, fetchedBalRes] = await Promise.all([
+        const plannedQs = new URLSearchParams({ recipeName: recName });
+        const [cats, uList, fetchedLastRes, fetchedPlannedRes, fetchedBalRes] = await Promise.all([
           marketingCategories.length
             ? Promise.resolve(marketingCategories)
             : api("/meta/categories", { silent: true }).catch(() => []),
@@ -845,18 +846,35 @@ export default function DietChart({ user } = {}) {
               return res;
             })
             .catch(() => null),
+          api(`/inventory?mode=recipe-planned-stock-out&${plannedQs.toString()}`, {
+            silent: true,
+          })
+            .then(async (res) => {
+              if (!offlineNow && res && typeof res === "object") {
+                await setOfflineCache(`inventory:recipe-planned-stock-out:${recKey}`, res);
+              }
+              return res;
+            })
+            .catch(() => null),
           offlineNow
             ? Promise.resolve(null)
             : api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
         ]);
-        const cachedLastRes =
-          Array.isArray(fetchedLastRes?.items) && fetchedLastRes.items.length
-            ? fetchedLastRes
+        const hasItems = (obj) => Array.isArray(obj?.items) && obj.items.length > 0;
+        const cachedLastRes = hasItems(fetchedLastRes)
+          ? fetchedLastRes
+          : hasItems(fetchedPlannedRes)
+            ? { ...fetchedPlannedRes, source: fetchedPlannedRes.source || "recipe_planned" }
             : await getCachedLastStockOut();
+        const todayOfflineRes = !hasItems(cachedLastRes)
+          ? await getOfflineTodayStockOutForRecipe(recName, mealName, cats)
+          : null;
         const lastRes =
-          (Array.isArray(cachedLastRes?.items) && cachedLastRes.items.length ? cachedLastRes : null) ||
-          (await getOfflineTodayStockOutForRecipe(recName, mealName, cats)) ||
-          cachedLastRes;
+          (hasItems(cachedLastRes) ? cachedLastRes : null) ||
+          (hasItems(todayOfflineRes) ? todayOfflineRes : null) ||
+          (cachedLastRes?.items ? cachedLastRes : null) ||
+          todayOfflineRes ||
+          null;
         const balRes =
           Array.isArray(fetchedBalRes?.rows) ? fetchedBalRes : await getOfflineCachedBalances();
         if (cancelled) return;
