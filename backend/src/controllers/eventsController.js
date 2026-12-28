@@ -109,7 +109,6 @@ export async function listEvents(req, res, next) {
         WHERE 1=1
           ${dateCond("e.created_at")}
           ${userCond("e.created_by")}
-          ${filterLocationId ? "AND 1=0" : ""}
 
         UNION ALL
 
@@ -134,7 +133,6 @@ export async function listEvents(req, res, next) {
         WHERE e.updated_at > e.created_at + interval '1 second'
           ${dateCond("e.updated_at")}
           ${userCond("e.created_by")}
-          ${filterLocationId ? "AND 1=0" : ""}
 
         UNION ALL
 
@@ -171,20 +169,21 @@ export async function listEvents(req, res, next) {
           f.user_id AS user_id,
           u.full_name AS username,
           r.name AS role,
-          NULL::bigint AS location_id,
-          NULL::text AS location_name,
+          f.location_id AS location_id,
+          loc.name AS location_name,
           'ADD' AS action,
           'food_chart_entries' AS table_name,
           f.id::text AS record_id,
-          (f.meal || ': ' || COALESCE(f.recipe_snapshot->>'recipeName', f.recipe_snapshot->>'name', 'Recipe')) AS summary,
+          (f.meal || ': ' || COALESCE(f.recipe_snapshot->>'recipeName', f.recipe_snapshot->>'name', 'Recipe') || ' [for ' || f.chart_date::text || ']') AS summary,
           f.created_at AS event_at
         FROM public.food_chart_entries f
         LEFT JOIN public.users u ON u.id = f.user_id
         LEFT JOIN public.roles r ON r.id = u.role_id
+        LEFT JOIN public.marketing_locations loc ON loc.id = f.location_id
         WHERE 1=1
           ${dateCond("f.created_at")}
           ${userCond("f.user_id")}
-          ${filterLocationId ? "AND 1=0" : ""}
+          ${filterLocationId ? `AND (f.location_id = ${bind(filterLocationId)} OR f.location_id IS NULL)` : ""}
       )
       SELECT *
       FROM combined
