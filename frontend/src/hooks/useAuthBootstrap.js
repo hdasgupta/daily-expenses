@@ -363,15 +363,7 @@ export function useAuthBootstrap({
             }
           }
         })
-        .catch((error) => {
-          /*
-           * Only an actual authentication
-           * failure should log the user out.
-           *
-           * A temporary network/backend
-           * failure should not destroy the
-           * current page or filled form.
-           */
+        .catch(async (error) => {
           const message = String(error?.message || "").toLowerCase();
 
           const authenticationFailure =
@@ -383,26 +375,10 @@ export function useAuthBootstrap({
           if (authenticationFailure) {
             expired();
           } else {
-            /*
-             * Keep the authenticated
-             * application state if the
-             * backend is temporarily
-             * unavailable during resume.
-             */
             console.warn(
-              "Unable to refresh the session while restoring the app. Keeping the current page.",
+              "Unable to refresh the session while restoring the app. Restoring offline session.",
               error,
             );
-          }
-        })
-        .catch(async (error) => {
-          const msg = String(error?.message || "").toLowerCase();
-          const isAuthFail =
-            msg.includes("invalid or expired token") ||
-            msg.includes("authentication required") ||
-            msg.includes("account is unavailable") ||
-            msg.includes("request failed (401)");
-          if (!isAuthFail) {
             await tryRestoreOfflineSession();
           }
         })
