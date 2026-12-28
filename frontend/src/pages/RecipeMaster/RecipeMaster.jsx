@@ -1786,9 +1786,9 @@ export default function RecipeMaster({ user }) {
             type="button"
             className="diet-secondary"
             style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
-            disabled={loading || refreshing}
+            disabled={isOffline || loading || refreshing}
             onClick={() => void loadRecipesData({ bypassCache: true, showSuccessToast: true })}
-            title="Refresh recipes"
+            title={isOffline ? "Unavailable offline" : "Refresh recipes"}
             aria-label="Refresh recipes"
           >
             <RefreshCw size={15} className={refreshing ? "spin" : ""} />
@@ -1798,7 +1798,7 @@ export default function RecipeMaster({ user }) {
             type="button"
             className="diet-secondary"
             style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
-            disabled={loading || !filtered.length}
+            disabled={isOffline || loading || !filtered.length}
             onClick={() => {
               try {
                 const html = buildRecipeMasterHtml({
@@ -1813,7 +1813,7 @@ export default function RecipeMaster({ user }) {
                 showToast("error", err?.message || "Failed to export Recipe Master HTML.");
               }
             }}
-            title={`Download ${filtered.length} recipe(s) as offline interactive HTML`}
+            title={isOffline ? "Unavailable offline" : `Download ${filtered.length} recipe(s) as offline interactive HTML`}
           >
             <Download size={15} />
             Download HTML

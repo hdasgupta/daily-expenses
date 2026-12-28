@@ -1207,8 +1207,13 @@ export default function Inventory({ user }) {
             type="button"
             className="secondary"
             style={{ whiteSpace: "nowrap", flexShrink: 0 }}
+            disabled={isOffline}
             onClick={() => setCatVisModalOpen(true)}
-            title="Choose which categories or items are shown in Inventory"
+            title={
+              isOffline
+                ? "Unavailable offline"
+                : "Choose which categories or items are shown in Inventory"
+            }
           >
             <SlidersHorizontal size={15} />
             Visibility
@@ -1217,8 +1222,13 @@ export default function Inventory({ user }) {
             type="button"
             className="secondary"
             style={{ whiteSpace: "nowrap", flexShrink: 0 }}
+            disabled={isOffline}
             onClick={() => setRecipeCatModalOpen(true)}
-            title="Mark categories required to cook recipes (auto-shows food timing & recipe note on Stock Out)"
+            title={
+              isOffline
+                ? "Unavailable offline"
+                : "Mark categories required to cook recipes (auto-shows food timing & recipe note on Stock Out)"
+            }
           >
             <Utensils size={15} />
             Categories for Recipes

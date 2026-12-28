@@ -2708,24 +2708,35 @@ export default function Expense({ user } = {}) {
             <button
               type="button"
               className="secondary"
+              disabled={isOffline}
               onClick={() => openAnomalyScanModal()}
-              title="Scan past expenses for duplicates and headcount allocation deviations"
+              title={
+                isOffline
+                  ? "Unavailable offline"
+                  : "Scan past expenses for duplicates and headcount allocation deviations"
+              }
             >
               <AlertTriangle size={15} /> Check Anomalies
             </button>
             <button
               type="button"
               className="secondary"
+              disabled={isOffline}
               onClick={() => void openDedupePdfModal()}
-              title="Scan for duplicate proof PDFs by content"
+              title={isOffline ? "Unavailable offline" : "Scan for duplicate proof PDFs by content"}
             >
               <FileText size={15} /> Dedup Proofs
             </button>
             <button
               type="button"
               className="secondary"
+              disabled={isOffline}
               onClick={() => void openUnlinkedPdfModal()}
-              title="Scan for proof PDFs not linked to any expense and delete all"
+              title={
+                isOffline
+                  ? "Unavailable offline"
+                  : "Scan for proof PDFs not linked to any expense and delete all"
+              }
             >
               <Trash2 size={15} /> Unlinked Proofs
             </button>

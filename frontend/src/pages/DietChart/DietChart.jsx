@@ -2654,13 +2654,15 @@ export default function DietChart({ user } = {}) {
             type="button"
             className="diet-secondary"
             disabled={
-              isSelectedDateLocked || autoAdding || loading || hasRecipesForSelectedDateAndLocation
+              isOffline || isSelectedDateLocked || autoAdding || loading || hasRecipesForSelectedDateAndLocation
             }
             onClick={() => void handleAutoAddRecipes()}
             title={
-              hasRecipesForSelectedDateAndLocation
-                ? "Auto Add Recipe is disabled because recipes are already added for this date and location"
-                : "Auto-add the most frequently used recipe (5+ uses) for each empty meal on this weekday"
+              isOffline
+                ? "Unavailable offline"
+                : hasRecipesForSelectedDateAndLocation
+                  ? "Auto Add Recipe is disabled because recipes are already added for this date and location"
+                  : "Auto-add the most frequently used recipe (5+ uses) for each empty meal on this weekday"
             }
           >
             <Sparkles size={16} /> {autoAdding ? "Auto adding…" : "Auto Add Recipe"}
@@ -2725,6 +2727,7 @@ export default function DietChart({ user } = {}) {
                   type="button"
                   className="diet-secondary"
                   disabled={
+                    isOffline ||
                     isSelectedDateLocked ||
                     weeklyAutoAdding ||
                     weekStatus.loading ||
@@ -2733,9 +2736,11 @@ export default function DietChart({ user } = {}) {
                   }
                   onClick={() => void handleWeeklyAutoAddRecipes()}
                   title={
-                    weekStatus.isEmpty
-                      ? `Fill Sunday–Saturday (${weekStatus.weekStart} to ${weekStatus.weekEnd}) from history & Marketing List ingredients`
-                      : `Disabled: ${weekStatus.weekStart || "This week"} – ${weekStatus.weekEnd || ""} already has recipes`
+                    isOffline
+                      ? "Unavailable offline"
+                      : weekStatus.isEmpty
+                        ? `Fill Sunday–Saturday (${weekStatus.weekStart} to ${weekStatus.weekEnd}) from history & Marketing List ingredients`
+                        : `Disabled: ${weekStatus.weekStart || "This week"} – ${weekStatus.weekEnd || ""} already has recipes`
                   }
                   style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                 >
@@ -2745,9 +2750,13 @@ export default function DietChart({ user } = {}) {
                 <button
                   type="button"
                   className="diet-secondary"
-                  disabled={weekStatus.loading || loading || weeklyHtmlDownloading}
+                  disabled={isOffline || weekStatus.loading || loading || weeklyHtmlDownloading}
                   onClick={() => void handleDownloadWeeklyHtml()}
-                  title={`Download Sunday–Saturday (${weekStatus.weekStart || ""} to ${weekStatus.weekEnd || ""}) Interactive Diet Chart HTML`}
+                  title={
+                    isOffline
+                      ? "Unavailable offline"
+                      : `Download Sunday–Saturday (${weekStatus.weekStart || ""} to ${weekStatus.weekEnd || ""}) Interactive Diet Chart HTML`
+                  }
                   style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                 >
                   <Download size={15} />
