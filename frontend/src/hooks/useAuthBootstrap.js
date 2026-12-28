@@ -4,7 +4,7 @@
  * @exports useAuthBootstrap
  */
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { api, showToast } from "../lib/api";
 import { getOfflineCache, setOfflineCache } from "../lib/offlineCache";
 import { getRoleMismatchMessage, isUserAllowedInApp } from "../lib/appRole";
@@ -37,6 +37,8 @@ export function useAuthBootstrap({
   setChecking,
   setRawMe,
 }) {
+  const hasRestoredRef = useRef(false);
+
   useEffect(() => {
     const popState = () => {
       const nextPath = normalizePath(window.location.pathname);
@@ -81,6 +83,7 @@ export function useAuthBootstrap({
         return;
       }
 
+      hasRestoredRef.current = false;
       setAccounts([]);
       setUser(null);
       setRawMe(null);
@@ -108,6 +111,7 @@ export function useAuthBootstrap({
     }
 
     const onOfflineAutoLogin = () => {
+      if (hasRestoredRef.current) return;
       try {
         const accts = getAccounts();
         const activeId = getActiveAccountId();
@@ -119,6 +123,7 @@ export function useAuthBootstrap({
           localStorage.setItem("token", tok);
         }
         if (profile && (profile.email || profile.role)) {
+          hasRestoredRef.current = true;
           setRawMe(profile);
           setUser(normalizeUser(profile));
           setAddingAccount(false);
@@ -178,6 +183,7 @@ export function useAuthBootstrap({
           showToast("error", message);
           return false;
         }
+        hasRestoredRef.current = true;
         setUser(normalized);
         const activeToken = localStorage.getItem("token");
         if (activeToken && normalized?.email) {
@@ -253,18 +259,24 @@ export function useAuthBootstrap({
         return false;
       };
 
+      const immediateProfile = activeAccountSnapshot || localSnapshot?.user || null;
+      const restoredImmediately = Boolean(
+        immediateProfile && (immediateProfile.email || immediateProfile.role),
+      );
+      if (restoredImmediately) {
+        applyRestoredUser(immediateProfile);
+        setChecking(false);
+      }
+
       if (isOfflineNow) {
-        const immediateProfile = activeAccountSnapshot || localSnapshot?.user || null;
-        if (immediateProfile && (immediateProfile.email || immediateProfile.role)) {
-          applyRestoredUser(immediateProfile);
-          setChecking(false);
-          void tryRestoreOfflineSession();
-        } else {
+        if (!restoredImmediately) {
           void tryRestoreOfflineSession().finally(() => setChecking(false));
         }
       } else {
       api("/me", {
-        loadingMessage: "Checking your session…",
+        loadingMessage: restoredImmediately ? undefined : "Checking your session…",
+        showLoader: !restoredImmediately,
+        silent: restoredImmediately,
       })
         .then((nextUser) => {
           try {
