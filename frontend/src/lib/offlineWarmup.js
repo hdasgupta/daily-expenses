@@ -193,6 +193,22 @@ export async function warmOfflineMasterData({ force = false } = {}) {
                       })
                       .catch(() => null),
                   );
+                  reqs.push(
+                    api(`/inventory?mode=recipe-planned-stock-out&${qsBase.toString()}`, {
+                      silent: true,
+                      silentToast: true,
+                    })
+                      .then(async (plannedRes) => {
+                        if (plannedRes && typeof plannedRes === "object") {
+                          await setOfflineCache(
+                            `inventory:recipe-planned-stock-out:${recLower}`,
+                            plannedRes,
+                          );
+                        }
+                        return plannedRes;
+                      })
+                      .catch(() => null),
+                  );
                   if (locId) {
                     const qsLoc = new URLSearchParams({
                       recipeName: recName,

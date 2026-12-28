@@ -815,7 +815,14 @@ export default function DietChart({ user } = {}) {
           if (Array.isArray(hitLoc?.data?.items) && hitLoc.data.items.length) return hitLoc.data;
           const hitBase = await getOfflineCache(`inventory:recipe-last-stock-out:${recKey}`);
           if (Array.isArray(hitBase?.data?.items) && hitBase.data.items.length) return hitBase.data;
-          return hitLoc?.data || hitBase?.data || null;
+          const hitPlanned = await getOfflineCache(`inventory:recipe-planned-stock-out:${recKey}`);
+          if (Array.isArray(hitPlanned?.data?.items) && hitPlanned.data.items.length) {
+            return {
+              ...hitPlanned.data,
+              source: hitPlanned.data.source || "recipe_planned",
+            };
+          }
+          return hitLoc?.data || hitBase?.data || hitPlanned?.data || null;
         };
 
         const [cats, uList, fetchedLastRes, fetchedBalRes] = await Promise.all([
