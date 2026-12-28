@@ -548,15 +548,12 @@ export default function Layout({
   useProgressiveTableScroll(mainContentRef, path);
   useDefaultHolidayTheme(path);
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void warmOfflineMasterData();
-    }, 1500);
+    void warmOfflineMasterData();
     const onOnline = () => {
       void warmOfflineMasterData({ force: true });
     };
     window.addEventListener("online", onOnline);
     return () => {
-      window.clearTimeout(timer);
       window.removeEventListener("online", onOnline);
     };
   }, []);
