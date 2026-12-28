@@ -114,7 +114,7 @@ export default function Events({ user } = {}) {
         setLocations(res.locations);
       }
     } catch (err) {
-      setError(err?.message || "Failed to load events.");
+      setError(err?.message || "Failed to load activities.");
     } finally {
       setLoading(false);
     }
@@ -192,7 +192,7 @@ export default function Events({ user } = {}) {
       >
         <div>
           <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: 0 }}>
-            <Activity size={20} /> Events
+            <Activity size={20} /> Activities
           </h1>
           <p className="muted" style={{ margin: "4px 0 0" }}>
             Live scan of Marketing List, Expenses, Inventory, and Diet Chart tables (latest on top).
@@ -338,10 +338,10 @@ export default function Events({ user } = {}) {
 
       <div className="card" style={{ overflowX: "auto" }}>
         {loading && !events.length ? (
-          <p className="muted" style={{ margin: 0 }}>Loading events…</p>
+          <p className="muted" style={{ margin: 0 }}>Loading activities…</p>
         ) : !events.length ? (
           <p className="muted" style={{ margin: 0 }}>
-            No events found for the selected filters.
+            No activities found for the selected filters.
           </p>
         ) : (
           <table

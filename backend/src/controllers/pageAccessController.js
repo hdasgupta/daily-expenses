@@ -37,6 +37,7 @@ const ADMINISTRATION_PAGES = new Set([
   "/roles",
   "/page-access",
   "/database-backup",
+  "/activities",
   "/events",
 ]);
 
@@ -48,6 +49,7 @@ const ADMIN_ONLY_PATHS = new Set([
   "/roles",
   "/page-access",
   "/database-backup",
+  "/activities",
   "/events",
 ]);
 
