@@ -107,8 +107,30 @@ export function useAuthBootstrap({
       openDeepLink(window.__dailyExpensesPendingDeepLink);
     }
 
-    window.addEventListener("popstate", popState);
+    const onOfflineAutoLogin = () => {
+      try {
+        const accts = getAccounts();
+        const activeId = getActiveAccountId();
+        const activeAcct = accts.find((a) => String(a.id) === String(activeId)) || accts[0] || null;
+        const snap = getOfflineSessionSnapshot();
+        const profile = activeAcct || snap?.user || null;
+        const tok = String(localStorage.getItem("token") || activeAcct?.token || snap?.token || "").trim();
+        if (tok) {
+          localStorage.setItem("token", tok);
+        }
+        if (profile && (profile.email || profile.role)) {
+          setRawMe(profile);
+          setUser(normalizeUser(profile));
+          setAddingAccount(false);
+          setChecking(false);
+        }
+      } catch {
+        // ignore
+      }
+    };
 
+    window.addEventListener("popstate", popState);
+    window.addEventListener("offline", onOfflineAutoLogin);
     window.addEventListener("app:auth-expired", expired);
 
     let token = String(localStorage.getItem("token") || "").trim();
@@ -395,7 +417,7 @@ export function useAuthBootstrap({
         delete window.__dailyExpensesOpenDeepLink;
       }
       window.removeEventListener("popstate", popState);
-
+      window.removeEventListener("offline", onOfflineAutoLogin);
       window.removeEventListener("app:auth-expired", expired);
     };
   }, []);

@@ -45,6 +45,8 @@ import {
   saveOfflineSessionSnapshot,
   setActiveAccountId,
   upsertAccount,
+  getOfflineSessionSnapshot,
+  saveOfflineSessionSnapshot,
 } from "./lib/accountStore";
 import { getRoleMismatchMessage, isUserAllowedInApp } from "./lib/appRole";
 
@@ -68,13 +70,41 @@ function isRouteAllowed(route, perms, role, pagePath = "", pageAccessRules = nul
 export default function App() {
   const [path, setPath] = useState(() => normalizePath(window.location.pathname));
 
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    try {
+      const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+      if (!offlineNow) return null;
+      const accts = getAccounts();
+      const activeId = getActiveAccountId();
+      const activeAcct = accts.find((a) => String(a.id) === String(activeId)) || accts[0] || null;
+      const snap = getOfflineSessionSnapshot();
+      const profile = activeAcct || snap?.user || null;
+      if (!profile || (!profile.email && !profile.role)) return null;
+      const tok = String(localStorage.getItem("token") || activeAcct?.token || snap?.token || "").trim();
+      if (tok) {
+        localStorage.setItem("token", tok);
+      }
+      return normalizeUser(profile);
+    } catch {
+      return null;
+    }
+  });
 
   const [accounts, setAccounts] = useState(() => getAccounts());
 
   const [addingAccount, setAddingAccount] = useState(false);
 
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(() => {
+    try {
+      const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+      if (!offlineNow) return true;
+      const accts = getAccounts();
+      const snap = getOfflineSessionSnapshot();
+      return !(accts.length > 0 || (snap && snap.token && snap.user));
+    } catch {
+      return true;
+    }
+  });
 
   const [rawMe, setRawMe] = useState(null);
   const [pageAccessRules, setPageAccessRules] = useState(() => getCachedPageAccessRules());
@@ -258,6 +288,14 @@ export default function App() {
 
   const handleLogin = async (nextUser) => {
     let normalizedUser = normalizeUser(nextUser);
+    try {
+      const activeTok = localStorage.getItem("token");
+      if (activeTok && normalizedUser) {
+        saveOfflineSessionSnapshot(normalizedUser, activeTok);
+      }
+    } catch {
+      // ignore
+    }
     try {
       const activeTok = localStorage.getItem("token");
       if (activeTok && normalizedUser) {
