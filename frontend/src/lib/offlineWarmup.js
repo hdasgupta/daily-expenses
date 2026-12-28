@@ -150,7 +150,17 @@ export async function warmOfflineMasterData({ force = false } = {}) {
                       api(`/inventory?mode=recipe-last-stock-out&${qsBase.toString()}`, {
                         silent: true,
                         silentToast: true,
-                      }).catch(() => null),
+                      })
+                        .then(async (lastRes) => {
+                          if (lastRes && typeof lastRes === "object") {
+                            await setOfflineCache(
+                              `inventory:recipe-last-stock-out:${recName.toLowerCase()}`,
+                              lastRes,
+                            );
+                          }
+                          return lastRes;
+                        })
+                        .catch(() => null),
                     );
                     if (locId) {
                       const qsLoc = new URLSearchParams({
@@ -161,7 +171,17 @@ export async function warmOfflineMasterData({ force = false } = {}) {
                         api(`/inventory?mode=recipe-last-stock-out&${qsLoc.toString()}`, {
                           silent: true,
                           silentToast: true,
-                        }).catch(() => null),
+                        })
+                          .then(async (lastRes) => {
+                            if (lastRes && typeof lastRes === "object") {
+                              await setOfflineCache(
+                                `inventory:recipe-last-stock-out:${recName.toLowerCase()}:${locId}`,
+                                lastRes,
+                              );
+                            }
+                            return lastRes;
+                          })
+                          .catch(() => null),
                       );
                     }
                     return reqs;

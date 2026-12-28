@@ -787,6 +787,17 @@ export default function DietChart({ user } = {}) {
         const balQs = new URLSearchParams();
         if (locationId) balQs.set("locationId", locationId);
         const offlineNow = isOffline || (typeof navigator !== "undefined" && navigator.onLine === false);
+        const recKey = recName.toLowerCase();
+        const getCachedLastStockOut = async () => {
+          const hitLoc = locationId
+            ? await getOfflineCache(`inventory:recipe-last-stock-out:${recKey}:${locationId}`)
+            : null;
+          if (Array.isArray(hitLoc?.data?.items) && hitLoc.data.items.length) return hitLoc.data;
+          const hitBase = await getOfflineCache(`inventory:recipe-last-stock-out:${recKey}`);
+          if (Array.isArray(hitBase?.data?.items) && hitBase.data.items.length) return hitBase.data;
+          return hitLoc?.data || hitBase?.data || null;
+        };
+
         const [cats, uList, fetchedLastRes, fetchedBalRes] = await Promise.all([
           marketingCategories.length
             ? Promise.resolve(marketingCategories)
@@ -794,17 +805,31 @@ export default function DietChart({ user } = {}) {
           marketingUnits.length
             ? Promise.resolve(marketingUnits)
             : api("/meta/units", { silent: true }).catch(() => []),
-          offlineNow
-            ? Promise.resolve(null)
-            : api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, {
-                silent: true,
-              }).catch(() => null),
+          api(`/inventory?mode=recipe-last-stock-out&${lastQs.toString()}`, {
+            silent: true,
+          })
+            .then(async (res) => {
+              if (!offlineNow && res && typeof res === "object") {
+                await setOfflineCache(`inventory:recipe-last-stock-out:${recKey}`, res);
+                if (locationId) {
+                  await setOfflineCache(`inventory:recipe-last-stock-out:${recKey}:${locationId}`, res);
+                }
+              }
+              return res;
+            })
+            .catch(() => null),
           offlineNow
             ? Promise.resolve(null)
             : api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
         ]);
+        const cachedLastRes =
+          Array.isArray(fetchedLastRes?.items) && fetchedLastRes.items.length
+            ? fetchedLastRes
+            : await getCachedLastStockOut();
         const lastRes =
-          fetchedLastRes || (await getOfflineTodayStockOutForRecipe(recName, mealName, cats));
+          (Array.isArray(cachedLastRes?.items) && cachedLastRes.items.length ? cachedLastRes : null) ||
+          (await getOfflineTodayStockOutForRecipe(recName, mealName, cats)) ||
+          cachedLastRes;
         const balRes =
           Array.isArray(fetchedBalRes?.rows) ? fetchedBalRes : await getOfflineCachedBalances();
         if (cancelled) return;
@@ -1075,9 +1100,21 @@ export default function DietChart({ user } = {}) {
     setStockOutModalLoading((prev) => prev || !stockOutModalData);
     const offlineNow = isOffline || (typeof navigator !== "undefined" && navigator.onLine === false);
     if (offlineNow) {
-      getOfflineTodayStockOutForRecipe(name)
-        .then((res) => {
-          if (!cancelled) setStockOutModalData(res || null);
+      const qsOff = new URLSearchParams({ recipeName: name });
+      if (locationId) qsOff.set("locationId", locationId);
+      const nameKey = name.toLowerCase();
+      Promise.all([
+        api(`/inventory?mode=recipe-last-stock-out&${qsOff.toString()}`, { silent: true }).catch(() => null),
+        locationId ? getOfflineCache(`inventory:recipe-last-stock-out:${nameKey}:${locationId}`) : Promise.resolve(null),
+        getOfflineCache(`inventory:recipe-last-stock-out:${nameKey}`),
+      ])
+        .then(async ([apiRes, hitLoc, hitBase]) => {
+          const picked =
+            (Array.isArray(apiRes?.items) && apiRes.items.length ? apiRes : null) ||
+            (Array.isArray(hitLoc?.data?.items) && hitLoc.data.items.length ? hitLoc.data : null) ||
+            (Array.isArray(hitBase?.data?.items) && hitBase.data.items.length ? hitBase.data : null) ||
+            (await getOfflineTodayStockOutForRecipe(name));
+          if (!cancelled) setStockOutModalData(picked || null);
         })
         .finally(() => {
           if (!cancelled) setStockOutModalLoading(false);
