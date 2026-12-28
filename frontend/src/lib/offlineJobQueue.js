@@ -551,19 +551,23 @@ export async function flushOfflineQueue() {
 }
 
 let isRefreshingCache = false;
+let lastCacheRefreshAt = 0;
+const CACHE_REFRESH_COOLDOWN_MS = 60 * 1000;
 
 export async function refreshAllCachesOnReconnect() {
   if (isRefreshingCache) return;
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  const now = Date.now();
+  if (lastCacheRefreshAt && now - lastCacheRefreshAt < CACHE_REFRESH_COOLDOWN_MS) return;
   isRefreshingCache = true;
+  lastCacheRefreshAt = now;
   try {
     responseCache.clear();
-    await clearOfflineCache();
     const { warmOfflineMasterData } = await import("./offlineWarmup");
     await warmOfflineMasterData({ force: true });
     emitQueueChange({ online: true, cacheRefreshed: true });
   } catch {
-    // Non-fatal: UI will still fetch live data on demand
+    // Non-fatal: keep existing offline cache intact
   } finally {
     isRefreshingCache = false;
   }
@@ -571,10 +575,13 @@ export async function refreshAllCachesOnReconnect() {
 
 let detectedOffline = typeof navigator !== "undefined" && navigator.onLine === false;
 let probingOnline = false;
+let lastOnlineProbeDispatchAt = 0;
+const ONLINE_PROBE_COOLDOWN_MS = 30 * 1000;
 
 async function probeServerReachability() {
   if (probingOnline || !detectedOffline || !resolvedBaseUrl) return;
   if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+  if (Date.now() - lastOnlineProbeDispatchAt < ONLINE_PROBE_COOLDOWN_MS) return;
   probingOnline = true;
   const ctrl = new AbortController();
   const timer = setTimeout(() => {
@@ -590,8 +597,9 @@ async function probeServerReachability() {
       cache: "no-store",
       signal: ctrl.signal,
     });
-    if (res && (res.ok || res.status < 500)) {
+    if (res && res.ok) {
       detectedOffline = false;
+      lastOnlineProbeDispatchAt = Date.now();
       window.dispatchEvent(new Event("online"));
     }
   } catch {
@@ -610,11 +618,14 @@ export function initOfflineSync(apiBaseUrl) {
   initialized = true;
 
   window.addEventListener("online", () => {
+    const wasOffline = detectedOffline;
     detectedOffline = false;
     emitQueueChange({ online: true });
     void (async () => {
       await flushOfflineQueue();
-      await refreshAllCachesOnReconnect();
+      if (wasOffline) {
+        await refreshAllCachesOnReconnect();
+      }
     })();
   });
   window.addEventListener("offline", () => {
@@ -623,8 +634,10 @@ export function initOfflineSync(apiBaseUrl) {
     emitToast("information", "You are offline. Cached data is shown and changes will be queued.");
   });
   window.addEventListener("app:network-failure", () => {
-    detectedOffline = true;
-    emitQueueChange({ online: false });
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      detectedOffline = true;
+      emitQueueChange({ online: false });
+    }
   });
 
   // Auto-detect return to online mode on Android WebView / mobile browsers where window "online" may not fire reliably
@@ -642,7 +655,7 @@ export function initOfflineSync(apiBaseUrl) {
     if (detectedOffline) {
       void probeServerReachability();
     }
-  }, 5000);
+  }, 15000);
 
   if (typeof navigator !== "undefined" && navigator.onLine) {
     void flushOfflineQueue();
