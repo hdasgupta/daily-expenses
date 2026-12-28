@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CloudOff, RefreshCw, Trash2, X } from "lucide-react";
 import {
   OFFLINE_QUEUE_EVENT,
+  cancelOfflineSync,
   clearFailedJobs,
   flushOfflineQueue,
   listOfflineJobs,
@@ -86,6 +87,15 @@ export default function OfflineSyncBar() {
         </div>
 
         <div className="offline-sync-actions">
+          {online && syncing ? (
+            <button
+              type="button"
+              className="offline-sync-btn danger"
+              onClick={() => cancelOfflineSync()}
+            >
+              Cancel
+            </button>
+          ) : null}
           {online && pendingCount > 0 && !syncing ? (
             <button
               type="button"

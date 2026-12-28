@@ -266,6 +266,20 @@ function extractCreatedId(parsed) {
   return candidate != null && candidate !== "" ? String(candidate) : null;
 }
 
+const SYNC_TIMEOUT_MS = 5000;
+let activeSyncAbortController = null;
+let syncCancelRequested = false;
+
+export function cancelOfflineSync() {
+  if (!isFlushing) return;
+  syncCancelRequested = true;
+  try {
+    activeSyncAbortController?.abort();
+  } catch {
+    // ignore abort errors
+  }
+}
+
 export async function flushOfflineQueue() {
   if (isFlushing) return;
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
@@ -275,6 +289,18 @@ export async function flushOfflineQueue() {
   if (!pending.length) return;
 
   isFlushing = true;
+  syncCancelRequested = false;
+  let timedOut = false;
+  activeSyncAbortController = new AbortController();
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    try {
+      activeSyncAbortController?.abort();
+    } catch {
+      // ignore abort errors
+    }
+  }, SYNC_TIMEOUT_MS);
+
   emitQueueChange({ syncing: true });
 
   const idMap = await loadTempIdMap();
@@ -283,9 +309,19 @@ export async function flushOfflineQueue() {
   let failed = 0;
   let pausedForOffline = false;
   let pausedForAuth = false;
+  let cancelled = false;
+  let skippedForTimeout = false;
 
   try {
     for (const job of pending) {
+      if (syncCancelRequested) {
+        cancelled = true;
+        break;
+      }
+      if (timedOut) {
+        skippedForTimeout = true;
+        break;
+      }
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         pausedForOffline = true;
         break;
@@ -345,6 +381,7 @@ export async function flushOfflineQueue() {
           method: job.method,
           headers: reqHeaders,
           body: reqBody,
+          signal: activeSyncAbortController?.signal,
         });
 
         if (res.status === 401) {
@@ -393,28 +430,56 @@ export async function flushOfflineQueue() {
         await invalidateOfflineCacheForMutation(resolvedPath);
         succeeded += 1;
       } catch (err) {
+        const reason = syncCancelRequested
+          ? "Sync cancelled by user"
+          : timedOut
+            ? "Sync skipped after 5s timeout"
+            : err?.message || "Network unavailable";
         try {
           await putJob({
             ...job,
             status: "pending",
-            lastError: err?.message || "Network unavailable",
+            lastError: reason,
           });
         } catch {
           // ignore IDB write error while offline
         }
-        pausedForOffline = true;
+        if (syncCancelRequested) {
+          cancelled = true;
+        } else if (timedOut) {
+          skippedForTimeout = true;
+        } else {
+          pausedForOffline = true;
+        }
         break;
       }
     }
   } finally {
+    clearTimeout(timeoutId);
+    activeSyncAbortController = null;
     if (idMapDirty) {
       await saveTempIdMap(idMap);
     }
     isFlushing = false;
-    emitQueueChange({ syncing: false, succeeded, failed, pausedForOffline, pausedForAuth });
+    emitQueueChange({
+      syncing: false,
+      succeeded,
+      failed,
+      pausedForOffline,
+      pausedForAuth,
+      cancelled,
+      skippedForTimeout,
+    });
   }
 
-  if (succeeded > 0 && failed === 0 && !pausedForOffline && !pausedForAuth) {
+  if (cancelled) {
+    emitToast("information", "Offline sync cancelled. Pending changes remain queued.");
+  } else if (skippedForTimeout) {
+    emitToast(
+      "information",
+      "Offline sync took longer than 5 seconds and was skipped. Tap 'Sync now' to retry.",
+    );
+  } else if (succeeded > 0 && failed === 0 && !pausedForOffline && !pausedForAuth) {
     emitToast("success", `Synced ${succeeded} offline change${succeeded === 1 ? "" : "s"}.`);
   } else if (succeeded > 0 && failed > 0) {
     emitToast(
