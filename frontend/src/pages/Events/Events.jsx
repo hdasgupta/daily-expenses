@@ -13,7 +13,7 @@ import {
   fetchLocationsWithGps,
   getCurrentGpsPosition,
   isValidCoordinates,
-} from "../../lib/locationGps";
+} from "../../lib/locationTracker";
 
 const ACTION_BADGE_STYLE = {
   ADD: { background: "rgba(34, 197, 94, 0.16)", color: "#4ade80", border: "1px solid rgba(34, 197, 94, 0.35)" },
