@@ -39,8 +39,8 @@ export async function listEvents(req, res, next) {
           ('ml-' || m.id || '-' || CASE WHEN m.status = 'removed' THEN 'del' WHEN m.updated_at > m.created_at + interval '1 second' THEN 'mod' ELSE 'add' END) AS id,
           m.purchase_date::text AS event_date,
           COALESCE(m.updated_by, m.created_by) AS user_id,
-          u.username AS username,
-          u.role AS role,
+          u.full_name AS username,
+          r.name AS role,
           m.location_id AS location_id,
           loc.name AS location_name,
           CASE
@@ -54,6 +54,7 @@ export async function listEvents(req, res, next) {
           GREATEST(m.created_at, m.updated_at) AS event_at
         FROM public.marketing_list_items m
         LEFT JOIN public.users u ON u.id = COALESCE(m.updated_by, m.created_by)
+        LEFT JOIN public.roles r ON r.id = u.role_id
         LEFT JOIN public.marketing_locations loc ON loc.id = m.location_id
         WHERE 1=1
           ${dateCond("m.purchase_date")}
@@ -67,8 +68,8 @@ export async function listEvents(req, res, next) {
           ('exp-' || e.id) AS id,
           e.expense_date::text AS event_date,
           e.created_by AS user_id,
-          u.username AS username,
-          u.role AS role,
+          u.full_name AS username,
+          r.name AS role,
           NULL::bigint AS location_id,
           NULL::text AS location_name,
           CASE
@@ -81,6 +82,7 @@ export async function listEvents(req, res, next) {
           GREATEST(e.created_at, e.updated_at) AS event_at
         FROM public.expenses e
         LEFT JOIN public.users u ON u.id = e.created_by
+        LEFT JOIN public.roles r ON r.id = u.role_id
         LEFT JOIN public.items it ON it.id = e.item_id
         WHERE 1=1
           ${dateCond("e.expense_date")}
@@ -94,8 +96,8 @@ export async function listEvents(req, res, next) {
           ('inv-' || t.id) AS id,
           t.txn_date::text AS event_date,
           t.created_by AS user_id,
-          u.username AS username,
-          u.role AS role,
+          u.full_name AS username,
+          r.name AS role,
           t.location_id AS location_id,
           loc.name AS location_name,
           'ADD' AS action,
@@ -105,6 +107,7 @@ export async function listEvents(req, res, next) {
           t.created_at AS event_at
         FROM public.inventory_transactions t
         LEFT JOIN public.users u ON u.id = t.created_by
+        LEFT JOIN public.roles r ON r.id = u.role_id
         LEFT JOIN public.items it ON it.id = t.item_id
         LEFT JOIN public.marketing_locations loc ON loc.id = t.location_id
         WHERE 1=1
@@ -119,8 +122,8 @@ export async function listEvents(req, res, next) {
           ('fc-' || f.id) AS id,
           f.chart_date::text AS event_date,
           f.user_id AS user_id,
-          u.username AS username,
-          u.role AS role,
+          u.full_name AS username,
+          r.name AS role,
           NULL::bigint AS location_id,
           NULL::text AS location_name,
           'ADD' AS action,
@@ -130,6 +133,7 @@ export async function listEvents(req, res, next) {
           f.created_at AS event_at
         FROM public.food_chart_entries f
         LEFT JOIN public.users u ON u.id = f.user_id
+        LEFT JOIN public.roles r ON r.id = u.role_id
         WHERE 1=1
           ${dateCond("f.chart_date")}
           ${userCond("f.user_id")}
@@ -145,7 +149,7 @@ export async function listEvents(req, res, next) {
 
     const [eventsRes, usersRes, locsRes] = await Promise.all([
       pool.query(sql, params),
-      pool.query("SELECT id, username AS name FROM public.users ORDER BY username ASC"),
+      pool.query("SELECT id, full_name AS name FROM public.users ORDER BY full_name ASC"),
       pool.query("SELECT id, name FROM public.marketing_locations ORDER BY name ASC"),
     ]);
 
