@@ -253,9 +253,11 @@ export default function Events({ user } = {}) {
           <Filter size={15} />
           <span
             style={{
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
+              whiteSpace: "normal",
+              overflow: "visible",
+              textOverflow: "clip",
+              wordBreak: "break-word",
+              lineHeight: 1.35,
             }}
           >
             {stickyFilterSummaryText}
