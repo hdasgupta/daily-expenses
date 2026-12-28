@@ -655,10 +655,13 @@ export async function updateDietChartEntry(req, res) {
   }
   const result = await q(
     `UPDATE public.food_chart_entries
-        SET servings = $2
+        SET servings = $2,
+            updated_by = $3,
+            updated_at = now()
       WHERE id = $1
+        AND COALESCE(is_deleted, FALSE) = FALSE
       RETURNING id,chart_date::text AS date,meal,location_id AS "locationId",recipe_id AS "recipeId",recipe_snapshot AS recipe,servings,sort_order AS "sortOrder"`,
-    [req.params.id, servings],
+    [req.params.id, servings, req.user?.id ?? null],
   );
   if (!result.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
   const row = result.rows[0];
@@ -686,9 +689,18 @@ export async function removeDietChartEntry(req, res) {
   if (isOneWeekOldOrOlder(existing.rows[0].chart_date)) {
     return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
   }
-  const result = await q("DELETE FROM public.food_chart_entries WHERE id=$1 RETURNING id", [
-    req.params.id,
-  ]);
+  const result = await q(
+    `UPDATE public.food_chart_entries
+        SET is_deleted = TRUE,
+            deleted_by = $2,
+            deleted_at = now(),
+            updated_by = $2,
+            updated_at = now()
+      WHERE id = $1
+        AND COALESCE(is_deleted, FALSE) = FALSE
+      RETURNING id`,
+    [req.params.id, req.user?.id ?? null],
+  );
   if (!result.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
   res.json({ ok: true, id: result.rows[0].id });
 }
@@ -705,21 +717,34 @@ export async function resetDietChartEntries(req, res) {
   const locationId = /^\d+$/.test(rawLocationId) ? rawLocationId : "";
   const meals = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
 
+  const actorId = req.user?.id ?? null;
   const result = locationId
     ? await q(
-        `DELETE FROM public.food_chart_entries
+        `UPDATE public.food_chart_entries
+            SET is_deleted = TRUE,
+                deleted_by = $4,
+                deleted_at = now(),
+                updated_by = $4,
+                updated_at = now()
           WHERE chart_date = $1::date
             AND meal = ANY($2::text[])
             AND (location_id = $3::bigint OR location_id IS NULL)
+            AND COALESCE(is_deleted, FALSE) = FALSE
           RETURNING id`,
-        [date, meals, locationId],
+        [date, meals, locationId, actorId],
       )
     : await q(
-        `DELETE FROM public.food_chart_entries
+        `UPDATE public.food_chart_entries
+            SET is_deleted = TRUE,
+                deleted_by = $3,
+                deleted_at = now(),
+                updated_by = $3,
+                updated_at = now()
           WHERE chart_date = $1::date
             AND meal = ANY($2::text[])
+            AND COALESCE(is_deleted, FALSE) = FALSE
           RETURNING id`,
-        [date, meals],
+        [date, meals, actorId],
       );
 
   res.json({ ok: true, deletedCount: result.rowCount });

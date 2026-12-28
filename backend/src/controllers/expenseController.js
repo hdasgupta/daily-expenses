@@ -100,7 +100,7 @@ export async function remove(req, res) {
   if (isOneWeekOldOrOlder(existing.expense_date)) {
     return res.status(403).json({ error: ONE_WEEK_EXPENSE_LOCK_ERROR });
   }
-  await deleteExpense(req.params.id);
+  await deleteExpense(req.params.id, req.user?.id ?? null);
   res.json({ ok: true });
 }
 
@@ -230,7 +230,7 @@ export async function acceptAnomaly(req, res) {
 export async function rejectAnomaly(req, res) {
   const existing = await findExpense(req.params.id);
   if (!existing) return res.status(404).json({ error: "Expense not found" });
-  await deleteExpense(req.params.id);
+  await deleteExpense(req.params.id, req.user?.id ?? null);
   res.json({ ok: true, deletedId: existing.id });
 }
 

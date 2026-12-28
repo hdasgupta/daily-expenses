@@ -111,6 +111,7 @@ export async function updateExpense(client, id, data) {
     data.expenseType,
     data.comment,
     data.locationId || null,
+    data.userId || null,
     id,
   ]);
   return result.rows[0]?.id || null;
@@ -127,8 +128,8 @@ export async function replaceExpenseShares(client, expenseId, shares) {
     ]);
 }
 
-export async function deleteExpense(id) {
-  await q(expenseSql.delete, [id]);
+export async function deleteExpense(id, deletedBy = null) {
+  await q(expenseSql.delete, [id, deletedBy]);
 }
 export async function setProofKey(id, key) {
   const result = await q(expenseSql.setProof, [key, id]);

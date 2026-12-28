@@ -568,9 +568,14 @@ export async function removeItem(req, res) {
     return res.status(403).json({ error: ONE_WEEK_MARKETING_LOCK_ERROR });
   }
   const result = await q(
-    `DELETE FROM public.marketing_list_items
-     WHERE id=$1 AND status='pending' RETURNING id`,
-    [req.params.id],
+    `UPDATE public.marketing_list_items
+        SET is_deleted = TRUE,
+            deleted_by = $2,
+            deleted_at = now(),
+            updated_by = $2,
+            updated_at = now()
+     WHERE id=$1 AND status='pending' AND COALESCE(is_deleted, FALSE) = FALSE RETURNING id`,
+    [req.params.id, req.user?.id ?? null],
   );
   if (!result.rowCount) {
     return res.status(409).json({
@@ -745,10 +750,15 @@ export async function removeItemsBulk(req, res) {
     return res.status(403).json({ error: ONE_WEEK_MARKETING_LOCK_ERROR });
   }
   const result = await q(
-    `DELETE FROM public.marketing_list_items
-     WHERE id = ANY($1::bigint[]) AND status='pending'
+    `UPDATE public.marketing_list_items
+        SET is_deleted = TRUE,
+            deleted_by = $2,
+            deleted_at = now(),
+            updated_by = $2,
+            updated_at = now()
+     WHERE id = ANY($1::bigint[]) AND status='pending' AND COALESCE(is_deleted, FALSE) = FALSE
      RETURNING id`,
-    [ids],
+    [ids, req.user?.id ?? null],
   );
   res.json({
     ok: true,

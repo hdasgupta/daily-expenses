@@ -309,22 +309,34 @@ CREATE TABLE IF NOT EXISTS public.marketing_list_items (
 );
 ALTER TABLE public.marketing_list_items ADD COLUMN IF NOT EXISTS approximate_cost NUMERIC(14,2);
 CREATE INDEX IF NOT EXISTS idx_marketing_list_date_status ON public.marketing_list_items(purchase_date,status);
+
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS deleted_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+ALTER TABLE public.marketing_list_items ADD COLUMN IF NOT EXISTS updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.marketing_list_items ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.marketing_list_items ADD COLUMN IF NOT EXISTS deleted_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.marketing_list_items ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 CREATE OR REPLACE FUNCTION public.marketing_mark_expense_removed() RETURNS trigger AS $$
 BEGIN
-  UPDATE public.marketing_list_items
-     SET status = 'pending',
-         expense_id = NULL,
-         expense_price = NULL,
-         purchased_quantity = NULL,
-         purchased_unit_id = NULL,
-         updated_at = now()
-   WHERE expense_id = OLD.id
-     AND status IN ('purchased', 'removed');
-  RETURN OLD;
+  IF TG_OP = 'DELETE' OR (TG_OP = 'UPDATE' AND NEW.is_deleted = TRUE AND COALESCE(OLD.is_deleted, FALSE) = FALSE) THEN
+    UPDATE public.marketing_list_items
+       SET status = 'pending',
+           expense_id = NULL,
+           expense_price = NULL,
+           purchased_quantity = NULL,
+           purchased_unit_id = NULL,
+           updated_at = now()
+     WHERE expense_id = OLD.id
+       AND status IN ('purchased', 'removed');
+  END IF;
+  RETURN COALESCE(NEW, OLD);
 END;
 $$ LANGUAGE plpgsql;
 DROP TRIGGER IF EXISTS trg_marketing_expense_removed ON public.expenses;
-CREATE TRIGGER trg_marketing_expense_removed AFTER DELETE ON public.expenses
+CREATE TRIGGER trg_marketing_expense_removed AFTER DELETE OR UPDATE OF is_deleted ON public.expenses
 FOR EACH ROW EXECUTE FUNCTION public.marketing_mark_expense_removed();
 UPDATE public.marketing_list_items m
    SET status = 'pending',
@@ -414,6 +426,18 @@ CREATE TABLE IF NOT EXISTS public.inventory_transactions (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_txn_source_unique
   ON public.inventory_transactions(source_type, source_id, item_id)
   WHERE source_id IS NOT NULL;
+
+ALTER TABLE public.food_chart_entries ADD COLUMN IF NOT EXISTS updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.food_chart_entries ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
+ALTER TABLE public.food_chart_entries ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.food_chart_entries ADD COLUMN IF NOT EXISTS deleted_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.food_chart_entries ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS updated_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
+ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS deleted_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.inventory_transactions ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS idx_inventory_txn_date_desc
   ON public.inventory_transactions(txn_date DESC, id DESC);
 

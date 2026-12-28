@@ -21,7 +21,7 @@ export const dashboardSql = {
     },
   },
   trendQuery: (expression, start) => `SELECT ${expression} AS bucket,SUM(e.total_cost) AS total
-    FROM public.expenses e WHERE e.expense_date >= ${start}
+    FROM public.expenses e WHERE COALESCE(e.is_deleted, FALSE) = FALSE AND e.expense_date >= ${start}
     GROUP BY ${expression} ORDER BY bucket`,
   breakdown: {
     category: { idField: "c.id", field: "c.name", amount: "e.total_cost", join: "" },

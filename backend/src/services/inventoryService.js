@@ -1573,7 +1573,17 @@ export async function deleteTodayStockOutTransaction({ transactionId, userId = n
     balanceRow = inserted.rows[0];
   }
 
-  await q(`DELETE FROM public.inventory_transactions WHERE id = $1`, [cleanId]);
+  await q(
+    `UPDATE public.inventory_transactions
+        SET is_deleted = TRUE,
+            deleted_by = $2,
+            deleted_at = now(),
+            updated_by = $2,
+            updated_at = now()
+      WHERE id = $1
+        AND COALESCE(is_deleted, FALSE) = FALSE`,
+    [cleanId, userId ?? null],
+  );
 
   return {
     deletedId: cleanId,
