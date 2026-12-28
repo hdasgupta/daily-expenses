@@ -8,7 +8,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Pagination from "../../components/Pagination/Pagination";
 import { usePagination } from "../../hooks/usePagination";
-import { RefreshCw, Activity, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
+import { RefreshCw, Activity, MapPin, ChevronLeft, ChevronRight, Filter } from "lucide-react";
 import { api } from "../../lib/api";
 import { formatLongDateWithWeekday, shiftIsoDate, todayKolkata } from "../../utils/dates";
 import {
@@ -65,6 +65,9 @@ export default function Events({ user } = {}) {
   const pagination = usePagination("events", "event_at", "desc");
   const userPickedLocRef = useRef(false);
   const userPickedUserRef = useRef(false);
+  const filterCardRef = useRef(null);
+  const [showStickyFilters, setShowStickyFilters] = useState(false);
+  const [stickyTopOffset, setStickyTopOffset] = useState(64);
 
 
 
@@ -178,8 +181,87 @@ export default function Events({ user } = {}) {
     return filteredEvents.slice(start, start + effectivePageSize);
   }, [filteredEvents, safePage, effectivePageSize]);
 
+  useEffect(() => {
+    const headerEl = document.querySelector(".site-header");
+    const updateSticky = () => {
+      const h = headerEl ? Math.round(headerEl.getBoundingClientRect().height || 0) : 64;
+      const topOffset = h > 0 ? h : 64;
+      setStickyTopOffset(topOffset);
+      const cardEl = filterCardRef.current;
+      if (!cardEl) {
+        setShowStickyFilters(false);
+        return;
+      }
+      const rect = cardEl.getBoundingClientRect();
+      setShowStickyFilters(rect.bottom <= topOffset + 8);
+    };
+    updateSticky();
+    window.addEventListener("scroll", updateSticky, { passive: true });
+    window.addEventListener("resize", updateSticky, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateSticky);
+      window.removeEventListener("resize", updateSticky);
+    };
+  }, []);
+
+  const stickyFilterSummaryText = useMemo(() => {
+    const parts = [];
+    parts.push(date ? formatLongDateWithWeekday(date) : "All dates");
+    if (userId) {
+      const foundUser = users.find((u) => String(u.id) === String(userId));
+      parts.push(foundUser?.name || `User #${userId}`);
+    } else {
+      parts.push("All users");
+    }
+    if (locationId) {
+      const foundLoc = locations.find((l) => String(l.id) === String(locationId));
+      parts.push(foundLoc?.name || `Location #${locationId}`);
+    } else {
+      parts.push("All locations");
+    }
+    if (pageFilter) {
+      parts.push(TABLE_PAGE_NAMES[pageFilter] || pageFilter);
+    }
+    if (action) {
+      const actionLabels = { ADD: "Added", MODIFY: "Modified", DELETE: "Deleted" };
+      parts.push(actionLabels[action] || action);
+    }
+    return parts.join(" · ");
+  }, [date, userId, users, locationId, locations, pageFilter, action]);
+
+  const scrollToFilters = useCallback(() => {
+    filterCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   return (
     <div className="page-stack">
+      {showStickyFilters ? (
+        <div
+          className="report-sticky-filter-banner"
+          style={{ top: `${stickyTopOffset}px`, cursor: "pointer" }}
+          role="button"
+          tabIndex={0}
+          onClick={scrollToFilters}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              scrollToFilters();
+            }
+          }}
+          title="Tap to jump back to filters"
+        >
+          <Filter size={15} />
+          <span
+            style={{
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {stickyFilterSummaryText}
+          </span>
+        </div>
+      ) : null}
       <div
         className="page-header"
         style={{
@@ -211,6 +293,7 @@ export default function Events({ user } = {}) {
       </div>
 
       <div
+        ref={filterCardRef}
         className="card"
         style={{
           display: "grid",
