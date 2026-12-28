@@ -5,8 +5,13 @@
  */
 
 import { QUEUE_STORE, openOfflineDb } from "./offlineDb";
-import { getOfflineCache, invalidateOfflineCacheForMutation, setOfflineCache } from "./offlineCache";
-import { invalidateCacheForMutation } from "./apiCache";
+import {
+  clearOfflineCache,
+  getOfflineCache,
+  invalidateOfflineCacheForMutation,
+  setOfflineCache,
+} from "./offlineCache";
+import { invalidateCacheForMutation, responseCache } from "./apiCache";
 
 export const OFFLINE_QUEUE_EVENT = "app:offline-queue-changed";
 const TEMP_ID_MAP_KEY = "offline:temp-id-map";
@@ -545,6 +550,25 @@ export async function flushOfflineQueue() {
   }
 }
 
+let isRefreshingCache = false;
+
+export async function refreshAllCachesOnReconnect() {
+  if (isRefreshingCache) return;
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  isRefreshingCache = true;
+  try {
+    responseCache.clear();
+    await clearOfflineCache();
+    const { warmOfflineMasterData } = await import("./offlineWarmup");
+    await warmOfflineMasterData({ force: true });
+    emitQueueChange({ online: true, cacheRefreshed: true });
+  } catch {
+    // Non-fatal: UI will still fetch live data on demand
+  } finally {
+    isRefreshingCache = false;
+  }
+}
+
 export function initOfflineSync(apiBaseUrl) {
   if (apiBaseUrl) {
     resolvedBaseUrl = String(apiBaseUrl).replace(/\/$/, "");
@@ -554,7 +578,10 @@ export function initOfflineSync(apiBaseUrl) {
 
   window.addEventListener("online", () => {
     emitQueueChange({ online: true });
-    void flushOfflineQueue();
+    void (async () => {
+      await flushOfflineQueue();
+      await refreshAllCachesOnReconnect();
+    })();
   });
   window.addEventListener("offline", () => {
     emitQueueChange({ online: false });
