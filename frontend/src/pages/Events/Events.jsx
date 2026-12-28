@@ -421,7 +421,7 @@ export default function Events({ user } = {}) {
 
       {error ? <div className="card error-text">{error}</div> : null}
 
-      <div className="card" style={{ overflowX: "auto" }}>
+      <div className="card">
         {loading && !events.length ? (
           <p className="muted" style={{ margin: 0 }}>Loading activities…</p>
         ) : !events.length ? (
@@ -429,13 +429,15 @@ export default function Events({ user } = {}) {
             No activities found for the selected filters.
           </p>
         ) : (
+          <div className="table-wrap">
           <table
-            className="data-table"
+            className="data-table activities-sticky-table"
             style={{ width: "100%", minWidth: 920, borderCollapse: "separate", borderSpacing: 0 }}
           >
             <thead>
               <tr>
                 <th
+                  className="activities-sticky-col"
                   style={{
                     textAlign: "left",
                     whiteSpace: "nowrap",
@@ -467,6 +469,7 @@ export default function Events({ user } = {}) {
                 return (
                   <tr key={ev.id}>
                     <td
+                      className="activities-sticky-col"
                       style={{
                         position: "sticky",
                         left: 0,
@@ -516,6 +519,7 @@ export default function Events({ user } = {}) {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
