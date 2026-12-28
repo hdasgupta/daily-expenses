@@ -120,41 +120,99 @@ export async function warmOfflineMasterData({ force = false } = {}) {
               })
               .catch(() => null);
           }),
-          api(`/diet-chart?date=${encodeURIComponent(todayIso)}`, {
-            silent: true,
-            silentToast: true,
-          })
-            .then(async (res) => {
-              const entries = Array.isArray(res?.entries)
-                ? res.entries
-                : Array.isArray(res)
-                  ? res
-                  : [];
-              const seen = new Set();
-              const targets = [];
-              for (const entry of entries) {
-                const recName = String(entry?.recipeName || entry?.recipe_name || "").trim();
-                if (!recName) continue;
-                const locId = entry?.locationId || entry?.location_id || "";
-                const key = `${recName.toLowerCase()}::${locId}`;
-                if (seen.has(key)) continue;
-                seen.add(key);
-                targets.push({ recName, locId });
+          (async () => {
+            const [dietRes, stockOutList] = await Promise.all([
+              api(`/diet-chart?date=${encodeURIComponent(todayIso)}`, {
+                silent: true,
+                silentToast: true,
+              }).catch(() => null),
+              api(`/inventory?mode=diet-chart-stock-outs&date=${encodeURIComponent(todayIso)}`, {
+                silent: true,
+                silentToast: true,
+              })
+                .then(async (list) => {
+                  if (Array.isArray(list)) {
+                    await setOfflineCache(`inventory:latest-diet-chart-stock-outs:${todayIso}`, list);
+                  }
+                  return list;
+                })
+                .catch(() => []),
+            ]);
+
+            const updatedRecipeMeals = new Set();
+            const updatedRecipesOnly = new Set();
+            for (const s of Array.isArray(stockOutList) ? stockOutList : []) {
+              const rName = String(s?.recipeName || s?.recipe_name || "").trim().toLowerCase();
+              if (!rName) continue;
+              const meal = String(s?.foodTiming || s?.food_timing || "").trim().toLowerCase();
+              if (meal) {
+                updatedRecipeMeals.add(`${rName}::${meal}`);
+              } else {
+                updatedRecipesOnly.add(rName);
               }
-              if (targets.length > 0 && navigator.onLine) {
-                await Promise.all(
-                  targets.flatMap(({ recName, locId }) => {
-                    const reqs = [];
-                    const qsBase = new URLSearchParams({ recipeName: recName });
+            }
+
+            const entries = Array.isArray(dietRes?.entries)
+              ? dietRes.entries
+              : Array.isArray(dietRes)
+                ? dietRes
+                : [];
+            const seen = new Set();
+            const pendingTargets = [];
+            for (const entry of entries) {
+              const recName = String(entry?.recipeName || entry?.recipe_name || "").trim();
+              if (!recName) continue;
+              const recLower = recName.toLowerCase();
+              const mealLower = String(entry?.meal || entry?.foodTiming || entry?.food_timing || "")
+                .trim()
+                .toLowerCase();
+              // Skip recipes that already have stock-out updated for today
+              if (
+                updatedRecipesOnly.has(recLower) ||
+                (mealLower && updatedRecipeMeals.has(`${recLower}::${mealLower}`))
+              ) {
+                continue;
+              }
+              const locId = entry?.locationId || entry?.location_id || "";
+              const key = `${recLower}::${locId}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              pendingTargets.push({ recName, locId });
+            }
+
+            if (pendingTargets.length > 0 && navigator.onLine) {
+              await Promise.all(
+                pendingTargets.flatMap(({ recName, locId }) => {
+                  const recLower = recName.toLowerCase();
+                  const reqs = [];
+                  const qsBase = new URLSearchParams({ recipeName: recName });
+                  reqs.push(
+                    api(`/inventory?mode=recipe-last-stock-out&${qsBase.toString()}`, {
+                      silent: true,
+                      silentToast: true,
+                    })
+                      .then(async (lastRes) => {
+                        if (lastRes && typeof lastRes === "object") {
+                          await setOfflineCache(`inventory:recipe-last-stock-out:${recLower}`, lastRes);
+                        }
+                        return lastRes;
+                      })
+                      .catch(() => null),
+                  );
+                  if (locId) {
+                    const qsLoc = new URLSearchParams({
+                      recipeName: recName,
+                      locationId: String(locId),
+                    });
                     reqs.push(
-                      api(`/inventory?mode=recipe-last-stock-out&${qsBase.toString()}`, {
+                      api(`/inventory?mode=recipe-last-stock-out&${qsLoc.toString()}`, {
                         silent: true,
                         silentToast: true,
                       })
                         .then(async (lastRes) => {
                           if (lastRes && typeof lastRes === "object") {
                             await setOfflineCache(
-                              `inventory:recipe-last-stock-out:${recName.toLowerCase()}`,
+                              `inventory:recipe-last-stock-out:${recLower}:${locId}`,
                               lastRes,
                             );
                           }
@@ -162,35 +220,13 @@ export async function warmOfflineMasterData({ force = false } = {}) {
                         })
                         .catch(() => null),
                     );
-                    if (locId) {
-                      const qsLoc = new URLSearchParams({
-                        recipeName: recName,
-                        locationId: String(locId),
-                      });
-                      reqs.push(
-                        api(`/inventory?mode=recipe-last-stock-out&${qsLoc.toString()}`, {
-                          silent: true,
-                          silentToast: true,
-                        })
-                          .then(async (lastRes) => {
-                            if (lastRes && typeof lastRes === "object") {
-                              await setOfflineCache(
-                                `inventory:recipe-last-stock-out:${recName.toLowerCase()}:${locId}`,
-                                lastRes,
-                              );
-                            }
-                            return lastRes;
-                          })
-                          .catch(() => null),
-                      );
-                    }
-                    return reqs;
-                  }),
-                );
-              }
-              return res;
-            })
-            .catch(() => null),
+                  }
+                  return reqs;
+                }),
+              );
+            }
+            return dietRes;
+          })(),
           api("/recipes", { silent: true, silentToast: true })
             .then(async (res) => {
               if (res) {
@@ -203,17 +239,7 @@ export async function warmOfflineMasterData({ force = false } = {}) {
           api("/recipe-master/preferences", { silent: true, silentToast: true }).catch(() => null),
           api("/marketing-locations", { silent: true, silentToast: true }).catch(() => null),
           api("/recipe-requests?status=all", { silent: true, silentToast: true }).catch(() => null),
-          api(`/inventory?mode=diet-chart-stock-outs&date=${encodeURIComponent(todayIso)}`, {
-            silent: true,
-            silentToast: true,
-          })
-            .then(async (list) => {
-              if (Array.isArray(list)) {
-                await setOfflineCache(`inventory:latest-diet-chart-stock-outs:${todayIso}`, list);
-              }
-              return list;
-            })
-            .catch(() => null),
+
         ]);
       }
 
