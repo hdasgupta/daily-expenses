@@ -40,6 +40,7 @@ import { api, downloadApiPostBlob, showToast } from "../../lib/api";
 import { OFFLINE_QUEUE_EVENT, listOfflineJobs } from "../../lib/offlineJobQueue";
 import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
 import { getAllCachedItemUnitPrices } from "../../lib/offlineWarmup";
+import { getItemsByCategory, getRecipeStockOutSnapshot } from "../../lib/localDb";
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import { saveOrOpenBlob } from "../../lib/download";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
@@ -606,6 +607,16 @@ export default function DietChart({ user } = {}) {
     }
     if (!visible.length) {
       try {
+        const dbItems = await getItemsByCategory(key);
+        if (Array.isArray(dbItems) && dbItems.length) {
+          visible = dbItems;
+        }
+      } catch {
+        // ignore localDb errors
+      }
+    }
+    if (!visible.length) {
+      try {
         const allPrices = (await getAllCachedItemUnitPrices()) || {};
         visible = Object.values(allPrices)
           .filter((it) => String(it?.categoryId || "") === key)
@@ -809,6 +820,12 @@ export default function DietChart({ user } = {}) {
         const offlineNow = isOffline || (typeof navigator !== "undefined" && navigator.onLine === false);
         const recKey = recName.toLowerCase();
         const getCachedLastStockOut = async () => {
+          try {
+            const dbSnap = await getRecipeStockOutSnapshot(recName, locationId);
+            if (Array.isArray(dbSnap?.items) && dbSnap.items.length) return dbSnap;
+          } catch {
+            // ignore localDb errors
+          }
           const hitLoc = locationId
             ? await getOfflineCache(`inventory:recipe-last-stock-out:${recKey}:${locationId}`)
             : null;

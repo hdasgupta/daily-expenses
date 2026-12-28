@@ -6,6 +6,7 @@
 
 import { api } from "./api";
 import { getOfflineCache, setOfflineCache } from "./offlineCache";
+import { saveMasterCategories, saveMasterItems, saveRecipeStockOutSnapshot } from "./localDb";
 import { todayKolkata } from "../utils/dates";
 import { ALL_ITEMS_PAGE_SIZE, isPaginationEnabled } from "../hooks/usePaginationPreference";
 
@@ -39,6 +40,7 @@ export async function warmOfflineMasterData({ force = false } = {}) {
         }
 
         if (!Array.isArray(categories) || !categories.length) return;
+        await saveMasterCategories(categories);
 
         const unitPricesByItemId = {};
         const batchSize = 6;
@@ -58,6 +60,7 @@ export async function warmOfflineMasterData({ force = false } = {}) {
             const items = results[j];
             const cat = batch[j];
             if (!Array.isArray(items)) continue;
+            await saveMasterItems(cat.id, items);
             for (const item of items) {
               const unitPrice = Number(item?.latest_price_per_unit);
               unitPricesByItemId[String(item.id)] = {
