@@ -8,9 +8,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Pagination from "../../components/Pagination/Pagination";
 import { usePagination } from "../../hooks/usePagination";
-import { RefreshCw, Activity, MapPin } from "lucide-react";
+import { RefreshCw, Activity, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "../../lib/api";
-import { todayKolkata } from "../../utils/dates";
+import { formatLongDateWithWeekday, shiftIsoDate, todayKolkata } from "../../utils/dates";
 import {
   fetchLocationsWithGps,
   getCurrentGpsPosition,
@@ -236,10 +236,60 @@ export default function Events({ user } = {}) {
           </select>
         </label>
 
-        <label className="field-stack">
-          <span>Date</span>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
+        <div className="field-stack">
+          <label className="field-stack" style={{ margin: 0 }}>
+            <span>Date</span>
+            <input
+              type="date"
+              value={date}
+              max={todayKolkata()}
+              onChange={(e) => {
+                const val = e.target.value;
+                const maxDate = todayKolkata();
+                setDate(val && val > maxDate ? maxDate : val);
+              }}
+            />
+          </label>
+          {date ? (
+            <span className="date-long-preview">{formatLongDateWithWeekday(date)}</span>
+          ) : null}
+          <div className="date-nav-row">
+            <button
+              type="button"
+              className="secondary date-nav-btn"
+              onClick={() => setDate((current) => shiftIsoDate(current || todayKolkata(), -1))}
+              title="Go to previous date"
+            >
+              <ChevronLeft size={14} />
+              <span>Previous date</span>
+            </button>
+            <button
+              type="button"
+              className="secondary date-nav-btn"
+              disabled={date === todayKolkata()}
+              onClick={() => setDate(todayKolkata())}
+              title="Reset date to today"
+            >
+              <span>Today</span>
+            </button>
+            <button
+              type="button"
+              className="secondary date-nav-btn"
+              disabled={!date || date >= todayKolkata()}
+              onClick={() =>
+                setDate((current) => {
+                  const maxDate = todayKolkata();
+                  const next = shiftIsoDate(current || maxDate, 1);
+                  return next > maxDate ? maxDate : next;
+                })
+              }
+              title={!date || date >= todayKolkata() ? "Future dates are disabled" : "Go to next date"}
+            >
+              <span>Next date</span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        </div>
 
         <label className="field-stack">
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
