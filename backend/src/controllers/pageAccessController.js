@@ -37,6 +37,7 @@ const ADMINISTRATION_PAGES = new Set([
   "/roles",
   "/page-access",
   "/database-backup",
+  "/events",
 ]);
 
 const ADMIN_ONLY_PATHS = new Set([
@@ -47,6 +48,7 @@ const ADMIN_ONLY_PATHS = new Set([
   "/roles",
   "/page-access",
   "/database-backup",
+  "/events",
 ]);
 
 const GUEST_ONLY_PAGES = new Set(["/recipe-request"]);

@@ -261,6 +261,7 @@ export const routes = {
   "/audit-pack": { component: AuditPack, permission: "report" },
   "/holidays": { component: Holidays, permission: "add-item", adminOnly: true },
   "/database-backup": { component: DatabaseBackup, permission: "add-user", adminOnly: true },
+  "/events": { component: Events, permission: "add-user", adminOnly: true },
   "/faq": { component: Faq, permission: null, alwaysAllowed: true },
 };
 

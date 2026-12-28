@@ -14,6 +14,8 @@ import { createMasterDataRouter } from "./masterDataRoutes.js";
 import { createExpenseRouter } from "./expenseRoutes.js";
 import { createAnalyticsReportRouter } from "./analyticsReportRoutes.js";
 import { createDatabaseBackupRouter } from "./databaseBackupRoutes.js";
+import { createEventsRouter } from "./eventsRoutes.js";
+import { eventAuditMiddleware } from "../controllers/eventsController.js";
 import { createRajaRouter } from "./rajaRoutes.js";
 import { createSwaggerRouter } from "./swaggerRoutes.js";
 
@@ -26,6 +28,7 @@ export function createRouter(maxUploadBytes) {
 
   router.use(createPublicHealthAndSchedulerRouter());
   router.use(indiaTimezoneOnly);
+  router.use(eventAuditMiddleware);
 
   router.use(createAuthAndAccountRouter());
   router.use(createDietChartRouter());
@@ -34,6 +37,7 @@ export function createRouter(maxUploadBytes) {
   router.use(createExpenseRouter(upload));
   router.use(createAnalyticsReportRouter());
   router.use(createDatabaseBackupRouter());
+  router.use(createEventsRouter());
   router.use(createRajaRouter());
   router.use(createSwaggerRouter(router));
 

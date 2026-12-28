@@ -349,6 +349,14 @@ export const navItems = [
     adminOnly: true,
   },
   {
+    group: "Administration",
+    path: "/events",
+    label: "Events",
+    icon: Database,
+    permission: "add-user",
+    adminOnly: true,
+  },
+  {
     group: "Help",
     path: "/faq",
     label: "FAQ",
