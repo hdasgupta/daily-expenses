@@ -552,9 +552,18 @@ export default function Layout({
     const onOnline = () => {
       void warmOfflineMasterData({ force: true });
     };
+    const onResume = () => {
+      if (document.visibilityState === "visible") {
+        void warmOfflineMasterData({ force: true });
+      }
+    };
     window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("focus", onOnline);
     return () => {
       window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("focus", onOnline);
     };
   }, []);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
