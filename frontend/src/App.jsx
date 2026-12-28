@@ -46,7 +46,6 @@ import {
   setActiveAccountId,
   upsertAccount,
   getOfflineSessionSnapshot,
-  saveOfflineSessionSnapshot,
 } from "./lib/accountStore";
 import { getRoleMismatchMessage, isUserAllowedInApp } from "./lib/appRole";
 
