@@ -2923,7 +2923,9 @@ export default function MarketingList({ user, navigate }) {
               <button
                 type="button"
                 className={`secondary marketing-weekly-check-btn${weeklyAudit.alerts.length > 0 ? " has-alerts" : ""}`}
+                disabled={isOffline}
                 onClick={() => {
+                  if (isOffline) return;
                   const initEdits = {};
                   for (const alert of weeklyAudit.alerts) {
                     for (const entry of alert.entries) {
@@ -2933,7 +2935,11 @@ export default function MarketingList({ user, navigate }) {
                   setWeeklyQtyEdits(initEdits);
                   setWeeklyAuditOpen(true);
                 }}
-                title={`Check duplicates & over-orders for ${weeklyAudit.weekStart} to ${weeklyAudit.weekEnd}`}
+                title={
+                  isOffline
+                    ? "Unavailable offline"
+                    : `Check duplicates & over-orders for ${weeklyAudit.weekStart} to ${weeklyAudit.weekEnd}`
+                }
               >
                 <AlertTriangle size={15} />
                 Weekly Check
