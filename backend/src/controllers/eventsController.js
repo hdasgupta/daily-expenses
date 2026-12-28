@@ -41,7 +41,7 @@ export async function listEvents(req, res, next) {
         -- 1a. Marketing List Items (ADD via created_by / created_at)
         SELECT
           ('ml-add-' || m.id) AS id,
-          (m.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
+          m.purchase_date::text AS event_date,
           m.created_by AS user_id,
           u.full_name AS username,
           r.name AS role,
@@ -66,7 +66,7 @@ export async function listEvents(req, res, next) {
         -- 1b. Marketing List Items (MODIFY / DELETE via updated_by / updated_at)
         SELECT
           ('ml-upd-' || m.id) AS id,
-          (m.updated_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
+          m.purchase_date::text AS event_date,
           COALESCE(m.updated_by, m.created_by) AS user_id,
           u.full_name AS username,
           r.name AS role,
@@ -91,7 +91,7 @@ export async function listEvents(req, res, next) {
         -- 2a. Expenses (ADD via created_by / created_at)
         SELECT
           ('exp-add-' || e.id) AS id,
-          (e.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
+          e.expense_date::text AS event_date,
           e.created_by AS user_id,
           u.full_name AS username,
           r.name AS role,
@@ -115,7 +115,7 @@ export async function listEvents(req, res, next) {
         -- 2b. Expenses (MODIFY via updated_at)
         SELECT
           ('exp-upd-' || e.id) AS id,
-          (e.updated_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
+          e.expense_date::text AS event_date,
           e.created_by AS user_id,
           u.full_name AS username,
           r.name AS role,
@@ -139,7 +139,7 @@ export async function listEvents(req, res, next) {
         -- 3. Inventory Transactions (ADD via created_by / created_at)
         SELECT
           ('inv-add-' || t.id) AS id,
-          (t.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
+          t.txn_date::text AS event_date,
           t.created_by AS user_id,
           u.full_name AS username,
           r.name AS role,
@@ -165,7 +165,7 @@ export async function listEvents(req, res, next) {
         -- 4. Diet Chart Entries (ADD via user_id / created_at)
         SELECT
           ('fc-add-' || f.id) AS id,
-          (f.created_at AT TIME ZONE 'Asia/Kolkata')::date::text AS event_date,
+          f.chart_date::text AS event_date,
           f.user_id AS user_id,
           u.full_name AS username,
           r.name AS role,
