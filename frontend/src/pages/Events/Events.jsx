@@ -15,6 +15,13 @@ import {
   isValidCoordinates,
 } from "../../lib/locationTracker";
 
+const TABLE_PAGE_NAMES = {
+  marketing_list_items: "Marketing List",
+  expenses: "Add Expenses",
+  inventory_transactions: "Inventory",
+  food_chart_entries: "Diet Chart",
+};
+
 const ACTION_BADGE_STYLE = {
   ADD: { background: "rgba(34, 197, 94, 0.16)", color: "#4ade80", border: "1px solid rgba(34, 197, 94, 0.35)" },
   MODIFY: { background: "rgba(250, 204, 21, 0.16)", color: "#facc15", border: "1px solid rgba(250, 204, 21, 0.35)" },
@@ -169,7 +176,7 @@ export default function Events({ user } = {}) {
             <option value="">All users</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.name}
+                {u.role ? `${u.name} (${u.role})` : u.name}
               </option>
             ))}
           </select>
@@ -229,7 +236,7 @@ export default function Events({ user } = {}) {
                 <th style={{ textAlign: "left" }}>User</th>
                 <th style={{ textAlign: "left" }}>Location</th>
                 <th style={{ textAlign: "left" }}>Action</th>
-                <th style={{ textAlign: "left" }}>Table</th>
+                <th style={{ textAlign: "left" }}>Page</th>
                 <th style={{ textAlign: "left" }}>Record</th>
                 <th style={{ textAlign: "left" }}>Summary</th>
               </tr>
@@ -263,7 +270,7 @@ export default function Events({ user } = {}) {
                         {ev.action}
                       </span>
                     </td>
-                    <td>{ev.table_name}</td>
+                    <td>{TABLE_PAGE_NAMES[ev.table_name] || ev.table_name}</td>
                     <td>{ev.record_id ? `#${ev.record_id}` : "—"}</td>
                     <td>{ev.summary}</td>
                   </tr>

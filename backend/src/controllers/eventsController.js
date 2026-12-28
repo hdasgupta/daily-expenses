@@ -196,7 +196,12 @@ export async function listEvents(req, res, next) {
 
     const [eventsRes, usersRes, locsRes] = await Promise.all([
       pool.query(sql, params),
-      pool.query("SELECT id, full_name AS name FROM public.users ORDER BY full_name ASC"),
+      pool.query(
+        `SELECT u.id, u.full_name AS name, r.name AS role
+         FROM public.users u
+         LEFT JOIN public.roles r ON r.id = u.role_id
+         ORDER BY u.full_name ASC`,
+      ),
       pool.query("SELECT id, name FROM public.marketing_locations ORDER BY name ASC"),
     ]);
 
