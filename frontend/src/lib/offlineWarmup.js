@@ -166,13 +166,7 @@ export async function warmOfflineMasterData({ force = false } = {}) {
               const mealLower = String(entry?.meal || entry?.foodTiming || entry?.food_timing || "")
                 .trim()
                 .toLowerCase();
-              // Skip recipes that already have stock-out updated for today
-              if (
-                updatedRecipesOnly.has(recLower) ||
-                (mealLower && updatedRecipeMeals.has(`${recLower}::${mealLower}`))
-              ) {
-                continue;
-              }
+              // Cache last stock-out data for all today's diet chart recipes (including already updated)
               const locId = entry?.locationId || entry?.location_id || "";
               const key = `${recLower}::${locId}`;
               if (seen.has(key)) continue;
