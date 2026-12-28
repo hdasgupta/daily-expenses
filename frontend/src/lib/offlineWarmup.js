@@ -123,7 +123,54 @@ export async function warmOfflineMasterData({ force = false } = {}) {
           api(`/diet-chart?date=${encodeURIComponent(todayIso)}`, {
             silent: true,
             silentToast: true,
-          }).catch(() => null),
+          })
+            .then(async (res) => {
+              const entries = Array.isArray(res?.entries)
+                ? res.entries
+                : Array.isArray(res)
+                  ? res
+                  : [];
+              const seen = new Set();
+              const targets = [];
+              for (const entry of entries) {
+                const recName = String(entry?.recipeName || entry?.recipe_name || "").trim();
+                if (!recName) continue;
+                const locId = entry?.locationId || entry?.location_id || "";
+                const key = `${recName.toLowerCase()}::${locId}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                targets.push({ recName, locId });
+              }
+              if (targets.length > 0 && navigator.onLine) {
+                await Promise.all(
+                  targets.flatMap(({ recName, locId }) => {
+                    const reqs = [];
+                    const qsBase = new URLSearchParams({ recipeName: recName });
+                    reqs.push(
+                      api(`/inventory?mode=recipe-last-stock-out&${qsBase.toString()}`, {
+                        silent: true,
+                        silentToast: true,
+                      }).catch(() => null),
+                    );
+                    if (locId) {
+                      const qsLoc = new URLSearchParams({
+                        recipeName: recName,
+                        locationId: String(locId),
+                      });
+                      reqs.push(
+                        api(`/inventory?mode=recipe-last-stock-out&${qsLoc.toString()}`, {
+                          silent: true,
+                          silentToast: true,
+                        }).catch(() => null),
+                      );
+                    }
+                    return reqs;
+                  }),
+                );
+              }
+              return res;
+            })
+            .catch(() => null),
           api("/recipes", { silent: true, silentToast: true })
             .then(async (res) => {
               if (res) {
