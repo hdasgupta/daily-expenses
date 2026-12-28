@@ -150,7 +150,15 @@ export async function warmOfflineMasterData({ force = false } = {}) {
           const seen = new Set();
           const pendingTargets = [];
           for (const entry of entries) {
-            const recName = String(entry?.recipeName || entry?.recipe_name || "").trim();
+            const snap = entry?.recipe || entry?.recipe_snapshot || null;
+            const recName = String(
+              entry?.recipeName ||
+                entry?.recipe_name ||
+                snap?.name ||
+                snap?.recipeName ||
+                entry?.name ||
+                "",
+            ).trim();
             if (!recName) continue;
             const recLower = recName.toLowerCase();
             const locId = entry?.locationId || entry?.location_id || "";

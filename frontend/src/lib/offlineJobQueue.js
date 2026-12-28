@@ -569,6 +569,39 @@ export async function refreshAllCachesOnReconnect() {
   }
 }
 
+let detectedOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+let probingOnline = false;
+
+async function probeServerReachability() {
+  if (probingOnline || !detectedOffline || !resolvedBaseUrl) return;
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+  probingOnline = true;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => {
+    try {
+      ctrl.abort();
+    } catch {
+      // ignore
+    }
+  }, 3000);
+  try {
+    const res = await fetch(`${resolvedBaseUrl}/health`, {
+      method: "GET",
+      cache: "no-store",
+      signal: ctrl.signal,
+    });
+    if (res && (res.ok || res.status < 500)) {
+      detectedOffline = false;
+      window.dispatchEvent(new Event("online"));
+    }
+  } catch {
+    // still offline
+  } finally {
+    clearTimeout(timer);
+    probingOnline = false;
+  }
+}
+
 export function initOfflineSync(apiBaseUrl) {
   if (apiBaseUrl) {
     resolvedBaseUrl = String(apiBaseUrl).replace(/\/$/, "");
@@ -577,6 +610,7 @@ export function initOfflineSync(apiBaseUrl) {
   initialized = true;
 
   window.addEventListener("online", () => {
+    detectedOffline = false;
     emitQueueChange({ online: true });
     void (async () => {
       await flushOfflineQueue();
@@ -584,9 +618,31 @@ export function initOfflineSync(apiBaseUrl) {
     })();
   });
   window.addEventListener("offline", () => {
+    detectedOffline = true;
     emitQueueChange({ online: false });
     emitToast("information", "You are offline. Cached data is shown and changes will be queued.");
   });
+  window.addEventListener("app:network-failure", () => {
+    detectedOffline = true;
+    emitQueueChange({ online: false });
+  });
+
+  // Auto-detect return to online mode on Android WebView / mobile browsers where window "online" may not fire reliably
+  window.addEventListener("focus", () => {
+    if (detectedOffline) void probeServerReachability();
+  });
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && detectedOffline) {
+        void probeServerReachability();
+      }
+    });
+  }
+  window.setInterval(() => {
+    if (detectedOffline) {
+      void probeServerReachability();
+    }
+  }, 5000);
 
   if (typeof navigator !== "undefined" && navigator.onLine) {
     void flushOfflineQueue();
