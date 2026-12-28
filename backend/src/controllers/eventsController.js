@@ -4,7 +4,7 @@
  * @exports ensureAppEventsTable, recordMutationEvent, listEvents
  */
 
-import pool from "../db/index.js";
+import { pool } from "../db/index.js";
 
 let tableEnsured = false;
 
