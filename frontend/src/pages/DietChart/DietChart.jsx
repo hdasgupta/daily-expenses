@@ -594,16 +594,36 @@ export default function DietChart({ user } = {}) {
 
   const ensureBatchCategoryItems = async (catId) => {
     const key = String(catId || "").trim();
-    if (!key || batchItemsByCat[key]) return;
+    if (!key || (Array.isArray(batchItemsByCat[key]) && batchItemsByCat[key].length > 0)) return;
+    let visible = [];
     try {
       const list = await api(`/meta/items/${key}`, { silent: true });
-      const visible = Array.isArray(list)
+      visible = Array.isArray(list)
         ? list.filter((it) => it.show_in_inventory !== false)
         : [];
-      setBatchItemsByCat((prev) => ({ ...prev, [key]: visible }));
     } catch {
-      setBatchItemsByCat((prev) => ({ ...prev, [key]: [] }));
+      visible = [];
     }
+    if (!visible.length) {
+      try {
+        const allPrices = (await getAllCachedItemUnitPrices()) || {};
+        visible = Object.values(allPrices)
+          .filter((it) => String(it?.categoryId || "") === key)
+          .map((it) => ({
+            id: it.itemId,
+            name: it.itemName || `Item #${it.itemId}`,
+            category_id: it.categoryId,
+            unit_id: it.unitId || null,
+            show_in_inventory: true,
+          }));
+      } catch {
+        // ignore fallback cache errors
+      }
+    }
+    setBatchItemsByCat((prev) => ({
+      ...prev,
+      [key]: visible.length ? visible : Array.isArray(prev[key]) ? prev[key] : [],
+    }));
   };
 
   const getOfflineCachedBalances = useCallback(async () => {
@@ -920,6 +940,7 @@ export default function DietChart({ user } = {}) {
           mergedRows.push({
             categoryId: s.categoryId ? String(s.categoryId) : "",
             itemId: itemKey,
+            itemName: s.itemName || "",
             quantity: s.quantity != null ? String(s.quantity) : "",
             unitId: resolveRowUnitId(s.unitId, s.unitName),
             isRegistered: true,
@@ -931,6 +952,7 @@ export default function DietChart({ user } = {}) {
           mergedRows.push({
             categoryId: it.categoryId ? String(it.categoryId) : "",
             itemId: itemKey,
+            itemName: it.itemName || "",
             quantity: it.quantity != null ? String(it.quantity) : "",
             unitId: resolveRowUnitId(it.unitId, it.unitName),
             isRegistered: false,
