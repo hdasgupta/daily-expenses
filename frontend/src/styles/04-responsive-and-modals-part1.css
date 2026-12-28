@@ -391,8 +391,46 @@
   text-transform: capitalize;
   white-space: nowrap;
 }
-.data-table tbody tr:hover {
+/* Alternating row colors for all tables without merged cells (rowspan / colspan in tbody) */
+table:not(:has(tbody td[rowspan], tbody th[rowspan], tbody td[colspan], tbody th[colspan]))
+  tbody
+  tr:nth-child(even) {
+  background-color: var(--soft, #eef6fc);
+  background-color: color-mix(in srgb, var(--soft, #eef6fc) 55%, var(--card, #ffffff));
+}
+table:not(:has(tbody td[rowspan], tbody th[rowspan], tbody td[colspan], tbody th[colspan]))
+  tbody
+  tr:nth-child(even)
+  > td[style*="position: sticky"],
+table:not(:has(tbody td[rowspan], tbody th[rowspan], tbody td[colspan], tbody th[colspan]))
+  tbody
+  tr:nth-child(even)
+  > td[class*="sticky-col"],
+table:not(:has(tbody td[rowspan], tbody th[rowspan], tbody td[colspan], tbody th[colspan]))
+  tbody
+  tr:nth-child(even)
+  > td.inventory-col-item {
+  background-color: color-mix(in srgb, var(--soft, #eef6fc) 55%, var(--card, #ffffff)) !important;
+}
+.data-table tbody tr:hover,
+table:not(:has(tbody td[rowspan], tbody th[rowspan], tbody td[colspan], tbody th[colspan]))
+  tbody
+  tr:nth-child(even):hover {
   background: var(--soft);
+}
+table:not(:has(tbody td[rowspan], tbody th[rowspan], tbody td[colspan], tbody th[colspan]))
+  tbody
+  tr:hover
+  > td[style*="position: sticky"],
+table:not(:has(tbody td[rowspan], tbody th[rowspan], tbody td[colspan], tbody th[colspan]))
+  tbody
+  tr:hover
+  > td[class*="sticky-col"],
+table:not(:has(tbody td[rowspan], tbody th[rowspan], tbody td[colspan], tbody th[colspan]))
+  tbody
+  tr:hover
+  > td.inventory-col-item {
+  background-color: var(--soft, #eef6fc) !important;
 }
 .number-cell {
   text-align: right !important;
