@@ -1,214 +1,152 @@
 /**
  * @file backend/src/controllers/eventsController.js
- * @description Admin-only audit events API & automatic mutation event logger.
- * @exports ensureAppEventsTable, recordMutationEvent, listEvents
+ * @description Admin-only Events API that scans existing transaction tables
+ * (marketing_list_items, expenses, inventory_transactions, food_chart_entries) directly with no extra table.
+ * @exports listEvents
  */
 
 import { pool } from "../db/index.js";
 
-let tableEnsured = false;
-
-export async function ensureAppEventsTable() {
-  if (tableEnsured) return;
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS app_events (
-      id BIGSERIAL PRIMARY KEY,
-      event_date DATE NOT NULL DEFAULT CURRENT_DATE,
-      user_id INTEGER,
-      username TEXT,
-      role TEXT,
-      location_id INTEGER,
-      location_name TEXT,
-      action TEXT NOT NULL,
-      table_name TEXT NOT NULL,
-      record_id TEXT,
-      method TEXT,
-      path TEXT,
-      summary TEXT,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    CREATE INDEX IF NOT EXISTS idx_app_events_created_at ON app_events(created_at DESC, id DESC);
-    CREATE INDEX IF NOT EXISTS idx_app_events_filters ON app_events(event_date, user_id, location_id, action);
-  `);
-  tableEnsured = true;
-}
-
-function inferAction(method) {
-  const m = String(method || "").toUpperCase();
-  if (m === "POST") return "ADD";
-  if (m === "PUT" || m === "PATCH") return "MODIFY";
-  if (m === "DELETE") return "DELETE";
-  return "";
-}
-
-function inferTableName(cleanPath) {
-  const seg = String(cleanPath || "")
-    .replace(/^\/api\//, "/")
-    .split("?")[0]
-    .split("/")
-    .filter(Boolean)[0];
-  return seg || "general";
-}
-
-function extractLocationId(req) {
-  const raw =
-    req.body?.locationId ??
-    req.body?.location_id ??
-    req.query?.locationId ??
-    req.query?.location_id ??
-    null;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-function extractEventDate(req) {
-  const raw =
-    req.body?.date ??
-    req.body?.expenseDate ??
-    req.body?.expense_date ??
-    req.body?.purchaseDate ??
-    req.body?.purchase_date ??
-    req.body?.txnDate ??
-    req.body?.txn_date ??
-    req.body?.requestDate ??
-    req.body?.request_date ??
-    req.query?.date ??
-    null;
-  if (raw && /^\d{4}-\d{2}-\d{2}/.test(String(raw))) {
-    return String(raw).slice(0, 10);
-  }
-  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-}
-
-function extractRecordId(req) {
-  const parts = String(req.originalUrl || req.url || "")
-    .split("?")[0]
-    .split("/")
-    .filter(Boolean);
-  for (let i = parts.length - 1; i >= 0; i -= 1) {
-    if (/^\d+$/.test(parts[i])) return parts[i];
-  }
-  if (req.body?.id != null) return String(req.body.id);
-  return null;
-}
-
-export function eventAuditMiddleware(req, res, next) {
-  const action = inferAction(req.method);
-  if (!action) return next();
-
-  const cleanPath = String(req.originalUrl || req.url || "").split("?")[0];
-  // Skip auth/check/events/read-only utility POSTs
-  if (
-    cleanPath.includes("/auth/") ||
-    cleanPath.includes("/check-anomalies") ||
-    cleanPath.includes("/admin/events") ||
-    cleanPath.includes("/raja/")
-  ) {
-    return next();
-  }
-
-  res.on("finish", () => {
-    if (res.statusCode < 200 || res.statusCode >= 300) return;
-    if (!req.user || !req.user.id) return;
-
-    const userId = Number(req.user.id) || null;
-    const username = req.user.username || req.user.name || req.user.email || `User #${userId}`;
-    const role = req.user.role || "";
-    const locationId = extractLocationId(req);
-    const eventDate = extractEventDate(req);
-    const tableName = inferTableName(cleanPath);
-    const recordId = extractRecordId(req);
-    const summary = `${action} on ${tableName}${recordId ? ` #${recordId}` : ""} (${req.method} ${cleanPath})`;
-
-    void (async () => {
-      try {
-        await ensureAppEventsTable();
-        let locationName = null;
-        if (locationId) {
-          const locRes = await pool
-            .query("SELECT name FROM marketing_locations WHERE id = $1 LIMIT 1", [locationId])
-            .catch(() => null);
-          locationName = locRes?.rows?.[0]?.name || null;
-        }
-        await pool.query(
-          `INSERT INTO app_events
-            (event_date, user_id, username, role, location_id, location_name, action, table_name, record_id, method, path, summary)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-          [
-            eventDate,
-            userId,
-            username,
-            role,
-            locationId,
-            locationName,
-            action,
-            tableName,
-            recordId,
-            req.method,
-            cleanPath,
-            summary,
-          ],
-        );
-      } catch {
-        // Non-blocking audit log: never fail user requests
-      }
-    })();
-  });
-
-  next();
-}
-
 export async function listEvents(req, res, next) {
   try {
-    await ensureAppEventsTable();
     const { userId, date, locationId, action } = req.query || {};
-    const rawLimit = Number(req.query?.limit || 200);
-    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 1000) : 200;
+    const rawLimit = Number(req.query?.limit || 300);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 1000) : 300;
 
-    const where = [];
+    const filterUserId = userId && /^\d+$/.test(String(userId)) ? Number(userId) : null;
+    const filterDate = date && /^\d{4}-\d{2}-\d{2}$/.test(String(date)) ? String(date) : null;
+    const filterLocationId =
+      locationId && /^\d+$/.test(String(locationId)) ? Number(locationId) : null;
+    const filterAction =
+      action && ["ADD", "MODIFY", "DELETE"].includes(String(action).toUpperCase())
+        ? String(action).toUpperCase()
+        : null;
+
     const params = [];
+    const bind = (val) => {
+      params.push(val);
+      return `$${params.length}`;
+    };
 
-    if (userId && /^\d+$/.test(String(userId))) {
-      params.push(Number(userId));
-      where.push(`user_id = $${params.length}`);
-    }
-    if (date && /^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
-      params.push(String(date));
-      where.push(`event_date = $${params.length}`);
-    }
-    if (locationId && /^\d+$/.test(String(locationId))) {
-      params.push(Number(locationId));
-      where.push(`location_id = $${params.length}`);
-    }
-    if (action && ["ADD", "MODIFY", "DELETE"].includes(String(action).toUpperCase())) {
-      params.push(String(action).toUpperCase());
-      where.push(`action = $${params.length}`);
-    }
+    const userCond = (col) => (filterUserId ? `AND ${col} = ${bind(filterUserId)}` : "");
+    const dateCond = (col) => (filterDate ? `AND ${col} = ${bind(filterDate)}` : "");
+    const locCond = (col) => (filterLocationId ? `AND ${col} = ${bind(filterLocationId)}` : "");
 
-    const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
-    params.push(limit);
+    const sql = `
+      WITH combined AS (
+        -- 1. Marketing List Items
+        SELECT
+          ('ml-' || m.id || '-' || CASE WHEN m.status = 'removed' THEN 'del' WHEN m.updated_at > m.created_at + interval '1 second' THEN 'mod' ELSE 'add' END) AS id,
+          m.purchase_date::text AS event_date,
+          COALESCE(m.updated_by, m.created_by) AS user_id,
+          u.username AS username,
+          u.role AS role,
+          m.location_id AS location_id,
+          loc.name AS location_name,
+          CASE
+            WHEN m.status = 'removed' THEN 'DELETE'
+            WHEN m.updated_at > m.created_at + interval '1 second' THEN 'MODIFY'
+            ELSE 'ADD'
+          END AS action,
+          'marketing_list_items' AS table_name,
+          m.id::text AS record_id,
+          (m.item_name || COALESCE(' (' || m.quantity || ')', '') || ' — status: ' || m.status) AS summary,
+          GREATEST(m.created_at, m.updated_at) AS event_at
+        FROM public.marketing_list_items m
+        LEFT JOIN public.users u ON u.id = COALESCE(m.updated_by, m.created_by)
+        LEFT JOIN public.marketing_locations loc ON loc.id = m.location_id
+        WHERE 1=1
+          ${dateCond("m.purchase_date")}
+          ${userCond("COALESCE(m.updated_by, m.created_by)")}
+          ${locCond("m.location_id")}
+
+        UNION ALL
+
+        -- 2. Expenses
+        SELECT
+          ('exp-' || e.id) AS id,
+          e.expense_date::text AS event_date,
+          e.created_by AS user_id,
+          u.username AS username,
+          u.role AS role,
+          NULL::bigint AS location_id,
+          NULL::text AS location_name,
+          CASE
+            WHEN e.updated_at > e.created_at + interval '1 second' THEN 'MODIFY'
+            ELSE 'ADD'
+          END AS action,
+          'expenses' AS table_name,
+          e.id::text AS record_id,
+          (COALESCE(it.name, e.other_item, 'Expense') || ' — ₹' || e.total_cost || ' (' || e.expense_type || ')') AS summary,
+          GREATEST(e.created_at, e.updated_at) AS event_at
+        FROM public.expenses e
+        LEFT JOIN public.users u ON u.id = e.created_by
+        LEFT JOIN public.items it ON it.id = e.item_id
+        WHERE 1=1
+          ${dateCond("e.expense_date")}
+          ${userCond("e.created_by")}
+          ${filterLocationId ? "AND 1=0" : ""}
+
+        UNION ALL
+
+        -- 3. Inventory Transactions
+        SELECT
+          ('inv-' || t.id) AS id,
+          t.txn_date::text AS event_date,
+          t.created_by AS user_id,
+          u.username AS username,
+          u.role AS role,
+          t.location_id AS location_id,
+          loc.name AS location_name,
+          'ADD' AS action,
+          'inventory_transactions' AS table_name,
+          t.id::text AS record_id,
+          (COALESCE(it.name, 'Item #' || t.item_id) || ' — ' || t.txn_type || ' ' || t.quantity || COALESCE(' (' || t.notes || ')', '')) AS summary,
+          t.created_at AS event_at
+        FROM public.inventory_transactions t
+        LEFT JOIN public.users u ON u.id = t.created_by
+        LEFT JOIN public.items it ON it.id = t.item_id
+        LEFT JOIN public.marketing_locations loc ON loc.id = t.location_id
+        WHERE 1=1
+          ${dateCond("t.txn_date")}
+          ${userCond("t.created_by")}
+          ${locCond("t.location_id")}
+
+        UNION ALL
+
+        -- 4. Diet Chart Entries (food_chart_entries)
+        SELECT
+          ('fc-' || f.id) AS id,
+          f.chart_date::text AS event_date,
+          f.user_id AS user_id,
+          u.username AS username,
+          u.role AS role,
+          NULL::bigint AS location_id,
+          NULL::text AS location_name,
+          'ADD' AS action,
+          'food_chart_entries' AS table_name,
+          f.id::text AS record_id,
+          (f.meal || ': ' || COALESCE(f.recipe_snapshot->>'recipeName', f.recipe_snapshot->>'name', 'Recipe')) AS summary,
+          f.created_at AS event_at
+        FROM public.food_chart_entries f
+        LEFT JOIN public.users u ON u.id = f.user_id
+        WHERE 1=1
+          ${dateCond("f.chart_date")}
+          ${userCond("f.user_id")}
+          ${filterLocationId ? "AND 1=0" : ""}
+      )
+      SELECT *
+      FROM combined
+      WHERE 1=1
+        ${filterAction ? `AND action = ${bind(filterAction)}` : ""}
+      ORDER BY event_at DESC, id DESC
+      LIMIT ${bind(limit)}
+    `;
 
     const [eventsRes, usersRes, locsRes] = await Promise.all([
-      pool.query(
-        `SELECT id, event_date, user_id, username, role, location_id, location_name, action, table_name, record_id, method, path, summary, created_at
-         FROM app_events
-         ${whereSql}
-         ORDER BY created_at DESC, id DESC
-         LIMIT $${params.length}`,
-        params,
-      ),
-      pool.query(
-        `SELECT DISTINCT user_id AS id, COALESCE(username, 'User #' || user_id) AS name
-         FROM app_events
-         WHERE user_id IS NOT NULL
-         ORDER BY name ASC`,
-      ),
-      pool.query(
-        `SELECT DISTINCT location_id AS id, COALESCE(location_name, 'Location #' || location_id) AS name
-         FROM app_events
-         WHERE location_id IS NOT NULL
-         ORDER BY name ASC`,
-      ),
+      pool.query(sql, params),
+      pool.query("SELECT id, username AS name FROM public.users ORDER BY username ASC"),
+      pool.query("SELECT id, name FROM public.marketing_locations ORDER BY name ASC"),
     ]);
 
     res.json({

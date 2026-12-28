@@ -1,12 +1,19 @@
 /**
  * @file frontend/src/pages/Events/Events.jsx
- * @description Admin-only Events audit log page showing row ADD / MODIFY / DELETE events per user, per date, per location in descending order (latest on top).
+ * @description Admin-only Events page scanning marketing_list_items, expenses, inventory_transactions, and food_chart_entries directly.
+ * Defaults to today's date and nearest location based on GPS.
  * @exports default Events
  */
 
-import React, { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Activity } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { RefreshCw, Activity, MapPin } from "lucide-react";
 import { api } from "../../lib/api";
+import { todayKolkata } from "../../utils/dates";
+import {
+  fetchLocationsWithGps,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+} from "../../lib/locationGps";
 
 const ACTION_BADGE_STYLE = {
   ADD: { background: "rgba(34, 197, 94, 0.16)", color: "#4ade80", border: "1px solid rgba(34, 197, 94, 0.35)" },
@@ -38,11 +45,41 @@ export default function Events() {
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [gpsReady, setGpsReady] = useState(false);
 
   const [userId, setUserId] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(() => todayKolkata());
   const [locationId, setLocationId] = useState("");
   const [action, setAction] = useState("");
+  const userPickedLocRef = useRef(false);
+
+  // Detect nearest location based on GPS on mount
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const coords = await getCurrentGpsPosition({ timeout: 5000 }).catch(() => null);
+        const bundle = await fetchLocationsWithGps({
+          coords: isValidCoordinates(coords) ? coords : null,
+          silent: true,
+          fastInitial: true,
+        });
+        if (cancelled) return;
+        const locList = Array.isArray(bundle?.locations) ? bundle.locations : [];
+        if (locList.length) setLocations(locList);
+        if (!userPickedLocRef.current && bundle?.bestLocation?.id) {
+          setLocationId(String(bundle.bestLocation.id));
+        }
+      } catch {
+        // Fallback silently; user can still pick location manually
+      } finally {
+        if (!cancelled) setGpsReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
@@ -58,27 +95,39 @@ export default function Events() {
       const res = await api(`/admin/events?${params.toString()}`);
       setEvents(Array.isArray(res?.events) ? res.events : []);
       if (Array.isArray(res?.users)) setUsers(res.users);
-      if (Array.isArray(res?.locations)) setLocations(res.locations);
+      if (Array.isArray(res?.locations) && res.locations.length && !locations.length) {
+        setLocations(res.locations);
+      }
     } catch (err) {
       setError(err?.message || "Failed to load events.");
     } finally {
       setLoading(false);
     }
-  }, [userId, date, locationId, action]);
+  }, [userId, date, locationId, action, locations.length]);
 
   useEffect(() => {
+    if (!gpsReady) return;
     void loadEvents();
-  }, [loadEvents]);
+  }, [gpsReady, loadEvents]);
 
   return (
     <div className="page-stack">
-      <div className="page-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+      <div
+        className="page-header"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
         <div>
           <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: 0 }}>
             <Activity size={20} /> Events
           </h1>
           <p className="muted" style={{ margin: "4px 0 0" }}>
-            Row additions, modifications, and deletions per user, per date, and per location (latest on top).
+            Live scan of Marketing List, Expenses, Inventory, and Diet Chart tables (latest on top).
           </p>
         </div>
         <button
@@ -93,7 +142,14 @@ export default function Events() {
         </button>
       </div>
 
-      <div className="card" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
+      <div
+        className="card"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+          gap: 12,
+        }}
+      >
         <label className="field-stack">
           <span>User</span>
           <select value={userId} onChange={(e) => setUserId(e.target.value)}>
@@ -112,8 +168,16 @@ export default function Events() {
         </label>
 
         <label className="field-stack">
-          <span>Location</span>
-          <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <MapPin size={13} /> Location
+          </span>
+          <select
+            value={locationId}
+            onChange={(e) => {
+              userPickedLocRef.current = true;
+              setLocationId(e.target.value);
+            }}
+          >
             <option value="">All locations</option>
             {locations.map((l) => (
               <option key={l.id} value={l.id}>
@@ -134,15 +198,15 @@ export default function Events() {
         </label>
       </div>
 
-      {error ? (
-        <div className="card error-text">{error}</div>
-      ) : null}
+      {error ? <div className="card error-text">{error}</div> : null}
 
       <div className="card" style={{ overflowX: "auto" }}>
         {loading && !events.length ? (
           <p className="muted" style={{ margin: 0 }}>Loading events…</p>
         ) : !events.length ? (
-          <p className="muted" style={{ margin: 0 }}>No events found for the selected filters.</p>
+          <p className="muted" style={{ margin: 0 }}>
+            No events found for the selected filters.
+          </p>
         ) : (
           <table className="data-table" style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
@@ -162,10 +226,14 @@ export default function Events() {
                 const badgeStyle = ACTION_BADGE_STYLE[ev.action] || {};
                 return (
                   <tr key={ev.id}>
-                    <td style={{ whiteSpace: "nowrap" }}>{formatDateTime(ev.created_at)}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>{String(ev.event_date || "").slice(0, 10) || "—"}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{formatDateTime(ev.event_at)}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {String(ev.event_date || "").slice(0, 10) || "—"}
+                    </td>
                     <td>{ev.username || (ev.user_id ? `User #${ev.user_id}` : "—")}</td>
-                    <td>{ev.location_name || (ev.location_id ? `Location #${ev.location_id}` : "—")}</td>
+                    <td>
+                      {ev.location_name || (ev.location_id ? `Location #${ev.location_id}` : "—")}
+                    </td>
                     <td>
                       <span
                         style={{
@@ -182,7 +250,7 @@ export default function Events() {
                     </td>
                     <td>{ev.table_name}</td>
                     <td>{ev.record_id ? `#${ev.record_id}` : "—"}</td>
-                    <td>{ev.summary || `${ev.method} ${ev.path}`}</td>
+                    <td>{ev.summary}</td>
                   </tr>
                 );
               })}
