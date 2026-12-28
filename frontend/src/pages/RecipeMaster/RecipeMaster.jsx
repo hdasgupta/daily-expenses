@@ -607,6 +607,7 @@ function writeLocalRecipeMasterPrefs(userId, prefs) {
 }
 
 export default function RecipeMaster({ user }) {
+  const isOffline = useOfflineStatus();
   const roleLower = String(user?.role || "")
     .trim()
     .toLowerCase();
