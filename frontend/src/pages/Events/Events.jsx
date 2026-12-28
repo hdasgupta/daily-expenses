@@ -56,20 +56,17 @@ export default function Events({ user } = {}) {
   const [error, setError] = useState("");
   const [gpsReady, setGpsReady] = useState(false);
 
-  const [userId, setUserId] = useState(() => (user?.id != null ? String(user.id) : ""));
+  const [userId, setUserId] = useState("");
   const [date, setDate] = useState(() => todayKolkata());
   const [locationId, setLocationId] = useState("");
+  const [pageFilter, setPageFilter] = useState("");
   const [action, setAction] = useState("");
   const [page, setPage] = useState(1);
   const pagination = usePagination("events", "event_at", "desc");
   const userPickedLocRef = useRef(false);
   const userPickedUserRef = useRef(false);
 
-  useEffect(() => {
-    if (!userPickedUserRef.current && user?.id != null && !userId) {
-      setUserId(String(user.id));
-    }
-  }, [user?.id, userId]);
+
 
   // Detect nearest location based on GPS on mount
   useEffect(() => {
@@ -125,7 +122,7 @@ export default function Events({ user } = {}) {
 
   useEffect(() => {
     setPage(1);
-  }, [userId, date, locationId, action, pagination.search, pagination.pageSize]);
+  }, [userId, date, locationId, pageFilter, action, pagination.search, pagination.pageSize]);
 
   useEffect(() => {
     if (!gpsReady) return;
@@ -134,9 +131,12 @@ export default function Events({ user } = {}) {
 
   const filteredEvents = useMemo(() => {
     const q = String(pagination.search || "").trim().toLowerCase();
+    const byPage = pageFilter
+      ? events.filter((ev) => ev.table_name === pageFilter)
+      : events;
     const list = !q
-      ? events
-      : events.filter((ev) => {
+      ? byPage
+      : byPage.filter((ev) => {
           const pageName = TABLE_PAGE_NAMES[ev.table_name] || ev.table_name || "";
           return [
             ev.username,
@@ -167,7 +167,7 @@ export default function Events({ user } = {}) {
       ).toLowerCase();
       return va.localeCompare(vb) * dir;
     });
-  }, [events, pagination.search, pagination.sortColumn, pagination.sortDirection]);
+  }, [events, pageFilter, pagination.search, pagination.sortColumn, pagination.sortDirection]);
 
   const totalEvents = filteredEvents.length;
   const effectivePageSize = Math.max(1, Number(pagination.pageSize) || 10);
@@ -256,6 +256,18 @@ export default function Events({ user } = {}) {
             {locations.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="field-stack">
+          <span>Page</span>
+          <select value={pageFilter} onChange={(e) => setPageFilter(e.target.value)}>
+            <option value="">All pages</option>
+            {Object.entries(TABLE_PAGE_NAMES).map(([tableKey, label]) => (
+              <option key={tableKey} value={tableKey}>
+                {label}
               </option>
             ))}
           </select>
@@ -358,7 +370,7 @@ export default function Events({ user } = {}) {
           { value: "action", label: "Action" },
           { value: "page", label: "Page" },
         ]}
-        resetKey={`${userId}|${date}|${locationId}|${action}`}
+        resetKey={`${userId}|${date}|${locationId}|${pageFilter}|${action}`}
       />
     </div>
   );
