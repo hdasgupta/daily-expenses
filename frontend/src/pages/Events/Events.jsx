@@ -431,11 +431,27 @@ export default function Events({ user } = {}) {
         ) : (
           <table
             className="data-table"
-            style={{ width: "100%", minWidth: 980, borderCollapse: "collapse" }}
+            style={{ width: "100%", minWidth: 920, borderCollapse: "separate", borderSpacing: 0 }}
           >
             <thead>
               <tr>
-                <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>Timestamp (IST)</th>
+                <th
+                  style={{
+                    textAlign: "left",
+                    whiteSpace: "nowrap",
+                    position: "sticky",
+                    left: 0,
+                    zIndex: 4,
+                    width: 112,
+                    minWidth: 100,
+                    maxWidth: 120,
+                    background: "var(--soft-strong, var(--card, #ffffff))",
+                    borderRight: "1px solid var(--line)",
+                    boxShadow: "2px 0 6px -2px rgba(15, 23, 42, 0.14)",
+                  }}
+                >
+                  Timestamp
+                </th>
                 <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>Date</th>
                 <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>User</th>
                 <th style={{ textAlign: "left", whiteSpace: "nowrap" }}>Location</th>
@@ -450,7 +466,23 @@ export default function Events({ user } = {}) {
                 const badgeStyle = ACTION_BADGE_STYLE[ev.action] || {};
                 return (
                   <tr key={ev.id}>
-                    <td style={{ whiteSpace: "nowrap" }}>
+                    <td
+                      style={{
+                        position: "sticky",
+                        left: 0,
+                        zIndex: 2,
+                        width: 112,
+                        minWidth: 100,
+                        maxWidth: 120,
+                        whiteSpace: "normal",
+                        wordBreak: "break-word",
+                        fontSize: "0.82rem",
+                        lineHeight: 1.3,
+                        background: "var(--card, #ffffff)",
+                        borderRight: "1px solid var(--line)",
+                        boxShadow: "2px 0 6px -2px rgba(15, 23, 42, 0.12)",
+                      }}
+                    >
                       {formatDateTime(ev.event_at || ev.created_at || ev.updated_at)}
                     </td>
                     <td style={{ whiteSpace: "nowrap" }}>
