@@ -11,6 +11,8 @@ import {
   cancelOfflineSync,
   clearFailedJobs,
   flushOfflineQueue,
+  forceStopOfflineJob,
+  forceStopOfflineSync,
   listOfflineJobs,
   removeOfflineJob,
   retryAllFailedJobs,
@@ -54,6 +56,7 @@ export default function OfflineSyncBar() {
   const pendingCount = jobs.filter((j) => j.status === "pending" || j.status === "syncing").length;
   const failedJobs = jobs.filter((j) => j.status === "failed");
   const failedCount = failedJobs.length;
+  const hasSyncingJob = jobs.some((j) => j.status === "syncing");
 
   // Hide completely when online and nothing is pending, syncing, or failed
   if (online && pendingCount === 0 && failedCount === 0 && !syncing) {
@@ -90,10 +93,20 @@ export default function OfflineSyncBar() {
           {online && syncing ? (
             <button
               type="button"
-              className="offline-sync-btn danger"
+              className="offline-sync-btn"
               onClick={() => cancelOfflineSync()}
             >
               Cancel
+            </button>
+          ) : null}
+          {syncing || hasSyncingJob ? (
+            <button
+              type="button"
+              className="offline-sync-btn danger"
+              onClick={() => void forceStopOfflineSync()}
+              title="Force stop active or stuck offline sync jobs"
+            >
+              Force stop
             </button>
           ) : null}
           {online && pendingCount > 0 && !syncing ? (
@@ -122,6 +135,15 @@ export default function OfflineSyncBar() {
           <div className="offline-sync-drawer-head">
             <strong>Offline Queue ({jobs.length})</strong>
             <div className="offline-sync-actions">
+              {syncing || hasSyncingJob ? (
+                <button
+                  type="button"
+                  className="offline-sync-btn danger"
+                  onClick={() => void forceStopOfflineSync()}
+                >
+                  Force stop
+                </button>
+              ) : null}
               {failedCount > 0 ? (
                 <>
                   <button
@@ -168,6 +190,15 @@ export default function OfflineSyncBar() {
                   </span>
                 </div>
                 <div className="offline-sync-actions">
+                  {job.status === "syncing" ? (
+                    <button
+                      type="button"
+                      className="offline-sync-btn danger"
+                      onClick={() => void forceStopOfflineJob(job.id)}
+                    >
+                      Force stop
+                    </button>
+                  ) : null}
                   {job.status === "failed" ? (
                     <button
                       type="button"

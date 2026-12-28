@@ -280,6 +280,62 @@ export function cancelOfflineSync() {
   }
 }
 
+export async function forceStopOfflineSync() {
+  syncCancelRequested = true;
+  try {
+    activeSyncAbortController?.abort();
+  } catch {
+    // ignore abort errors
+  }
+  activeSyncAbortController = null;
+  isFlushing = false;
+
+  try {
+    const jobs = await listOfflineJobs();
+    const stuck = jobs.filter((j) => j.status === "syncing");
+    for (const job of stuck) {
+      await putJob({
+        ...job,
+        status: "pending",
+        lastError: "Force stopped by user",
+      });
+    }
+  } catch {
+    // ignore IDB errors during force stop
+  }
+
+  emitQueueChange({ syncing: false, forceStopped: true });
+  emitToast("information", "Offline sync force stopped. Jobs reset to pending.");
+}
+
+export async function forceStopOfflineJob(jobId) {
+  syncCancelRequested = true;
+  try {
+    activeSyncAbortController?.abort();
+  } catch {
+    // ignore abort errors
+  }
+  activeSyncAbortController = null;
+  isFlushing = false;
+
+  try {
+    const jobs = await listOfflineJobs();
+    const target = jobs.find((j) => j.id === jobId);
+    if (target && target.status === "syncing") {
+      await putJob({
+        ...target,
+        status: "pending",
+        lastError: "Force stopped by user",
+      });
+    }
+  } catch {
+    // ignore IDB errors during force stop
+  }
+
+  emitQueueChange({ syncing: false, forceStopped: true });
+  emitToast("information", "Offline job force stopped.");
+}
+
 export async function flushOfflineQueue() {
   if (isFlushing) return;
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
