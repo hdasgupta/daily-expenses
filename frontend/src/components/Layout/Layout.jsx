@@ -31,6 +31,7 @@ import {
   setGlobalLocationFilter,
   useGlobalLocationFilter,
 } from "../../hooks/useGlobalLocationFilter";
+import { api } from "../../lib/api";
 import { triggerHaptic } from "../../lib/haptics";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
 import { MAX_ACCOUNTS } from "../../lib/accountStore";
