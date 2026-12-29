@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'com.google.devtools.ksp'
 
 android {
     namespace = "org.wbfmh.dailyexpenses"
@@ -142,6 +143,12 @@ dependencies {
      * - PasswordCredential
      */
     implementation "androidx.credentials:credentials:1.7.0-alpha03"
+
+    // Jetpack Room (replaces raw SQLiteOpenHelper / SQLiteDatabase)
+    def roomVersion = "2.8.3"
+    implementation "androidx.room:room-runtime:$roomVersion"
+    implementation "androidx.room:room-ktx:$roomVersion"
+    ksp "androidx.room:room-compiler:$roomVersion"
 
     implementation project(':capacitor-android')
 

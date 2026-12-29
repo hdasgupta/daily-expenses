@@ -1,123 +1,20 @@
 package org.wbfmh.dailyexpenses
 
-import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
 import android.webkit.JavascriptInterface
+import androidx.sqlite.db.SimpleSQLiteQuery
 import org.json.JSONArray
 import org.json.JSONObject
+import org.wbfmh.dailyexpenses.db.ApiCacheEntity
+import org.wbfmh.dailyexpenses.db.AppKvEntity
+import org.wbfmh.dailyexpenses.db.AppLocalDatabase
+import org.wbfmh.dailyexpenses.db.OfflineJobRecordEntity
 
 class LocalRdbmsBridge(context: Context) {
 
-    private class LocalDbHelper(ctx: Context) : SQLiteOpenHelper(ctx, DB_NAME, null, DB_VERSION) {
-        override fun onConfigure(db: SQLiteDatabase) {
-            super.onConfigure(db)
-            try {
-                db.enableWriteAheadLogging()
-            } catch (_: Throwable) {
-            }
-        }
-
-        override fun onCreate(db: SQLiteDatabase) {
-            createTables(db)
-        }
-
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            createTables(db)
-        }
-
-        private fun createTables(db: SQLiteDatabase) {
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS app_kv_store (
-                    key TEXT PRIMARY KEY,
-                    value TEXT NOT NULL,
-                    updated_at INTEGER NOT NULL
-                )
-                """.trimIndent()
-            )
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS categories (
-                    id INTEGER PRIMARY KEY,
-                    name TEXT NOT NULL,
-                    show_in_inventory INTEGER DEFAULT 1,
-                    updated_at INTEGER NOT NULL
-                )
-                """.trimIndent()
-            )
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS items (
-                    id INTEGER PRIMARY KEY,
-                    category_id INTEGER NOT NULL,
-                    name TEXT NOT NULL,
-                    unit_id INTEGER,
-                    show_in_inventory INTEGER DEFAULT 1,
-                    latest_price_per_unit REAL,
-                    latest_total_cost REAL,
-                    latest_quantity REAL,
-                    latest_unit_name TEXT,
-                    updated_at INTEGER NOT NULL
-                )
-                """.trimIndent()
-            )
-            db.execSQL("CREATE INDEX IF NOT EXISTS idx_items_category ON items(category_id)")
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS recipe_stock_out_snapshots (
-                    recipe_key TEXT NOT NULL,
-                    location_id TEXT NOT NULL DEFAULT '',
-                    source TEXT NOT NULL,
-                    snapshot_date TEXT,
-                    items_json TEXT NOT NULL,
-                    updated_at INTEGER NOT NULL,
-                    PRIMARY KEY (recipe_key, location_id, source)
-                )
-                """.trimIndent()
-            )
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS api_cache (
-                    cache_key TEXT PRIMARY KEY,
-                    data_json TEXT NOT NULL,
-                    updated_at INTEGER NOT NULL
-                )
-                """.trimIndent()
-            )
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS offline_jobs (
-                    seq INTEGER PRIMARY KEY AUTOINCREMENT,
-                    id TEXT UNIQUE NOT NULL,
-                    method TEXT NOT NULL,
-                    path TEXT NOT NULL,
-                    body_json TEXT,
-                    resource_tag TEXT,
-                    temp_id TEXT,
-                    status TEXT DEFAULT 'pending',
-                    error_message TEXT,
-                    created_at INTEGER NOT NULL
-                )
-                """.trimIndent()
-            )
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS offline_job_records (
-                    id TEXT PRIMARY KEY,
-                    created_at INTEGER NOT NULL,
-                    status TEXT NOT NULL DEFAULT 'pending',
-                    job_json TEXT NOT NULL
-                )
-                """.trimIndent()
-            )
-            db.execSQL("CREATE INDEX IF NOT EXISTS idx_offline_job_records_created ON offline_job_records(created_at)")
-        }
-    }
-
-    private val helper = LocalDbHelper(context.applicationContext)
+    private val database: AppLocalDatabase = AppLocalDatabase.getInstance(context.applicationContext)
+    private val dao = database.localRdbmsDao()
 
     @JavascriptInterface
     fun isAvailable(): Boolean = true
@@ -126,10 +23,7 @@ class LocalRdbmsBridge(context: Context) {
     fun getItem(key: String?): String? {
         if (key == null) return null
         return try {
-            val db = helper.readableDatabase
-            db.rawQuery("SELECT value FROM app_kv_store WHERE key = ? LIMIT 1", arrayOf(key)).use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
-            }
+            dao.getKvValue(key)
         } catch (_: Throwable) {
             null
         }
@@ -139,13 +33,13 @@ class LocalRdbmsBridge(context: Context) {
     fun setItem(key: String?, value: String?): Boolean {
         if (key == null) return false
         return try {
-            val db = helper.writableDatabase
-            val cv = ContentValues().apply {
-                put("key", key)
-                put("value", value ?: "")
-                put("updated_at", System.currentTimeMillis())
-            }
-            db.insertWithOnConflict("app_kv_store", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            dao.putKv(
+                AppKvEntity(
+                    key = key,
+                    value = value ?: "",
+                    updatedAt = System.currentTimeMillis(),
+                ),
+            )
             true
         } catch (_: Throwable) {
             false
@@ -156,8 +50,7 @@ class LocalRdbmsBridge(context: Context) {
     fun removeItem(key: String?): Boolean {
         if (key == null) return false
         return try {
-            val db = helper.writableDatabase
-            db.delete("app_kv_store", "key = ?", arrayOf(key))
+            dao.deleteKv(key)
             true
         } catch (_: Throwable) {
             false
@@ -167,8 +60,7 @@ class LocalRdbmsBridge(context: Context) {
     @JavascriptInterface
     fun clear(): Boolean {
         return try {
-            val db = helper.writableDatabase
-            db.delete("app_kv_store", null, null)
+            dao.clearKv()
             true
         } catch (_: Throwable) {
             false
@@ -178,10 +70,7 @@ class LocalRdbmsBridge(context: Context) {
     @JavascriptInterface
     fun length(): Int {
         return try {
-            val db = helper.readableDatabase
-            db.rawQuery("SELECT COUNT(*) FROM app_kv_store", null).use { c ->
-                if (c.moveToFirst()) c.getInt(0) else 0
-            }
+            dao.countKv()
         } catch (_: Throwable) {
             0
         }
@@ -191,13 +80,7 @@ class LocalRdbmsBridge(context: Context) {
     fun keyAt(index: Int): String? {
         if (index < 0) return null
         return try {
-            val db = helper.readableDatabase
-            db.rawQuery(
-                "SELECT key FROM app_kv_store ORDER BY key ASC LIMIT 1 OFFSET ?",
-                arrayOf(index.toString())
-            ).use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
-            }
+            dao.getKvKeyAt(index)
         } catch (_: Throwable) {
             null
         }
@@ -207,11 +90,8 @@ class LocalRdbmsBridge(context: Context) {
     fun keysJson(): String {
         val arr = JSONArray()
         try {
-            val db = helper.readableDatabase
-            db.rawQuery("SELECT key FROM app_kv_store ORDER BY key ASC", null).use { c ->
-                while (c.moveToNext()) {
-                    arr.put(c.getString(0))
-                }
+            for (k in dao.getAllKvKeys()) {
+                arr.put(k)
             }
         } catch (_: Throwable) {
         }
@@ -226,19 +106,11 @@ class LocalRdbmsBridge(context: Context) {
         }
     }
 
-    private fun parseStringArgs(paramsJson: String?): Array<String> {
-        if (paramsJson.isNullOrBlank()) return emptyArray()
-        val arr = JSONArray(paramsJson)
-        return Array(arr.length()) { i ->
-            if (arr.isNull(i)) "" else arr.get(i).toString()
-        }
-    }
-
     @JavascriptInterface
     fun runSql(sql: String?, paramsJson: String?): Boolean {
         if (sql.isNullOrBlank()) return false
         return try {
-            val db = helper.writableDatabase
+            val db = database.openHelper.writableDatabase
             val args = parseBindArgs(paramsJson)
             if (args.isEmpty()) {
                 db.execSQL(sql)
@@ -254,11 +126,10 @@ class LocalRdbmsBridge(context: Context) {
     @JavascriptInterface
     fun executeBatch(statementsJson: String?): Boolean {
         if (statementsJson.isNullOrBlank()) return true
-        val db = helper.writableDatabase
         return try {
             val arr = JSONArray(statementsJson)
-            db.beginTransaction()
-            try {
+            val db = database.openHelper.writableDatabase
+            database.runInTransaction {
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
                     val stmt = obj.optString("statement", "")
@@ -273,11 +144,8 @@ class LocalRdbmsBridge(context: Context) {
                         db.execSQL(stmt, args)
                     }
                 }
-                db.setTransactionSuccessful()
-                true
-            } finally {
-                db.endTransaction()
             }
+            true
         } catch (_: Throwable) {
             false
         }
@@ -288,9 +156,9 @@ class LocalRdbmsBridge(context: Context) {
         val rows = JSONArray()
         if (sql.isNullOrBlank()) return rows.toString()
         try {
-            val db = helper.readableDatabase
-            val args = parseStringArgs(paramsJson)
-            db.rawQuery(sql, if (args.isEmpty()) null else args).use { c ->
+            val args = parseBindArgs(paramsJson)
+            val query = if (args.isEmpty()) SimpleSQLiteQuery(sql) else SimpleSQLiteQuery(sql, args)
+            database.query(query).use { c ->
                 val cols = c.columnNames
                 while (c.moveToNext()) {
                     val row = JSONObject()
@@ -317,18 +185,12 @@ class LocalRdbmsBridge(context: Context) {
     fun cacheGet(cacheKey: String?): String? {
         if (cacheKey.isNullOrEmpty()) return null
         return try {
-            val db = helper.readableDatabase
-            db.rawQuery(
-                "SELECT cache_key, data_json, updated_at FROM api_cache WHERE cache_key = ? LIMIT 1",
-                arrayOf(cacheKey)
-            ).use { c ->
-                if (!c.moveToFirst()) return null
-                val obj = JSONObject()
-                obj.put("key", c.getString(0))
-                obj.put("dataJson", c.getString(1))
-                obj.put("updatedAt", c.getLong(2))
-                obj.toString()
-            }
+            val entry = dao.getCacheEntry(cacheKey) ?: return null
+            JSONObject().apply {
+                put("key", entry.cacheKey)
+                put("dataJson", entry.dataJson)
+                put("updatedAt", entry.updatedAt)
+            }.toString()
         } catch (_: Throwable) {
             null
         }
@@ -338,13 +200,13 @@ class LocalRdbmsBridge(context: Context) {
     fun cacheSet(cacheKey: String?, dataJson: String?, updatedAt: Long): Boolean {
         if (cacheKey.isNullOrEmpty() || dataJson == null) return false
         return try {
-            val db = helper.writableDatabase
-            val cv = ContentValues().apply {
-                put("cache_key", cacheKey)
-                put("data_json", dataJson)
-                put("updated_at", if (updatedAt > 0L) updatedAt else System.currentTimeMillis())
-            }
-            db.insertWithOnConflict("api_cache", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            dao.putCacheEntry(
+                ApiCacheEntity(
+                    cacheKey = cacheKey,
+                    dataJson = dataJson,
+                    updatedAt = if (updatedAt > 0L) updatedAt else System.currentTimeMillis(),
+                ),
+            )
             true
         } catch (_: Throwable) {
             false
@@ -355,12 +217,7 @@ class LocalRdbmsBridge(context: Context) {
     fun cacheDeleteBySubstring(needle: String?): Int {
         if (needle.isNullOrEmpty()) return 0
         return try {
-            val db = helper.writableDatabase
-            db.delete(
-                "api_cache",
-                "LOWER(cache_key) LIKE ?",
-                arrayOf("%" + needle.lowercase() + "%")
-            )
+            dao.deleteCacheByPattern("%" + needle.lowercase() + "%")
         } catch (_: Throwable) {
             0
         }
@@ -369,8 +226,7 @@ class LocalRdbmsBridge(context: Context) {
     @JavascriptInterface
     fun cacheClear(): Boolean {
         return try {
-            val db = helper.writableDatabase
-            db.delete("api_cache", null, null)
+            dao.clearCache()
             true
         } catch (_: Throwable) {
             false
@@ -383,14 +239,8 @@ class LocalRdbmsBridge(context: Context) {
     fun jobListJson(): String {
         val arr = JSONArray()
         try {
-            val db = helper.readableDatabase
-            db.rawQuery(
-                "SELECT job_json FROM offline_job_records ORDER BY created_at ASC",
-                null
-            ).use { c ->
-                while (c.moveToNext()) {
-                    arr.put(c.getString(0))
-                }
+            for (json in dao.listJobJsons()) {
+                arr.put(json)
             }
         } catch (_: Throwable) {
         }
@@ -401,14 +251,14 @@ class LocalRdbmsBridge(context: Context) {
     fun jobPut(id: String?, createdAt: Long, status: String?, jobJson: String?): Boolean {
         if (id.isNullOrEmpty() || jobJson == null) return false
         return try {
-            val db = helper.writableDatabase
-            val cv = ContentValues().apply {
-                put("id", id)
-                put("created_at", if (createdAt > 0L) createdAt else System.currentTimeMillis())
-                put("status", status ?: "pending")
-                put("job_json", jobJson)
-            }
-            db.insertWithOnConflict("offline_job_records", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            dao.putJobRecord(
+                OfflineJobRecordEntity(
+                    id = id,
+                    createdAt = if (createdAt > 0L) createdAt else System.currentTimeMillis(),
+                    status = status ?: "pending",
+                    jobJson = jobJson,
+                ),
+            )
             true
         } catch (_: Throwable) {
             false
@@ -419,8 +269,7 @@ class LocalRdbmsBridge(context: Context) {
     fun jobDelete(id: String?): Boolean {
         if (id.isNullOrEmpty()) return false
         return try {
-            val db = helper.writableDatabase
-            db.delete("offline_job_records", "id = ?", arrayOf(id))
+            dao.deleteJobRecord(id)
             true
         } catch (_: Throwable) {
             false
@@ -430,35 +279,19 @@ class LocalRdbmsBridge(context: Context) {
     @JavascriptInterface
     fun getStorageStatsJson(): String {
         val obj = JSONObject()
-        val tables = listOf(
-            "app_kv_store",
-            "api_cache",
-            "offline_job_records",
-            "categories",
-            "items",
-            "recipe_stock_out_snapshots"
-        )
         try {
-            val db = helper.readableDatabase
-            for (tbl in tables) {
-                db.rawQuery("SELECT COUNT(*) FROM $tbl", null).use { c ->
-                    obj.put(tbl, if (c.moveToFirst()) c.getLong(0) else 0L)
-                }
-            }
+            obj.put("app_kv_store", dao.countKv().toLong())
+            obj.put("api_cache", dao.countCache())
+            obj.put("offline_job_records", dao.countJobRecords())
+            obj.put("categories", dao.countCategories())
+            obj.put("items", dao.countItems())
+            obj.put("recipe_stock_out_snapshots", dao.countSnapshots())
         } catch (_: Throwable) {
         }
         return obj.toString()
     }
 
     fun close() {
-        try {
-            helper.close()
-        } catch (_: Throwable) {
-        }
-    }
-
-    companion object {
-        private const val DB_NAME = "daily_expenses_local.db"
-        private const val DB_VERSION = 2
+        // AppLocalDatabase is a process-wide Room singleton; keep it open across Activity recreations.
     }
 }
