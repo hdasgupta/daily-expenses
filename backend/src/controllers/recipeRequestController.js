@@ -281,7 +281,7 @@ export async function acknowledgeRecipeRequest(req, res) {
     const formatted = formatRow(updated.rows[0]);
 
     // Check Diet Chart: (1) already added for requested slot, (2) scheduled within next 3 days (including today)
-    const reqDate = String(formatted.requestedDate || "").slice(0, 10);
+    const reqDate = String(formatted.requestDate || formatted.requestedDate || "").slice(0, 10);
     const reqTiming = String(formatted.dietTiming || "").trim();
     const reqLocId =
       formatted.locationId && /^\d+$/.test(String(formatted.locationId))

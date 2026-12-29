@@ -17,6 +17,7 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
   const [submitting, setSubmitting] = useState(false);
 
   const req = data?.request || null;
+  const reqDate = String(req?.requestDate || req?.requestedDate || "").slice(0, 10);
   const check = data?.dietChartCheck || {};
   const alreadyAdded = Boolean(check.alreadyAdded);
   const upcomingMatches = Array.isArray(check.upcomingMatches) ? check.upcomingMatches : [];
@@ -34,7 +35,7 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
       await api("/diet-chart", {
         method: "POST",
         body: JSON.stringify({
-          date: req.requestedDate,
+          date: reqDate,
           meal: req.dietTiming,
           locationId: req.locationId || "",
           recipeId: req.recipeId,
@@ -42,7 +43,7 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
       });
       showToast(
         "success",
-        `"${req.recipeName}" added to Diet Chart for ${formatDateKolkata(req.requestedDate)} (${req.dietTiming}).`,
+        `"${req.recipeName}" added to Diet Chart for ${formatDateKolkata(reqDate)} (${req.dietTiming}).`,
       );
       onAdded?.(req);
       onClose?.();
@@ -86,7 +87,7 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
         {alreadyAdded ? (
           <p style={{ margin: 0, lineHeight: 1.5 }}>
             <strong>{req.recipeName}</strong> is already added to the Diet Chart for{" "}
-            <strong>{formatDateKolkata(req.requestedDate)}</strong>
+            <strong>{formatDateKolkata(reqDate)}</strong>
             {req.locationName ? (
               <>
                 {" "}
@@ -98,7 +99,7 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
         ) : (
           <p style={{ margin: 0, lineHeight: 1.5 }}>
             Add <strong>{req.recipeName}</strong> to the Diet Chart for{" "}
-            <strong>{formatDateKolkata(req.requestedDate)}</strong>
+            <strong>{formatDateKolkata(reqDate)}</strong>
             {req.locationName ? (
               <>
                 {" "}
