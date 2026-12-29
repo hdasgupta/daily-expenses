@@ -100,6 +100,7 @@ import {
   ShieldCheck,
   UserRound,
   Users,
+  WifiOff,
   X,
 } from "lucide-react";
 
@@ -998,17 +999,24 @@ export default function Layout({
       )
     : pageAccessNavItems;
 
+  const isReviewerRole = String(user?.role || "").trim().toLowerCase() === "reviewer";
+
   const navigationItems = isOffline
-    ? rawNavigationItems.filter((item) => OFFLINE_ALLOWED_PATHS.has(item.path))
+    ? isReviewerRole
+      ? []
+      : rawNavigationItems.filter((item) => OFFLINE_ALLOWED_PATHS.has(item.path))
     : rawNavigationItems;
+
+  const showNoOfflinePagesState = isOffline && (isReviewerRole || navigationItems.length === 0);
 
   useEffect(() => {
     if (!isMinimalPagesActive && !isOffline) return;
+    if (showNoOfflinePagesState || navigationItems.length === 0) return;
     const allowedPaths = new Set(navigationItems.map((it) => it.path));
     if (path && !allowedPaths.has(path)) {
-      navigate?.(navigationItems[0]?.path || "/marketing-list");
+      navigate?.(navigationItems[0].path);
     }
-  }, [isMinimalPagesActive, isOffline, path]);
+  }, [isMinimalPagesActive, isOffline, path, showNoOfflinePagesState, navigationItems.length]);
 
   const isNavItemActive = (item) =>
     path === item.path ||
@@ -1358,6 +1366,19 @@ export default function Layout({
         <div className="drawer-title">Navigation</div>
 
         <div className="drawer-tree-root">
+          {showNoOfflinePagesState ? (
+            <div
+              className="muted"
+              style={{
+                padding: "16px 12px",
+                fontSize: "0.88rem",
+                lineHeight: 1.5,
+                textAlign: "center",
+              }}
+            >
+              You have no page to show in offline mode.
+            </div>
+          ) : null}
           {groupedNavigation.map((groupEntry) => {
             const isCollapsed = collapsibleEnabled && Boolean(collapsedGroups[groupEntry.group]);
             return (
@@ -1480,7 +1501,32 @@ export default function Layout({
 
       <main className="main-content" ref={mainContentRef}>
         <OfflineSyncBar />
-        {children}
+        {showNoOfflinePagesState ? (
+          <section
+            className="card"
+            role="status"
+            style={{
+              maxWidth: 480,
+              margin: "48px auto",
+              padding: "32px 24px",
+              textAlign: "center",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <WifiOff size={36} style={{ color: "var(--muted)" }} aria-hidden="true" />
+            <h2 style={{ margin: 0, fontSize: "1.15rem" }}>
+              You have no page to show in offline mode.
+            </h2>
+            <p className="muted" style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.5 }}>
+              Please reconnect to the internet to view your pages.
+            </p>
+          </section>
+        ) : (
+          children
+        )}
       </main>
 
       <AppUpdatePrompt />
