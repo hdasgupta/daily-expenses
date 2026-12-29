@@ -829,10 +829,10 @@ export default function StockOutVariance() {
                         <div className="sov-collapse-inner">
                           <div className="sov-recipe-body">
                             <div className="table-scroll" style={{ marginTop: 10 }}>
-                              <table className="data-table">
+                              <table className="data-table sov-sticky-table">
                                 <thead>
                                   <tr>
-                                    <th>Ingredient</th>
+                                    <th className="sov-sticky-col">Ingredient</th>
                                     <th>Planned</th>
                                     <th>Avg Actual</th>
                                     <th>Variance</th>
@@ -843,7 +843,7 @@ export default function StockOutVariance() {
                                 <tbody>
                                   {(rec.items || []).map((it) => (
                                     <tr key={`${rec.recipeKey}-${it.itemId}`}>
-                                      <td>
+                                      <td className="sov-sticky-col">
                                         <strong>{it.itemName}</strong>
                                         {it.categoryName ? (
                                           <div className="muted" style={{ fontSize: "0.74rem" }}>
