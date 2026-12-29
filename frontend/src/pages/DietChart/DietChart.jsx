@@ -1990,24 +1990,61 @@ export default function DietChart({ user } = {}) {
 
   const recipesMap = useMemo(() => new Map(recipes.map((r) => [String(r.id), r])), [recipes]);
 
+  const getActualRecipeStockOutPrice = useCallback(
+    (recipeName, mealName) => {
+      const recLower = String(recipeName || "")
+        .trim()
+        .toLowerCase();
+      if (!recLower) return null;
+      const mealLower = String(mealName || "")
+        .trim()
+        .toLowerCase();
+      let sum = 0;
+      let hasPrice = false;
+      for (const s of dietChartStockOuts || []) {
+        if (
+          String(s?.recipeName || "")
+            .trim()
+            .toLowerCase() !== recLower
+        ) {
+          continue;
+        }
+        if (
+          s?.foodTiming &&
+          mealLower &&
+          String(s.foodTiming).trim().toLowerCase() !== mealLower
+        ) {
+          continue;
+        }
+        const p = Number(s?.approxPrice);
+        if (s?.approxPrice != null && Number.isFinite(p)) {
+          sum += p;
+          hasPrice = true;
+        }
+      }
+      return hasPrice ? Math.round(sum * 100) / 100 : null;
+    },
+    [dietChartStockOuts],
+  );
+
   const dayRecipeSummary = useMemo(() => {
     let total = 0;
     let pricedCount = 0;
     for (const entry of entries) {
       const resolved = resolveEntryRecipe(entry, recipesMap);
-      const price = Number(resolved?.approxRecipePrice);
-      if (resolved?.approxRecipePrice != null && Number.isFinite(price)) {
-        total += price;
+      const actualPrice = getActualRecipeStockOutPrice(resolved?.name, entry.meal);
+      if (actualPrice != null && Number.isFinite(actualPrice)) {
+        total += actualPrice;
         pricedCount += 1;
       }
     }
     return {
-      total,
+      total: Math.round(total * 100) / 100,
       pricedCount,
       totalCount: entries.length,
       hasPrice: pricedCount > 0,
     };
-  }, [entries, recipesMap]);
+  }, [entries, recipesMap, getActualRecipeStockOutPrice]);
 
   const isRecipeAlreadyInMeal = useCallback(
     (recipe, targetMeal = meal) => {
@@ -2981,9 +3018,9 @@ export default function DietChart({ user } = {}) {
               let hasMealApproxPrice = false;
               for (const entry of list) {
                 const resolved = resolveEntryRecipe(entry, recipesMap);
-                const price = Number(resolved?.approxRecipePrice);
-                if (resolved?.approxRecipePrice != null && Number.isFinite(price)) {
-                  mealApproxTotal += price;
+                const actualPrice = getActualRecipeStockOutPrice(resolved?.name, entry.meal || m);
+                if (actualPrice != null && Number.isFinite(actualPrice)) {
+                  mealApproxTotal += actualPrice;
                   hasMealApproxPrice = true;
                 }
               }
@@ -3065,12 +3102,16 @@ export default function DietChart({ user } = {}) {
                             (!s.foodTiming ||
                               String(s.foodTiming).trim().toLowerCase() === mealLower),
                         );
+                        const actualRecipePrice = getActualRecipeStockOutPrice(
+                          resolved.name,
+                          entry.meal || m,
+                        );
                         return (
                           <article className="diet-recipe-row" key={entry.id}>
                             <div className="diet-recipe-main">
                               <strong>
                                 {resolved.name}
-                                {resolved.approxRecipePrice != null ? (
+                                {actualRecipePrice != null ? (
                                   <span
                                     style={{
                                       marginLeft: 8,
@@ -3079,7 +3120,7 @@ export default function DietChart({ user } = {}) {
                                       color: "var(--primary, #1769aa)",
                                     }}
                                   >
-                                    · ₹{Number(resolved.approxRecipePrice).toFixed(2)}
+                                    · ₹{actualRecipePrice.toFixed(2)}
                                   </span>
                                 ) : null}
                               </strong>
