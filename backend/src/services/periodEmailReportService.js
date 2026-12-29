@@ -28,7 +28,7 @@ function buildDumpSql(startExpr) {
       es.amount AS price,
       e.comment,
       e.proof_key
-    FROM public.expenses e
+    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
     JOIN public.categories c ON c.id = e.category_id
     LEFT JOIN public.items i ON i.id = e.item_id
     LEFT JOIN public.expense_shares es ON es.expense_id = e.id
@@ -74,7 +74,7 @@ const DAILY_REPORT_SQL = {
       COALESCE(SUM(e.total_cost), 0) AS total,
       COUNT(e.id)::int AS expense_count
     FROM days d
-    LEFT JOIN public.expenses e ON e.expense_date = d.day
+    LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.expense_date = d.day
     GROUP BY d.day
     ORDER BY d.day`,
   survivorSummary: `WITH days AS (
@@ -88,7 +88,7 @@ const DAILY_REPORT_SQL = {
     SELECT d.day, s.full_name AS survivor,
       COALESCE(SUM(es.amount), 0) AS total
     FROM days d
-    JOIN public.expenses e ON e.expense_date = d.day
+    JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.expense_date = d.day
     JOIN public.expense_shares es ON es.expense_id = e.id
     JOIN public.survivors s ON s.id = es.survivor_id
     GROUP BY d.day, s.id, s.full_name
@@ -112,7 +112,7 @@ const WEEKLY_REPORT_SQL = {
       COALESCE(SUM(e.total_cost), 0) AS total,
       COUNT(e.id)::int AS expense_count
     FROM weeks w
-    LEFT JOIN public.expenses e
+    LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
       ON e.expense_date >= w.week_start
      AND e.expense_date <= w.week_end
     GROUP BY w.week_start, w.week_end
@@ -122,7 +122,7 @@ const WEEKLY_REPORT_SQL = {
       s.full_name AS survivor,
       COALESCE(SUM(es.amount), 0) AS total
     FROM weeks w
-    JOIN public.expenses e
+    JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
       ON e.expense_date >= w.week_start
      AND e.expense_date <= w.week_end
     JOIN public.expense_shares es ON es.expense_id = e.id
@@ -150,7 +150,7 @@ const MONTHLY_REPORT_SQL = {
       COALESCE(SUM(e.total_cost), 0) AS total,
       COUNT(e.id)::int AS expense_count
     FROM months m
-    LEFT JOIN public.expenses e
+    LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
       ON e.expense_date >= m.month_start
      AND e.expense_date <= m.month_end
     GROUP BY m.month_start, m.month_end
@@ -160,7 +160,7 @@ const MONTHLY_REPORT_SQL = {
       s.full_name AS survivor,
       COALESCE(SUM(es.amount), 0) AS total
     FROM months m
-    JOIN public.expenses e
+    JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
       ON e.expense_date >= m.month_start
      AND e.expense_date <= m.month_end
     JOIN public.expense_shares es ON es.expense_id = e.id
@@ -188,7 +188,7 @@ const YEARLY_REPORT_SQL = {
       COALESCE(SUM(e.total_cost), 0) AS total,
       COUNT(e.id)::int AS expense_count
     FROM years y
-    LEFT JOIN public.expenses e
+    LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
       ON e.expense_date >= y.year_start
      AND e.expense_date <= y.year_end
     GROUP BY y.year_start, y.year_end
@@ -198,7 +198,7 @@ const YEARLY_REPORT_SQL = {
       s.full_name AS survivor,
       COALESCE(SUM(es.amount), 0) AS total
     FROM years y
-    JOIN public.expenses e
+    JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
       ON e.expense_date >= y.year_start
      AND e.expense_date <= y.year_end
     JOIN public.expense_shares es ON es.expense_id = e.id

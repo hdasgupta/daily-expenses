@@ -155,7 +155,7 @@ export async function getStockOutVariance({
               t.quantity::float8 AS quantity,
               t.unit_id,
               u.name AS unit_name
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
          JOIN public.items i ON i.id = t.item_id
          LEFT JOIN public.categories c ON c.id = i.category_id
          LEFT JOIN public.units u ON u.id = t.unit_id
@@ -175,8 +175,8 @@ export async function getStockOutVariance({
               COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
               COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
               COALESCE(u.name, pu.name, eu.name) AS unit_name
-         FROM public.marketing_list_items m
-         LEFT JOIN public.expenses e ON e.id = m.expense_id
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+         LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id
          LEFT JOIN public.units u ON u.id = m.unit_id
          LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
          LEFT JOIN public.units eu ON eu.id = e.unit_id

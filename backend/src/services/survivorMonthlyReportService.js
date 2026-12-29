@@ -45,7 +45,7 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
               COALESCE(SUM(es.amount), 0)::float8 AS total_amount
          FROM public.survivors s
          JOIN public.expense_shares es ON es.survivor_id = s.id
-         JOIN public.expenses e ON e.id = es.expense_id
+         JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = es.expense_id
          LEFT JOIN public.categories c ON c.id = e.category_id
         WHERE e.expense_date BETWEEN $1::date AND $2::date
           AND ($3 = '' OR e.location_id = NULLIF($3, '')::bigint)
@@ -58,7 +58,7 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
               meal,
               COALESCE(recipe_snapshot->>'name', 'Recipe') AS recipe_name,
               servings::float8 AS servings
-         FROM public.food_chart_entries
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
         WHERE chart_date BETWEEN $1::date AND $2::date
           AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)
         ORDER BY chart_date ASC, meal ASC, sort_order ASC, id ASC`,
@@ -68,7 +68,7 @@ export async function getSurvivorMonthlyReport({ month = "", locationId = "" } =
       `SELECT t.txn_date::text AS txn_date,
               LOWER(TRIM(COALESCE(t.food_timing, ''))) AS food_timing,
               LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_name
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
         WHERE t.txn_type = 'stock_out'
           AND t.txn_date BETWEEN $1::date AND $2::date
           AND TRIM(COALESCE(t.recipe_name, '')) <> ''

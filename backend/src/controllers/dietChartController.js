@@ -161,7 +161,7 @@ export async function listRecipes(req, res) {
                   EXTRACT(DOW FROM chart_date)::int AS weekday,
                   COUNT(*)::int AS total_count,
                   COUNT(*) FILTER (WHERE user_id = $1)::int AS user_count
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             GROUP BY COALESCE(recipe_snapshot->>'id', ''),
                      LOWER(COALESCE(recipe_snapshot->>'name', '')),
                      COALESCE(meal, ''),
@@ -170,7 +170,7 @@ export async function listRecipes(req, res) {
       ),
       q(
         `SELECT DISTINCT LOWER(TRIM(recipe_name)) AS recipe_name
-             FROM public.inventory_transactions
+             FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) inventory_transactions
             WHERE txn_type = 'stock_out'
               AND COALESCE(quantity, 0) > 0
               AND recipe_name IS NOT NULL
@@ -190,7 +190,7 @@ export async function listRecipes(req, res) {
                     LOWER(TRIM(recipe_name)) AS recipe_key,
                     txn_date,
                     COALESCE(food_timing, '') AS food_timing
-               FROM public.inventory_transactions
+               FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) inventory_transactions
               WHERE txn_type = 'stock_out'
                 AND COALESCE(quantity, 0) > 0
                 AND recipe_name IS NOT NULL
@@ -202,7 +202,7 @@ export async function listRecipes(req, res) {
                   SUM(t.quantity)::float8 AS qty,
                   u.name AS unit_name
              FROM latest_batch lb
-             JOIN public.inventory_transactions t
+             JOIN (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
                ON LOWER(TRIM(t.recipe_name)) = lb.recipe_key
               AND t.txn_type = 'stock_out'
               AND COALESCE(t.quantity, 0) > 0
@@ -225,8 +225,8 @@ export async function listRecipes(req, res) {
                   COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
                   COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
                   COALESCE(u.name, pu.name, eu.name) AS unit_name
-             FROM public.marketing_list_items m
-             LEFT JOIN public.expenses e ON e.id = m.expense_id
+             FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+             LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id
              LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
              LEFT JOIN public.units u ON u.id = m.unit_id
              LEFT JOIN public.units eu ON eu.id = e.unit_id
@@ -245,7 +245,7 @@ export async function listRecipes(req, res) {
                   e.total_cost::float8 AS approx_cost,
                   e.quantity::float8 AS qty,
                   u.name AS unit_name
-             FROM public.expenses e
+             FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
              LEFT JOIN public.units u ON u.id = e.unit_id
             WHERE e.item_id IS NOT NULL
               AND COALESCE(e.total_cost, 0) > 0
@@ -514,7 +514,7 @@ export async function listDietChart(req, res) {
             fce.servings,
             fce.sort_order AS "sortOrder",
             cr.name AS "createdByRole"
-       FROM public.food_chart_entries fce
+       FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) fce
        LEFT JOIN public.users cu ON cu.id = fce.user_id
        LEFT JOIN public.roles cr ON cr.id = cu.role_id
       WHERE ${fceDateWhere}
@@ -537,7 +537,7 @@ export async function listDietChart(req, res) {
               fce.servings,
               fce.sort_order AS "sortOrder",
               cr.name AS "createdByRole"
-         FROM public.food_chart_entries fce
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) fce
          LEFT JOIN public.users cu ON cu.id = fce.user_id
          LEFT JOIN public.roles cr ON cr.id = cu.role_id
         WHERE ${fceDateWhere}
@@ -585,7 +585,7 @@ export async function addDietChartEntry(req, res) {
     : null;
   const duplicateCheck = await q(
     `SELECT id, recipe_snapshot->>'name' AS name
-       FROM public.food_chart_entries
+       FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
       WHERE chart_date = $1::date
         AND meal = $2
         AND location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint
@@ -606,7 +606,7 @@ export async function addDietChartEntry(req, res) {
 
   const servings = Math.max(0.25, Number(b.servings) || Number(snapshot.servings) || 2);
   const order = await q(
-    "SELECT COALESCE(MAX(sort_order),-1)+1 AS n FROM public.food_chart_entries WHERE chart_date=$1::date AND meal=$2",
+    "SELECT COALESCE(MAX(sort_order),-1)+1 AS n FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE chart_date=$1::date AND meal=$2",
     [date, meal],
   );
   const result = await q(
@@ -646,7 +646,7 @@ export async function updateDietChartEntry(req, res) {
   }
   const servings = Math.max(0.25, Number(req.body?.servings) || 0);
   if (!servings) return res.status(400).json({ error: "A valid serving quantity is required" });
-  const existing = await q("SELECT chart_date FROM public.food_chart_entries WHERE id = $1", [
+  const existing = await q("SELECT chart_date FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE id = $1", [
     req.params.id,
   ]);
   if (!existing.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
@@ -682,7 +682,7 @@ export async function removeDietChartEntry(req, res) {
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
-  const existing = await q("SELECT chart_date FROM public.food_chart_entries WHERE id = $1", [
+  const existing = await q("SELECT chart_date FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE id = $1", [
     req.params.id,
   ]);
   if (!existing.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
@@ -840,7 +840,7 @@ export async function autoAddDietChartRecipes(req, res) {
   // Check which meals already have at least one recipe on this date & location
   const existingRes = await q(
     `SELECT DISTINCT meal
-       FROM public.food_chart_entries
+       FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
       WHERE chart_date = $1::date
         AND ($2 = '' OR location_id = NULLIF($2, '')::bigint OR location_id IS NULL)`,
     [date, locationId],
@@ -866,7 +866,7 @@ export async function autoAddDietChartRecipes(req, res) {
               )::int AS loc_count,
               ROUND(AVG(servings)::numeric, 2) AS avg_servings,
               (ARRAY_AGG(recipe_snapshot ORDER BY chart_date DESC, id DESC))[1] AS latest_snapshot
-         FROM public.food_chart_entries
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
         WHERE EXTRACT(DOW FROM chart_date::date) = EXTRACT(DOW FROM $1::date)
           AND meal = $2
           AND chart_date <> $1::date
@@ -898,7 +898,7 @@ export async function autoAddDietChartRecipes(req, res) {
     }
 
     const orderRes = await q(
-      "SELECT COALESCE(MAX(sort_order),-1)+1 AS n FROM public.food_chart_entries WHERE chart_date=$1::date AND meal=$2",
+      "SELECT COALESCE(MAX(sort_order),-1)+1 AS n FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE chart_date=$1::date AND meal=$2",
       [date, meal],
     );
     let nextSortOrder = Number(orderRes.rows[0]?.n || 0);
@@ -1030,7 +1030,7 @@ export async function getDietChartWeekStatus(req, res) {
   const { weekStart, weekEnd } = getSundayToSaturdayBounds(date);
   const countRes = await q(
     `SELECT COUNT(*)::int AS cnt
-       FROM public.food_chart_entries
+       FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
       WHERE chart_date BETWEEN $1::date AND $2::date
         AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)`,
     [weekStart, weekEnd, locationId],
@@ -1062,7 +1062,7 @@ export async function autoAddWeeklyDietChartRecipes(req, res) {
 
   const existingRes = await q(
     `SELECT COUNT(*)::int AS cnt
-       FROM public.food_chart_entries
+       FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
       WHERE chart_date BETWEEN $1::date AND $2::date
         AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)`,
     [weekStart, weekEnd, locationId],
@@ -1076,7 +1076,7 @@ export async function autoAddWeeklyDietChartRecipes(req, res) {
   // Fetch available/planned/purchased ingredients from Marketing List around this week
   const mktRes = await q(
     `SELECT DISTINCT LOWER(TRIM(COALESCE(m.item_name, i.name, ''))) AS ing_name
-       FROM public.marketing_list_items m
+       FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
        LEFT JOIN public.items i ON i.id = m.item_id
       WHERE m.status <> 'removed'
         AND m.purchase_date BETWEEN ($1::date - INTERVAL '7 days') AND $2::date
@@ -1110,7 +1110,7 @@ export async function autoAddWeeklyDietChartRecipes(req, res) {
             )::int AS loc_count,
             ROUND(AVG(servings)::numeric, 2) AS avg_servings,
             (ARRAY_AGG(recipe_snapshot ORDER BY chart_date DESC, id DESC))[1] AS latest_snapshot
-       FROM public.food_chart_entries
+       FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
       WHERE NOT (chart_date BETWEEN $1::date AND $2::date)
         AND COALESCE(recipe_snapshot->>'name', '') <> ''
       GROUP BY EXTRACT(DOW FROM chart_date::date)::int,
@@ -1256,7 +1256,7 @@ export async function exportWeeklyDietChartPdf(req, res) {
                   recipe_snapshot AS recipe,
                   servings,
                   sort_order AS "sortOrder"
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date BETWEEN $1::date AND $2::date
               AND (location_id = $3::bigint OR location_id IS NULL)
             ORDER BY chart_date ASC, meal ASC, sort_order ASC, id ASC`,
@@ -1271,7 +1271,7 @@ export async function exportWeeklyDietChartPdf(req, res) {
                   recipe_snapshot AS recipe,
                   servings,
                   sort_order AS "sortOrder"
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date BETWEEN $1::date AND $2::date
             ORDER BY chart_date ASC, meal ASC, sort_order ASC, id ASC`,
           [weekStart, weekEnd],
@@ -1378,7 +1378,7 @@ export async function exportDietChartRecipeExcel(req, res) {
                   recipe_snapshot AS recipe,
                   servings,
                   sort_order AS "sortOrder"
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date BETWEEN $1::date AND $2::date
               AND (location_id = $3::bigint OR location_id IS NULL)
             ORDER BY chart_date ASC,
@@ -1401,7 +1401,7 @@ export async function exportDietChartRecipeExcel(req, res) {
                   recipe_snapshot AS recipe,
                   servings,
                   sort_order AS "sortOrder"
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date BETWEEN $1::date AND $2::date
             ORDER BY chart_date ASC,
                      CASE meal
@@ -1516,7 +1516,7 @@ async function buildDietChartPeriodHtml({ startDate, endDate, locationId = "" })
                   recipe_snapshot AS recipe,
                   servings,
                   sort_order AS "sortOrder"
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date BETWEEN $1::date AND $2::date
               AND (location_id = $3::bigint OR location_id IS NULL)
             ORDER BY chart_date ASC,
@@ -1539,7 +1539,7 @@ async function buildDietChartPeriodHtml({ startDate, endDate, locationId = "" })
                   recipe_snapshot AS recipe,
                   servings,
                   sort_order AS "sortOrder"
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date BETWEEN $1::date AND $2::date
             ORDER BY chart_date ASC,
                      CASE meal

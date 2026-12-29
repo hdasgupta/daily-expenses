@@ -369,14 +369,14 @@ export async function listInventoryBalances({
             b.updated_at,
             (
               SELECT MAX(t.txn_date)
-                FROM public.inventory_transactions t
+                FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
                WHERE t.item_id = b.item_id
                  AND (b.location_id IS NULL OR t.location_id = b.location_id)
                  AND t.txn_type = 'stock_out'
             ) AS last_stock_out_date,
             (
               SELECT MAX(t.txn_date)
-                FROM public.inventory_transactions t
+                FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
                WHERE t.item_id = b.item_id
                  AND (b.location_id IS NULL OR t.location_id = b.location_id)
                  AND t.txn_type = 'stock_in'
@@ -635,7 +635,7 @@ export async function listInventoryTransactions({
               t.recipe_name,
               usr.full_name AS created_by_name,
               t.created_at
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
          JOIN public.items i ON i.id = t.item_id
          JOIN public.categories c ON c.id = i.category_id
          LEFT JOIN public.units u ON u.id = t.unit_id
@@ -701,7 +701,7 @@ export async function listInventoryTransactions({
               t.recipe_name,
               usr.full_name AS created_by_name,
               t.created_at
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
          JOIN public.items i ON i.id = t.item_id
          JOIN public.categories c ON c.id = i.category_id
          LEFT JOIN public.units u ON u.id = t.unit_id
@@ -725,7 +725,7 @@ export async function listInventoryTransactions({
       ),
       q(
         `SELECT COUNT(*)::int AS total
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
          JOIN public.items i ON i.id = t.item_id
          JOIN public.categories c ON c.id = i.category_id
         ${baseWhere}
@@ -742,7 +742,7 @@ export async function listInventoryTransactions({
       ),
       q(
         `SELECT t.txn_type, COUNT(*)::int AS cnt
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
          JOIN public.items i ON i.id = t.item_id
          JOIN public.categories c ON c.id = i.category_id
         ${baseWhere}
@@ -754,7 +754,7 @@ export async function listInventoryTransactions({
               t.quantity::float8 AS quantity,
               t.unit_id,
               u.name AS unit_name
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
          JOIN public.items i ON i.id = t.item_id
          JOIN public.categories c ON c.id = i.category_id
          LEFT JOIN public.units u ON u.id = t.unit_id
@@ -769,8 +769,8 @@ export async function listInventoryTransactions({
               COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
               COALESCE(m.unit_id, m.purchased_unit_id, e.unit_id) AS unit_id,
               COALESCE(u.name, pu.name, eu.name) AS unit_name
-         FROM public.marketing_list_items m
-         LEFT JOIN public.expenses e ON e.id = m.expense_id
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+         LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id
          LEFT JOIN public.units u ON u.id = m.unit_id
          LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
          LEFT JOIN public.units eu ON eu.id = e.unit_id
@@ -790,7 +790,7 @@ export async function listInventoryTransactions({
               e.quantity::float8 AS qty,
               e.unit_id,
               u.name AS unit_name
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          LEFT JOIN public.units u ON u.id = e.unit_id
         WHERE e.item_id IS NOT NULL
           AND COALESCE(e.total_cost, 0) > 0
@@ -917,7 +917,7 @@ export async function recordInventoryTransaction({
   // Check idempotency if sourceId is provided
   if (sourceId != null && sourceType) {
     const dup = await q(
-      `SELECT id FROM public.inventory_transactions
+      `SELECT id FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) inventory_transactions
         WHERE source_type = $1 AND source_id = $2::bigint AND item_id = $3::bigint
         LIMIT 1`,
       [sourceType, sourceId, cleanItem],
@@ -997,7 +997,7 @@ export async function recordInventoryTransaction({
         `SELECT t.quantity::float8 AS quantity,
                 t.unit_id,
                 u.name AS unit_name
-           FROM public.inventory_transactions t
+           FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
            LEFT JOIN public.units u ON u.id = t.unit_id
           WHERE t.item_id = $1
             AND t.txn_type = 'stock_in'
@@ -1220,7 +1220,7 @@ export async function syncRecentPurchasesToInventory({
             COALESCE(m.purchased_unit_id, m.unit_id) AS unit_id,
             m.purchase_date::text AS txn_date,
             m.item_name
-       FROM public.marketing_list_items m
+       FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
       WHERE m.status = 'purchased'
         AND m.item_id IS NOT NULL
         AND COALESCE(NULLIF(m.purchased_quantity, 0), m.quantity) > 0
@@ -1237,14 +1237,14 @@ export async function syncRecentPurchasesToInventory({
             e.quantity AS qty,
             e.unit_id,
             e.expense_date::text AS txn_date
-       FROM public.expenses e
+       FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
       WHERE e.item_id IS NOT NULL
         AND e.quantity > 0
         AND e.expense_date >= ((now() AT TIME ZONE 'Asia/Kolkata')::date - ($2 || ' days')::interval)::date
         AND ($1 = '' OR e.location_id = NULLIF($1, '')::bigint)
         AND NOT EXISTS (
           SELECT 1
-            FROM public.marketing_list_items m
+            FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
            WHERE m.expense_id = e.id
              AND m.status = 'purchased'
         )
@@ -1300,14 +1300,14 @@ export async function deductDietChartDayFromInventory({ date, locationId = "", u
     cleanLoc
       ? q(
           `SELECT id, location_id, recipe_snapshot AS recipe, servings
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date = $1::date
               AND (location_id = $2::bigint OR location_id IS NULL)`,
           [cleanDate, cleanLoc],
         )
       : q(
           `SELECT id, location_id, recipe_snapshot AS recipe, servings
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date = $1::date`,
           [cleanDate],
         ),
@@ -1483,7 +1483,7 @@ export async function deleteTodayStockOutTransaction({ transactionId, userId = n
             t.unit_id,
             TO_CHAR(t.txn_date, 'YYYY-MM-DD') AS txn_date_iso,
             u.name AS unit_name
-       FROM public.inventory_transactions t
+       FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
        LEFT JOIN public.units u ON u.id = t.unit_id
       WHERE t.id = $1
       LIMIT 1`,
@@ -1819,7 +1819,7 @@ export async function listDietChartRecipesForDate({ date, locationId = "" } = {}
               meal,
               location_id,
               COALESCE(NULLIF(TRIM(recipe_snapshot->>'name'), ''), 'Recipe') AS recipe_name
-         FROM public.food_chart_entries
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
         WHERE chart_date = $1::date
           AND ($2 = '' OR location_id = NULLIF($2, '')::bigint OR location_id IS NULL)
         ORDER BY sort_order ASC, id ASC`,
@@ -1944,7 +1944,7 @@ export async function savePlannedStockOutForRecipe({
                 t.quantity::float8 AS quantity,
                 t.unit_id,
                 u.name AS unit_name
-           FROM public.inventory_transactions t
+           FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
            LEFT JOIN public.units u ON u.id = t.unit_id
           WHERE t.txn_type = 'stock_out'
             AND COALESCE(t.quantity, 0) > 0
@@ -2113,8 +2113,8 @@ export async function savePlannedStockOutForRecipe({
                   COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
                   COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
                   COALESCE(u.name, pu.name, eu.name) AS unit_name
-             FROM public.marketing_list_items m
-             LEFT JOIN public.expenses e ON e.id = m.expense_id
+             FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+             LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id
              LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
              LEFT JOIN public.units u ON u.id = m.unit_id
              LEFT JOIN public.units eu ON eu.id = e.unit_id
@@ -2134,7 +2134,7 @@ export async function savePlannedStockOutForRecipe({
                   e.total_cost::float8 AS approx_cost,
                   e.quantity::float8 AS qty,
                   u.name AS unit_name
-             FROM public.expenses e
+             FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
              LEFT JOIN public.units u ON u.id = e.unit_id
             WHERE e.item_id = ANY($1::bigint[])
               AND COALESCE(e.total_cost, 0) > 0
@@ -2207,8 +2207,8 @@ export async function getLastStockOutForRecipe({
                 COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
                 COALESCE(m.unit_id, m.purchased_unit_id, e.unit_id) AS unit_id,
                 COALESCE(u.name, pu.name, eu.name) AS unit_name
-           FROM public.marketing_list_items m
-           LEFT JOIN public.expenses e ON e.id = m.expense_id AND COALESCE(e.is_deleted, FALSE) = FALSE
+           FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+           LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id AND COALESCE(e.is_deleted, FALSE) = FALSE
            LEFT JOIN public.units u ON u.id = m.unit_id
            LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
            LEFT JOIN public.units eu ON eu.id = e.unit_id
@@ -2229,7 +2229,7 @@ export async function getLastStockOutForRecipe({
                 e.quantity::float8 AS qty,
                 e.unit_id,
                 u.name AS unit_name
-           FROM public.expenses e
+           FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
            LEFT JOIN public.units u ON u.id = e.unit_id
           WHERE COALESCE(e.is_deleted, FALSE) = FALSE
             AND e.item_id IS NOT NULL
@@ -2320,7 +2320,7 @@ export async function getLastStockOutForRecipe({
               t.food_timing,
               t.recipe_name,
               t.location_id
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
         WHERE COALESCE(t.is_deleted, FALSE) = FALSE
           AND t.txn_type = 'stock_out'
           AND COALESCE(t.quantity, 0) > 0
@@ -2339,7 +2339,7 @@ export async function getLastStockOutForRecipe({
                 t.food_timing,
                 t.recipe_name,
                 t.location_id
-           FROM public.inventory_transactions t
+           FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
           WHERE COALESCE(t.is_deleted, FALSE) = FALSE
             AND t.txn_type = 'stock_out'
             AND COALESCE(t.quantity, 0) > 0
@@ -2358,7 +2358,7 @@ export async function getLastStockOutForRecipe({
                 t.food_timing,
                 t.recipe_name,
                 t.location_id
-           FROM public.inventory_transactions t
+           FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
           WHERE COALESCE(t.is_deleted, FALSE) = FALSE
             AND t.txn_type = 'stock_out'
             AND COALESCE(t.quantity, 0) > 0
@@ -2376,7 +2376,7 @@ export async function getLastStockOutForRecipe({
               t.food_timing,
               t.recipe_name,
               t.location_id
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
         WHERE COALESCE(t.is_deleted, FALSE) = FALSE
           AND t.txn_type = 'stock_out'
           AND COALESCE(t.quantity, 0) > 0
@@ -2393,7 +2393,7 @@ export async function getLastStockOutForRecipe({
                 t.food_timing,
                 t.recipe_name,
                 t.location_id
-           FROM public.inventory_transactions t
+           FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
           WHERE COALESCE(t.is_deleted, FALSE) = FALSE
             AND t.txn_type = 'stock_out'
             AND COALESCE(t.quantity, 0) > 0
@@ -2428,7 +2428,7 @@ export async function getLastStockOutForRecipe({
             ml.name AS location_name,
             t.food_timing,
             t.notes
-       FROM public.inventory_transactions t
+       FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
        JOIN public.items i ON i.id = t.item_id
        JOIN public.categories c ON c.id = i.category_id
        LEFT JOIN public.units u ON u.id = t.unit_id
@@ -2451,8 +2451,8 @@ export async function getLastStockOutForRecipe({
               COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
               COALESCE(m.unit_id, m.purchased_unit_id, e.unit_id) AS unit_id,
               COALESCE(u.name, pu.name, eu.name) AS unit_name
-         FROM public.marketing_list_items m
-         LEFT JOIN public.expenses e ON e.id = m.expense_id AND COALESCE(e.is_deleted, FALSE) = FALSE
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+         LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id AND COALESCE(e.is_deleted, FALSE) = FALSE
          LEFT JOIN public.units u ON u.id = m.unit_id
          LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
          LEFT JOIN public.units eu ON eu.id = e.unit_id
@@ -2476,7 +2476,7 @@ export async function getLastStockOutForRecipe({
               e.quantity::float8 AS qty,
               e.unit_id,
               u.name AS unit_name
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          LEFT JOIN public.units u ON u.id = e.unit_id
         WHERE COALESCE(e.is_deleted, FALSE) = FALSE
           AND e.item_id IS NOT NULL
@@ -2591,7 +2591,7 @@ export async function listDietChartStockOuts({ date, locationId = "" } = {}) {
             t.food_timing,
             t.recipe_name,
             t.notes
-       FROM public.inventory_transactions t
+       FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
        JOIN public.items i ON i.id = t.item_id
        JOIN public.categories c ON c.id = i.category_id
        LEFT JOIN public.units u ON u.id = t.unit_id
@@ -2612,8 +2612,8 @@ export async function listDietChartStockOuts({ date, locationId = "" } = {}) {
               COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
               COALESCE(m.unit_id, m.purchased_unit_id, e.unit_id) AS unit_id,
               COALESCE(u.name, pu.name, eu.name) AS unit_name
-         FROM public.marketing_list_items m
-         LEFT JOIN public.expenses e ON e.id = m.expense_id AND COALESCE(e.is_deleted, FALSE) = FALSE
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+         LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id AND COALESCE(e.is_deleted, FALSE) = FALSE
          LEFT JOIN public.units u ON u.id = m.unit_id
          LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
          LEFT JOIN public.units eu ON eu.id = e.unit_id
@@ -2637,7 +2637,7 @@ export async function listDietChartStockOuts({ date, locationId = "" } = {}) {
               e.quantity::float8 AS qty,
               e.unit_id,
               u.name AS unit_name
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          LEFT JOIN public.units u ON u.id = e.unit_id
         WHERE COALESCE(e.is_deleted, FALSE) = FALSE
           AND e.item_id IS NOT NULL
@@ -2734,7 +2734,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
             recipe_snapshot AS recipe,
             servings,
             sort_order AS "sortOrder"
-       FROM public.food_chart_entries
+       FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
       WHERE chart_date BETWEEN $1::date AND $2::date
         AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)
       ORDER BY chart_date ASC,
@@ -2758,7 +2758,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
               recipe_snapshot AS recipe,
               servings,
               sort_order AS "sortOrder"
-         FROM public.food_chart_entries
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
         WHERE chart_date BETWEEN $1::date AND $2::date
         ORDER BY chart_date ASC,
                  CASE meal
@@ -2847,7 +2847,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
             i.name AS item_name,
             t.quantity::float8 AS quantity,
             u.name AS unit_name
-       FROM public.inventory_transactions t
+       FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
        LEFT JOIN public.items i ON i.id = t.item_id
        LEFT JOIN public.units u ON u.id = t.unit_id
       WHERE t.txn_type = 'stock_out'
@@ -2943,7 +2943,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
                 LOWER(TRIM(t.recipe_name)) AS rec_key,
                 t.location_id,
                 CASE WHEN $2 <> '' AND t.location_id = NULLIF($2, '')::bigint THEN 0 ELSE 1 END AS loc_rank
-           FROM public.inventory_transactions t
+           FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
            JOIN public.items i ON i.id = t.item_id
            LEFT JOIN public.units u ON u.id = t.unit_id
           WHERE t.txn_type = 'stock_out'
@@ -3039,7 +3039,7 @@ export async function getWeeklyRecipeStockProjection({ startDate, endDate, locat
               m.quantity::float8 AS quantity,
               m.unit_id,
               u.name AS unit_name
-         FROM public.marketing_list_items m
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
          LEFT JOIN public.items i ON i.id = m.item_id
          LEFT JOIN public.units u ON u.id = m.unit_id
         WHERE LOWER(TRIM(COALESCE(m.status, ''))) = 'pending'
@@ -3543,7 +3543,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
           `SELECT id,
                   meal,
                   recipe_snapshot AS recipe
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date = $1::date
               AND ($2 = '' OR location_id = NULLIF($2, '')::bigint OR location_id IS NULL)
             ORDER BY id ASC`,
@@ -3554,7 +3554,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
       ? q(
           `SELECT LOWER(TRIM(COALESCE(t.food_timing, ''))) AS food_timing,
                   LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_name
-             FROM public.inventory_transactions t
+             FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
             WHERE t.txn_type = 'stock_out'
               AND t.txn_date = $1::date
               AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)`,
@@ -3567,7 +3567,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
                   m.item_name AS "itemName",
                   m.quantity,
                   u.name AS "unitName"
-             FROM public.marketing_list_items m
+             FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
              LEFT JOIN public.units u ON u.id = m.unit_id
             WHERE m.status = 'pending'
               AND m.purchase_date = $1::date
@@ -3607,7 +3607,7 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
     noRecipeDue
       ? q(
           `SELECT DISTINCT chart_date::text AS date
-             FROM public.food_chart_entries
+             FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
             WHERE chart_date BETWEEN $1::date AND $2::date
               AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)`,
           [todayStr, weekEndStr, cleanLoc],
@@ -3870,7 +3870,7 @@ export async function getDietChartStockCoverage({
               to_char(m.purchase_date::date, 'YYYY-MM-DD') AS purchase_date,
               COALESCE(m.quantity, 0)::float8 AS quantity,
               COALESCE(u.name, '') AS unit_name
-         FROM public.marketing_list_items m
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
          LEFT JOIN public.items i ON i.id = m.item_id
          LEFT JOIN public.units u ON u.id = m.unit_id
         WHERE LOWER(TRIM(COALESCE(m.status, ''))) = 'pending'
@@ -3885,7 +3885,7 @@ export async function getDietChartStockCoverage({
               meal,
               LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) AS recipe_key,
               COALESCE(recipe_snapshot->>'name', 'Recipe') AS recipe_name
-         FROM public.food_chart_entries
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
         WHERE chart_date BETWEEN $1::date AND $2::date
           AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)
           AND NULLIF(TRIM(COALESCE(recipe_snapshot->>'name', '')), '') IS NOT NULL
@@ -3909,7 +3909,7 @@ export async function getDietChartStockCoverage({
               to_char(t.txn_date::date, 'YYYY-MM-DD') AS txn_date,
               LOWER(TRIM(COALESCE(t.food_timing, ''))) AS timing_key,
               LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_key
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
         WHERE t.txn_type = 'stock_out'
           AND t.txn_date::date BETWEEN $1::date AND $2::date
           AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)
@@ -3923,7 +3923,7 @@ export async function getDietChartStockCoverage({
               i.name AS item_name,
               COALESCE(t.quantity, 0)::float8 AS quantity,
               COALESCE(u.name, '') AS unit_name
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
          JOIN public.items i ON i.id = t.item_id
          LEFT JOIN public.units u ON u.id = t.unit_id
         WHERE t.txn_type = 'stock_in'
@@ -4241,7 +4241,7 @@ export async function getPastSevenDaysMissingStockOutRecipes({ locationId = "" }
               LOWER(TRIM(COALESCE(f.recipe_snapshot->>'name', ''))) AS recipe_key,
               COALESCE(f.recipe_snapshot->>'name', 'Recipe') AS recipe_name,
               f.servings
-         FROM public.food_chart_entries f
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) f
          LEFT JOIN public.marketing_locations ml ON ml.id = f.location_id
         WHERE f.chart_date::date BETWEEN $1::date AND $2::date
           AND ($3 = '' OR f.location_id = NULLIF($3, '')::bigint OR f.location_id IS NULL)
@@ -4255,7 +4255,7 @@ export async function getPastSevenDaysMissingStockOutRecipes({ locationId = "" }
               COALESCE(t.location_id, 0)::text AS loc_key,
               LOWER(TRIM(COALESCE(t.food_timing, ''))) AS timing_key,
               LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_key
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
         WHERE t.txn_type = 'stock_out'
           AND t.txn_date::date BETWEEN $1::date AND $2::date
           AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)

@@ -48,8 +48,8 @@ export const masterDataSql = {
          SELECT m.approximate_cost::float8 AS latest_total_cost,
                 COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS latest_quantity,
                 COALESCE(u.name, pu.name, eu.name) AS latest_unit_name
-           FROM public.marketing_list_items m
-           LEFT JOIN public.expenses e ON e.id = m.expense_id
+           FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+           LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id
            LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
            LEFT JOIN public.units u ON u.id = m.unit_id
            LEFT JOIN public.units eu ON eu.id = e.unit_id
@@ -102,7 +102,7 @@ export const masterDataSql = {
         SELECT item_id,
                COUNT(*)::int AS order_count,
                (ARRAY_AGG(unit_id ORDER BY updated_at DESC, id DESC) FILTER (WHERE unit_id IS NOT NULL))[1] AS last_unit_id
-          FROM public.marketing_list_items
+          FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) marketing_list_items
          WHERE status <> 'removed' AND item_id IS NOT NULL
          GROUP BY item_id
       ) m ON m.item_id = i.id
@@ -110,7 +110,7 @@ export const masterDataSql = {
         SELECT item_id,
                COUNT(*)::int AS expense_count,
                (ARRAY_AGG(unit_id ORDER BY expense_date DESC, id DESC) FILTER (WHERE unit_id IS NOT NULL))[1] AS last_unit_id
-          FROM public.expenses
+          FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) expenses
          WHERE item_id IS NOT NULL
          GROUP BY item_id
       ) e ON e.item_id = i.id
@@ -118,8 +118,8 @@ export const masterDataSql = {
         SELECT ml.approximate_cost::float8 AS latest_total_cost,
                COALESCE(NULLIF(ml.quantity, 0), NULLIF(ml.purchased_quantity, 0), NULLIF(ex.quantity, 0))::float8 AS latest_quantity,
                COALESCE(u.name, pu.name, eu.name) AS latest_unit_name
-          FROM public.marketing_list_items ml
-          LEFT JOIN public.expenses ex ON ex.id = ml.expense_id
+          FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) ml
+          LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) ex ON ex.id = ml.expense_id
           LEFT JOIN public.units pu ON pu.id = ml.purchased_unit_id
           LEFT JOIN public.units u ON u.id = ml.unit_id
           LEFT JOIN public.units eu ON eu.id = ex.unit_id

@@ -92,7 +92,7 @@ async function getExpectedSurvivorsForLocation(locationId) {
   if (cleanLoc) {
     const locRes = await q(
       `SELECT DISTINCT s.id::text AS id, s.full_name AS "fullName"
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          JOIN public.expense_shares es ON es.expense_id = e.id
          JOIN public.survivors s ON s.id = es.survivor_id
         WHERE e.location_id = $1::bigint
@@ -120,7 +120,7 @@ async function fetchSurvivorsByLocationMap() {
     `SELECT DISTINCT e.location_id::text AS "locationId",
                      s.id::text AS id,
                      s.full_name AS "fullName"
-       FROM public.expenses e
+       FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
        JOIN public.expense_shares es ON es.expense_id = e.id
        JOIN public.survivors s ON s.id = es.survivor_id
       WHERE e.location_id IS NOT NULL
@@ -235,7 +235,7 @@ export async function checkExpenseAnomalies({
                   c.name AS category,
                   COALESCE(i.name, e.other_item, 'Total') AS item,
                   ml.name AS "locationName"
-             FROM public.expenses e
+             FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
              JOIN public.categories c ON c.id = e.category_id
              LEFT JOIN public.items i ON i.id = e.item_id
              LEFT JOIN public.marketing_locations ml ON ml.id = e.location_id
@@ -294,7 +294,7 @@ export async function scanPastExpenseAnomalies() {
                 ROUND(total_cost::numeric, 2) AS amt,
                 COALESCE(location_id, 0) AS loc_key,
                 COUNT(*)::int AS cnt
-           FROM public.expenses
+           FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) expenses
           GROUP BY expense_date, ROUND(total_cost::numeric, 2), COALESCE(location_id, 0)
          HAVING COUNT(*) > 1
        )
@@ -308,7 +308,7 @@ export async function scanPastExpenseAnomalies() {
               c.name AS category,
               COALESCE(i.name, e.other_item, 'Total') AS item,
               ml.name AS "locationName"
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          JOIN dup_keys dk
            ON dk.expense_date = e.expense_date
           AND dk.amt = ROUND(e.total_cost::numeric, 2)
@@ -330,7 +330,7 @@ export async function scanPastExpenseAnomalies() {
     ),
     // Survivor count comparison disabled; return empty headcount anomalies.
     Promise.resolve({ rows: [] }),
-    q(`SELECT COUNT(*)::int AS cnt FROM public.expenses`),
+    q(`SELECT COUNT(*)::int AS cnt FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) expenses`),
   ]);
 
   const groupMap = new Map();

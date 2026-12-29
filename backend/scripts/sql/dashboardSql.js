@@ -21,7 +21,7 @@ export const dashboardSql = {
     },
   },
   trendQuery: (expression, start) => `SELECT ${expression} AS bucket,SUM(e.total_cost) AS total
-    FROM public.expenses e WHERE COALESCE(e.is_deleted, FALSE) = FALSE AND e.expense_date >= ${start}
+    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e WHERE COALESCE(e.is_deleted, FALSE) = FALSE AND e.expense_date >= ${start}
     GROUP BY ${expression} ORDER BY bucket`,
   breakdown: {
     category: { idField: "c.id", field: "c.name", amount: "e.total_cost", join: "" },
@@ -40,6 +40,6 @@ export const dashboardSql = {
     join,
     start,
   ) => `SELECT ${period} AS bucket,${idField} AS entity_id,${field} AS name,SUM(${amount}) AS total
-    FROM public.expenses e JOIN public.categories c ON c.id=e.category_id ${join}
+    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e JOIN public.categories c ON c.id=e.category_id ${join}
     WHERE e.expense_date >= ${start} GROUP BY ${period},${idField},${field} ORDER BY bucket,total DESC`,
 };

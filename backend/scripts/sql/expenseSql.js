@@ -7,8 +7,8 @@
 export const expenseSql = {
   countByDate: `SELECT COUNT(*),
       COALESCE(SUM(e.total_cost), 0) AS total_amount,
-      (SELECT COALESCE(SUM(total_cost), 0) FROM public.expenses WHERE expense_date=$1 AND COALESCE(is_deleted, FALSE)=FALSE) AS date_total_amount
-    FROM public.expenses e
+      (SELECT COALESCE(SUM(total_cost), 0) FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) expenses WHERE expense_date=$1 AND COALESCE(is_deleted, FALSE)=FALSE) AS date_total_amount
+    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
     JOIN public.categories c ON c.id=e.category_id
     LEFT JOIN public.items i ON i.id=e.item_id
     LEFT JOIN public.marketing_locations ml ON ml.id=e.location_id
@@ -45,7 +45,7 @@ export const expenseSql = {
             )
             ORDER BY m.id
           )
-          FROM public.marketing_list_items m
+          FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
           LEFT JOIN public.categories mc ON mc.id = m.category_id
           LEFT JOIN public.units mu ON mu.id = m.unit_id
           LEFT JOIN public.units mpu ON mpu.id = m.purchased_unit_id
@@ -54,7 +54,7 @@ export const expenseSql = {
         ),
         '[]'::json
       ) AS marketing_items
-    FROM public.expenses e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
+    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
     LEFT JOIN public.units u ON u.id=e.unit_id
     LEFT JOIN public.marketing_locations ml ON ml.id=e.location_id
     LEFT JOIN public.users cu ON cu.id=e.created_by
@@ -92,7 +92,7 @@ export const expenseSql = {
             )
             ORDER BY m.id
           )
-          FROM public.marketing_list_items m
+          FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
           LEFT JOIN public.categories mc ON mc.id = m.category_id
           LEFT JOIN public.units mu ON mu.id = m.unit_id
           LEFT JOIN public.units mpu ON mpu.id = m.purchased_unit_id
@@ -101,7 +101,7 @@ export const expenseSql = {
         ),
         '[]'::json
       ) AS marketing_items
-    FROM public.expenses e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
+    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
     LEFT JOIN public.units u ON u.id=e.unit_id
     LEFT JOIN public.marketing_locations ml ON ml.id=e.location_id
     LEFT JOIN public.users cu ON cu.id=e.created_by

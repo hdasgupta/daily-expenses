@@ -23,7 +23,7 @@ const itemSelect = `SELECT m.*, c.name AS category_name, u.name AS unit_name,
  eu.name AS expense_unit_name, ecu.full_name AS expense_created_by_name,
  (
    SELECT COUNT(*)::int
-     FROM public.marketing_list_items s
+     FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) s
     WHERE s.expense_id IS NOT NULL
       AND s.expense_id = m.expense_id
  ) AS expense_linked_item_count,
@@ -44,7 +44,7 @@ const itemSelect = `SELECT m.*, c.name AS category_name, u.name AS unit_name,
    ),
    '[]'::json
  ) AS expense_shares
- FROM public.marketing_list_items m
+ FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
  LEFT JOIN public.categories c ON c.id=m.category_id
  LEFT JOIN public.units u ON u.id=m.unit_id
  LEFT JOIN public.marketing_locations l ON l.id=m.location_id
@@ -52,7 +52,7 @@ const itemSelect = `SELECT m.*, c.name AS category_name, u.name AS unit_name,
  LEFT JOIN public.users cu ON cu.id=m.created_by
  LEFT JOIN public.roles cr ON cr.id=cu.role_id
  LEFT JOIN public.users uu ON uu.id=m.updated_by
- LEFT JOIN public.expenses e ON e.id=m.expense_id
+ LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id=m.expense_id
  LEFT JOIN public.categories ec ON ec.id=e.category_id
  LEFT JOIN public.items ei ON ei.id=e.item_id
  LEFT JOIN public.units eu ON eu.id=e.unit_id
@@ -157,14 +157,14 @@ async function estimateCostFromLastItem({ itemId, itemName, quantity, unitId }) 
               m.approximate_cost,
               CASE
                 WHEN m.expense_id IS NOT NULL
-                 AND (SELECT COUNT(*) FROM public.marketing_list_items s WHERE s.expense_id = m.expense_id) = 1
+                 AND (SELECT COUNT(*) FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) s WHERE s.expense_id = m.expense_id) = 1
                 THEN COALESCE(m.expense_price, e.total_cost)
                 ELSE NULL
               END AS single_expense_price
-         FROM public.marketing_list_items m
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
          LEFT JOIN public.units u ON u.id = m.unit_id
          LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
-         LEFT JOIN public.expenses e ON e.id = m.expense_id
+         LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id
         WHERE (
                 (NULLIF($1, '')::bigint IS NOT NULL AND m.item_id = NULLIF($1, '')::bigint)
                 OR LOWER(TRIM(m.item_name)) = LOWER(TRIM($2))
@@ -457,8 +457,8 @@ export async function updateItem(req, res) {
             m.purchase_date::text AS purchase_date,
             (m.updated_at AT TIME ZONE 'Asia/Kolkata')::date::text AS updated_date_ist,
             e.expense_date::text AS expense_date
-       FROM public.marketing_list_items m
-       LEFT JOIN public.expenses e ON e.id = m.expense_id
+       FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+       LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id
       WHERE m.id=$1`,
     [req.params.id],
   );
@@ -560,7 +560,7 @@ export async function removeItem(req, res) {
     return res.status(err.status || 403).json({ error: err.message });
   }
   const existing = await q(
-    "SELECT status, purchase_date FROM public.marketing_list_items WHERE id=$1",
+    "SELECT status, purchase_date FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) marketing_list_items WHERE id=$1",
     [req.params.id],
   );
   if (!existing.rowCount) return res.status(404).json({ error: "Marketing item not found" });
@@ -597,7 +597,7 @@ export async function markPurchased(req, res) {
   }
   await ensureMarketingItemCostSchema();
   const b = req.body || {};
-  const existing = await q("SELECT purchase_date FROM public.marketing_list_items WHERE id=$1", [
+  const existing = await q("SELECT purchase_date FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) marketing_list_items WHERE id=$1", [
     req.params.id,
   ]);
   if (!existing.rowCount) {
@@ -671,7 +671,7 @@ export async function markPurchasedBulk(req, res) {
     return res.status(400).json({ error: "Item IDs and expense ID are required" });
   }
   const lockCheck = await q(
-    "SELECT id, purchase_date FROM public.marketing_list_items WHERE id = ANY($1::bigint[])",
+    "SELECT id, purchase_date FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) marketing_list_items WHERE id = ANY($1::bigint[])",
     [ids],
   );
   if (lockCheck.rows.some((row) => isOneWeekOldOrOlder(row.purchase_date))) {
@@ -688,7 +688,7 @@ export async function markPurchasedBulk(req, res) {
          purchased_quantity=quantity, purchased_unit_id=unit_id,
          updated_by=$4, updated_at=now()
      WHERE id = ANY($1::bigint[]) AND status='pending'
-       AND (SELECT COUNT(*) FROM public.marketing_list_items WHERE id = ANY($1::bigint[]) AND status='pending') = cardinality($1::bigint[])
+       AND (SELECT COUNT(*) FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) marketing_list_items WHERE id = ANY($1::bigint[]) AND status='pending') = cardinality($1::bigint[])
      RETURNING id, location_id, category_id, item_id, item_name, purchased_quantity, quantity, purchased_unit_id, unit_id, purchase_date`,
     [ids, b.expenseId, Number(b.price || 0), req.user.id],
   );
@@ -743,7 +743,7 @@ export async function removeItemsBulk(req, res) {
     return res.status(400).json({ error: "Item IDs are required" });
   }
   const lockCheck = await q(
-    "SELECT id, purchase_date FROM public.marketing_list_items WHERE id = ANY($1::bigint[])",
+    "SELECT id, purchase_date FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) marketing_list_items WHERE id = ANY($1::bigint[])",
     [ids],
   );
   if (lockCheck.rows.some((row) => isOneWeekOldOrOlder(row.purchase_date))) {
@@ -795,7 +795,7 @@ export async function changeDateBulk(req, res) {
     return res.status(403).json({ error: ONE_WEEK_MARKETING_LOCK_ERROR });
   }
   const lockCheck = await q(
-    "SELECT id, purchase_date FROM public.marketing_list_items WHERE id = ANY($1::bigint[])",
+    "SELECT id, purchase_date FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) marketing_list_items WHERE id = ANY($1::bigint[])",
     [ids],
   );
   if (lockCheck.rows.some((row) => isOneWeekOldOrOlder(row.purchase_date))) {
@@ -851,7 +851,7 @@ export async function listLocations(req, res) {
          SELECT location_id,
                 COUNT(*)::int AS total_items,
                 COUNT(*) FILTER (WHERE created_by = $1)::int AS user_items
-           FROM public.marketing_list_items
+           FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) marketing_list_items
           WHERE location_id IS NOT NULL
           GROUP BY location_id
        ) item_stats ON item_stats.location_id = l.id
@@ -859,7 +859,7 @@ export async function listLocations(req, res) {
          SELECT location_id,
                 COUNT(*)::int AS total_charts,
                 COUNT(*) FILTER (WHERE user_id = $1)::int AS user_charts
-           FROM public.food_chart_entries
+           FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
           WHERE location_id IS NOT NULL
           GROUP BY location_id
        ) chart_stats ON chart_stats.location_id = l.id

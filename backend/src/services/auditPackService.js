@@ -78,7 +78,7 @@ async function fetchAuditData({ month = "", locationId = "" } = {}) {
               COALESCE(e.comment, '') AS comment,
               COALESCE(e.proof_key, '') AS "proofKey",
               COALESCE(usr.full_name, usr.email, '') AS "createdBy"
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          JOIN public.categories c ON c.id = e.category_id
          LEFT JOIN public.items i ON i.id = e.item_id
          LEFT JOIN public.units u ON u.id = e.unit_id
@@ -97,7 +97,7 @@ async function fetchAuditData({ month = "", locationId = "" } = {}) {
               meal,
               COALESCE(recipe_snapshot->>'name', 'Recipe') AS "recipeName",
               servings::float8 AS servings
-         FROM public.food_chart_entries
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
         WHERE chart_date BETWEEN $1::date AND $2::date
           AND ($3 = '' OR location_id = NULLIF($3, '')::bigint OR location_id IS NULL)
         ORDER BY chart_date ASC, meal ASC, sort_order ASC, id ASC`,
@@ -108,7 +108,7 @@ async function fetchAuditData({ month = "", locationId = "" } = {}) {
               COALESCE(u.name, '') AS unit,
               COUNT(*)::int AS "txnCount",
               COALESCE(SUM(t.quantity), 0)::float8 AS "totalQty"
-         FROM public.inventory_transactions t
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
          JOIN public.items i ON i.id = t.item_id
          LEFT JOIN public.units u ON u.id = t.unit_id
         WHERE t.txn_type = 'stock_out'

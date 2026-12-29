@@ -542,7 +542,7 @@ function rawDumpSql(extraClauses = []) {
            e.proof_key,
            s.full_name AS survivor,
            es.amount AS share_price
-      FROM public.expenses e
+      FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
       JOIN public.categories c
         ON c.id = e.category_id
       LEFT JOIN public.items i

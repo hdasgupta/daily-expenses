@@ -111,7 +111,7 @@ async function fetchExpensePdfRows() {
             e.proof_key,
             c.name AS category_name,
             COALESCE(i.name, e.other_item, '') AS item_name
-       FROM public.expenses e
+       FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
        LEFT JOIN public.categories c ON c.id = e.category_id
        LEFT JOIN public.items i ON i.id = e.item_id
       WHERE e.proof_key IS NOT NULL
@@ -315,7 +315,7 @@ export async function deduplicatePdfProofs({ hashes = null } = {}) {
     remappedExpenses += Number(upd.rowCount || 0);
 
     for (const dupKey of verifiedDupKeys) {
-      const stillUsed = await q(`SELECT 1 FROM public.expenses WHERE proof_key = $1 LIMIT 1`, [
+      const stillUsed = await q(`SELECT 1 FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) expenses WHERE proof_key = $1 LIMIT 1`, [
         dupKey,
       ]);
       if (stillUsed.rowCount === 0) {
@@ -350,7 +350,7 @@ export async function findUnlinkedS3Pdfs() {
     listAllObjects(),
     q(
       `SELECT DISTINCT TRIM(proof_key) AS proof_key
-         FROM public.expenses
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) expenses
         WHERE proof_key IS NOT NULL
           AND TRIM(proof_key) <> ''`,
     ),
@@ -384,7 +384,7 @@ export async function findUnlinkedS3Pdfs() {
               e.total_cost::float8 AS amount,
               TRIM(COALESCE(e.proof_key, '')) AS "proofKey",
               COALESCE(i.name, e.other_item, c.name, 'Expense') AS "itemName"
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          LEFT JOIN public.categories c ON c.id = e.category_id
          LEFT JOIN public.items i ON i.id = e.item_id
         WHERE e.id = ANY($1::bigint[])`,
@@ -472,7 +472,7 @@ export async function listExpensesByDateForProofMapping(dateStr) {
             COALESCE(ml.name, '') AS "locationName",
             COALESCE(e.comment, '') AS comment,
             TRIM(COALESCE(e.proof_key, '')) AS "proofKey"
-       FROM public.expenses e
+       FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
        LEFT JOIN public.categories c ON c.id = e.category_id
        LEFT JOIN public.items i ON i.id = e.item_id
        LEFT JOIN public.units u ON u.id = e.unit_id
@@ -499,7 +499,7 @@ export async function listMissingProofExpenses() {
               e.expense_type AS "expenseType",
               COALESCE(i.name, e.other_item, c.name, 'Expense') AS "itemName",
               COALESCE(c.name, '') AS "categoryName"
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          LEFT JOIN public.categories c ON c.id = e.category_id
          LEFT JOIN public.items i ON i.id = e.item_id
         WHERE e.proof_key IS NULL OR TRIM(e.proof_key) = ''
@@ -509,7 +509,7 @@ export async function listMissingProofExpenses() {
       `SELECT e.id,
               e.expense_date::text AS "expenseDate",
               e.total_cost::float8 AS amount
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
         WHERE e.proof_key IS NOT NULL AND TRIM(e.proof_key) <> ''
         ORDER BY e.expense_date DESC, e.id DESC`,
     ),

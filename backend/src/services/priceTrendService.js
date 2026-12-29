@@ -117,7 +117,7 @@ export async function getItemPriceTrend({
               u.name AS unit_name,
               ml.name AS location_name,
               m.status
-         FROM public.marketing_list_items m
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
          LEFT JOIN public.units u ON u.id = m.unit_id
          LEFT JOIN public.marketing_locations ml ON ml.id = m.location_id
         WHERE m.location_id = $1::bigint
@@ -143,7 +143,7 @@ export async function getItemPriceTrend({
               u.name AS unit_name,
               ml.name AS location_name,
               m.status
-         FROM public.marketing_list_items m
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
          LEFT JOIN public.units u ON u.id = m.unit_id
          LEFT JOIN public.marketing_locations ml ON ml.id = m.location_id
         WHERE m.status = 'purchased'
@@ -173,7 +173,7 @@ export async function getItemPriceTrend({
               e.unit_id,
               u.name AS unit_name,
               ml.name AS location_name
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          LEFT JOIN public.units u ON u.id = e.unit_id
          LEFT JOIN public.marketing_locations ml ON ml.id = e.location_id
         WHERE (e.location_id = $1::bigint OR e.location_id IS NULL)
@@ -192,7 +192,7 @@ export async function getItemPriceTrend({
           AND e.unit_id IS NOT NULL
           AND NOT EXISTS (
             SELECT 1
-              FROM public.marketing_list_items m
+              FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
              WHERE m.expense_id = e.id
                AND m.status = 'purchased'
           )
@@ -205,7 +205,7 @@ export async function getItemPriceTrend({
               e.unit_id,
               u.name AS unit_name,
               ml.name AS location_name
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          LEFT JOIN public.units u ON u.id = e.unit_id
          LEFT JOIN public.marketing_locations ml ON ml.id = e.location_id
         WHERE (
@@ -223,7 +223,7 @@ export async function getItemPriceTrend({
           AND e.unit_id IS NOT NULL
           AND NOT EXISTS (
             SELECT 1
-              FROM public.marketing_list_items m
+              FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
              WHERE m.expense_id = e.id
                AND m.status = 'purchased'
           )
@@ -359,7 +359,7 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
     const res = locId
       ? await q(
           `SELECT m.unit_id, u.name AS unit_name, COUNT(*)::int AS usage_count
-             FROM public.marketing_list_items m
+             FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
              JOIN public.units u ON u.id = m.unit_id
             WHERE m.location_id = $1::bigint
               AND m.status <> 'removed'
@@ -375,7 +375,7 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
         )
       : await q(
           `SELECT m.unit_id, u.name AS unit_name, COUNT(*)::int AS usage_count
-             FROM public.marketing_list_items m
+             FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
              JOIN public.units u ON u.id = m.unit_id
             WHERE m.status <> 'removed'
               AND m.unit_id IS NOT NULL
@@ -400,7 +400,7 @@ export async function getSmartUnitForItem({ locationId = "", categoryId = "", it
   if (!top) {
     const expRes = await q(
       `SELECT e.unit_id, u.name AS unit_name, COUNT(*)::int AS usage_count
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          JOIN public.units u ON u.id = e.unit_id
         WHERE e.item_id = ANY($1::bigint[])
           AND e.unit_id IS NOT NULL
@@ -506,7 +506,7 @@ export async function getItemsWithPriceTrendData({ categoryId = "", locationId =
         AND (
           EXISTS (
             SELECT 1
-              FROM public.marketing_list_items m
+              FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
              WHERE ($2 = '' OR m.location_id = NULLIF($2, '')::bigint OR m.location_id IS NULL)
                AND m.status <> 'removed'
                AND (
@@ -519,7 +519,7 @@ export async function getItemsWithPriceTrendData({ categoryId = "", locationId =
           )
           OR EXISTS (
             SELECT 1
-              FROM public.expenses e
+              FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
              WHERE ($2 = '' OR e.location_id = NULLIF($2, '')::bigint OR e.location_id IS NULL)
                AND (
                  e.item_id = i.id

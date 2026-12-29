@@ -152,7 +152,7 @@ export async function saveExpense(input, userId, id = null) {
     }
     const pendingRes = await q(
       `SELECT COUNT(*)::int AS cnt
-         FROM public.marketing_list_items
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) marketing_list_items
         WHERE id = ANY($1::bigint[])
           AND status = 'pending'`,
       [marketingItemIds],

@@ -243,7 +243,7 @@ export async function getWeeklyRecipeCost({
                   LOWER(TRIM(recipe_name)) AS recipe_key,
                   txn_date,
                   COALESCE(food_timing, '') AS food_timing
-             FROM public.inventory_transactions
+             FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) inventory_transactions
             WHERE txn_type = 'stock_out'
               AND COALESCE(quantity, 0) > 0
               AND recipe_name IS NOT NULL
@@ -255,7 +255,7 @@ export async function getWeeklyRecipeCost({
                 SUM(t.quantity)::float8 AS qty,
                 u.name AS unit_name
            FROM latest_batch lb
-           JOIN public.inventory_transactions t
+           JOIN (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
              ON LOWER(TRIM(t.recipe_name)) = lb.recipe_key
             AND t.txn_type = 'stock_out'
             AND COALESCE(t.quantity, 0) > 0
@@ -278,8 +278,8 @@ export async function getWeeklyRecipeCost({
                 COALESCE(NULLIF(m.approximate_cost, 0), NULLIF(e.total_cost, 0))::float8 AS approx_cost,
                 COALESCE(NULLIF(m.quantity, 0), NULLIF(m.purchased_quantity, 0), NULLIF(e.quantity, 0))::float8 AS qty,
                 COALESCE(u.name, pu.name, eu.name) AS unit_name
-           FROM public.marketing_list_items m
-           LEFT JOIN public.expenses e ON e.id = m.expense_id
+           FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
+           LEFT JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = m.expense_id
            LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
            LEFT JOIN public.units u ON u.id = m.unit_id
            LEFT JOIN public.units eu ON eu.id = e.unit_id
@@ -298,7 +298,7 @@ export async function getWeeklyRecipeCost({
                 e.total_cost::float8 AS approx_cost,
                 e.quantity::float8 AS qty,
                 u.name AS unit_name
-           FROM public.expenses e
+           FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
            LEFT JOIN public.units u ON u.id = e.unit_id
           WHERE e.item_id IS NOT NULL
             AND COALESCE(e.total_cost, 0) > 0
@@ -310,7 +310,7 @@ export async function getWeeklyRecipeCost({
                 meal,
                 LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) AS recipe_key,
                 COALESCE(recipe_snapshot->>'name', '') AS recipe_name
-           FROM public.food_chart_entries
+           FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
           WHERE ($1 = '' OR location_id = NULLIF($1, '')::bigint OR location_id IS NULL)
             AND ($2 = '' OR chart_date >= $2::date)
             AND ($3 = '' OR chart_date <= $3::date)
@@ -326,7 +326,7 @@ export async function getWeeklyRecipeCost({
                     COALESCE(NULLIF(TRIM(i.name), ''), NULLIF(TRIM(e.other_item), ''), '') AS item_name,
                     COALESCE(c.name, '') AS category_name,
                     COALESCE(e.comment, '') AS comment
-               FROM public.expenses e
+               FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
                JOIN public.categories c ON c.id = e.category_id
                LEFT JOIN public.items i ON i.id = e.item_id
               WHERE ($1 = '' OR e.location_id = NULLIF($1, '')::bigint OR e.location_id IS NULL)
@@ -346,7 +346,7 @@ export async function getWeeklyRecipeCost({
                     COALESCE(NULLIF(TRIM(i.name), ''), NULLIF(TRIM(e.other_item), ''), '') AS item_name,
                     COALESCE(c.name, '') AS category_name,
                     COALESCE(e.comment, '') AS comment
-               FROM public.expenses e
+               FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
                JOIN public.categories c ON c.id = e.category_id
                LEFT JOIN public.items i ON i.id = e.item_id
               WHERE ($1 = '' OR e.location_id = NULLIF($1, '')::bigint OR e.location_id IS NULL)

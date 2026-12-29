@@ -74,8 +74,8 @@ export async function listSurvivorsForMeta(locationId = "") {
                 COUNT(DISTINCT e.id)::int AS usage_count,
                 MAX(e.expense_date) AS last_used_date
            FROM public.expense_shares es
-           JOIN public.expenses e ON e.id = es.expense_id
-           LEFT JOIN public.marketing_list_items m ON m.expense_id = e.id
+           JOIN (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e ON e.id = es.expense_id
+           LEFT JOIN (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m ON m.expense_id = e.id
           WHERE COALESCE(e.location_id, m.location_id) = $1::bigint
           GROUP BY es.survivor_id
        )

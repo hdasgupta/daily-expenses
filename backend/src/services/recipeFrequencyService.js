@@ -135,7 +135,7 @@ export async function listItemsWithRecipeUsage({ categoryId = "", locationId = "
         AND (
           EXISTS (
             SELECT 1
-              FROM public.inventory_transactions t
+              FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
              WHERE t.item_id = i.id
                AND t.txn_type = 'stock_out'
                AND NULLIF(TRIM(COALESCE(t.recipe_name, '')), '') IS NOT NULL
@@ -229,7 +229,7 @@ export async function getRecipeIngredientFrequency({
             t.quantity::float8 AS quantity,
             t.unit_id,
             u.name AS unit_name
-       FROM public.inventory_transactions t
+       FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
        LEFT JOIN public.units u ON u.id = t.unit_id
       WHERE t.txn_type = 'stock_out'
         AND t.item_id = ANY($1::bigint[])

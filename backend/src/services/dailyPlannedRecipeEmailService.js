@@ -86,7 +86,7 @@ export async function sendDailyPlannedRecipeEmailToAdmins(planDate) {
             f.recipe_id AS "recipeId",
             f.recipe_snapshot AS recipe,
             COALESCE(l.name, 'Unspecified location') AS "locationName"
-       FROM public.food_chart_entries f
+       FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) f
        LEFT JOIN public.marketing_locations l ON l.id = f.location_id
       WHERE f.chart_date = $1::date
       ORDER BY CASE f.meal

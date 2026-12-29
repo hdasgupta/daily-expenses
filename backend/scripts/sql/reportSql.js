@@ -34,7 +34,7 @@ export const reportSql = {
         ELSE ARRAY[es.survivor_id]::bigint[]
       END AS survivor_ids,
       COALESCE(es.share_type, 'remaining') AS share_type
-    FROM public.expenses e
+    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
     JOIN public.categories c
       ON c.id = e.category_id
     LEFT JOIN public.items i
@@ -94,7 +94,7 @@ export const reportSql = {
         ARRAY_AGG(es.survivor_id ORDER BY s.full_name) FILTER (WHERE es.survivor_id IS NOT NULL),
         ARRAY[]::bigint[]
       ) AS survivor_ids
-    FROM public.expenses e
+    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
     JOIN public.categories c
       ON c.id = e.category_id
     LEFT JOIN public.items i
@@ -141,7 +141,7 @@ export const reportSql = {
           )
           ORDER BY m.id
         )
-        FROM public.marketing_list_items m
+        FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
         LEFT JOIN public.categories mc ON mc.id = m.category_id
         LEFT JOIN public.units mu ON mu.id = m.unit_id
         LEFT JOIN public.units mpu ON mpu.id = m.purchased_unit_id
@@ -185,7 +185,7 @@ export const reportSql = {
           )
           ORDER BY m.id
         )
-        FROM public.marketing_list_items m
+        FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
         LEFT JOIN public.categories mc ON mc.id = m.category_id
         LEFT JOIN public.units mu ON mu.id = m.unit_id
         LEFT JOIN public.units mpu ON mpu.id = m.purchased_unit_id

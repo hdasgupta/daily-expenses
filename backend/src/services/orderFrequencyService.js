@@ -159,7 +159,7 @@ export async function getItemOrderFrequency({
               m.purchased_quantity,
               m.purchased_unit_id,
               pu.name AS purchased_unit_name
-         FROM public.marketing_list_items m
+         FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
          LEFT JOIN public.units u ON u.id = m.unit_id
          LEFT JOIN public.units pu ON pu.id = m.purchased_unit_id
         WHERE ($1 = '' OR m.location_id = NULLIF($1, '')::bigint)
@@ -190,7 +190,7 @@ export async function getItemOrderFrequency({
               e.quantity AS purchased_quantity,
               e.unit_id AS purchased_unit_id,
               u.name AS purchased_unit_name
-         FROM public.expenses e
+         FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
          LEFT JOIN public.units u ON u.id = e.unit_id
         WHERE ($1 = '' OR e.location_id = NULLIF($1, '')::bigint OR e.location_id IS NULL)
           AND (
@@ -206,7 +206,7 @@ export async function getItemOrderFrequency({
           AND e.unit_id IS NOT NULL
           AND NOT EXISTS (
             SELECT 1
-              FROM public.marketing_list_items m
+              FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
              WHERE m.expense_id = e.id
                AND m.status = 'purchased'
           )
@@ -408,7 +408,7 @@ export async function getItemsWithOrderFrequencyData({ categoryId = "", location
           AND (
             EXISTS (
               SELECT 1
-                FROM public.marketing_list_items m
+                FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
                WHERE ($2 = '' OR m.location_id = NULLIF($2, '')::bigint OR m.location_id IS NULL)
                  AND m.status <> 'removed'
                  AND (
@@ -421,7 +421,7 @@ export async function getItemsWithOrderFrequencyData({ categoryId = "", location
             )
             OR EXISTS (
               SELECT 1
-                FROM public.expenses e
+                FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
                WHERE ($2 = '' OR e.location_id = NULLIF($2, '')::bigint OR e.location_id IS NULL)
                  AND (
                    e.item_id = i.id
@@ -440,14 +440,14 @@ export async function getItemsWithOrderFrequencyData({ categoryId = "", location
               trim(name) AS name
          FROM (
            SELECT e.other_item AS name
-             FROM public.expenses e
+             FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
             WHERE e.category_id = $1::bigint
               AND e.item_id IS NULL
               AND trim(COALESCE(e.other_item, '')) <> ''
               AND ($2 = '' OR e.location_id = NULLIF($2, '')::bigint OR e.location_id IS NULL)
            UNION ALL
            SELECT m.item_name AS name
-             FROM public.marketing_list_items m
+             FROM (SELECT * FROM public.marketing_list_items WHERE COALESCE(is_deleted, FALSE) = FALSE) m
             WHERE m.category_id = $1::bigint
               AND m.item_id IS NULL
               AND m.status <> 'removed'
