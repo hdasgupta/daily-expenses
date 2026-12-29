@@ -1,4 +1,5 @@
 import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 /**
  * @file frontend/src/pages/MarketingList/MarketingList.jsx
  * @description React page component for Marketing List.
@@ -592,12 +593,24 @@ export default function MarketingList({ user, navigate }) {
   }, []);
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
+  const globalLocation = useGlobalLocationFilter();
   const [locations, setLocations] = useState([]);
   const [savingWeekdays, setSavingWeekdays] = useState(false);
   const [weekdaysModalOpen, setWeekdaysModalOpen] = useState(false);
   const [draftWeekdays, setDraftWeekdays] = useState([]);
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(empty);
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("Locked by Settings location filter");
+    setForm((prev) =>
+      String(prev.locationId) === globalLocation.id
+        ? prev
+        : { ...prev, locationId: globalLocation.id },
+    );
+    setPage(1);
+  }, [globalLocation.isLocked, globalLocation.id, form.locationId]);
   const holidayInfo = useHolidayTheme(form.purchaseDate);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
@@ -2840,7 +2853,7 @@ export default function MarketingList({ user, navigate }) {
                   type="button"
                   className="gps-auto-button"
                   onClick={handleAutoDetectNearestLocation}
-                  disabled={detectingGps || !locations.length}
+                  disabled={globalLocation.isLocked || detectingGps || !locations.length}
                   title="Automatically select nearest & most frequent location from current GPS"
                 >
                   <LocateFixed size={13} />
@@ -2849,8 +2862,10 @@ export default function MarketingList({ user, navigate }) {
               </span>
               <select
                 required
-                value={form.locationId}
+                disabled={globalLocation.isLocked}
+                value={globalLocation.isLocked ? globalLocation.id : form.locationId}
                 onChange={(event) => {
+                  if (globalLocation.isLocked) return;
                   change("locationId", event.target.value);
                   setPage(1);
                 }}

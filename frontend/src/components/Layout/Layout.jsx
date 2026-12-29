@@ -27,6 +27,10 @@ const OFFLINE_ALLOWED_PATHS = new Set([
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isHapticsEnabled, setHapticsEnabled as applyHapticsEnabled } from "../../hooks/useHapticsPreference";
+import {
+  setGlobalLocationFilter,
+  useGlobalLocationFilter,
+} from "../../hooks/useGlobalLocationFilter";
 import { triggerHaptic } from "../../lib/haptics";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
 import { MAX_ACCOUNTS } from "../../lib/accountStore";
@@ -710,6 +714,29 @@ export default function Layout({
   useEffect(() => {
     applyHapticsEnabled(hapticsEnabled);
   }, [hapticsEnabled]);
+  const globalLocation = useGlobalLocationFilter();
+  const [settingsLocations, setSettingsLocations] = useState([]);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
+    api("/marketing-locations", { silent: true })
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res) ? res : [];
+        setSettingsLocations(list);
+        if (globalLocation.isLocked) {
+          const matched = list.find((loc) => String(loc.id) === String(globalLocation.id));
+          if (matched && matched.name && matched.name !== globalLocation.name) {
+            setGlobalLocationFilter({ id: String(matched.id), name: matched.name });
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id, settingsOpen]);
   const [collapsibleEnabled, setCollapsibleEnabled] = useState(() => {
     try {
       return window.localStorage.getItem("ui:collapsible_enabled") !== "false";
@@ -1129,14 +1156,29 @@ export default function Layout({
     <div className="app-shell" style={{ "--drawer-top": `${drawerTop}px` }}>
       <header ref={headerRef} className="site-header">
         <div className="top-header">
-          <button
-            type="button"
-            className="app-version-badge app-version-button"
-            onClick={() => setRequirementsOpen(true)}
-            title={`App version ${APP_VERSION} · View REQUIREMENTS.md`}
-          >
-            v{APP_VERSION}
-          </button>
+          <div className="top-header-badges">
+            <button
+              type="button"
+              className="app-version-badge app-version-button"
+              onClick={() => setRequirementsOpen(true)}
+              title={`App version ${APP_VERSION} · View REQUIREMENTS.md`}
+            >
+              v{APP_VERSION}
+            </button>
+            <button
+              type="button"
+              className={`app-version-badge app-version-button app-location-badge${globalLocation.isLocked ? " is-locked" : ""}`}
+              onClick={() => setSettingsOpen(true)}
+              title={
+                globalLocation.isLocked
+                  ? `Location locked to ${globalLocation.name} · Click to change in Settings`
+                  : "Location filter: All · Click to change in Settings"
+              }
+            >
+              <MapPin size={11} />
+              <span>{globalLocation.isLocked ? globalLocation.name : "All"}</span>
+            </button>
+          </div>
           <div className="user-header">
             <div className="account-switcher">
               <button
@@ -1551,6 +1593,50 @@ export default function Layout({
         }
       >
         <div className="settings-modal-list">
+          <div className="settings-row settings-theme-section">
+            <div className="settings-row-info">
+              <strong>Location Filter</strong>
+              <span>
+                Select a location to lock all pages to that location (disables page location
+                dropdowns, tabs, and GPS), or choose All.
+              </span>
+            </div>
+            <div className="settings-location-tabs" role="tablist" aria-label="Location Filter">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!globalLocation.isLocked}
+                className={`settings-location-tab${!globalLocation.isLocked ? " active" : ""}`}
+                onClick={() => {
+                  setGlobalLocationFilter({ id: "", name: "All" });
+                  triggerHaptic("light");
+                }}
+              >
+                <MapPin size={13} />
+                <span>All</span>
+              </button>
+              {settingsLocations.map((loc) => {
+                const locIdStr = String(loc.id);
+                const isSelected = globalLocation.isLocked && globalLocation.id === locIdStr;
+                return (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`settings-location-tab${isSelected ? " active" : ""}`}
+                    onClick={() => {
+                      setGlobalLocationFilter({ id: locIdStr, name: loc.name });
+                      triggerHaptic("light");
+                    }}
+                  >
+                    <MapPin size={13} />
+                    <span>{loc.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="settings-row settings-theme-section">
             <div className="settings-row-info">
               <strong>Everyday Theme</strong>

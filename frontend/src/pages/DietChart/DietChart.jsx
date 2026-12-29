@@ -1,4 +1,5 @@
 import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 /**
  * @file frontend/src/pages/DietChart/DietChart.jsx
  * @description React page component for Diet Chart.
@@ -459,7 +460,16 @@ export default function DietChart({ user } = {}) {
   }, [isSelectedDateLocked]);
   const canRegisterIngredientStockOut =
     Boolean(date) && !isSelectedDateLocked && date <= todayKolkata();
-  const [locationId, setLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [locationId, setLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : "",
+  );
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("Locked by Settings location filter");
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [locations, setLocations] = useState([]);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
@@ -1933,7 +1943,7 @@ export default function DietChart({ user } = {}) {
         setEntries(list);
         // If auto-location had no entries for this date and the server returned entries planned
         // under another location on this date, sync the location dropdown to match.
-        if (!userChoseLocationRef.current && list.length > 0) {
+        if (!globalLocation.isLocked && !userChoseLocationRef.current && list.length > 0) {
           const entryLoc = list.find((item) => item?.locationId != null)?.locationId;
           if (entryLoc != null && String(entryLoc) !== String(locationId)) {
             setLocationId(String(entryLoc));
@@ -2978,7 +2988,8 @@ export default function DietChart({ user } = {}) {
               <label htmlFor="diet-chart-location">Location</label>
               <select
                 id="diet-chart-location"
-                value={locationId}
+                disabled={globalLocation.isLocked}
+                value={globalLocation.isLocked ? globalLocation.id : locationId}
                 onChange={(e) => {
                   const val = e.target.value;
                   userChoseLocationRef.current = Boolean(val);
@@ -3003,7 +3014,7 @@ export default function DietChart({ user } = {}) {
                 type="button"
                 className="diet-secondary diet-gps-btn"
                 onClick={handleAutoDetectLocation}
-                disabled={detectingGps || !locations.length}
+                disabled={globalLocation.isLocked || detectingGps || !locations.length}
                 title="Auto-select nearest & most frequent location from current GPS"
               >
                 <LocateFixed size={15} />

@@ -5,6 +5,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import {
@@ -110,7 +111,16 @@ export default function RecipeFrequency({ user }) {
   const [items, setItems] = useState([]);
   const [units, setUnits] = useState([]);
 
-  const [locationId, setLocationId] = useState(() => initialCached?.locationId || "");
+  const globalLocation = useGlobalLocationFilter();
+  const [locationId, setLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : initialCached?.locationId || "",
+  );
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("Locked by Settings location filter");
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [categoryId, setCategoryId] = useState(() => initialCached?.categoryId || "");
   const [itemId, setItemId] = useState(() => initialCached?.itemId || "");
   const [unitId, setUnitId] = useState(() => initialCached?.unitId || "");
@@ -445,8 +455,10 @@ export default function RecipeFrequency({ user }) {
               Location
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <select
-                  value={locationId}
+                  disabled={globalLocation.isLocked}
+                  value={globalLocation.isLocked ? globalLocation.id : locationId}
                   onChange={(e) => {
+                    if (globalLocation.isLocked) return;
                     userChoseLocationRef.current = Boolean(e.target.value);
                     setAutoLocationHint("");
                     setLocationId(e.target.value);
@@ -463,7 +475,7 @@ export default function RecipeFrequency({ user }) {
                   type="button"
                   className="secondary"
                   onClick={handleUseGps}
-                  disabled={detectingGps}
+                  disabled={globalLocation.isLocked || detectingGps}
                   title="Detect nearest location via GPS"
                   style={{ padding: "8px 10px", flexShrink: 0 }}
                 >

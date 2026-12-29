@@ -6,6 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import Pagination from "../../components/Pagination/Pagination";
 import { usePagination } from "../../hooks/usePagination";
 import { RefreshCw, Activity, MapPin, ChevronLeft, ChevronRight, Filter } from "lucide-react";
@@ -59,7 +60,15 @@ export default function Events({ user } = {}) {
 
   const [userId, setUserId] = useState("");
   const [date, setDate] = useState(() => todayKolkata());
-  const [locationId, setLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [locationId, setLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : "",
+  );
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userPickedLocRef.current = true;
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [pageFilter, setPageFilter] = useState("");
   const [action, setAction] = useState("");
   const [page, setPage] = useState(1);
@@ -382,8 +391,10 @@ export default function Events({ user } = {}) {
             <MapPin size={13} /> Location
           </span>
           <select
-            value={locationId}
+            disabled={globalLocation.isLocked}
+            value={globalLocation.isLocked ? globalLocation.id : locationId}
             onChange={(e) => {
+              if (globalLocation.isLocked) return;
               userPickedLocRef.current = true;
               setLocationId(e.target.value);
             }}

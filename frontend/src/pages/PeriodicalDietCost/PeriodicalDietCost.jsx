@@ -5,6 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import {
   Bar,
   BarChart,
@@ -212,6 +213,7 @@ export default function PeriodicalDietCost({ navigate, user, period: propPeriod 
   const defaultFrom = getDefaultFromForPeriod(defaultTo, activePeriod);
 
   const [locations, setLocations] = useState([]);
+  const globalLocation = useGlobalLocationFilter();
   const [locationId, setLocationId] = useState(() =>
     returnedState?.locationId != null
       ? String(returnedState.locationId)
@@ -223,6 +225,12 @@ export default function PeriodicalDietCost({ navigate, user, period: propPeriod 
   const prevPeriodRef = useRef(activePeriod);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("Locked by Settings location filter");
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const userChoseLocationRef = useRef(
     Boolean(returnedState?.userChoseLocation ?? initialCached?.userChoseLocation),
@@ -605,15 +613,17 @@ export default function PeriodicalDietCost({ navigate, user, period: propPeriod 
                     className="secondary"
                     style={{ padding: "2px 8px", fontSize: 11.5 }}
                     onClick={handleAutoDetectLocation}
-                    disabled={detectingGps || !locations.length}
+                    disabled={globalLocation.isLocked || detectingGps || !locations.length}
                   >
                     <LocateFixed size={13} />
                     {detectingGps ? "Locating…" : "Auto GPS"}
                   </button>
                 </span>
                 <select
-                  value={locationId}
+                  disabled={globalLocation.isLocked}
+                  value={globalLocation.isLocked ? globalLocation.id : locationId}
                   onChange={(e) => {
+                    if (globalLocation.isLocked) return;
                     const val = e.target.value;
                     userChoseLocationRef.current = Boolean(val);
                     setAutoLocationHint("");

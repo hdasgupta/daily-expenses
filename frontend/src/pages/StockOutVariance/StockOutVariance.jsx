@@ -5,6 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import {
   AlertTriangle,
   ChevronRight,
@@ -112,7 +113,15 @@ export default function StockOutVariance() {
   const [startDate, setStartDate] = useState(initialRange.startDate);
   const [endDate, setEndDate] = useState(initialRange.endDate);
   const [locations, setLocations] = useState([]);
-  const [locationId, setLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [locationId, setLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : "",
+  );
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    setAutoLocationHint("Locked by Settings location filter");
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
@@ -523,13 +532,13 @@ export default function StockOutVariance() {
                   <button
                     type="button"
                     className="secondary sov-gps-btn"
-                    disabled={detectingGps || !effectiveLocations.length}
+                    disabled={globalLocation.isLocked || detectingGps || !effectiveLocations.length}
                     onClick={() => void handleUseGps()}
                   >
                     <LocateFixed size={12} /> {detectingGps ? "GPS…" : "GPS"}
                   </button>
                 </span>
-                <select value={locationId} onChange={(e) => handleLocationChange(e.target.value)}>
+                <select disabled={globalLocation.isLocked} value={globalLocation.isLocked ? globalLocation.id : locationId} onChange={(e) => { if (globalLocation.isLocked) return; handleLocationChange(e.target.value); }}>
                   {effectiveLocations.map((loc) => (
                     <option key={loc.id} value={String(loc.id)}>
                       {formatLocationOptionLabel(loc)}

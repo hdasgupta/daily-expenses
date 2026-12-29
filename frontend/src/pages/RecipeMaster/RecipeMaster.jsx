@@ -5,6 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import { flushSync } from "react-dom";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
@@ -273,6 +274,7 @@ const MEAL_OPTIONS = [
 
 function AddToDietChartModal({ recipe, locations, onClose, onSubmit, saving, error }) {
   const isOffline = useOfflineStatus();
+  const globalLocation = useGlobalLocationFilter();
   const [form, setForm] = useState({
     date: todayKolkata(),
     locationId: "",
@@ -286,6 +288,13 @@ function AddToDietChartModal({ recipe, locations, onClose, onSubmit, saving, err
     setForm((f) => (f.date === todayIso ? f : { ...f, date: todayIso }));
   }, [isOffline]);
   const [autoHint, setAutoHint] = useState("");
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    setAutoHint("Locked by Settings location filter");
+    setForm((f) =>
+      String(f.locationId) === globalLocation.id ? f : { ...f, locationId: globalLocation.id },
+    );
+  }, [globalLocation.isLocked, globalLocation.id, form.locationId]);
   const [scheduledMeals, setScheduledMeals] = useState(new Set());
   const [scheduledEntries, setScheduledEntries] = useState([]);
   const [checkingMeals, setCheckingMeals] = useState(false);
@@ -455,12 +464,13 @@ function AddToDietChartModal({ recipe, locations, onClose, onSubmit, saving, err
           </span>
           <select
             required
-            value={form.locationId}
+            value={globalLocation.isLocked ? globalLocation.id : form.locationId}
             onChange={(e) => {
+              if (globalLocation.isLocked) return;
               setAutoHint("");
               setForm((f) => ({ ...f, locationId: e.target.value }));
             }}
-            disabled={saving}
+            disabled={globalLocation.isLocked || saving}
           >
             <option value="">Choose location</option>
             {locations.map((location) => (

@@ -5,6 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { Bell, Clock, LocateFixed, Pencil, RotateCcw, Save, Trash2 } from "lucide-react";
@@ -59,7 +60,15 @@ function formatHm12h(hm) {
 export default function ReminderTimes() {
   const [locations, setLocations] = useState([]);
   const [savedSchedules, setSavedSchedules] = useState([]);
-  const [selectedLocationId, setSelectedLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [selectedLocationId, setSelectedLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : "",
+  );
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    setAutoLocationHint("Locked by Settings location filter");
+    setSelectedLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
@@ -346,7 +355,7 @@ export default function ReminderTimes() {
               <button
                 type="button"
                 className="secondary sors-gps-btn"
-                disabled={detectingGps || !locations.length || saving}
+                disabled={globalLocation.isLocked || detectingGps || !locations.length || saving}
                 onClick={() => void handleUseGps()}
               >
                 <LocateFixed size={13} /> {detectingGps ? "Detecting…" : "Use Nearest (GPS)"}
@@ -354,9 +363,12 @@ export default function ReminderTimes() {
             </span>
             <select
               required
-              value={selectedLocationId}
-              onChange={(e) => handleLocationChange(e.target.value)}
-              disabled={loading || saving || !locations.length}
+              value={globalLocation.isLocked ? globalLocation.id : selectedLocationId}
+              onChange={(e) => {
+                if (globalLocation.isLocked) return;
+                handleLocationChange(e.target.value);
+              }}
+              disabled={globalLocation.isLocked || loading || saving || !locations.length}
             >
               {!locations.length ? (
                 <option value="">No locations available</option>

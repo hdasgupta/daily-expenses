@@ -5,6 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { startLongPressSwipe, useSwipePagination } from "../../hooks/useSwipePagination";
@@ -153,9 +154,12 @@ export default function Inventory({ user }) {
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
 
-  const [locationId, setLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [locationId, setLocationId] = useState(() => (globalLocation.isLocked ? globalLocation.id : ""));
   const [categoryId, setCategoryId] = useState(initialPrefs?.stockCategoryId || "");
-  const [stockLocationTab, setStockLocationTab] = useState(initialPrefs?.stockLocationTab || "");
+  const [stockLocationTab, setStockLocationTab] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : initialPrefs?.stockLocationTab || "",
+  );
   const [activeTab, setActiveTab] = useState(initialPrefs?.stockTab || "low_stock");
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("inventory-filters", false);
   const filterCardRef = useRef(null);
@@ -233,6 +237,16 @@ export default function Inventory({ user }) {
     pricedCount: 0,
     totalCount: 0,
   });
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    setLocationId(globalLocation.id);
+    setStockLocationTab(globalLocation.id);
+    setTxnLocationScope(globalLocation.id);
+    setTxnForm((c) => (String(c.locationId) === globalLocation.id ? c : { ...c, locationId: globalLocation.id }));
+    setStockPage(1);
+    setTxnPage(1);
+  }, [globalLocation.isLocked, globalLocation.id]);
+
   const [txnLocationScope, setTxnLocationScope] = useState(() =>
     initialPrefs?.stockLocationTab ? String(initialPrefs.stockLocationTab) : "all",
   );
@@ -1279,8 +1293,10 @@ export default function Inventory({ user }) {
                     type="button"
                     role="tab"
                     aria-selected={stockLocationTab === locKey}
-                    className={`inventory-subtab-btn${stockLocationTab === locKey ? " is-active" : ""}`}
+                    disabled={globalLocation.isLocked}
+                    className={`inventory-subtab-btn${(globalLocation.isLocked ? globalLocation.id : stockLocationTab) === locKey ? " is-active" : ""}`}
                     onClick={() => {
+                      if (globalLocation.isLocked) return;
                       setStockLocationTab(locKey);
                       setTxnLocationScope(locKey);
                       setStockPage(1);
@@ -2095,8 +2111,12 @@ export default function Inventory({ user }) {
           <label>
             Location
             <select
-              value={txnForm.locationId}
-              onChange={(e) => setTxnForm((c) => ({ ...c, locationId: e.target.value }))}
+              value={globalLocation.isLocked ? globalLocation.id : txnForm.locationId}
+              disabled={globalLocation.isLocked}
+              onChange={(e) => {
+                if (globalLocation.isLocked) return;
+                setTxnForm((c) => ({ ...c, locationId: e.target.value }));
+              }}
             >
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>

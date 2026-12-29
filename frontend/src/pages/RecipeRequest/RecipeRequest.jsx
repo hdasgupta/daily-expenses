@@ -5,6 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import {
   CheckCircle2,
   Clock,
@@ -116,7 +117,15 @@ export default function RecipeRequest({ user }) {
   const [requestDate, setRequestDate] = useState(() => todayIsoKolkata());
   const userPickedDateRef = useRef(false);
   const autoShiftedToTomorrowRef = useRef(false);
-  const [locationId, setLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [locationId, setLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : "",
+  );
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userPickedLocationRef.current = true;
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const userPickedLocationRef = useRef(false);
   const [dietTiming, setDietTiming] = useState("Breakfast");
   const userPickedTimingRef = useRef(false);
@@ -648,8 +657,10 @@ export default function RecipeRequest({ user }) {
               </span>
               <select
                 required
-                value={locationId}
+                disabled={globalLocation.isLocked}
+                value={globalLocation.isLocked ? globalLocation.id : locationId}
                 onChange={(e) => {
+                  if (globalLocation.isLocked) return;
                   userPickedLocationRef.current = true;
                   setLocationId(e.target.value);
                 }}

@@ -441,3 +441,55 @@ html.dark {
   max-width: 48%;
   margin: 0;
 }
+
+.top-header-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.app-location-badge {
+  gap: 4px;
+  max-width: 140px;
+}
+.app-location-badge span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-location-badge.is-locked {
+  background: color-mix(in srgb, var(--primary) 16%, var(--soft));
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.settings-location-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+}
+.settings-location-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.settings-location-tab:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.settings-location-tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--btn-text, #ffffff);
+}

@@ -5,6 +5,7 @@
  */
 
 import { api } from "./api.js";
+import { getGlobalLocationFilter } from "../hooks/useGlobalLocationFilter.js";
 
 const LOCAL_GPS_CACHE_KEY = "de_last_gps_coords_v1";
 const LOCAL_LOCATION_STATS_KEY = "de_location_usage_stats_v1";
@@ -75,6 +76,9 @@ function saveCachedGpsPosition(coords) {
 }
 
 export function getCurrentGpsPosition(options = {}) {
+  if (!options?.bypassGlobalLock && getGlobalLocationFilter().isLocked) {
+    return Promise.resolve(null);
+  }
   const {
     timeout = 6000,
     maximumAge = 60000,
@@ -256,6 +260,19 @@ export function enrichLocationsWithClientStats(locations = [], coords = null) {
  * 4. First location in list.
  */
 export function pickBestLocation(locations = [], coords = null) {
+  const globalFilter = getGlobalLocationFilter();
+  if (globalFilter.isLocked) {
+    const plain = (Array.isArray(locations) ? locations : []).map((loc) => ({
+      ...loc,
+      distance_km: null,
+      is_nearest: false,
+      auto_recommended: String(loc.id) === String(globalFilter.id),
+      match_reason: String(loc.id) === String(globalFilter.id) ? "settings_locked" : "default",
+    }));
+    if (!plain.length) return { bestLocation: null, locations: [] };
+    const matched = plain.find((loc) => String(loc.id) === String(globalFilter.id)) || plain[0];
+    return { bestLocation: matched, locations: plain };
+  }
   const enriched = enrichLocationsWithClientStats(locations, coords);
   if (!enriched.length) return { bestLocation: null, locations: [] };
 
@@ -323,11 +340,14 @@ export function pickBestLocation(locations = [], coords = null) {
 
 export async function fetchLocationsWithGps(options = {}) {
   const { coords: providedCoords = null, silent = true, fastInitial = false } = options;
-  const coords = isValidCoordinates(providedCoords)
-    ? providedCoords
-    : fastInitial
-      ? getCachedGpsPosition(24 * 60 * 60 * 1000)
-      : await getCurrentGpsPosition();
+  const globalFilter = getGlobalLocationFilter();
+  const coords = globalFilter.isLocked
+    ? null
+    : isValidCoordinates(providedCoords)
+      ? providedCoords
+      : fastInitial
+        ? getCachedGpsPosition(24 * 60 * 60 * 1000)
+        : await getCurrentGpsPosition();
 
   let query = "";
   if (isValidCoordinates(coords)) {
@@ -352,6 +372,7 @@ export async function recordLocationSelection(
   { coords = null, source = "manual_select", pinLocationCoordinates = false } = {},
 ) {
   if (!locationId) return;
+  if (getGlobalLocationFilter().isLocked) return;
   const resolvedCoords = isValidCoordinates(coords)
     ? coords
     : await getCurrentGpsPosition({ timeout: 3500 });
@@ -405,6 +426,9 @@ export function formatLocationOptionLabel(loc) {
 
 export function describeAutoMatchReason(loc) {
   if (!loc) return "";
+  if (loc.match_reason === "settings_locked") {
+    return "Locked by Settings location filter";
+  }
   const distLabel = formatDistanceLabel(loc.distance_km);
   const uses = Number(loc.usage_count || 0);
   if (loc.match_reason === "nearest_frequent") {

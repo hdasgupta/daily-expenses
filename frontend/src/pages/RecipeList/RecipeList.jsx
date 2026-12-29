@@ -5,6 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import {
   CalendarDays,
   ChevronDown,
@@ -107,7 +108,16 @@ export default function RecipeList() {
   const [startDate, setStartDate] = useState(initialWeek.start);
   const [endDate, setEndDate] = useState(initialWeek.end);
   const [locations, setLocations] = useState([]);
-  const [locationId, setLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [locationId, setLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : "",
+  );
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("Locked by Settings location filter");
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const userChoseLocationRef = useRef(false);
 
@@ -780,8 +790,10 @@ export default function RecipeList() {
                   Location
                 </span>
                 <select
-                  value={locationId}
+                  disabled={globalLocation.isLocked}
+                  value={globalLocation.isLocked ? globalLocation.id : locationId}
                   onChange={(e) => {
+                    if (globalLocation.isLocked) return;
                     userChoseLocationRef.current = true;
                     setLocationId(e.target.value);
                     setAutoLocationHint("");

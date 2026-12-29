@@ -1,4 +1,5 @@
 import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 /**
  * @file frontend/src/pages/Expense/Expense.jsx
  * @description React page component for Expense.
@@ -927,7 +928,10 @@ export default function Expense({ user } = {}) {
 
   const [page, setPage] = useState(1);
   const [date, setDate] = useState(today());
-  const [filterLocationId, setFilterLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [filterLocationId, setFilterLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : "",
+  );
   const [filterCategoryId, setFilterCategoryId] = useState("");
   const [form, setForm] = useState(emptyForm());
   const [editingId, setEditingId] = useState(null);
@@ -944,6 +948,18 @@ export default function Expense({ user } = {}) {
   });
 
   const [locations, setLocations] = useState([]);
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("Locked by Settings location filter");
+    setFilterLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+    setForm((prev) =>
+      String(prev.locationId) === globalLocation.id
+        ? prev
+        : { ...prev, locationId: globalLocation.id },
+    );
+    setPage(1);
+  }, [globalLocation.isLocked, globalLocation.id, form.locationId, filterLocationId]);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
@@ -2896,7 +2912,7 @@ export default function Expense({ user } = {}) {
                   className="secondary"
                   style={{ padding: "2px 8px", fontSize: 11.5 }}
                   onClick={handleAutoDetectLocation}
-                  disabled={isMarketingLocked || detectingGps || !locations.length}
+                  disabled={globalLocation.isLocked || isMarketingLocked || detectingGps || !locations.length}
                   title="Auto-select nearest location using GPS"
                 >
                   <LocateFixed size={13} />
@@ -2904,8 +2920,14 @@ export default function Expense({ user } = {}) {
                 </button>
               </span>
               <select
-                value={hasLinkedMarketingList || editingId ? form.locationId : filterLocationId}
-                disabled={isMarketingLocked}
+                value={
+                  globalLocation.isLocked
+                    ? globalLocation.id
+                    : hasLinkedMarketingList || editingId
+                      ? form.locationId
+                      : filterLocationId
+                }
+                disabled={globalLocation.isLocked || isMarketingLocked}
                 onChange={(e) => {
                   const val = e.target.value;
                   userChoseLocationRef.current = Boolean(val);

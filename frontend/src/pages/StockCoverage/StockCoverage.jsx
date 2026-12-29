@@ -5,6 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import {
   ChevronLeft,
   ChevronRight,
@@ -77,7 +78,16 @@ export default function StockCoverage() {
   const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [tableCollapsed, setTableCollapsed] = useState(false);
   const [locations, setLocations] = useState([]);
-  const [locationId, setLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [locationId, setLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : "",
+  );
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("Locked by Settings location filter");
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [gpsDetecting, setGpsDetecting] = useState(false);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const userChoseLocationRef = useRef(false);
@@ -860,8 +870,10 @@ export default function StockCoverage() {
               <label style={{ display: "grid", gap: "4px", fontSize: "0.8rem", minWidth: "170px" }}>
                 <span className="diet-muted">Location</span>
                 <select
-                  value={locationId}
+                  disabled={globalLocation.isLocked}
+                  value={globalLocation.isLocked ? globalLocation.id : locationId}
                   onChange={(e) => {
+                    if (globalLocation.isLocked) return;
                     const next = e.target.value;
                     userChoseLocationRef.current = true;
                     setAutoLocationHint("");
@@ -880,7 +892,7 @@ export default function StockCoverage() {
                 type="button"
                 className="cov-refresh-btn"
                 onClick={() => void handleUseGpsLocation()}
-                disabled={gpsDetecting}
+                disabled={globalLocation.isLocked || gpsDetecting}
                 title="Select nearest location using GPS"
               >
                 <LocateFixed

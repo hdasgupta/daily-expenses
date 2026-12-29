@@ -486,3 +486,11 @@
 .dark .inventory-expiry-badge.is-critical {
   color: #f87171;
 }
+
+.inventory-subtab-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+.inventory-subtab-btn.is-active:disabled {
+  opacity: 0.92;
+}

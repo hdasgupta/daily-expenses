@@ -5,6 +5,7 @@
  */
 
 import { moneyInr as money } from "../../lib/formatters.js";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, Filter, LocateFixed, RefreshCw } from "lucide-react";
 import { api, fetchApiArrayBuffer, showToast } from "../../lib/api";
@@ -58,6 +59,7 @@ export default function AuditPack() {
       ? String(savedFilters.month)
       : todayKolkata().slice(0, 7),
   );
+  const globalLocation = useGlobalLocationFilter();
   const [locationId, setLocationId] = useState(() =>
     savedFilters.manualLocation ? String(savedFilters.locationId || "") : "",
   );
@@ -65,6 +67,12 @@ export default function AuditPack() {
   const [locations, setLocations] = useState([]);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("Locked by Settings location filter");
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const userChoseLocationRef = useRef(Boolean(savedFilters.manualLocation));
 
@@ -352,7 +360,8 @@ export default function AuditPack() {
             <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
               <select
                 style={{ flex: 1 }}
-                value={locationId}
+                disabled={globalLocation.isLocked}
+                value={globalLocation.isLocked ? globalLocation.id : locationId}
                 onChange={(e) => {
                   const nextId = e.target.value;
                   userChoseLocationRef.current = true;
@@ -372,7 +381,7 @@ export default function AuditPack() {
               <button
                 type="button"
                 className="secondary"
-                disabled={detectingGps}
+                disabled={globalLocation.isLocked || detectingGps}
                 onClick={() => void handleUseGps()}
                 title="Detect nearest location using GPS"
                 style={{ flexShrink: 0 }}

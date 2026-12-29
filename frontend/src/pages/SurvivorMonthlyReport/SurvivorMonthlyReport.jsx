@@ -5,6 +5,7 @@
  */
 
 import { money } from "../../lib/formatters.js";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
@@ -50,7 +51,16 @@ export default function SurvivorMonthlyReport() {
   const [month, setMonth] = useState(() => todayKolkata().slice(0, 7));
   const triggerMonthSwipe = useSwipeTransition(month, smrContentRef);
   const [locations, setLocations] = useState([]);
-  const [locationId, setLocationId] = useState("");
+  const globalLocation = useGlobalLocationFilter();
+  const [locationId, setLocationId] = useState(() =>
+    globalLocation.isLocked ? globalLocation.id : "",
+  );
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    userChoseLocationRef.current = true;
+    setAutoLocationHint("Locked by Settings location filter");
+    setLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [detectingGps, setDetectingGps] = useState(false);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
@@ -434,15 +444,17 @@ export default function SurvivorMonthlyReport() {
                   type="button"
                   className="secondary"
                   style={{ padding: "2px 7px", fontSize: "11px" }}
-                  disabled={detectingGps || !locations.length}
+                  disabled={globalLocation.isLocked || detectingGps || !locations.length}
                   onClick={() => void handleUseGps()}
                 >
                   <LocateFixed size={12} /> {detectingGps ? "…" : "GPS"}
                 </button>
               </span>
               <select
-                value={locationId}
+                disabled={globalLocation.isLocked}
+                value={globalLocation.isLocked ? globalLocation.id : locationId}
                 onChange={(e) => {
+                  if (globalLocation.isLocked) return;
                   const val = e.target.value;
                   userChoseLocationRef.current = Boolean(val);
                   setAutoLocationHint("");

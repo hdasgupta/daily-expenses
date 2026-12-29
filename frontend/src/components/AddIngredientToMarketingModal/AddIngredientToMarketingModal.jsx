@@ -5,6 +5,7 @@
  */
 
 import React, { useEffect, useState } from "react";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import RequiredStar from "../RequiredStar/RequiredStar";
 import { CalendarDays, MapPin, ShoppingBasket, X } from "lucide-react";
 import { describeAutoMatchReason, formatLocationOptionLabel } from "../../lib/locationTracker";
@@ -26,6 +27,7 @@ export default function AddIngredientToMarketingModal({
   onSubmit,
   saving,
 }) {
+  const globalLocation = useGlobalLocationFilter();
   const [form, setForm] = useState({
     purchaseDate: todayKolkata(),
     locationId: "",
@@ -37,6 +39,13 @@ export default function AddIngredientToMarketingModal({
     approximateCost: "",
   });
   const [autoHint, setAutoHint] = useState("");
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    setAutoHint("Locked by Settings location filter");
+    setForm((f) =>
+      String(f.locationId) === globalLocation.id ? f : { ...f, locationId: globalLocation.id },
+    );
+  }, [globalLocation.isLocked, globalLocation.id, form.locationId]);
   const [categoryHint, setCategoryHint] = useState("");
   const [approxCostHint, setApproxCostHint] = useState("");
   const [costTouched, setCostTouched] = useState(false);
@@ -168,8 +177,10 @@ export default function AddIngredientToMarketingModal({
           </span>
           <select
             required
-            value={form.locationId}
+            disabled={globalLocation.isLocked}
+            value={globalLocation.isLocked ? globalLocation.id : form.locationId}
             onChange={(e) => {
+              if (globalLocation.isLocked) return;
               setAutoHint("");
               setForm((f) => ({ ...f, locationId: e.target.value }));
             }}
