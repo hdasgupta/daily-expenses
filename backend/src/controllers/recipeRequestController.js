@@ -292,8 +292,9 @@ export async function acknowledgeRecipeRequest(req, res) {
 
     let alreadyAdded = false;
     let upcomingMatches = [];
+    let slotRecipes = [];
     try {
-      const [exactRes, upcomingRes] = await Promise.all([
+      const [exactRes, upcomingRes, slotRes] = await Promise.all([
         reqDate && reqTiming && (reqRecipeId || reqRecipeName)
           ? q(
               `SELECT fce.id,
@@ -333,6 +334,21 @@ export async function acknowledgeRecipeRequest(req, res) {
               [reqRecipeId, reqRecipeName],
             )
           : Promise.resolve({ rows: [] }),
+        reqDate && reqTiming
+          ? q(
+              `SELECT fce.id,
+                      COALESCE(fce.recipe_snapshot->>'id', '') AS recipe_id,
+                      COALESCE(fce.recipe_snapshot->>'name', '') AS recipe_name,
+                      COALESCE(fce.recipe_snapshot->>'category', '') AS category
+                 FROM public.food_chart_entries fce
+                WHERE COALESCE(fce.is_deleted, FALSE) = FALSE
+                  AND fce.chart_date = $1::date
+                  AND LOWER(TRIM(COALESCE(fce.meal, ''))) = LOWER(TRIM($2))
+                  AND ($3 = '' OR fce.location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
+                ORDER BY fce.sort_order ASC, fce.id ASC`,
+              [reqDate, reqTiming, reqLocId],
+            )
+          : Promise.resolve({ rows: [] }),
       ]);
       alreadyAdded = (exactRes.rows || []).length > 0;
       upcomingMatches = (upcomingRes.rows || []).map((r) => ({
@@ -341,6 +357,14 @@ export async function acknowledgeRecipeRequest(req, res) {
         meal: r.meal || "",
         locationName: r.location_name || "Unspecified",
       }));
+      slotRecipes = (slotRes.rows || [])
+        .map((r) => ({
+          id: Number(r.id),
+          recipeId: r.recipe_id || "",
+          recipeName: r.recipe_name || "",
+          category: r.category || "",
+        }))
+        .filter((r) => r.recipeName);
     } catch {
       // Non-fatal: still return acknowledged request
     }
@@ -350,6 +374,7 @@ export async function acknowledgeRecipeRequest(req, res) {
       dietChartCheck: {
         alreadyAdded,
         upcomingMatches,
+        slotRecipes,
       },
     });
   } catch (err) {

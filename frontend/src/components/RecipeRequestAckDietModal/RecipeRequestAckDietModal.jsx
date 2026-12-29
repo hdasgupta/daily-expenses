@@ -21,6 +21,7 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
   const check = data?.dietChartCheck || {};
   const alreadyAdded = Boolean(check.alreadyAdded);
   const upcomingMatches = Array.isArray(check.upcomingMatches) ? check.upcomingMatches : [];
+  const slotRecipes = Array.isArray(check.slotRecipes) ? check.slotRecipes : [];
 
   const handleAddToDietChart = async () => {
     if (alreadyAdded) return;
@@ -127,6 +128,45 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
             be auto-added directly.
           </p>
         ) : null}
+
+        <div
+          style={{
+            padding: "10px 12px",
+            borderRadius: 10,
+            background: "var(--soft, #eef6fc)",
+            border: "1px solid var(--line, #d6e4ef)",
+          }}
+        >
+          <div style={{ fontWeight: 700, fontSize: "0.86rem", marginBottom: 6 }}>
+            Already added recipes for {formatDateKolkata(reqDate)}
+            {req.locationName ? ` · ${req.locationName}` : ""} · {req.dietTiming}:
+          </div>
+          {slotRecipes.length > 0 ? (
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: "0.85rem", lineHeight: 1.55 }}>
+              {slotRecipes.map((sr, idx) => {
+                const isSame =
+                  (req.recipeId && sr.recipeId && String(sr.recipeId) === String(req.recipeId)) ||
+                  (req.recipeName &&
+                    sr.recipeName.trim().toLowerCase() === req.recipeName.trim().toLowerCase());
+                return (
+                  <li key={sr.id ?? `${sr.recipeName}-${idx}`}>
+                    <strong>{sr.recipeName}</strong>
+                    {sr.category ? <span className="muted"> ({sr.category})</span> : null}
+                    {isSame ? (
+                      <span style={{ marginLeft: 6, fontWeight: 600, color: "var(--primary, #1769aa)" }}>
+                        (Requested)
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="muted" style={{ fontSize: "0.84rem" }}>
+              No recipes added yet for this date, location, and diet timing.
+            </div>
+          )}
+        </div>
 
         {upcomingMatches.length > 0 ? (
           <div
