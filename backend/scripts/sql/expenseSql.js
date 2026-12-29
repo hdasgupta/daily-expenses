@@ -116,6 +116,7 @@ export const expenseSql = {
   insertShare:
     "INSERT INTO public.expense_shares(expense_id,survivor_id,share_type,amount) VALUES($1,$2,$3,$4)",
   delete: "UPDATE public.expenses SET is_deleted=TRUE, deleted_by=$2, deleted_at=now(), updated_by=$2, updated_at=now() WHERE id=$1 AND COALESCE(is_deleted, FALSE)=FALSE",
+  restore: "UPDATE public.expenses SET is_deleted=FALSE, deleted_by=NULL, deleted_at=NULL, updated_by=$2, updated_at=now() WHERE id=$1 AND COALESCE(is_deleted, FALSE)=TRUE RETURNING id",
   setProof: `UPDATE public.expenses SET proof_key=$1,updated_at=now() WHERE id=$2 RETURNING id,proof_key`,
   clearProof: "UPDATE public.expenses SET proof_key=NULL,updated_at=now() WHERE id=$1",
   setBulkSource: `UPDATE public.expenses SET proof_google_docs_id=$1,contract_download_url=$2,updated_at=now() WHERE id=$3`,

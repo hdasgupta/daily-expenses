@@ -50,6 +50,7 @@ export function createExpenseRouter(upload) {
   router.post("/expenses", auth, permit("add-expense"), expenseController.create);
   router.put("/expenses/:id", auth, permit("add-expense"), expenseController.update);
   router.delete("/expenses/:id", auth, permit("add-expense"), expenseController.remove);
+  router.post("/expenses/:id/restore", auth, permit("add-expense"), expenseController.restore);
   router.post(
     "/expenses/:id/proof",
     auth,

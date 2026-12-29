@@ -30,7 +30,7 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
-import { api, assetUrl } from "../../lib/api";
+import { api, assetUrl, showToast } from "../../lib/api";
 import {
   OFFLINE_QUEUE_EVENT,
   isOfflineTempId,
@@ -1927,13 +1927,31 @@ export default function Expense({ user } = {}) {
       await refreshOfflineExpenseJobs();
       return;
     }
-    await api(`/expenses/${deleteId}`, {
+    const removedId = deleteId;
+    const delRes = await api(`/expenses/${removedId}`, {
       method: "DELETE",
       loadingMessage: "Removing expense…",
+      silentToast: true,
     });
 
     setDeleteId(null);
     await loadExpenses();
+    if (!delRes?.offlineQueued && removedId) {
+      showToast("success", "Expense removed.", {
+        durationMs: 5000,
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            await api(`/expenses/${removedId}/restore`, {
+              method: "POST",
+              silentToast: true,
+            });
+            await loadExpenses();
+            showToast("success", "Expense restored.");
+          },
+        },
+      });
+    }
   };
 
   const submitProof = async (event) => {

@@ -585,6 +585,34 @@ export async function removeItem(req, res) {
   res.json({ ok: true, deleted: true, id: result.rows[0].id });
 }
 
+export async function restoreItem(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, {
+      table: "public.marketing_list_items",
+      id: req.params.id,
+      user: req.user,
+    });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
+  const result = await q(
+    `UPDATE public.marketing_list_items
+        SET is_deleted = FALSE,
+            deleted_by = NULL,
+            deleted_at = NULL,
+            updated_by = $2,
+            updated_at = now()
+      WHERE id = $1
+        AND COALESCE(is_deleted, FALSE) = TRUE
+      RETURNING id`,
+    [req.params.id, req.user?.id ?? null],
+  );
+  if (!result.rowCount) {
+    return res.status(404).json({ error: "Deleted marketing item not found" });
+  }
+  res.json({ ok: true, restored: true, id: result.rows[0].id });
+}
+
 export async function markPurchased(req, res) {
   try {
     await assertEditorCanModifyRecord(q, {
@@ -764,6 +792,47 @@ export async function removeItemsBulk(req, res) {
     ok: true,
     deleted: true,
     deletedCount: result.rowCount,
+    itemIds: result.rows.map((row) => row.id),
+  });
+}
+
+export async function restoreItemsBulk(req, res) {
+  const b = req.body || {};
+  const ids = [
+    ...new Set(
+      (Array.isArray(b.itemIds) ? b.itemIds : Array.isArray(b.ids) ? b.ids : [])
+        .map((id) => String(id))
+        .filter((id) => /^\d+$/.test(id)),
+    ),
+  ];
+  if (!ids.length) {
+    return res.status(400).json({ error: "Item IDs are required" });
+  }
+  try {
+    await assertEditorCanModifyRecords(q, {
+      table: "public.marketing_list_items",
+      ids,
+      user: req.user,
+    });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
+  const result = await q(
+    `UPDATE public.marketing_list_items
+        SET is_deleted = FALSE,
+            deleted_by = NULL,
+            deleted_at = NULL,
+            updated_by = $2,
+            updated_at = now()
+      WHERE id = ANY($1::bigint[])
+        AND COALESCE(is_deleted, FALSE) = TRUE
+      RETURNING id`,
+    [ids, req.user?.id ?? null],
+  );
+  res.json({
+    ok: true,
+    restored: true,
+    restoredCount: result.rowCount,
     itemIds: result.rows.map((row) => row.id),
   });
 }

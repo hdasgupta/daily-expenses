@@ -117,13 +117,25 @@ const TRANSIENT_STATUS_CODES = new Set([502, 503, 504]);
 
 const DEFAULT_RETRY_DELAYS_MS = [1000, 2000, 4000];
 
-export function showToast(type, message) {
+export function showToast(type, message, options = {}) {
+  const detail = {
+    type,
+    message,
+  };
+  if (options && typeof options === "object") {
+    if (Number.isFinite(Number(options.durationMs)) && Number(options.durationMs) > 0) {
+      detail.durationMs = Number(options.durationMs);
+    }
+    if (options.action && typeof options.action.onClick === "function") {
+      detail.action = {
+        label: String(options.action.label || "Undo"),
+        onClick: options.action.onClick,
+      };
+    }
+  }
   window.dispatchEvent(
     new CustomEvent("app:toast", {
-      detail: {
-        type,
-        message,
-      },
+      detail,
     }),
   );
 }

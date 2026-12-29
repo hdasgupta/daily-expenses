@@ -1592,6 +1592,121 @@ export async function deleteTodayStockOutTransaction({ transactionId, userId = n
   };
 }
 
+export async function restoreStockOutTransaction({ transactionId, userId = null }) {
+  await ensureInventorySchema();
+  const cleanId = /^\d+$/.test(String(transactionId || "").trim()) ? Number(transactionId) : null;
+  if (!cleanId) {
+    const err = new Error("Valid stock movement ID is required.");
+    err.status = 400;
+    throw err;
+  }
+
+  const txnRes = await q(
+    `SELECT t.id,
+            t.location_id,
+            t.item_id,
+            t.txn_type,
+            t.quantity,
+            t.deducted_quantity,
+            t.unit_id,
+            u.name AS unit_name
+       FROM public.inventory_transactions t
+       LEFT JOIN public.units u ON u.id = t.unit_id
+      WHERE t.id = $1
+        AND COALESCE(t.is_deleted, FALSE) = TRUE
+      LIMIT 1`,
+    [cleanId],
+  );
+  const txn = txnRes.rows?.[0];
+  if (!txn) {
+    const err = new Error("Deleted stock movement not found.");
+    err.status = 404;
+    throw err;
+  }
+
+  const cleanLoc = txn.location_id ? Number(txn.location_id) : null;
+  const cleanItem = Number(txn.item_id);
+  const txnQty = Number(txn.quantity || 0);
+
+  let balanceRow = null;
+  let deductQty = 0;
+
+  if (txn.txn_type === "stock_out") {
+    const existingBalRes = cleanLoc
+      ? await q(
+          `SELECT b.*, u.name AS unit_name
+             FROM public.inventory_balances b
+             LEFT JOIN public.units u ON u.id = b.unit_id
+            WHERE b.location_id = $1::bigint AND b.item_id = $2::bigint
+            LIMIT 1`,
+          [cleanLoc, cleanItem],
+        )
+      : await q(
+          `SELECT b.*, u.name AS unit_name
+             FROM public.inventory_balances b
+             LEFT JOIN public.units u ON u.id = b.unit_id
+            WHERE b.location_id IS NULL AND b.item_id = $1::bigint
+            LIMIT 1`,
+          [cleanItem],
+        );
+
+    balanceRow = existingBalRes.rows?.[0] || null;
+    const hasRecordedDeducted =
+      txn.deducted_quantity !== null &&
+      txn.deducted_quantity !== undefined &&
+      Number.isFinite(Number(txn.deducted_quantity));
+    deductQty = hasRecordedDeducted ? Math.max(0, Number(txn.deducted_quantity)) : txnQty;
+
+    if (balanceRow) {
+      if (!hasRecordedDeducted && balanceRow.unit_id && txn.unit_id) {
+        const converted = convertQty(
+          txnQty,
+          txn.unit_id,
+          txn.unit_name,
+          balanceRow.unit_id,
+          balanceRow.unit_name,
+        );
+        if (converted !== null) {
+          deductQty = converted;
+        }
+      }
+      const nextQty = Math.max(
+        0,
+        Math.round((Number(balanceRow.quantity_on_hand || 0) - deductQty) * 1000) / 1000,
+      );
+      const updated = await q(
+        `UPDATE public.inventory_balances
+            SET quantity_on_hand = $2,
+                updated_by = $3,
+                updated_at = now()
+          WHERE id = $1
+          RETURNING *`,
+        [balanceRow.id, nextQty, userId],
+      );
+      balanceRow = updated.rows[0];
+    }
+  }
+
+  await q(
+    `UPDATE public.inventory_transactions
+        SET is_deleted = FALSE,
+            deleted_by = NULL,
+            deleted_at = NULL,
+            updated_by = $2,
+            updated_at = now()
+      WHERE id = $1
+        AND COALESCE(is_deleted, FALSE) = TRUE`,
+    [cleanId, userId ?? null],
+  );
+
+  return {
+    ok: true,
+    restoredId: cleanId,
+    deductedQuantity: Math.round(deductQty * 1000) / 1000,
+    balance: balanceRow,
+  };
+}
+
 const VALID_STOCK_TABS = new Set(["all", "in_stock", "low_stock", "out_of_stock"]);
 const VALID_TXN_TABS = new Set(["stock_in", "stock_out", "adjustment"]);
 const VALID_PAGE_SIZES = new Set([5, 10, 20, 50, 100]);

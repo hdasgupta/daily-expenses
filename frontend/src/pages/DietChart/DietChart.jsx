@@ -2280,10 +2280,31 @@ export default function DietChart({ user } = {}) {
   const confirmRemoveEntry = async () => {
     if (!removeEntryTarget?.entry || removeEntryBusy) return;
     setRemoveEntryBusy(true);
+    const removedEntryId = removeEntryTarget.entry.id;
+    const removedRecipeName = removeEntryTarget.recipeName || "recipe";
     try {
-      await api(`/diet-chart/${removeEntryTarget.entry.id}`, { method: "DELETE" });
-      setEntries((old) => old.filter((x) => String(x.id) !== String(removeEntryTarget.entry.id)));
+      const delRes = await api(`/diet-chart/${removedEntryId}`, {
+        method: "DELETE",
+        silentToast: true,
+      });
+      setEntries((old) => old.filter((x) => String(x.id) !== String(removedEntryId)));
       setRemoveEntryTarget(null);
+      if (!delRes?.offlineQueued) {
+        showToast("success", `Removed ${removedRecipeName} from Diet Chart.`, {
+          durationMs: 5000,
+          action: {
+            label: "Undo",
+            onClick: async () => {
+              await api(`/diet-chart/${removedEntryId}/restore`, {
+                method: "POST",
+                silentToast: true,
+              });
+              load();
+              showToast("success", `Restored ${removedRecipeName} to Diet Chart.`);
+            },
+          },
+        });
+      }
     } catch (e) {
       setError(e.message || "Unable to remove recipe");
     } finally {
@@ -2493,12 +2514,38 @@ export default function DietChart({ user } = {}) {
       setConfirmResetOpen(false);
       await load();
       const deletedCount = Number(res?.deletedCount || 0);
-      showToast(
-        "success",
-        deletedCount
-          ? `Removed ${deletedCount} ${deletedCount === 1 ? "recipe" : "recipes"} from the Diet Chart.`
-          : "Diet Chart is already empty for this date and location.",
-      );
+      const deletedIds = Array.isArray(res?.deletedIds) ? res.deletedIds : [];
+      if (deletedCount > 0 && deletedIds.length > 0 && !res?.offlineQueued) {
+        showToast(
+          "success",
+          `Removed ${deletedCount} ${deletedCount === 1 ? "recipe" : "recipes"} from the Diet Chart.`,
+          {
+            durationMs: 5000,
+            action: {
+              label: "Undo",
+              onClick: async () => {
+                await api("/diet-chart/restore-bulk", {
+                  method: "POST",
+                  body: JSON.stringify({ ids: deletedIds }),
+                  silentToast: true,
+                });
+                load();
+                showToast(
+                  "success",
+                  `Restored ${deletedCount} ${deletedCount === 1 ? "recipe" : "recipes"} to the Diet Chart.`,
+                );
+              },
+            },
+          },
+        );
+      } else {
+        showToast(
+          "success",
+          deletedCount
+            ? `Removed ${deletedCount} ${deletedCount === 1 ? "recipe" : "recipes"} from the Diet Chart.`
+            : "Diet Chart is already empty for this date and location.",
+        );
+      }
     } catch (e) {
       setError(e.message || "Unable to reset diet chart.");
     } finally {

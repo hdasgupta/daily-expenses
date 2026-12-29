@@ -11,6 +11,7 @@ import {
   listExpenses,
   saveExpense,
   deleteExpense,
+  restoreExpense,
 } from "../services/expenseService.js";
 import { uploadExpenseProof } from "../services/proofService.js";
 import {
@@ -101,7 +102,24 @@ export async function remove(req, res) {
     return res.status(403).json({ error: ONE_WEEK_EXPENSE_LOCK_ERROR });
   }
   await deleteExpense(req.params.id, req.user?.id ?? null);
-  res.json({ ok: true });
+  res.json({ ok: true, id: req.params.id });
+}
+
+export async function restore(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, {
+      table: "public.expenses",
+      id: req.params.id,
+      user: req.user,
+    });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
+  const restoredId = await restoreExpense(req.params.id, req.user?.id ?? null);
+  if (!restoredId) {
+    return res.status(404).json({ error: "Deleted expense not found" });
+  }
+  res.json({ ok: true, restored: true, id: restoredId });
 }
 
 export async function uploadProof(req, res) {

@@ -8,6 +8,7 @@ import { q, withTransaction } from "../db/index.js";
 import {
   createExpense,
   deleteExpense,
+  restoreExpense,
   findExpense,
   listExpenses,
   replaceExpenseShares,
@@ -187,4 +188,4 @@ export async function saveExpense(input, userId, id = null) {
   return findExpense(expenseId);
 }
 
-export { deleteExpense, findExpense, listExpenses };
+export { deleteExpense, restoreExpense, findExpense, listExpenses };

@@ -50,6 +50,8 @@ export function createDietChartRouter() {
   router.put("/diet-chart/:id", auth, dietChartController.updateDietChartEntry);
   router.delete("/diet-chart", auth, dietChartController.resetDietChartEntries);
   router.delete("/diet-chart/:id", auth, dietChartController.removeDietChartEntry);
+  router.post("/diet-chart/restore-bulk", auth, dietChartController.restoreDietChartEntriesBulk);
+  router.post("/diet-chart/:id/restore", auth, dietChartController.restoreDietChartEntry);
   router.get("/food-chart", auth, dietChartController.listDietChart);
   router.post("/food-chart", auth, dietChartController.addDietChartEntry);
   router.post("/food-chart/auto-add", auth, dietChartController.autoAddDietChartRecipes);
@@ -72,6 +74,8 @@ export function createDietChartRouter() {
   router.put("/food-chart/:id", auth, dietChartController.updateDietChartEntry);
   router.delete("/food-chart", auth, dietChartController.resetDietChartEntries);
   router.delete("/food-chart/:id", auth, dietChartController.removeDietChartEntry);
+  router.post("/food-chart/restore-bulk", auth, dietChartController.restoreDietChartEntriesBulk);
+  router.post("/food-chart/:id/restore", auth, dietChartController.restoreDietChartEntry);
 
   router.get("/recipe-requests", auth, recipeRequestController.listRecipeRequests);
   router.get(

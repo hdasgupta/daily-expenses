@@ -2690,20 +2690,35 @@ export default function Inventory({ user }) {
             if (target.isOffline && target.offlineJobId) {
               await removeOfflineJobWithDependents(target.offlineJobId);
               await refreshOfflineInventoryJobs();
-              showToast("Offline stock out removed from queue.", "success");
+              showToast("success", "Offline stock out removed from queue.");
             } else {
-              const res = await api(`/inventory/transactions/${target.id}`, {
+              const deletedTxnId = target.id;
+              const res = await api(`/inventory/transactions/${deletedTxnId}`, {
                 method: "DELETE",
                 loadingMessage: "Deleting stock out & restoring inventory…",
+                silentToast: true,
               });
               await refreshOfflineInventoryJobs();
               if (!res?.offlineQueued) {
-                showToast("Stock Out deleted and inventory restored.", "success");
                 await loadInventory();
+                showToast("success", "Stock Out deleted and inventory restored.", {
+                  durationMs: 5000,
+                  action: {
+                    label: "Undo",
+                    onClick: async () => {
+                      await api(`/inventory/transactions/${deletedTxnId}/restore`, {
+                        method: "POST",
+                        silentToast: true,
+                      });
+                      await loadInventory();
+                      showToast("success", "Stock Out restored.");
+                    },
+                  },
+                });
               }
             }
           } catch (err) {
-            showToast(err.message || "Failed to delete stock out.", "error");
+            showToast("error", err.message || "Failed to delete stock out.");
           } finally {
             setDeletingStockOutId("");
           }

@@ -22,9 +22,11 @@ export function createMarketingInventoryRouter() {
   router.post("/marketing-list", auth, marketingController.createItem);
   router.put("/marketing-list/:id", auth, marketingController.updateItem);
   router.delete("/marketing-list/:id", auth, marketingController.removeItem);
+  router.post("/marketing-list/:id/restore", auth, marketingController.restoreItem);
   router.post("/marketing-list/:id/purchased", auth, marketingController.markPurchased);
   router.post("/marketing-list/purchased-bulk", auth, marketingController.markPurchasedBulk);
   router.post("/marketing-list/remove-bulk", auth, marketingController.removeItemsBulk);
+  router.post("/marketing-list/restore-bulk", auth, marketingController.restoreItemsBulk);
   router.post("/marketing-list/change-date-bulk", auth, marketingController.changeDateBulk);
 
   router.get(
@@ -61,6 +63,13 @@ export function createMarketingInventoryRouter() {
     requireManagerOrAdmin,
     permit("add-expense"),
     inventoryController.deleteStockOut,
+  );
+  router.post(
+    "/inventory/transactions/:id/restore",
+    auth,
+    requireManagerOrAdmin,
+    permit("add-expense"),
+    inventoryController.restoreStockOut,
   );
   router.put(
     "/inventory/reorder-level",

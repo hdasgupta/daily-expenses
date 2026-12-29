@@ -8,6 +8,7 @@ import { dateMinusDays, todayIso } from "../utils/dates.js";
 import {
   deductDietChartDayFromInventory,
   deleteTodayStockOutTransaction,
+  restoreStockOutTransaction,
   getInventoryUserPreferences,
   getLastStockOutForRecipe,
   getDietChartStockCoverage,
@@ -235,6 +236,14 @@ export async function updateItemVisibility(req, res) {
 
 export async function deleteStockOut(req, res) {
   const result = await deleteTodayStockOutTransaction({
+    transactionId: req.params.id,
+    userId: req.user?.id || null,
+  });
+  res.json(result);
+}
+
+export async function restoreStockOut(req, res) {
+  const result = await restoreStockOutTransaction({
     transactionId: req.params.id,
     userId: req.user?.id || null,
   });

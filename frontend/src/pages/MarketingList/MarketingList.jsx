@@ -1572,11 +1572,27 @@ export default function MarketingList({ user, navigate }) {
     setAuditBusyId(String(row.id));
     setError("");
     try {
-      await api(`/marketing-list/${row.id}`, {
+      const delRes = await api(`/marketing-list/${row.id}`, {
         method: "DELETE",
-        toast: { type: "success", message: `Removed ${row.item_name}.` },
+        silentToast: true,
       });
       await load();
+      if (!delRes?.offlineQueued) {
+        showToast("success", `Removed ${row.item_name}.`, {
+          durationMs: 5000,
+          action: {
+            label: "Undo",
+            onClick: async () => {
+              await api(`/marketing-list/${row.id}/restore`, {
+                method: "POST",
+                silentToast: true,
+              });
+              await load();
+              showToast("success", `Restored ${row.item_name}.`);
+            },
+          },
+        });
+      }
     } catch (e) {
       setError(e.message || "Unable to remove item");
     } finally {
@@ -1849,11 +1865,31 @@ export default function MarketingList({ user, navigate }) {
         setPendingRemoval(null);
         return;
       }
-      await api(`/marketing-list/${row.id}`, { method: "DELETE" });
+      const delRes = await api(`/marketing-list/${row.id}`, {
+        method: "DELETE",
+        silentToast: true,
+      });
       if (String(editing) === String(row.id)) resetForm();
       setSelectedIds((current) => current.filter((id) => id !== String(row.id)));
       setPendingRemoval(null);
       await load();
+      if (!delRes?.offlineQueued) {
+        const label = row.item_name || "marketing item";
+        showToast("success", `Removed ${label}.`, {
+          durationMs: 5000,
+          action: {
+            label: "Undo",
+            onClick: async () => {
+              await api(`/marketing-list/${row.id}/restore`, {
+                method: "POST",
+                silentToast: true,
+              });
+              await load();
+              showToast("success", `Restored ${label}.`);
+            },
+          },
+        });
+      }
     } catch (e) {
       setError(e.message || "Unable to permanently delete marketing item");
     } finally {
@@ -2089,14 +2125,18 @@ export default function MarketingList({ user, navigate }) {
     const targetRows = [...selectedPendingRows];
     const targetIds = targetRows.map((r) => String(r.id));
     try {
+      let bulkRes = null;
       try {
-        await api("/marketing-list/remove-bulk", {
+        bulkRes = await api("/marketing-list/remove-bulk", {
           method: "POST",
           body: JSON.stringify({ itemIds: targetIds }),
+          silentToast: true,
         });
       } catch (endpointError) {
         await Promise.all(
-          targetIds.map((id) => api(`/marketing-list/${id}`, { method: "DELETE" })),
+          targetIds.map((id) =>
+            api(`/marketing-list/${id}`, { method: "DELETE", silentToast: true }),
+          ),
         );
       }
       if (editing && targetIds.includes(String(editing))) {
@@ -2104,11 +2144,29 @@ export default function MarketingList({ user, navigate }) {
       }
       setSelectedIds((current) => current.filter((id) => !targetIds.includes(id)));
       setPendingBulkRemoval(false);
-      showToast(
-        "success",
-        `Removed ${targetIds.length} ${targetIds.length === 1 ? "item" : "items"}.`,
-      );
       await load();
+      if (!bulkRes?.offlineQueued) {
+        const deletedIds =
+          Array.isArray(bulkRes?.itemIds) && bulkRes.itemIds.length
+            ? bulkRes.itemIds.map((id) => String(id))
+            : targetIds;
+        const count = deletedIds.length;
+        showToast("success", `Removed ${count} ${count === 1 ? "item" : "items"}.`, {
+          durationMs: 5000,
+          action: {
+            label: "Undo",
+            onClick: async () => {
+              await api("/marketing-list/restore-bulk", {
+                method: "POST",
+                body: JSON.stringify({ itemIds: deletedIds }),
+                silentToast: true,
+              });
+              await load();
+              showToast("success", `Restored ${count} ${count === 1 ? "item" : "items"}.`);
+            },
+          },
+        });
+      }
     } catch (e) {
       setError(e.message || "Unable to permanently delete selected items");
     } finally {

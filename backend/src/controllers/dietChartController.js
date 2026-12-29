@@ -4,7 +4,7 @@
  * @exports listRecipes, createRecipe, updateRecipe, deleteRecipe, listDietChart, addDietChartEntry, +12 more
  */
 
-import { assertEditorCanModifyRecord } from "../middleware/auth.js";
+import { assertEditorCanModifyRecord, assertEditorCanModifyRecords } from "../middleware/auth.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 import {
   buildDietChartRecipeExcel,
@@ -901,7 +901,82 @@ export async function resetDietChartEntries(req, res) {
         [date, meals, actorId],
       );
 
-  res.json({ ok: true, deletedCount: result.rowCount });
+  res.json({
+    ok: true,
+    deletedCount: result.rowCount,
+    deletedIds: result.rows.map((r) => r.id),
+  });
+}
+
+export async function restoreDietChartEntry(req, res) {
+  try {
+    await assertEditorCanModifyRecord(q, {
+      table: "public.food_chart_entries",
+      id: req.params.id,
+      user: req.user,
+      ownerColumn: "user_id",
+    });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
+  const result = await q(
+    `UPDATE public.food_chart_entries
+        SET is_deleted = FALSE,
+            deleted_by = NULL,
+            deleted_at = NULL,
+            updated_by = $2,
+            updated_at = now()
+      WHERE id = $1
+        AND COALESCE(is_deleted, FALSE) = TRUE
+      RETURNING id`,
+    [req.params.id, req.user?.id ?? null],
+  );
+  if (!result.rowCount) {
+    return res.status(404).json({ error: "Deleted food chart entry not found" });
+  }
+  res.json({ ok: true, restored: true, id: result.rows[0].id });
+}
+
+export async function restoreDietChartEntriesBulk(req, res) {
+  const b = req.body || {};
+  const ids = [
+    ...new Set(
+      (Array.isArray(b.ids) ? b.ids : [])
+        .map((id) => String(id))
+        .filter((id) => /^\d+$/.test(id)),
+    ),
+  ];
+  if (!ids.length) {
+    return res.status(400).json({ error: "Entry IDs are required" });
+  }
+  try {
+    await assertEditorCanModifyRecords(q, {
+      table: "public.food_chart_entries",
+      ids,
+      user: req.user,
+      ownerColumn: "user_id",
+    });
+  } catch (err) {
+    return res.status(err.status || 403).json({ error: err.message });
+  }
+  const result = await q(
+    `UPDATE public.food_chart_entries
+        SET is_deleted = FALSE,
+            deleted_by = NULL,
+            deleted_at = NULL,
+            updated_by = $2,
+            updated_at = now()
+      WHERE id = ANY($1::bigint[])
+        AND COALESCE(is_deleted, FALSE) = TRUE
+      RETURNING id`,
+    [ids, req.user?.id ?? null],
+  );
+  res.json({
+    ok: true,
+    restored: true,
+    restoredCount: result.rowCount,
+    ids: result.rows.map((r) => r.id),
+  });
 }
 
 export async function getRecipeMasterPreferences(req, res) {
