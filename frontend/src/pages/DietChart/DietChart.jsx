@@ -492,6 +492,7 @@ export default function DietChart({ user } = {}) {
     "stockOutModalOpen",
     false,
   );
+  const [stockOutModalMeal, setStockOutModalMeal] = useState("");
   const [stockOutModalRecipe, setStockOutModalRecipe] = usePersistedModalState(
     "stockOutModalRecipe",
     "",
@@ -1166,18 +1167,21 @@ export default function DietChart({ user } = {}) {
     if (offlineNow) {
       const qsOff = new URLSearchParams({ recipeName: name, includePlanned: "false" });
       if (locationId) qsOff.set("locationId", locationId);
+      if (date) qsOff.set("date", date);
+      if (stockOutModalMeal) qsOff.set("foodTiming", stockOutModalMeal);
       const nameKey = name.toLowerCase();
       Promise.all([
+        getOfflineTodayStockOutForRecipe(name, stockOutModalMeal),
         api(`/inventory?mode=recipe-last-stock-out&${qsOff.toString()}`, { silent: true }).catch(() => null),
         locationId ? getOfflineCache(`inventory:recipe-last-stock-out:${nameKey}:${locationId}`) : Promise.resolve(null),
         getOfflineCache(`inventory:recipe-last-stock-out:${nameKey}`),
       ])
-        .then(async ([apiRes, hitLoc, hitBase]) => {
+        .then(([todayRes, apiRes, hitLoc, hitBase]) => {
           const picked =
+            (Array.isArray(todayRes?.items) && todayRes.items.length ? todayRes : null) ||
             (Array.isArray(apiRes?.items) && apiRes.items.length ? apiRes : null) ||
             (Array.isArray(hitLoc?.data?.items) && hitLoc.data.items.length ? hitLoc.data : null) ||
-            (Array.isArray(hitBase?.data?.items) && hitBase.data.items.length ? hitBase.data : null) ||
-            (await getOfflineTodayStockOutForRecipe(name));
+            (Array.isArray(hitBase?.data?.items) && hitBase.data.items.length ? hitBase.data : null);
           if (!cancelled) setStockOutModalData(picked || null);
         })
         .finally(() => {
@@ -1189,6 +1193,8 @@ export default function DietChart({ user } = {}) {
     }
     const qs = new URLSearchParams({ recipeName: name, includePlanned: "false" });
     if (locationId) qs.set("locationId", locationId);
+    if (date) qs.set("date", date);
+    if (stockOutModalMeal) qs.set("foodTiming", stockOutModalMeal);
     api(`/inventory?mode=recipe-last-stock-out&${qs.toString()}`, {
       silent: true,
     })
@@ -1196,7 +1202,7 @@ export default function DietChart({ user } = {}) {
         if (!cancelled) setStockOutModalData(res || null);
       })
       .catch(async () => {
-        const fallback = await getOfflineTodayStockOutForRecipe(name);
+        const fallback = await getOfflineTodayStockOutForRecipe(name, stockOutModalMeal);
         if (!cancelled) setStockOutModalData(fallback || null);
       })
       .finally(() => {
@@ -1205,13 +1211,14 @@ export default function DietChart({ user } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [stockOutModalOpen, stockOutModalRecipe, locationId, isOffline, getOfflineTodayStockOutForRecipe]);
+  }, [stockOutModalOpen, stockOutModalRecipe, stockOutModalMeal, date, locationId, isOffline, getOfflineTodayStockOutForRecipe]);
 
   const openLastStockOut = (entry) => {
     const resolved = resolveEntryRecipe(entry, recipesMap);
     const name = String(resolved?.name || entry?.recipeName || "").trim();
     if (!name) return;
     setStockOutModalRecipe(name);
+    setStockOutModalMeal(String(entry?.meal || "").trim());
     setStockOutModalData(null);
     setStockOutModalOpen(true);
   };
@@ -1219,6 +1226,7 @@ export default function DietChart({ user } = {}) {
   const closeLastStockOut = () => {
     setStockOutModalOpen(false);
     setStockOutModalRecipe("");
+    setStockOutModalMeal("");
     setStockOutModalData(null);
   };
   const [saving, setSaving] = useState(false);

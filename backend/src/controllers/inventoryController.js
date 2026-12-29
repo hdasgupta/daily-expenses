@@ -297,6 +297,8 @@ export async function getRecipeLastStockOut(req, res) {
       recipeName: req.query.recipeName,
       locationId: req.query.locationId,
       includePlanned: req.query.includePlanned !== "false",
+      date: req.query.date || "",
+      foodTiming: req.query.foodTiming || "",
     }),
   );
 }

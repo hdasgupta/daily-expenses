@@ -2188,6 +2188,8 @@ export async function getLastStockOutForRecipe({
   recipeName,
   locationId = "",
   includePlanned = true,
+  date = "",
+  foodTiming = "",
 } = {}) {
   await ensureInventorySchema();
   const cleanName = String(recipeName || "").trim();
@@ -2307,27 +2309,13 @@ export async function getLastStockOutForRecipe({
     }
   }
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? String(locationId).trim() : "";
+  const cleanDate =
+    date && /^\d{4}-\d{2}-\d{2}$/.test(String(date).slice(0, 10)) ? String(date).slice(0, 10) : "";
+  const cleanTiming = String(foodTiming || "").trim();
 
-  const latestRes = await q(
-    `SELECT t.txn_date::text AS txn_date,
-            t.food_timing,
-            t.recipe_name,
-            t.location_id
-       FROM public.inventory_transactions t
-      WHERE COALESCE(t.is_deleted, FALSE) = FALSE
-        AND t.txn_type = 'stock_out'
-        AND COALESCE(t.quantity, 0) > 0
-        AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
-        AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)
-      ORDER BY t.txn_date DESC, t.id DESC
-      LIMIT 1`,
-    [cleanName, cleanLoc],
-  );
-
-  // If location-filtered lookup returned nothing, fall back across all locations
-  let latest = latestRes.rows?.[0] || null;
-  if (!latest && cleanLoc) {
-    const fallbackRes = await q(
+  let latest = null;
+  if (cleanDate) {
+    const exactRes = await q(
       `SELECT t.txn_date::text AS txn_date,
               t.food_timing,
               t.recipe_name,
@@ -2337,11 +2325,85 @@ export async function getLastStockOutForRecipe({
           AND t.txn_type = 'stock_out'
           AND COALESCE(t.quantity, 0) > 0
           AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
+          AND t.txn_date = $2::date
+          AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)
+          AND ($4 = '' OR LOWER(TRIM(COALESCE(t.food_timing, ''))) = LOWER(TRIM($4)))
+        ORDER BY t.id DESC
+        LIMIT 1`,
+      [cleanName, cleanDate, cleanLoc, cleanTiming],
+    );
+    latest = exactRes.rows?.[0] || null;
+    if (!latest && cleanTiming) {
+      const sameDateAnyTiming = await q(
+        `SELECT t.txn_date::text AS txn_date,
+                t.food_timing,
+                t.recipe_name,
+                t.location_id
+           FROM public.inventory_transactions t
+          WHERE COALESCE(t.is_deleted, FALSE) = FALSE
+            AND t.txn_type = 'stock_out'
+            AND COALESCE(t.quantity, 0) > 0
+            AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
+            AND t.txn_date = $2::date
+            AND ($3 = '' OR t.location_id = NULLIF($3, '')::bigint OR t.location_id IS NULL)
+          ORDER BY t.id DESC
+          LIMIT 1`,
+        [cleanName, cleanDate, cleanLoc],
+      );
+      latest = sameDateAnyTiming.rows?.[0] || null;
+    }
+    if (!latest && cleanLoc) {
+      const sameDateAnyLoc = await q(
+        `SELECT t.txn_date::text AS txn_date,
+                t.food_timing,
+                t.recipe_name,
+                t.location_id
+           FROM public.inventory_transactions t
+          WHERE COALESCE(t.is_deleted, FALSE) = FALSE
+            AND t.txn_type = 'stock_out'
+            AND COALESCE(t.quantity, 0) > 0
+            AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
+            AND t.txn_date = $2::date
+          ORDER BY t.id DESC
+          LIMIT 1`,
+        [cleanName, cleanDate],
+      );
+      latest = sameDateAnyLoc.rows?.[0] || null;
+    }
+  } else {
+    const latestRes = await q(
+      `SELECT t.txn_date::text AS txn_date,
+              t.food_timing,
+              t.recipe_name,
+              t.location_id
+         FROM public.inventory_transactions t
+        WHERE COALESCE(t.is_deleted, FALSE) = FALSE
+          AND t.txn_type = 'stock_out'
+          AND COALESCE(t.quantity, 0) > 0
+          AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
+          AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)
         ORDER BY t.txn_date DESC, t.id DESC
         LIMIT 1`,
-      [cleanName],
+      [cleanName, cleanLoc],
     );
-    latest = fallbackRes.rows?.[0] || null;
+    latest = latestRes.rows?.[0] || null;
+    if (!latest && cleanLoc) {
+      const fallbackRes = await q(
+        `SELECT t.txn_date::text AS txn_date,
+                t.food_timing,
+                t.recipe_name,
+                t.location_id
+           FROM public.inventory_transactions t
+          WHERE COALESCE(t.is_deleted, FALSE) = FALSE
+            AND t.txn_type = 'stock_out'
+            AND COALESCE(t.quantity, 0) > 0
+            AND LOWER(TRIM(COALESCE(t.recipe_name, ''))) = LOWER(TRIM($1))
+          ORDER BY t.txn_date DESC, t.id DESC
+          LIMIT 1`,
+        [cleanName],
+      );
+      latest = fallbackRes.rows?.[0] || null;
+    }
   }
 
   if (!latest) {
