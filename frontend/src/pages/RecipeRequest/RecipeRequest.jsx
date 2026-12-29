@@ -17,6 +17,12 @@ import {
 } from "lucide-react";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import Modal from "../../components/Modal/Modal";
+import {
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  pickBestLocation,
+} from "../../lib/locationTracker";
 import RecipeRequestAckDietModal from "../../components/RecipeRequestAckDietModal/RecipeRequestAckDietModal";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { api, showToast } from "../../lib/api";
@@ -100,6 +106,7 @@ export default function RecipeRequest({ user }) {
   // Form state
   const [requestDate, setRequestDate] = useState(() => todayIsoKolkata());
   const [locationId, setLocationId] = useState("");
+  const userPickedLocationRef = useRef(false);
   const [dietTiming, setDietTiming] = useState("Lunch");
   const [sourceMode, setSourceMode] = useState("master"); // "master" | "free"
   const [recipeSearch, setRecipeSearch] = useState("");
@@ -152,17 +159,35 @@ export default function RecipeRequest({ user }) {
     }
 
     try {
-      const [locRes, recRes] = await Promise.all([
-        api("/marketing-locations", { silent: true }).catch(() => null),
+      const [gpsLocRes, recRes] = await Promise.all([
+        fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null),
         api("/recipes", { silent: true }).catch(() => null),
       ]);
-      const locList = Array.isArray(locRes?.locations)
-        ? locRes.locations
-        : Array.isArray(locRes)
-          ? locRes
-          : [];
+      const locList = Array.isArray(gpsLocRes?.locations) ? gpsLocRes.locations : [];
       setLocations(locList);
-      setLocationId((prev) => prev || (locList[0]?.id != null ? String(locList[0].id) : ""));
+      const initialBestId =
+        gpsLocRes?.bestLocation?.id != null
+          ? String(gpsLocRes.bestLocation.id)
+          : locList[0]?.id != null
+            ? String(locList[0].id)
+            : "";
+      if (initialBestId) {
+        setLocationId((prev) => (userPickedLocationRef.current && prev ? prev : initialBestId));
+      }
+
+      // Refresh with live GPS coordinates in the background to auto-select the nearest location
+      if (locList.length > 0) {
+        getCurrentGpsPosition({ timeout: 5000 })
+          .then((liveCoords) => {
+            if (!liveCoords) return;
+            const { bestLocation, locations: enriched } = pickBestLocation(locList, liveCoords);
+            setLocations(enriched);
+            if (!userPickedLocationRef.current && bestLocation?.id != null) {
+              setLocationId(String(bestLocation.id));
+            }
+          })
+          .catch(() => {});
+      }
 
       const recList = extractRecipes(recRes);
       if (recList.length) {
@@ -435,12 +460,15 @@ export default function RecipeRequest({ user }) {
               <select
                 required
                 value={locationId}
-                onChange={(e) => setLocationId(e.target.value)}
+                onChange={(e) => {
+                  userPickedLocationRef.current = true;
+                  setLocationId(e.target.value);
+                }}
               >
                 <option value="">Select location</option>
                 {locations.map((loc) => (
                   <option key={loc.id} value={String(loc.id)}>
-                    {loc.name}
+                    {formatLocationOptionLabel(loc)}
                   </option>
                 ))}
               </select>
