@@ -1,10 +1,11 @@
 /**
  * @file backend/src/controllers/recipeRequestController.js
  * @description Express controller for guest/user recipe requests and immediate admin/manager alert notifications.
- * @exports listRecipeRequests, getPendingRecipeRequestAlerts, createRecipeRequest, acknowledgeRecipeRequest, rejectRecipeRequest, deleteRecipeRequest
+ * @exports listRecipeRequests, getPendingRecipeRequestAlerts, getTodayDietTimingAvailability, createRecipeRequest, acknowledgeRecipeRequest, rejectRecipeRequest, deleteRecipeRequest
  */
 
 import { q } from "../db/index.js";
+import { ensureInventorySchema } from "../services/inventoryService.js";
 
 const VALID_DIET_TIMINGS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
 
@@ -80,6 +81,174 @@ function formatRow(row) {
   };
 }
 
+
+
+function todayIsoKolkata() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function addDaysIso(isoDate, days) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || "").trim());
+  if (!m) return isoDate;
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  dt.setUTCDate(dt.getUTCDate() + Number(days || 0));
+  return dt.toISOString().slice(0, 10);
+}
+
+async function computeDietTimingAvailability({ date, locationId = "" } = {}) {
+  await ensureInventorySchema();
+  const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(String(date || "").slice(0, 10))
+    ? String(date).slice(0, 10)
+    : todayIsoKolkata();
+  const cleanLoc = /^\d+$/.test(String(locationId || "").trim())
+    ? String(locationId).trim()
+    : "";
+
+  const [dietRes, stockOutRes] = await Promise.all([
+    q(
+      `SELECT f.id,
+              f.meal,
+              f.location_id,
+              LOWER(TRIM(COALESCE(f.recipe_snapshot->>'name', ''))) AS recipe_key,
+              COALESCE(f.recipe_snapshot->>'name', '') AS recipe_name
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) f
+        WHERE f.chart_date::date = $1::date
+          AND ($2 = '' OR f.location_id = NULLIF($2, '')::bigint OR f.location_id IS NULL)
+          AND NULLIF(TRIM(COALESCE(f.recipe_snapshot->>'name', '')), '') IS NOT NULL
+        ORDER BY f.sort_order ASC, f.id ASC`,
+      [cleanDate, cleanLoc],
+    ),
+    q(
+      `SELECT DISTINCT
+              COALESCE(t.location_id, 0)::text AS loc_key,
+              LOWER(TRIM(COALESCE(t.food_timing, ''))) AS timing_key,
+              LOWER(TRIM(COALESCE(t.recipe_name, ''))) AS recipe_key
+         FROM (SELECT * FROM public.inventory_transactions WHERE COALESCE(is_deleted, FALSE) = FALSE) t
+        WHERE t.txn_type = 'stock_out'
+          AND t.txn_date::date = $1::date
+          AND ($2 = '' OR t.location_id = NULLIF($2, '')::bigint OR t.location_id IS NULL)
+          AND COALESCE(t.quantity, 0) > 0
+          AND NULLIF(TRIM(COALESCE(t.recipe_name, '')), '') IS NOT NULL`,
+      [cleanDate, cleanLoc],
+    ),
+  ]);
+
+  const exactSet = new Set();
+  const anyTimingSet = new Set();
+  const anyLocExactSet = new Set();
+  const anyLocAnyTimingSet = new Set();
+  const selectedScopeExactSet = new Set();
+  const selectedScopeAnyTimingSet = new Set();
+
+  for (const row of stockOutRes.rows || []) {
+    const lk = String(row.loc_key || "0");
+    const tk = String(row.timing_key || "")
+      .trim()
+      .toLowerCase();
+    const rk = String(row.recipe_key || "")
+      .trim()
+      .toLowerCase();
+    if (!rk) continue;
+    exactSet.add(`${lk}|${tk}|${rk}`);
+    if (!tk) anyTimingSet.add(`${lk}|${rk}`);
+    if (lk === "0") {
+      anyLocExactSet.add(`${tk}|${rk}`);
+      if (!tk) anyLocAnyTimingSet.add(rk);
+    }
+    selectedScopeExactSet.add(`${tk}|${rk}`);
+    if (!tk) selectedScopeAnyTimingSet.add(rk);
+  }
+
+  const byTiming = {};
+  for (const timing of VALID_DIET_TIMINGS) {
+    byTiming[timing] = {
+      timing,
+      recipeCount: 0,
+      stockedOutRecipes: [],
+      hasStockOut: false,
+      disabled: false,
+    };
+  }
+
+  for (const entry of dietRes.rows || []) {
+    const timing = VALID_DIET_TIMINGS.find(
+      (t) => t.toLowerCase() === String(entry.meal || "").trim().toLowerCase(),
+    );
+    if (!timing) continue;
+    const lk = entry.location_id ? String(entry.location_id) : "0";
+    const tk = timing.toLowerCase();
+    const rk = String(entry.recipe_key || "")
+      .trim()
+      .toLowerCase();
+    const recipeName = String(entry.recipe_name || "").trim();
+    if (!rk) continue;
+
+    const bucket = byTiming[timing];
+    bucket.recipeCount += 1;
+
+    const matched =
+      exactSet.has(`${lk}|${tk}|${rk}`) ||
+      anyTimingSet.has(`${lk}|${rk}`) ||
+      anyLocExactSet.has(`${tk}|${rk}`) ||
+      anyLocAnyTimingSet.has(rk) ||
+      (lk === "0" &&
+        (selectedScopeExactSet.has(`${tk}|${rk}`) || selectedScopeAnyTimingSet.has(rk)));
+
+    if (matched) {
+      bucket.hasStockOut = true;
+      bucket.disabled = true;
+      if (recipeName && !bucket.stockedOutRecipes.includes(recipeName)) {
+        bucket.stockedOutRecipes.push(recipeName);
+      }
+    }
+  }
+
+  const disabledTimings = VALID_DIET_TIMINGS.filter((t) => byTiming[t].disabled);
+  const availableTimings = VALID_DIET_TIMINGS.filter((t) => !byTiming[t].disabled);
+  const allTimingsDisabled = disabledTimings.length === VALID_DIET_TIMINGS.length;
+
+  return {
+    date: cleanDate,
+    tomorrowDate: addDaysIso(cleanDate, 1),
+    locationId: cleanLoc,
+    timings: byTiming,
+    disabledTimings,
+    availableTimings,
+    allTimingsDisabled,
+    defaultTiming: availableTimings[0] || null,
+  };
+}
+
+export async function getTodayDietTimingAvailability(req, res) {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  try {
+    const role = getRoleLower(req.user);
+    const privileged = isManagerOrAdmin(req.user);
+    if (!privileged && role !== "guest") {
+      const perms = Array.isArray(req.user?.permissions) ? req.user.permissions : [];
+      if (!perms.includes("recipe-request")) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+    }
+    const today = todayIsoKolkata();
+    const locationId = String(req.query.locationId || "").trim();
+    const payload = await computeDietTimingAvailability({ date: today, locationId });
+    return res.json(payload);
+  } catch (err) {
+    return res
+      .status(500)
+      .json({ error: err?.message || "Failed to check today's diet timing availability." });
+  }
+}
 
 async function reconcileAcknowledgedRequestsWithDietChart() {
   // 1. Mark past-due acknowledged requests that were never added to Diet Chart as rejected.
@@ -275,6 +444,22 @@ export async function createRecipeRequest(req, res) {
       }
     } else {
       return res.status(400).json({ error: "Please select a location." });
+    }
+
+    const todayIso = todayIsoKolkata();
+    if (requestDate === todayIso) {
+      const availability = await computeDietTimingAvailability({ date: todayIso, locationId });
+      if (availability.allTimingsDisabled) {
+        return res.status(409).json({
+          error:
+            "All diet timings for today already have actual stock-out data at this location. Please select tomorrow or a later date.",
+        });
+      }
+      if (availability.timings[dietTiming]?.disabled) {
+        return res.status(409).json({
+          error: `${dietTiming} for today already has actual stock-out data at this location. Please choose another diet timing.`,
+        });
+      }
     }
 
     const requesterName =

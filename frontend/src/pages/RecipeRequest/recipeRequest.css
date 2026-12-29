@@ -254,3 +254,11 @@
   color: var(--danger, #dc2626);
   font-weight: 500;
 }
+
+.recipe-request-timing-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}

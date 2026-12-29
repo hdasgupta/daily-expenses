@@ -80,6 +80,11 @@ export function createDietChartRouter() {
     requireManagerOrAdmin,
     recipeRequestController.getPendingRecipeRequestAlerts,
   );
+  router.get(
+    "/recipe-requests/today-availability",
+    auth,
+    recipeRequestController.getTodayDietTimingAvailability,
+  );
   router.post("/recipe-requests", auth, recipeRequestController.createRecipeRequest);
   router.patch(
     "/recipe-requests/:id/acknowledge",

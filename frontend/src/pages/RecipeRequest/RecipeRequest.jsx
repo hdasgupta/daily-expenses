@@ -46,6 +46,14 @@ function todayIsoKolkata() {
   }
 }
 
+function addDaysIso(iso, days) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
+  if (!m) return iso || "";
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  dt.setUTCDate(dt.getUTCDate() + Number(days || 0));
+  return dt.toISOString().slice(0, 10);
+}
+
 function formatDisplayDate(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
   if (!m) return iso || "";
@@ -104,8 +112,9 @@ export default function RecipeRequest({ user }) {
   }, []);
 
   // Form state
-  const minRequestDate = todayIsoKolkata();
   const [requestDate, setRequestDate] = useState(() => todayIsoKolkata());
+  const userPickedDateRef = useRef(false);
+  const autoShiftedToTomorrowRef = useRef(false);
   const [locationId, setLocationId] = useState("");
   const userPickedLocationRef = useRef(false);
   const [dietTiming, setDietTiming] = useState("Lunch");
@@ -115,6 +124,43 @@ export default function RecipeRequest({ user }) {
   const [freeRecipeName, setFreeRecipeName] = useState("");
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState("");
+  const [todayAvailability, setTodayAvailability] = useState({
+    date: "",
+    locationId: "",
+    disabledTimings: [],
+    allTimingsDisabled: false,
+    timings: {},
+  });
+  const [loadingAvailability, setLoadingAvailability] = useState(false);
+
+  const todayIso = todayIsoKolkata();
+  const tomorrowIso = addDaysIso(todayIso, 1);
+
+  const hasMatchingAvailability =
+    Boolean(locationId) &&
+    todayAvailability.date === todayIso &&
+    String(todayAvailability.locationId || "") === String(locationId);
+
+  const disabledTodayTimings = useMemo(
+    () =>
+      new Set(
+        hasMatchingAvailability && Array.isArray(todayAvailability.disabledTimings)
+          ? todayAvailability.disabledTimings
+          : [],
+      ),
+    [hasMatchingAvailability, todayAvailability.disabledTimings],
+  );
+
+  const allTodayTimingsDisabled =
+    hasMatchingAvailability && Boolean(todayAvailability.allTimingsDisabled);
+
+  const effectiveMinDate = allTodayTimingsDisabled ? tomorrowIso : todayIso;
+  const effectiveRequestDate = isOffline
+    ? effectiveMinDate
+    : requestDate && requestDate < effectiveMinDate
+      ? effectiveMinDate
+      : requestDate;
+  const isSelectedDateToday = effectiveRequestDate === todayIso;
 
   const loadLocationsAndRecipes = useCallback(async () => {
     const extractRecipes = (raw) => {
@@ -236,6 +282,85 @@ export default function RecipeRequest({ user }) {
     void loadRequests();
   }, [loadRequests]);
 
+  const loadTodayAvailability = useCallback(async () => {
+    const currentToday = todayIsoKolkata();
+    if (!locationId) {
+      setTodayAvailability({
+        date: currentToday,
+        locationId: "",
+        disabledTimings: [],
+        allTimingsDisabled: false,
+        timings: {},
+      });
+      return;
+    }
+    setLoadingAvailability(true);
+    try {
+      const res = await api(
+        `/recipe-requests/today-availability?locationId=${encodeURIComponent(String(locationId))}`,
+        { silent: true },
+      );
+      if (res && typeof res === "object") {
+        setTodayAvailability({
+          date: String(res.date || currentToday).slice(0, 10),
+          locationId: String(res.locationId || locationId),
+          disabledTimings: Array.isArray(res.disabledTimings) ? res.disabledTimings : [],
+          allTimingsDisabled: Boolean(res.allTimingsDisabled),
+          timings: res.timings && typeof res.timings === "object" ? res.timings : {},
+        });
+      }
+    } catch {
+      // Keep prior availability state if offline/unavailable
+    } finally {
+      setLoadingAvailability(false);
+    }
+  }, [locationId]);
+
+  useEffect(() => {
+    void loadTodayAvailability();
+  }, [loadTodayAvailability]);
+
+  useEffect(() => {
+    if (!hasMatchingAvailability) return;
+
+    if (allTodayTimingsDisabled) {
+      if (requestDate < tomorrowIso) {
+        autoShiftedToTomorrowRef.current = true;
+        setRequestDate(tomorrowIso);
+      }
+      return;
+    }
+
+    if (
+      autoShiftedToTomorrowRef.current &&
+      !userPickedDateRef.current &&
+      requestDate === tomorrowIso
+    ) {
+      autoShiftedToTomorrowRef.current = false;
+      setRequestDate(todayIso);
+      return;
+    }
+
+    if (requestDate === todayIso && disabledTodayTimings.has(dietTiming)) {
+      const currentIdx = Math.max(0, DIET_TIMINGS.indexOf(dietTiming));
+      for (let step = 1; step < DIET_TIMINGS.length; step += 1) {
+        const candidate = DIET_TIMINGS[(currentIdx + step) % DIET_TIMINGS.length];
+        if (!disabledTodayTimings.has(candidate)) {
+          setDietTiming(candidate);
+          break;
+        }
+      }
+    }
+  }, [
+    hasMatchingAvailability,
+    allTodayTimingsDisabled,
+    disabledTodayTimings,
+    dietTiming,
+    requestDate,
+    todayIso,
+    tomorrowIso,
+  ]);
+
   useEffect(() => {
     void refreshOfflineJobs();
     const onQueueChange = () => {
@@ -244,6 +369,7 @@ export default function RecipeRequest({ user }) {
     };
     const onOnlineRefresh = () => {
       void loadRequests();
+      void loadTodayAvailability();
     };
     window.addEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
     window.addEventListener("online", onOnlineRefresh);
@@ -251,21 +377,22 @@ export default function RecipeRequest({ user }) {
       window.removeEventListener(OFFLINE_QUEUE_EVENT, onQueueChange);
       window.removeEventListener("online", onOnlineRefresh);
     };
-  }, [refreshOfflineJobs, loadRequests]);
+  }, [refreshOfflineJobs, loadRequests, loadTodayAvailability]);
 
   useEffect(() => {
     if (!isOffline) return;
-    const todayIso = todayIsoKolkata();
-    setRequestDate((prev) => (prev === todayIso ? prev : todayIso));
-  }, [isOffline]);
+    const fallbackDate = allTodayTimingsDisabled ? tomorrowIso : todayIsoKolkata();
+    setRequestDate((prev) => (prev === fallbackDate ? prev : fallbackDate));
+  }, [isOffline, allTodayTimingsDisabled, tomorrowIso]);
 
   useEffect(() => {
     const onUpdated = () => {
       void loadRequests();
+      void loadTodayAvailability();
     };
     window.addEventListener("app:recipe-requests-updated", onUpdated);
     return () => window.removeEventListener("app:recipe-requests-updated", onUpdated);
-  }, [loadRequests]);
+  }, [loadRequests, loadTodayAvailability]);
 
   const filteredRecipes = useMemo(() => {
     const term = recipeSearch.trim().toLowerCase();
@@ -288,14 +415,20 @@ export default function RecipeRequest({ user }) {
     e.preventDefault();
     setFormError("");
 
-    const currentMinDate = todayIsoKolkata();
-    if (!requestDate) {
+    const currentToday = todayIsoKolkata();
+    const currentMinDate = allTodayTimingsDisabled ? addDaysIso(currentToday, 1) : currentToday;
+    const submitDate = effectiveRequestDate;
+    if (!submitDate) {
       setFormError("Please select a date.");
       return;
     }
-    if (requestDate < currentMinDate) {
+    if (submitDate < currentMinDate) {
       setRequestDate(currentMinDate);
-      setFormError("Past dates cannot be selected. Please choose today or a future date.");
+      setFormError(
+        allTodayTimingsDisabled
+          ? "All diet timings for today already have actual stock-out data at this location. Tomorrow has been selected."
+          : "Past dates cannot be selected. Please choose today or a future date.",
+      );
       return;
     }
     if (!locationId) {
@@ -304,6 +437,12 @@ export default function RecipeRequest({ user }) {
     }
     if (!dietTiming) {
       setFormError("Please select a diet timing.");
+      return;
+    }
+    if (submitDate === currentToday && disabledTodayTimings.has(dietTiming)) {
+      setFormError(
+        `${dietTiming} for today already has actual stock-out data at this location. Please select another diet timing.`,
+      );
       return;
     }
 
@@ -324,7 +463,7 @@ export default function RecipeRequest({ user }) {
       await api("/recipe-requests", {
         method: "POST",
         body: JSON.stringify({
-          requestDate,
+          requestDate: submitDate,
           locationId,
           locationName: locObj?.name || "",
           dietTiming,
@@ -451,30 +590,42 @@ export default function RecipeRequest({ user }) {
               <input
                 type="date"
                 required
-                min={minRequestDate}
+                min={effectiveMinDate}
                 disabled={isOffline}
-                value={
-                  isOffline
-                    ? minRequestDate
-                    : requestDate && requestDate < minRequestDate
-                      ? minRequestDate
-                      : requestDate
-                }
+                value={effectiveRequestDate}
                 onChange={(e) => {
                   if (isOffline) return;
                   const nextDate = e.target.value;
-                  const currentMin = todayIsoKolkata();
+                  const currentToday = todayIsoKolkata();
+                  const currentMin = allTodayTimingsDisabled
+                    ? addDaysIso(currentToday, 1)
+                    : currentToday;
                   if (/^\d{4}-\d{2}-\d{2}$/.test(nextDate) && nextDate < currentMin) {
                     setRequestDate(currentMin);
-                    setFormError("Past dates cannot be selected. Please choose today or a future date.");
+                    setFormError(
+                      allTodayTimingsDisabled
+                        ? "All diet timings for today already have actual stock-out data at this location. Please choose tomorrow or a future date."
+                        : "Past dates cannot be selected. Please choose today or a future date.",
+                    );
                     return;
                   }
+                  userPickedDateRef.current = true;
+                  autoShiftedToTomorrowRef.current = false;
                   setFormError((prev) =>
-                    prev.startsWith("Past dates cannot be selected") ? "" : prev,
+                    prev.startsWith("Past dates cannot be selected") ||
+                    prev.startsWith("All diet timings for today")
+                      ? ""
+                      : prev,
                   );
                   setRequestDate(nextDate);
                 }}
               />
+              {allTodayTimingsDisabled ? (
+                <small className="recipe-request-timing-note">
+                  All diet timings for today already have actual stock-out data at this location.
+                  Today is disabled and tomorrow is selected by default.
+                </small>
+              ) : null}
             </label>
 
             <label>
@@ -505,14 +656,24 @@ export default function RecipeRequest({ user }) {
               <select
                 required
                 value={dietTiming}
+                disabled={loadingAvailability && isSelectedDateToday}
                 onChange={(e) => setDietTiming(e.target.value)}
               >
-                {DIET_TIMINGS.map((timing) => (
-                  <option key={timing} value={timing}>
-                    {timing}
-                  </option>
-                ))}
+                {DIET_TIMINGS.map((timing) => {
+                  const isTimingDisabled =
+                    isSelectedDateToday && disabledTodayTimings.has(timing);
+                  return (
+                    <option key={timing} value={timing} disabled={isTimingDisabled}>
+                      {isTimingDisabled ? `${timing} (Stocked out)` : timing}
+                    </option>
+                  );
+                })}
               </select>
+              {isSelectedDateToday && disabledTodayTimings.size > 0 && !allTodayTimingsDisabled ? (
+                <small className="recipe-request-timing-note">
+                  Disabled timings already have actual stock-out data for today at this location.
+                </small>
+              ) : null}
             </label>
           </div>
 
@@ -596,7 +757,7 @@ export default function RecipeRequest({ user }) {
           {formError ? <div className="recipe-request-error">{formError}</div> : null}
 
           <div className="recipe-request-actions">
-            <button type="submit" className="primary" disabled={submitting}>
+            <button type="submit" className="primary" disabled={submitting || (isSelectedDateToday && disabledTodayTimings.has(dietTiming))}>
               <Send size={15} />
               <span>{submitting ? "Submitting…" : "Submit Recipe Request"}</span>
             </button>
@@ -637,8 +798,8 @@ export default function RecipeRequest({ user }) {
                 payload = null;
               }
               if (!payload) return null;
-              const reqDate = String(payload.requestDate || todayIso).slice(0, 10);
-              if (isOffline && reqDate !== todayIso) return null;
+              const reqDate = String(payload.requestDate || effectiveMinDate).slice(0, 10);
+              if (isOffline && reqDate !== todayIso && reqDate !== effectiveMinDate) return null;
               return {
                 id: job.tempId || `offline:${job.id}`,
                 offlineJobId: job.id,
