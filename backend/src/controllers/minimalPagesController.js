@@ -87,7 +87,7 @@ async function buildMinimalPagesPayload(req) {
         : Promise.resolve({ rows: [] }),
     admin
       ? q(
-          `SELECT u.id, u.full_name, u.email, LOWER(COALESCE(r.name, '')) AS role, u.is_active
+          `SELECT u.id, u.full_name, u.email, LOWER(COALESCE(r.name, '')) AS role, COALESCE(u.is_disabled, FALSE) AS is_disabled
              FROM public.users u
              LEFT JOIN public.roles r ON r.id = u.role_id
             ORDER BY u.full_name ASC, u.id ASC`,
@@ -119,7 +119,7 @@ async function buildMinimalPagesPayload(req) {
     name: u.full_name || u.email || `User #${u.id}`,
     email: u.email || "",
     role: String(u.role || "").trim().toLowerCase(),
-    isActive: u.is_active !== false,
+    isActive: !u.is_disabled,
   }));
 
   return {
