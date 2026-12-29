@@ -104,6 +104,7 @@ export default function RecipeRequest({ user }) {
   }, []);
 
   // Form state
+  const minRequestDate = todayIsoKolkata();
   const [requestDate, setRequestDate] = useState(() => todayIsoKolkata());
   const [locationId, setLocationId] = useState("");
   const userPickedLocationRef = useRef(false);
@@ -287,8 +288,14 @@ export default function RecipeRequest({ user }) {
     e.preventDefault();
     setFormError("");
 
+    const currentMinDate = todayIsoKolkata();
     if (!requestDate) {
       setFormError("Please select a date.");
+      return;
+    }
+    if (requestDate < currentMinDate) {
+      setRequestDate(currentMinDate);
+      setFormError("Past dates cannot be selected. Please choose today or a future date.");
       return;
     }
     if (!locationId) {
@@ -444,11 +451,28 @@ export default function RecipeRequest({ user }) {
               <input
                 type="date"
                 required
+                min={minRequestDate}
                 disabled={isOffline}
-                value={isOffline ? todayIsoKolkata() : requestDate}
+                value={
+                  isOffline
+                    ? minRequestDate
+                    : requestDate && requestDate < minRequestDate
+                      ? minRequestDate
+                      : requestDate
+                }
                 onChange={(e) => {
                   if (isOffline) return;
-                  setRequestDate(e.target.value);
+                  const nextDate = e.target.value;
+                  const currentMin = todayIsoKolkata();
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(nextDate) && nextDate < currentMin) {
+                    setRequestDate(currentMin);
+                    setFormError("Past dates cannot be selected. Please choose today or a future date.");
+                    return;
+                  }
+                  setFormError((prev) =>
+                    prev.startsWith("Past dates cannot be selected") ? "" : prev,
+                  );
+                  setRequestDate(nextDate);
                 }}
               />
             </label>

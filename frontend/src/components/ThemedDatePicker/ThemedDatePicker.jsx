@@ -223,6 +223,14 @@ export default function ThemedDatePicker() {
     setViewMonth(m);
   };
 
+  const minYm =
+    minAttr && (ISO_DATE_RE.test(minAttr) || ISO_MONTH_RE.test(minAttr))
+      ? String(minAttr).slice(0, 7)
+      : "";
+  const minYear = minYm ? Number(minYm.slice(0, 4)) : null;
+  const isPrevMonthDisabled = Boolean(minYm && toIsoMonth(viewYear, viewMonth) <= minYm);
+  const isPrevYearDisabled = Boolean(minYear !== null && viewYear <= minYear);
+
   const isSelectedInvalid =
     mode === "month"
       ? !ISO_MONTH_RE.test(selectedValue) || isMonthOutOfRange(selectedValue, minAttr, maxAttr)
@@ -277,11 +285,13 @@ export default function ThemedDatePicker() {
           <div className="tdp-year-grid" role="listbox" aria-label="Select year">
             {yearChoices.map((yr) => {
               const active = yr === viewYear;
+              const yearDisabled = minYear !== null && yr < minYear;
               return (
                 <button
                   key={yr}
                   type="button"
                   role="option"
+                  disabled={yearDisabled}
                   aria-selected={active}
                   className={`tdp-year-item${active ? " is-selected" : ""}`}
                   onClick={() => {
@@ -301,6 +311,7 @@ export default function ThemedDatePicker() {
                 type="button"
                 className="tdp-nav-btn"
                 aria-label="Previous year"
+                disabled={isPrevYearDisabled}
                 onClick={() => setViewYear((y) => y - 1)}
               >
                 <ChevronLeft size={20} />
@@ -358,6 +369,7 @@ export default function ThemedDatePicker() {
                 type="button"
                 className="tdp-nav-btn"
                 aria-label="Previous month"
+                disabled={isPrevMonthDisabled}
                 onClick={() => stepMonth(-1)}
               >
                 <ChevronLeft size={20} />

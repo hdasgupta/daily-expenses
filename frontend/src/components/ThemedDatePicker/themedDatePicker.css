@@ -77,8 +77,13 @@
   cursor: pointer;
 }
 
-.tdp-nav-btn:hover {
+.tdp-nav-btn:hover:not(:disabled) {
   background: var(--soft);
+}
+
+.tdp-nav-btn:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
 }
 
 .tdp-month-label {
@@ -184,8 +189,13 @@
   cursor: pointer;
 }
 
-.tdp-year-item:hover {
+.tdp-year-item:hover:not(:disabled) {
   background: var(--soft);
+}
+
+.tdp-year-item:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
 }
 
 .tdp-year-item.is-selected {
