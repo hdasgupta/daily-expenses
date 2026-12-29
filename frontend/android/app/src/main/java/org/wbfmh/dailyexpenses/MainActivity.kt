@@ -38,6 +38,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(FileCachePlugin::class.java)
         registerPlugin(AppUpdaterPlugin::class.java)
         registerPlugin(ReminderNotifierPlugin::class.java)
+        registerPlugin(LocalRdbmsPlugin::class.java)
         super.onCreate(savedInstanceState)
 
         val callback = object : OnBackPressedCallback(true) {

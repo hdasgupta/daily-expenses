@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 @Database(
     entities = [
@@ -29,6 +31,14 @@ abstract class AppLocalDatabase : RoomDatabase() {
 
         @Volatile
         private var INSTANCE: AppLocalDatabase? = null
+
+        /**
+         * Single-threaded background I/O executor so all Room database calls run
+         * asynchronously off the main thread in strict FIFO order.
+         */
+        val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "daily-expenses-room-io").apply { isDaemon = true }
+        }
 
         private fun tableExists(db: SupportSQLiteDatabase, tableName: String): Boolean {
             db.query(
@@ -263,7 +273,6 @@ abstract class AppLocalDatabase : RoomDatabase() {
                     DB_NAME,
                 )
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
-                    .allowMainThreadQueries()
                     .addMigrations(MIGRATION_1_3, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }

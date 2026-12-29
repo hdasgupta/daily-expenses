@@ -30,6 +30,9 @@ interface LocalRdbmsDao {
     @Query("SELECT key FROM app_kv_store ORDER BY key ASC")
     fun getAllKvKeys(): List<String>
 
+    @Query("SELECT * FROM app_kv_store")
+    fun getAllKvEntries(): List<AppKvEntity>
+
     // --- api_cache ---
     @Query("SELECT * FROM api_cache WHERE cache_key = :cacheKey LIMIT 1")
     fun getCacheEntry(cacheKey: String): ApiCacheEntity?

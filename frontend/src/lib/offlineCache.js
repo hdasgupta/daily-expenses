@@ -7,6 +7,7 @@
  */
 
 import { CACHE_STORE, openOfflineDb } from "./offlineDb";
+import { getNativeRdbmsPlugin } from "./nativeRdbmsPlugin";
 
 const NON_CACHEABLE_PREFIXES = [
   "/auth/",
@@ -45,6 +46,21 @@ function normalizeOfflineCacheKey(key) {
 
 export async function getOfflineCache(key) {
   const normKey = normalizeOfflineCacheKey(key);
+  const plugin = getNativeRdbmsPlugin();
+  if (plugin) {
+    try {
+      const res = await plugin.cacheGet({ cacheKey: normKey });
+      if (!res?.found) return null;
+      return {
+        key: res.key || normKey,
+        data: res.dataJson != null ? JSON.parse(res.dataJson) : null,
+        updatedAt: Number(res.updatedAt || 0),
+      };
+    } catch {
+      return null;
+    }
+  }
+
   const bridge = getAndroidRdbmsBridge();
   if (bridge) {
     try {
@@ -78,6 +94,20 @@ export async function getOfflineCache(key) {
 
 export async function setOfflineCache(key, data) {
   const normKey = normalizeOfflineCacheKey(key);
+  const plugin = getNativeRdbmsPlugin();
+  if (plugin) {
+    try {
+      await plugin.cacheSet({
+        cacheKey: normKey,
+        dataJson: JSON.stringify(data === undefined ? null : data),
+        updatedAt: Date.now(),
+      });
+    } catch {
+      // ignore serialization/storage errors
+    }
+    return;
+  }
+
   const bridge = getAndroidRdbmsBridge();
   if (bridge) {
     try {
@@ -115,6 +145,16 @@ export async function invalidateOfflineCacheForMutation(path) {
   const resource = "/" + (clean.split("/").filter(Boolean)[0] || "");
   if (resource === "/") return;
 
+  const plugin = getNativeRdbmsPlugin();
+  if (plugin) {
+    try {
+      await plugin.cacheDeleteBySubstring({ needle: `:${resource}` });
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
   const bridge = getAndroidRdbmsBridge();
   if (bridge && typeof bridge.cacheDeleteBySubstring === "function") {
     try {
@@ -150,6 +190,16 @@ export async function invalidateOfflineCacheForMutation(path) {
 }
 
 export async function clearOfflineCache() {
+  const plugin = getNativeRdbmsPlugin();
+  if (plugin) {
+    try {
+      await plugin.cacheClear();
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
   const bridge = getAndroidRdbmsBridge();
   if (bridge && typeof bridge.cacheClear === "function") {
     try {

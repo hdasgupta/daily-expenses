@@ -7,6 +7,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import { getOfflineCache, setOfflineCache } from "./offlineCache";
+import { getNativeRdbmsPlugin } from "./nativeRdbmsPlugin";
 
 const DB_NAME = "daily_expenses_cache";
 const IDB_ITEMS_KEY = "rdbms:items-by-cat";
@@ -24,7 +25,45 @@ export async function getLocalDb() {
 
   initPromise = (async () => {
     try {
-      // 1. Prefer built-in Android native SQLite bridge (LocalRdbmsBridge.kt) — zero external deps
+      // 1a. Prefer async Android Jetpack Room Capacitor plugin (LocalRdbmsPlugin.kt)
+      const nativePlugin = getNativeRdbmsPlugin();
+      if (nativePlugin) {
+        dbInstance = {
+          async execute(sql) {
+            const parts = String(sql || "")
+              .split(";")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            if (!parts.length) return;
+            await nativePlugin.executeBatch({
+              statementsJson: JSON.stringify(parts.map((statement) => ({ statement, values: [] }))),
+            });
+          },
+          async executeSet(statements = []) {
+            await nativePlugin.executeBatch({
+              statementsJson: JSON.stringify(statements || []),
+            });
+          },
+          async run(sql, values = []) {
+            await nativePlugin.runSql({
+              sql: String(sql || ""),
+              paramsJson: JSON.stringify(values || []),
+            });
+          },
+          async query(sql, values = []) {
+            const res = await nativePlugin.querySql({
+              sql: String(sql || ""),
+              paramsJson: JSON.stringify(values || []),
+            });
+            const raw = res?.rowsJson;
+            const parsed = raw ? JSON.parse(raw) : [];
+            return { values: Array.isArray(parsed) ? parsed : [] };
+          },
+        };
+        return dbInstance;
+      }
+
+      // 1b. Legacy fallback: built-in Android WebView JS bridge (LocalRdbmsBridge.kt)
       const nativeBridge =
         typeof window !== "undefined" ? window.DailyExpensesLocalRdbms : null;
       if (nativeBridge && typeof nativeBridge.querySql === "function") {

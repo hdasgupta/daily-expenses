@@ -10,11 +10,48 @@ import org.wbfmh.dailyexpenses.db.ApiCacheEntity
 import org.wbfmh.dailyexpenses.db.AppKvEntity
 import org.wbfmh.dailyexpenses.db.AppLocalDatabase
 import org.wbfmh.dailyexpenses.db.OfflineJobRecordEntity
+import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class LocalRdbmsBridge(context: Context) {
 
     private val database: AppLocalDatabase = AppLocalDatabase.getInstance(context.applicationContext)
     private val dao = database.localRdbmsDao()
+    private val kvCache = ConcurrentHashMap<String, String>()
+    private val preloadLatch = CountDownLatch(1)
+
+    init {
+        AppLocalDatabase.ioExecutor.execute {
+            try {
+                for (entry in dao.getAllKvEntries()) {
+                    kvCache[entry.key] = entry.value
+                }
+            } catch (_: Throwable) {
+            } finally {
+                preloadLatch.countDown()
+            }
+        }
+    }
+
+    private fun awaitPreload() {
+        if (preloadLatch.count > 0L) {
+            try {
+                preloadLatch.await(2500L, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }
+    }
+
+    private fun <T> runOnIo(defaultValue: T, block: () -> T): T {
+        return try {
+            AppLocalDatabase.ioExecutor.submit(Callable { block() }).get()
+        } catch (_: Throwable) {
+            defaultValue
+        }
+    }
 
     @JavascriptInterface
     fun isAvailable(): Boolean = true
@@ -22,78 +59,73 @@ class LocalRdbmsBridge(context: Context) {
     @JavascriptInterface
     fun getItem(key: String?): String? {
         if (key == null) return null
-        return try {
-            dao.getKvValue(key)
-        } catch (_: Throwable) {
-            null
-        }
+        awaitPreload()
+        return kvCache[key]
     }
 
     @JavascriptInterface
     fun setItem(key: String?, value: String?): Boolean {
         if (key == null) return false
-        return try {
-            dao.putKv(
-                AppKvEntity(
-                    key = key,
-                    value = value ?: "",
-                    updatedAt = System.currentTimeMillis(),
-                ),
-            )
-            true
-        } catch (_: Throwable) {
-            false
+        awaitPreload()
+        val safeVal = value ?: ""
+        kvCache[key] = safeVal
+        val ts = System.currentTimeMillis()
+        AppLocalDatabase.ioExecutor.execute {
+            try {
+                dao.putKv(AppKvEntity(key = key, value = safeVal, updatedAt = ts))
+            } catch (_: Throwable) {
+            }
         }
+        return true
     }
 
     @JavascriptInterface
     fun removeItem(key: String?): Boolean {
         if (key == null) return false
-        return try {
-            dao.deleteKv(key)
-            true
-        } catch (_: Throwable) {
-            false
+        awaitPreload()
+        kvCache.remove(key)
+        AppLocalDatabase.ioExecutor.execute {
+            try {
+                dao.deleteKv(key)
+            } catch (_: Throwable) {
+            }
         }
+        return true
     }
 
     @JavascriptInterface
     fun clear(): Boolean {
-        return try {
-            dao.clearKv()
-            true
-        } catch (_: Throwable) {
-            false
+        awaitPreload()
+        kvCache.clear()
+        AppLocalDatabase.ioExecutor.execute {
+            try {
+                dao.clearKv()
+            } catch (_: Throwable) {
+            }
         }
+        return true
     }
 
     @JavascriptInterface
     fun length(): Int {
-        return try {
-            dao.countKv()
-        } catch (_: Throwable) {
-            0
-        }
+        awaitPreload()
+        return kvCache.size
     }
 
     @JavascriptInterface
     fun keyAt(index: Int): String? {
         if (index < 0) return null
-        return try {
-            dao.getKvKeyAt(index)
-        } catch (_: Throwable) {
-            null
-        }
+        awaitPreload()
+        val sorted = kvCache.keys.sorted()
+        return if (index < sorted.size) sorted[index] else null
     }
 
     @JavascriptInterface
     fun keysJson(): String {
+        awaitPreload()
         val arr = JSONArray()
-        try {
-            for (k in dao.getAllKvKeys()) {
-                arr.put(k)
-            }
-        } catch (_: Throwable) {
+        for (k in kvCache.keys.sorted()) {
+            arr.put(k)
         }
         return arr.toString()
     }
@@ -106,27 +138,23 @@ class LocalRdbmsBridge(context: Context) {
         }
     }
 
+    // Legacy fallback methods — always execute on AppLocalDatabase.ioExecutor (never main thread)
+
     @JavascriptInterface
     fun runSql(sql: String?, paramsJson: String?): Boolean {
         if (sql.isNullOrBlank()) return false
-        return try {
+        return runOnIo(false) {
             val db = database.openHelper.writableDatabase
             val args = parseBindArgs(paramsJson)
-            if (args.isEmpty()) {
-                db.execSQL(sql)
-            } else {
-                db.execSQL(sql, args)
-            }
+            if (args.isEmpty()) db.execSQL(sql) else db.execSQL(sql, args)
             true
-        } catch (_: Throwable) {
-            false
         }
     }
 
     @JavascriptInterface
     fun executeBatch(statementsJson: String?): Boolean {
         if (statementsJson.isNullOrBlank()) return true
-        return try {
+        return runOnIo(false) {
             val arr = JSONArray(statementsJson)
             val db = database.openHelper.writableDatabase
             database.runInTransaction {
@@ -146,16 +174,14 @@ class LocalRdbmsBridge(context: Context) {
                 }
             }
             true
-        } catch (_: Throwable) {
-            false
         }
     }
 
     @JavascriptInterface
     fun querySql(sql: String?, paramsJson: String?): String {
-        val rows = JSONArray()
-        if (sql.isNullOrBlank()) return rows.toString()
-        try {
+        if (sql.isNullOrBlank()) return "[]"
+        return runOnIo("[]") {
+            val rows = JSONArray()
             val args = parseBindArgs(paramsJson)
             val query = if (args.isEmpty()) SimpleSQLiteQuery(sql) else SimpleSQLiteQuery(sql, args)
             database.query(query).use { c ->
@@ -174,121 +200,106 @@ class LocalRdbmsBridge(context: Context) {
                     rows.put(row)
                 }
             }
-        } catch (_: Throwable) {
+            rows.toString()
         }
-        return rows.toString()
     }
-
-    // --- Dedicated API Offline Cache (api_cache table) ---
 
     @JavascriptInterface
     fun cacheGet(cacheKey: String?): String? {
         if (cacheKey.isNullOrEmpty()) return null
-        return try {
-            val entry = dao.getCacheEntry(cacheKey) ?: return null
+        return runOnIo(null) {
+            val entry = dao.getCacheEntry(cacheKey) ?: return@runOnIo null
             JSONObject().apply {
                 put("key", entry.cacheKey)
                 put("dataJson", entry.dataJson)
                 put("updatedAt", entry.updatedAt)
             }.toString()
-        } catch (_: Throwable) {
-            null
         }
     }
 
     @JavascriptInterface
     fun cacheSet(cacheKey: String?, dataJson: String?, updatedAt: Long): Boolean {
         if (cacheKey.isNullOrEmpty() || dataJson == null) return false
-        return try {
-            dao.putCacheEntry(
-                ApiCacheEntity(
-                    cacheKey = cacheKey,
-                    dataJson = dataJson,
-                    updatedAt = if (updatedAt > 0L) updatedAt else System.currentTimeMillis(),
-                ),
-            )
-            true
-        } catch (_: Throwable) {
-            false
+        val ts = if (updatedAt > 0L) updatedAt else System.currentTimeMillis()
+        AppLocalDatabase.ioExecutor.execute {
+            try {
+                dao.putCacheEntry(ApiCacheEntity(cacheKey = cacheKey, dataJson = dataJson, updatedAt = ts))
+            } catch (_: Throwable) {
+            }
         }
+        return true
     }
 
     @JavascriptInterface
     fun cacheDeleteBySubstring(needle: String?): Int {
         if (needle.isNullOrEmpty()) return 0
-        return try {
+        return runOnIo(0) {
             dao.deleteCacheByPattern("%" + needle.lowercase() + "%")
-        } catch (_: Throwable) {
-            0
         }
     }
 
     @JavascriptInterface
     fun cacheClear(): Boolean {
-        return try {
-            dao.clearCache()
-            true
-        } catch (_: Throwable) {
-            false
+        AppLocalDatabase.ioExecutor.execute {
+            try {
+                dao.clearCache()
+            } catch (_: Throwable) {
+            }
         }
+        return true
     }
-
-    // --- Dedicated Offline Mutation Job Queue (offline_job_records table) ---
 
     @JavascriptInterface
     fun jobListJson(): String {
-        val arr = JSONArray()
-        try {
+        return runOnIo("[]") {
+            val arr = JSONArray()
             for (json in dao.listJobJsons()) {
                 arr.put(json)
             }
-        } catch (_: Throwable) {
+            arr.toString()
         }
-        return arr.toString()
     }
 
     @JavascriptInterface
     fun jobPut(id: String?, createdAt: Long, status: String?, jobJson: String?): Boolean {
         if (id.isNullOrEmpty() || jobJson == null) return false
-        return try {
-            dao.putJobRecord(
-                OfflineJobRecordEntity(
-                    id = id,
-                    createdAt = if (createdAt > 0L) createdAt else System.currentTimeMillis(),
-                    status = status ?: "pending",
-                    jobJson = jobJson,
-                ),
-            )
-            true
-        } catch (_: Throwable) {
-            false
+        val ts = if (createdAt > 0L) createdAt else System.currentTimeMillis()
+        val safeStatus = status ?: "pending"
+        AppLocalDatabase.ioExecutor.execute {
+            try {
+                dao.putJobRecord(
+                    OfflineJobRecordEntity(id = id, createdAt = ts, status = safeStatus, jobJson = jobJson),
+                )
+            } catch (_: Throwable) {
+            }
         }
+        return true
     }
 
     @JavascriptInterface
     fun jobDelete(id: String?): Boolean {
         if (id.isNullOrEmpty()) return false
-        return try {
-            dao.deleteJobRecord(id)
-            true
-        } catch (_: Throwable) {
-            false
+        AppLocalDatabase.ioExecutor.execute {
+            try {
+                dao.deleteJobRecord(id)
+            } catch (_: Throwable) {
+            }
         }
+        return true
     }
 
     @JavascriptInterface
     fun getStorageStatsJson(): String {
-        val obj = JSONObject()
-        try {
-            obj.put("app_kv_store", dao.countKv().toLong())
-            obj.put("api_cache", dao.countCache())
-            obj.put("offline_job_records", dao.countJobRecords())
-            obj.put("categories", dao.countCategories())
-            obj.put("items", dao.countItems())
-            obj.put("recipe_stock_out_snapshots", dao.countSnapshots())
-        } catch (_: Throwable) {
+        return runOnIo("{}") {
+            JSONObject().apply {
+                put("app_kv_store", dao.countKv().toLong())
+                put("api_cache", dao.countCache())
+                put("offline_job_records", dao.countJobRecords())
+                put("categories", dao.countCategories())
+                put("items", dao.countItems())
+                put("recipe_stock_out_snapshots", dao.countSnapshots())
+            }.toString()
         }
-        return obj.toString()
     }
 
     fun close() {

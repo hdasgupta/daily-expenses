@@ -5,6 +5,7 @@
  */
 
 import { QUEUE_STORE, openOfflineDb } from "./offlineDb";
+import { getNativeRdbmsPlugin } from "./nativeRdbmsPlugin";
 import {
   clearOfflineCache,
   getOfflineCache,
@@ -191,6 +192,29 @@ function hydrateJobFromSqlite(job) {
 }
 
 export async function listOfflineJobs() {
+  const plugin = getNativeRdbmsPlugin();
+  if (plugin) {
+    try {
+      const res = await plugin.jobListJson();
+      const raw = res?.json;
+      const jsonStrings = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(jsonStrings)) return [];
+      const items = [];
+      for (const s of jsonStrings) {
+        try {
+          const parsed = typeof s === "string" ? JSON.parse(s) : s;
+          if (parsed && parsed.id) items.push(hydrateJobFromSqlite(parsed));
+        } catch {
+          // skip corrupt row
+        }
+      }
+      items.sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      return items;
+    } catch {
+      return [];
+    }
+  }
+
   const bridge = getAndroidJobBridge();
   if (bridge) {
     try {
@@ -232,6 +256,22 @@ export async function listOfflineJobs() {
 }
 
 async function putJob(job) {
+  const plugin = getNativeRdbmsPlugin();
+  if (plugin) {
+    try {
+      const serializable = await serializeJobForSqlite(job);
+      await plugin.jobPut({
+        id: String(job.id),
+        createdAt: Number(job.createdAt || Date.now()),
+        status: String(job.status || "pending"),
+        jobJson: JSON.stringify(serializable),
+      });
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
   const bridge = getAndroidJobBridge();
   if (bridge) {
     try {
@@ -263,6 +303,17 @@ async function putJob(job) {
 }
 
 export async function removeOfflineJob(id) {
+  const plugin = getNativeRdbmsPlugin();
+  if (plugin) {
+    try {
+      await plugin.jobDelete({ id: String(id) });
+    } catch {
+      // ignore
+    }
+    emitQueueChange();
+    return;
+  }
+
   const bridge = getAndroidJobBridge();
   if (bridge) {
     try {
