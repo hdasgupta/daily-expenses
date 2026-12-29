@@ -24,6 +24,7 @@ import {
   CloudOff,
   Eye,
   FileText,
+  Layers,
   LocateFixed,
   MapPin,
   Pencil,
@@ -1462,6 +1463,91 @@ export default function MarketingList({ user, navigate }) {
   const safePage = Math.min(page, pageCount);
   const visibleRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
   const pendingFilteredRows = filteredRows.filter((row) => row.status === "pending");
+  const nonPendingFilteredRows = useMemo(
+    () => filteredRows.filter((row) => row.status !== "pending"),
+    [filteredRows],
+  );
+  const [groupByCategory, setGroupByCategory] = useState(() => {
+    try {
+      return localStorage.getItem("marketing-list:group-by-category:v1") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [collapsedAisles, setCollapsedAisles] = useState({});
+
+  const toggleGroupByCategory = () => {
+    setGroupByCategory((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("marketing-list:group-by-category:v1", next ? "true" : "false");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const toggleAisleCollapse = (aisleKey) => {
+    setCollapsedAisles((prev) => ({ ...prev, [aisleKey]: !prev[aisleKey] }));
+  };
+
+  const pendingAisleGroups = useMemo(() => {
+    const map = new Map();
+    for (const row of pendingFilteredRows) {
+      const rawName = String(row.category_name || "").trim();
+      const categoryName = rawName || "Uncategorized";
+      const key = categoryName.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          categoryName,
+          items: [],
+          selectableIds: [],
+          selectedCount: 0,
+          subtotal: 0,
+          costItemCount: 0,
+        });
+      }
+      const grp = map.get(key);
+      grp.items.push(row);
+      const idStr = String(row.id);
+      const isSelectable = !isOneWeekOldOrOlder(row.purchase_date) && !isProtectedForEditor(row);
+      if (isSelectable) grp.selectableIds.push(idStr);
+      if (selectedIds.includes(idStr)) grp.selectedCount += 1;
+      const approx = getEffectiveRowApproximateCost(row, rows, units);
+      if (approx !== null && approx > 0) {
+        grp.subtotal += approx;
+        grp.costItemCount += 1;
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.categoryName === "Uncategorized" && b.categoryName !== "Uncategorized") return 1;
+      if (b.categoryName === "Uncategorized" && a.categoryName !== "Uncategorized") return -1;
+      return a.categoryName.localeCompare(b.categoryName);
+    });
+  }, [pendingFilteredRows, selectedIds, rows, units, isProtectedForEditor]);
+
+  const toggleAisleSelection = (selectableIds) => {
+    if (!selectableIds.length) return;
+    const allInAisleSelected = selectableIds.every((id) => selectedIds.includes(id));
+    setSelectedIds((current) =>
+      allInAisleSelected
+        ? current.filter((id) => !selectableIds.includes(id))
+        : [...new Set([...current, ...selectableIds])],
+    );
+  };
+
+  const setAllAislesCollapsed = (collapsed) => {
+    const next = {};
+    for (const grp of pendingAisleGroups) {
+      next[grp.key] = collapsed;
+    }
+    if (nonPendingFilteredRows.length > 0) {
+      next.__purchased__ = collapsed;
+    }
+    setCollapsedAisles(next);
+  };
   const rawWeeklyAudit = useMemo(() => {
     const targetDate =
       form.purchaseDate && form.purchaseDate >= getSundayToSaturdayBounds(todayKolkata()).weekStart
@@ -3089,6 +3175,20 @@ export default function MarketingList({ user, navigate }) {
             )}
             <button
               type="button"
+              className={`secondary marketing-aisle-toggle-btn${groupByCategory ? " is-active" : ""}`}
+              aria-pressed={groupByCategory}
+              onClick={toggleGroupByCategory}
+              title={
+                groupByCategory
+                  ? "Switch back to flat list view"
+                  : "Group pending items by category / shop aisle with collapsible subtotals"
+              }
+            >
+              <Layers size={15} />
+              <span>{groupByCategory ? "Grouped by Aisle" : "Group by Aisle"}</span>
+            </button>
+            <button
+              type="button"
               className="secondary whatsapp-share-btn"
               disabled={!filteredRows.length}
               onClick={handleShareWhatsApp}
@@ -3124,13 +3224,15 @@ export default function MarketingList({ user, navigate }) {
           </div>
         </div>
         {selectionControls("top")}
-        <Pagination
-          page={safePage}
-          setPage={setPage}
-          total={filteredRows.length}
-          {...pagination}
-          sortOptions={sortOptions}
-        />
+        {!groupByCategory && (
+          <Pagination
+            page={safePage}
+            setPage={setPage}
+            total={filteredRows.length}
+            {...pagination}
+            sortOptions={sortOptions}
+          />
+        )}
 
         <div ref={mktListRef}>
           {loading ? (
@@ -3138,9 +3240,9 @@ export default function MarketingList({ user, navigate }) {
               <span className="marketing-loading-mark" />
               Loading marketing list…
             </div>
-          ) : visibleRows.length ? (
-            <div className="marketing-item-grid" ref={listSwipeProps.rowsRef}>
-              {visibleRows.map((row) => {
+          ) : (groupByCategory ? filteredRows.length > 0 : visibleRows.length > 0) ? (
+            (() => {
+              const renderMarketingCard = (row) => {
                 const status =
                   row.status === "pending"
                     ? "pending"
@@ -3366,8 +3468,154 @@ export default function MarketingList({ user, navigate }) {
                     )}
                   </article>
                 );
-              })}
-            </div>
+              };
+
+              if (!groupByCategory) {
+                return (
+                  <div className="marketing-item-grid" ref={listSwipeProps.rowsRef}>
+                    {visibleRows.map(renderMarketingCard)}
+                  </div>
+                );
+              }
+
+              const anyExpanded =
+                pendingAisleGroups.some((g) => !collapsedAisles[g.key]) ||
+                (nonPendingFilteredRows.length > 0 && !collapsedAisles.__purchased__);
+              const purchasedSectionSubtotal = nonPendingFilteredRows.reduce(
+                (sum, r) => sum + (Number(r.expense_price) || 0),
+                0,
+              );
+
+              return (
+                <div className="marketing-aisle-list" ref={listSwipeProps.rowsRef}>
+                  {(pendingAisleGroups.length > 1 ||
+                    (pendingAisleGroups.length > 0 && nonPendingFilteredRows.length > 0)) && (
+                    <div className="marketing-aisle-controls-bar">
+                      <span className="marketing-aisle-summary-text">
+                        {pendingAisleGroups.length}{" "}
+                        {pendingAisleGroups.length === 1 ? "pending aisle" : "pending aisles"} ·{" "}
+                        {pendingFilteredRows.length}{" "}
+                        {pendingFilteredRows.length === 1 ? "pending item" : "pending items"}
+                      </span>
+                      <button
+                        type="button"
+                        className="secondary marketing-aisle-collapse-all-btn"
+                        onClick={() => setAllAislesCollapsed(anyExpanded)}
+                      >
+                        {anyExpanded ? "Collapse all aisles" : "Expand all aisles"}
+                      </button>
+                    </div>
+                  )}
+
+                  {pendingAisleGroups.map((group) => {
+                    const isCollapsed = Boolean(collapsedAisles[group.key]);
+                    const allAisleSelected =
+                      group.selectableIds.length > 0 &&
+                      group.selectableIds.every((id) => selectedIds.includes(id));
+                    return (
+                      <section
+                        key={group.key}
+                        className={`marketing-aisle-group${isCollapsed ? " is-collapsed" : ""}`}
+                      >
+                        <header className="marketing-aisle-header">
+                          <button
+                            type="button"
+                            className="marketing-aisle-toggle"
+                            aria-expanded={!isCollapsed}
+                            onClick={() => toggleAisleCollapse(group.key)}
+                          >
+                            <span className="marketing-aisle-chevron" aria-hidden="true">
+                              {isCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+                            </span>
+                            <span className="marketing-aisle-title">{group.categoryName}</span>
+                            <span className="marketing-aisle-count">
+                              {group.items.length} {group.items.length === 1 ? "item" : "items"}
+                            </span>
+                            {group.selectedCount > 0 && (
+                              <span className="marketing-aisle-selected-pill">
+                                {group.selectedCount} selected
+                              </span>
+                            )}
+                          </button>
+                          <div className="marketing-aisle-header-right">
+                            <span
+                              className="marketing-aisle-subtotal"
+                              title={
+                                group.costItemCount > 0
+                                  ? `Estimated subtotal across ${group.costItemCount} of ${group.items.length} items with cost`
+                                  : "No estimated cost recorded for items in this aisle"
+                              }
+                            >
+                              <Wallet size={13} />
+                              <span>₹{group.subtotal.toFixed(2)}</span>
+                            </span>
+                            {canSelectMarketingItems && group.selectableIds.length > 0 && (
+                              <button
+                                type="button"
+                                className={`secondary marketing-aisle-select-btn${allAisleSelected ? " is-selected" : ""}`}
+                                onClick={() => toggleAisleSelection(group.selectableIds)}
+                                title={
+                                  allAisleSelected
+                                    ? `Deselect all items in ${group.categoryName}`
+                                    : `Select all items in ${group.categoryName}`
+                                }
+                              >
+                                <Check size={13} />
+                                <span>{allAisleSelected ? "Deselect aisle" : "Select aisle"}</span>
+                              </button>
+                            )}
+                          </div>
+                        </header>
+                        {!isCollapsed && (
+                          <div className="marketing-item-grid marketing-aisle-grid">
+                            {group.items.map(renderMarketingCard)}
+                          </div>
+                        )}
+                      </section>
+                    );
+                  })}
+
+                  {nonPendingFilteredRows.length > 0 && (
+                    <section
+                      className={`marketing-aisle-group is-purchased-group${collapsedAisles.__purchased__ ? " is-collapsed" : ""}`}
+                    >
+                      <header className="marketing-aisle-header">
+                        <button
+                          type="button"
+                          className="marketing-aisle-toggle"
+                          aria-expanded={!collapsedAisles.__purchased__}
+                          onClick={() => toggleAisleCollapse("__purchased__")}
+                        >
+                          <span className="marketing-aisle-chevron" aria-hidden="true">
+                            {collapsedAisles.__purchased__ ? (
+                              <ChevronRight size={17} />
+                            ) : (
+                              <ChevronDown size={17} />
+                            )}
+                          </span>
+                          <span className="marketing-aisle-title">Purchased &amp; Completed</span>
+                          <span className="marketing-aisle-count">
+                            {nonPendingFilteredRows.length}{" "}
+                            {nonPendingFilteredRows.length === 1 ? "item" : "items"}
+                          </span>
+                        </button>
+                        <div className="marketing-aisle-header-right">
+                          <span className="marketing-aisle-subtotal is-purchased">
+                            <CheckCircle2 size={13} />
+                            <span>₹{purchasedSectionSubtotal.toFixed(2)}</span>
+                          </span>
+                        </div>
+                      </header>
+                      {!collapsedAisles.__purchased__ && (
+                        <div className="marketing-item-grid marketing-aisle-grid">
+                          {nonPendingFilteredRows.map(renderMarketingCard)}
+                        </div>
+                      )}
+                    </section>
+                  )}
+                </div>
+              );
+            })()
           ) : (
             <div className="marketing-list-empty">
               <ShoppingBasket size={28} />
@@ -3385,13 +3633,15 @@ export default function MarketingList({ user, navigate }) {
           )}
         </div>
         {selectionControls("bottom")}
-        <Pagination
-          page={safePage}
-          setPage={setPage}
-          total={filteredRows.length}
-          {...pagination}
-          sortOptions={sortOptions}
-        />
+        {!groupByCategory && (
+          <Pagination
+            page={safePage}
+            setPage={setPage}
+            total={filteredRows.length}
+            {...pagination}
+            sortOptions={sortOptions}
+          />
+        )}
       </section>
       {detailItemPresence.mounted && detailItemPresence.value && (
         <div

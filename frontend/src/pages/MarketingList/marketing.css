@@ -202,3 +202,183 @@ html.dark .marketing-weekday-modal-option.is-active {
   gap: 8px;
   margin-top: 4px;
 }
+
+/* Shop-Aisle / Category Grouping Toggle */
+.marketing-aisle-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.marketing-aisle-toggle-btn.is-active {
+  background: var(--primary, #1769aa);
+  border-color: var(--primary, #1769aa);
+  color: var(--btn-text, #ffffff);
+}
+
+.marketing-aisle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.marketing-aisle-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 2px 2px 4px;
+}
+
+.marketing-aisle-summary-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted, #64748b);
+}
+
+.marketing-aisle-collapse-all-btn {
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  min-height: 30px;
+}
+
+.marketing-aisle-group {
+  border: 1px solid var(--line, #cbd5e1);
+  border-radius: 14px;
+  background: var(--surface, var(--card, #ffffff));
+  overflow: hidden;
+}
+
+.marketing-aisle-group.is-purchased-group {
+  border-style: dashed;
+}
+
+.marketing-aisle-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--soft, rgba(23, 105, 170, 0.06));
+  border-bottom: 1px solid var(--line, #cbd5e1);
+}
+
+.marketing-aisle-group.is-collapsed .marketing-aisle-header {
+  border-bottom: 0;
+}
+
+.marketing-aisle-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text, #0f172a);
+  text-align: left;
+  cursor: pointer;
+}
+
+.marketing-aisle-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted, #64748b);
+  flex-shrink: 0;
+}
+
+.marketing-aisle-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+}
+
+.marketing-aisle-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--card, #ffffff);
+  border: 1px solid var(--line, #cbd5e1);
+  color: var(--muted, #475569);
+}
+
+.marketing-aisle-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--primary, #1769aa) 16%, transparent);
+  color: var(--primary, #1769aa);
+}
+
+.marketing-aisle-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.marketing-aisle-subtotal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--card, #ffffff);
+  border: 1px solid var(--line, #cbd5e1);
+  color: var(--primary, #1769aa);
+}
+
+.marketing-aisle-subtotal.is-purchased {
+  color: var(--success, #15803d);
+}
+
+.marketing-aisle-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  min-height: 28px;
+  font-size: 0.76rem;
+  border-radius: 999px;
+}
+
+.marketing-aisle-select-btn.is-selected {
+  background: var(--primary, #1769aa);
+  border-color: var(--primary, #1769aa);
+  color: var(--btn-text, #ffffff);
+}
+
+.marketing-aisle-grid {
+  padding: 12px;
+}
+
+.dark .marketing-aisle-group,
+html.dark .marketing-aisle-group {
+  border-color: rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.dark .marketing-aisle-header,
+html.dark .marketing-aisle-header {
+  background: rgba(30, 41, 59, 0.65);
+  border-bottom-color: rgba(148, 163, 184, 0.25);
+}
+
+.dark .marketing-aisle-count,
+html.dark .marketing-aisle-count,
+.dark .marketing-aisle-subtotal,
+html.dark .marketing-aisle-subtotal {
+  background: rgba(15, 23, 42, 0.7);
+  border-color: rgba(148, 163, 184, 0.3);
+}
