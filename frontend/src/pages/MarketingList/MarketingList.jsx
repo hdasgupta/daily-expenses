@@ -3175,7 +3175,7 @@ export default function MarketingList({ user, navigate }) {
             )}
             <button
               type="button"
-              className={`secondary marketing-aisle-toggle-btn${groupByCategory ? " is-active" : ""}`}
+              className={`${groupByCategory ? "primary is-active" : "secondary"} marketing-aisle-toggle-btn`}
               aria-pressed={groupByCategory}
               onClick={toggleGroupByCategory}
               title={
