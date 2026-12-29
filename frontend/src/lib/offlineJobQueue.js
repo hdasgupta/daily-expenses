@@ -114,7 +114,105 @@ function serializeFormData(fd) {
   return { fields, files };
 }
 
+function getAndroidJobBridge() {
+  if (typeof window === "undefined") return null;
+  const b = window.DailyExpensesLocalRdbms;
+  if (
+    b &&
+    typeof b.jobListJson === "function" &&
+    typeof b.jobPut === "function" &&
+    typeof b.jobDelete === "function"
+  ) {
+    return b;
+  }
+  return null;
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    try {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = String(reader.result || "");
+        const commaIdx = result.indexOf(",");
+        resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+      };
+      reader.onerror = () => reject(reader.error || new Error("Blob read failed"));
+      reader.readAsDataURL(blob);
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+function base64ToBlob(base64, type) {
+  try {
+    const binary = atob(String(base64 || ""));
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: type || "application/octet-stream" });
+  } catch {
+    return null;
+  }
+}
+
+async function serializeJobForSqlite(job) {
+  if (!Array.isArray(job?.files) || !job.files.length) return job;
+  const files = [];
+  for (const f of job.files) {
+    if (f?.blob && typeof Blob !== "undefined" && f.blob instanceof Blob) {
+      const base64 = await blobToBase64(f.blob).catch(() => "");
+      files.push({
+        key: f.key,
+        name: f.name || "proof",
+        type: f.type || f.blob.type || "application/octet-stream",
+        base64,
+      });
+    } else if (f) {
+      files.push(f);
+    }
+  }
+  return { ...job, files };
+}
+
+function hydrateJobFromSqlite(job) {
+  if (!job || !Array.isArray(job.files) || !job.files.length) return job;
+  const files = job.files.map((f) => {
+    if (f && !f.blob && f.base64) {
+      const blob = base64ToBlob(f.base64, f.type);
+      return { ...f, blob };
+    }
+    return f;
+  });
+  return { ...job, files };
+}
+
 export async function listOfflineJobs() {
+  const bridge = getAndroidJobBridge();
+  if (bridge) {
+    try {
+      const raw = bridge.jobListJson();
+      const jsonStrings = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(jsonStrings)) return [];
+      const items = [];
+      for (const s of jsonStrings) {
+        try {
+          const parsed = typeof s === "string" ? JSON.parse(s) : s;
+          if (parsed && parsed.id) items.push(hydrateJobFromSqlite(parsed));
+        } catch {
+          // skip corrupt row
+        }
+      }
+      items.sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      return items;
+    } catch {
+      return [];
+    }
+  }
+
   const db = await openOfflineDb();
   if (!db) return [];
   return new Promise((resolve) => {
@@ -134,6 +232,22 @@ export async function listOfflineJobs() {
 }
 
 async function putJob(job) {
+  const bridge = getAndroidJobBridge();
+  if (bridge) {
+    try {
+      const serializable = await serializeJobForSqlite(job);
+      bridge.jobPut(
+        String(job.id),
+        Number(job.createdAt || Date.now()),
+        String(job.status || "pending"),
+        JSON.stringify(serializable),
+      );
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
   const db = await openOfflineDb();
   if (!db) return;
   return new Promise((resolve) => {
@@ -149,6 +263,17 @@ async function putJob(job) {
 }
 
 export async function removeOfflineJob(id) {
+  const bridge = getAndroidJobBridge();
+  if (bridge) {
+    try {
+      bridge.jobDelete(String(id));
+    } catch {
+      // ignore
+    }
+    emitQueueChange();
+    return;
+  }
+
   const db = await openOfflineDb();
   if (!db) return;
   return new Promise((resolve) => {

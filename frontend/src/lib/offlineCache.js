@@ -1,6 +1,8 @@
 /**
  * @file frontend/src/lib/offlineCache.js
- * @description Persistent IndexedDB cache for GET API responses used in offline mode.
+ * @description Persistent cache for GET API responses used in offline mode.
+ * Uses native Android SQLite (window.DailyExpensesLocalRdbms -> api_cache table) on Android
+ * and falls back to IndexedDB on Web.
  * @exports isCacheableOfflinePath, getOfflineCache, setOfflineCache, invalidateOfflineCacheForMutation, clearOfflineCache
  */
 
@@ -13,6 +15,15 @@ const NON_CACHEABLE_PREFIXES = [
   "/me/last-page",
   "/marketing-locations/track-selection",
 ];
+
+function getAndroidRdbmsBridge() {
+  if (typeof window === "undefined") return null;
+  const b = window.DailyExpensesLocalRdbms;
+  if (b && typeof b.cacheGet === "function" && typeof b.cacheSet === "function") {
+    return b;
+  }
+  return null;
+}
 
 export function isCacheableOfflinePath(path) {
   const clean = String(path || "")
@@ -33,9 +44,25 @@ function normalizeOfflineCacheKey(key) {
 }
 
 export async function getOfflineCache(key) {
+  const normKey = normalizeOfflineCacheKey(key);
+  const bridge = getAndroidRdbmsBridge();
+  if (bridge) {
+    try {
+      const raw = bridge.cacheGet(normKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return {
+        key: parsed.key || normKey,
+        data: parsed.dataJson != null ? JSON.parse(parsed.dataJson) : null,
+        updatedAt: Number(parsed.updatedAt || 0),
+      };
+    } catch {
+      return null;
+    }
+  }
+
   const db = await openOfflineDb();
   if (!db) return null;
-  const normKey = normalizeOfflineCacheKey(key);
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(CACHE_STORE, "readonly");
@@ -50,9 +77,19 @@ export async function getOfflineCache(key) {
 }
 
 export async function setOfflineCache(key, data) {
+  const normKey = normalizeOfflineCacheKey(key);
+  const bridge = getAndroidRdbmsBridge();
+  if (bridge) {
+    try {
+      bridge.cacheSet(normKey, JSON.stringify(data === undefined ? null : data), Date.now());
+    } catch {
+      // ignore serialization/storage errors
+    }
+    return;
+  }
+
   const db = await openOfflineDb();
   if (!db) return;
-  const normKey = normalizeOfflineCacheKey(key);
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(CACHE_STORE, "readwrite");
@@ -77,6 +114,16 @@ export async function invalidateOfflineCacheForMutation(path) {
   }
   const resource = "/" + (clean.split("/").filter(Boolean)[0] || "");
   if (resource === "/") return;
+
+  const bridge = getAndroidRdbmsBridge();
+  if (bridge && typeof bridge.cacheDeleteBySubstring === "function") {
+    try {
+      bridge.cacheDeleteBySubstring(`:${resource}`);
+    } catch {
+      // ignore
+    }
+    return;
+  }
 
   const db = await openOfflineDb();
   if (!db) return;
@@ -103,6 +150,16 @@ export async function invalidateOfflineCacheForMutation(path) {
 }
 
 export async function clearOfflineCache() {
+  const bridge = getAndroidRdbmsBridge();
+  if (bridge && typeof bridge.cacheClear === "function") {
+    try {
+      bridge.cacheClear();
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
   const db = await openOfflineDb();
   if (!db) return;
   return new Promise((resolve) => {

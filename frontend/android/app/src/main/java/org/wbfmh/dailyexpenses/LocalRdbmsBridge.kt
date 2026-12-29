@@ -103,6 +103,17 @@ class LocalRdbmsBridge(context: Context) {
                 )
                 """.trimIndent()
             )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS offline_job_records (
+                    id TEXT PRIMARY KEY,
+                    created_at INTEGER NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    job_json TEXT NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_offline_job_records_created ON offline_job_records(created_at)")
         }
     }
 
@@ -300,6 +311,145 @@ class LocalRdbmsBridge(context: Context) {
         return rows.toString()
     }
 
+    // --- Dedicated API Offline Cache (api_cache table) ---
+
+    @JavascriptInterface
+    fun cacheGet(cacheKey: String?): String? {
+        if (cacheKey.isNullOrEmpty()) return null
+        return try {
+            val db = helper.readableDatabase
+            db.rawQuery(
+                "SELECT cache_key, data_json, updated_at FROM api_cache WHERE cache_key = ? LIMIT 1",
+                arrayOf(cacheKey)
+            ).use { c ->
+                if (!c.moveToFirst()) return null
+                val obj = JSONObject()
+                obj.put("key", c.getString(0))
+                obj.put("dataJson", c.getString(1))
+                obj.put("updatedAt", c.getLong(2))
+                obj.toString()
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    @JavascriptInterface
+    fun cacheSet(cacheKey: String?, dataJson: String?, updatedAt: Long): Boolean {
+        if (cacheKey.isNullOrEmpty() || dataJson == null) return false
+        return try {
+            val db = helper.writableDatabase
+            val cv = ContentValues().apply {
+                put("cache_key", cacheKey)
+                put("data_json", dataJson)
+                put("updated_at", if (updatedAt > 0L) updatedAt else System.currentTimeMillis())
+            }
+            db.insertWithOnConflict("api_cache", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun cacheDeleteBySubstring(needle: String?): Int {
+        if (needle.isNullOrEmpty()) return 0
+        return try {
+            val db = helper.writableDatabase
+            db.delete(
+                "api_cache",
+                "LOWER(cache_key) LIKE ?",
+                arrayOf("%" + needle.lowercase() + "%")
+            )
+        } catch (_: Throwable) {
+            0
+        }
+    }
+
+    @JavascriptInterface
+    fun cacheClear(): Boolean {
+        return try {
+            val db = helper.writableDatabase
+            db.delete("api_cache", null, null)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    // --- Dedicated Offline Mutation Job Queue (offline_job_records table) ---
+
+    @JavascriptInterface
+    fun jobListJson(): String {
+        val arr = JSONArray()
+        try {
+            val db = helper.readableDatabase
+            db.rawQuery(
+                "SELECT job_json FROM offline_job_records ORDER BY created_at ASC",
+                null
+            ).use { c ->
+                while (c.moveToNext()) {
+                    arr.put(c.getString(0))
+                }
+            }
+        } catch (_: Throwable) {
+        }
+        return arr.toString()
+    }
+
+    @JavascriptInterface
+    fun jobPut(id: String?, createdAt: Long, status: String?, jobJson: String?): Boolean {
+        if (id.isNullOrEmpty() || jobJson == null) return false
+        return try {
+            val db = helper.writableDatabase
+            val cv = ContentValues().apply {
+                put("id", id)
+                put("created_at", if (createdAt > 0L) createdAt else System.currentTimeMillis())
+                put("status", status ?: "pending")
+                put("job_json", jobJson)
+            }
+            db.insertWithOnConflict("offline_job_records", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun jobDelete(id: String?): Boolean {
+        if (id.isNullOrEmpty()) return false
+        return try {
+            val db = helper.writableDatabase
+            db.delete("offline_job_records", "id = ?", arrayOf(id))
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun getStorageStatsJson(): String {
+        val obj = JSONObject()
+        val tables = listOf(
+            "app_kv_store",
+            "api_cache",
+            "offline_job_records",
+            "categories",
+            "items",
+            "recipe_stock_out_snapshots"
+        )
+        try {
+            val db = helper.readableDatabase
+            for (tbl in tables) {
+                db.rawQuery("SELECT COUNT(*) FROM $tbl", null).use { c ->
+                    obj.put(tbl, if (c.moveToFirst()) c.getLong(0) else 0L)
+                }
+            }
+        } catch (_: Throwable) {
+        }
+        return obj.toString()
+    }
+
     fun close() {
         try {
             helper.close()
@@ -309,6 +459,6 @@ class LocalRdbmsBridge(context: Context) {
 
     companion object {
         private const val DB_NAME = "daily_expenses_local.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
     }
 }
