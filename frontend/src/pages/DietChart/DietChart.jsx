@@ -37,6 +37,7 @@ import {
   X,
 } from "lucide-react";
 import { api, downloadApiPostBlob, showToast } from "../../lib/api";
+import { triggerHaptic } from "../../lib/haptics";
 import { OFFLINE_QUEUE_EVENT, listOfflineJobs } from "../../lib/offlineJobQueue";
 import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
 import { getAllCachedItemUnitPrices } from "../../lib/offlineWarmup";
@@ -1116,6 +1117,7 @@ export default function DietChart({ user } = {}) {
         }),
         loadingMessage: "Updating inventory…",
       });
+      triggerHaptic("success");
       if (keepOpen) {
         const submittedKeys = new Set(valid.map((r) => r.key));
         setBatchInvRows((prev) =>
@@ -1766,9 +1768,10 @@ export default function DietChart({ user } = {}) {
         }),
         loadingMessage: "Registering Stock Out…",
       });
+      triggerHaptic("success");
       setIngStockOutOpen(false);
       if (!res?.offlineQueued) {
-        showToast("Stock Out registered for recipe.", "success");
+        showToast("success", "Stock Out registered for recipe.");
       }
       await Promise.all([
         loadDietChartStockOuts(),
@@ -2287,6 +2290,7 @@ export default function DietChart({ user } = {}) {
         method: "DELETE",
         silentToast: true,
       });
+      triggerHaptic("warning");
       setEntries((old) => old.filter((x) => String(x.id) !== String(removedEntryId)));
       setRemoveEntryTarget(null);
       if (!delRes?.offlineQueued) {

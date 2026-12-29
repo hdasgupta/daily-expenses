@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { api, assetUrl, showToast } from "../../lib/api";
+import { triggerHaptic } from "../../lib/haptics";
 import {
   OFFLINE_QUEUE_EVENT,
   isOfflineTempId,
@@ -1643,6 +1644,7 @@ export default function Expense({ user } = {}) {
       loadingMessage: editingIdSnapshot ? "Updating expense…" : "Adding expense…",
     });
 
+    triggerHaptic("success");
     const expenseId = result.id;
     let marketingPrefill = null;
     try {
@@ -1934,6 +1936,7 @@ export default function Expense({ user } = {}) {
       silentToast: true,
     });
 
+    triggerHaptic("warning");
     setDeleteId(null);
     await loadExpenses();
     if (!delRes?.offlineQueued && removedId) {

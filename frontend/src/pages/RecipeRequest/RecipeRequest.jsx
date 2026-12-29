@@ -26,6 +26,7 @@ import {
 import RecipeRequestAckDietModal from "../../components/RecipeRequestAckDietModal/RecipeRequestAckDietModal";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { api, showToast } from "../../lib/api";
+import { triggerHaptic } from "../../lib/haptics";
 import { OFFLINE_QUEUE_EVENT, listOfflineJobs, removeOfflineJobWithDependents } from "../../lib/offlineJobQueue";
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
@@ -484,6 +485,7 @@ export default function RecipeRequest({ user }) {
           notes: notes.trim(),
         }),
       });
+      triggerHaptic("success");
       showToast("success", "Recipe request submitted! Admins and managers have been notified.");
       setSelectedRecipeId("");
       setRecipeSearch("");

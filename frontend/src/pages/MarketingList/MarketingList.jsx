@@ -35,6 +35,7 @@ import {
   X,
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import { triggerHaptic } from "../../lib/haptics";
 import {
   OFFLINE_QUEUE_EVENT,
   listOfflineJobs,
@@ -1663,6 +1664,7 @@ export default function MarketingList({ user, navigate }) {
         silentToast: true,
       });
       await load();
+      triggerHaptic("warning");
       if (!delRes?.offlineQueued) {
         showToast("success", `Removed ${row.item_name}.`, {
           durationMs: 5000,
@@ -1959,6 +1961,7 @@ export default function MarketingList({ user, navigate }) {
       setSelectedIds((current) => current.filter((id) => id !== String(row.id)));
       setPendingRemoval(null);
       await load();
+      triggerHaptic("warning");
       if (!delRes?.offlineQueued) {
         const label = row.item_name || "marketing item";
         showToast("success", `Removed ${label}.`, {
@@ -2231,6 +2234,7 @@ export default function MarketingList({ user, navigate }) {
       setSelectedIds((current) => current.filter((id) => !targetIds.includes(id)));
       setPendingBulkRemoval(false);
       await load();
+      triggerHaptic("warning");
       if (!bulkRes?.offlineQueued) {
         const deletedIds =
           Array.isArray(bulkRes?.itemIds) && bulkRes.itemIds.length

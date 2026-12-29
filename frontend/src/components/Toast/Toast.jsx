@@ -5,6 +5,7 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
+import { triggerHaptic } from "../../lib/haptics";
 import {
   CheckCircle2,
   ChevronDown,
@@ -137,6 +138,7 @@ export default function Toast() {
 
   const handleActionClick = async () => {
     if (!activeToast?.action?.onClick || isActionBusy) return;
+    triggerHaptic("undo");
     const currentId = activeToast.id;
     setActionBusyId(currentId);
     try {

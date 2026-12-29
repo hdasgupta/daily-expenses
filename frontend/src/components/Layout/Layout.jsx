@@ -26,6 +26,8 @@ const OFFLINE_ALLOWED_PATHS = new Set([
 ]);
 import { HOLIDAY_THEME_CHANGED_EVENT, useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
+import { isHapticsEnabled, setHapticsEnabled as applyHapticsEnabled } from "../../hooks/useHapticsPreference";
+import { triggerHaptic } from "../../lib/haptics";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
 import { MAX_ACCOUNTS } from "../../lib/accountStore";
 import {
@@ -704,6 +706,10 @@ export default function Layout({
   useEffect(() => {
     applyGesturesEnabled(gesturesEnabled);
   }, [gesturesEnabled]);
+  const [hapticsEnabled, setHapticsEnabledState] = useState(() => isHapticsEnabled());
+  useEffect(() => {
+    applyHapticsEnabled(hapticsEnabled);
+  }, [hapticsEnabled]);
   const [collapsibleEnabled, setCollapsibleEnabled] = useState(() => {
     try {
       return window.localStorage.getItem("ui:collapsible_enabled") !== "false";
@@ -1698,6 +1704,43 @@ export default function Layout({
               >
                 <PauseCircle size={15} />
                 <span>Paused</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="settings-row">
+            <div className="settings-row-info">
+              <strong>Haptic Feedback</strong>
+              <span>
+                Trigger subtle vibration on Android for key actions like purchases, stock-outs, and
+                Undo.
+              </span>
+            </div>
+            <div className="settings-segmented" role="group" aria-label="Haptic Feedback">
+              <button
+                type="button"
+                className={hapticsEnabled ? "active" : ""}
+                onClick={() => {
+                  setHapticsEnabledState(true);
+                  applyHapticsEnabled(true);
+                  triggerHaptic("light");
+                }}
+                aria-pressed={hapticsEnabled}
+              >
+                <PlayCircle size={15} />
+                <span>On</span>
+              </button>
+              <button
+                type="button"
+                className={!hapticsEnabled ? "active" : ""}
+                onClick={() => {
+                  setHapticsEnabledState(false);
+                  applyHapticsEnabled(false);
+                }}
+                aria-pressed={!hapticsEnabled}
+              >
+                <PauseCircle size={15} />
+                <span>Off</span>
               </button>
             </div>
           </div>

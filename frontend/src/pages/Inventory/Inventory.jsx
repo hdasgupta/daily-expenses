@@ -27,6 +27,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { api, showToast } from "../../lib/api";
+import { triggerHaptic } from "../../lib/haptics";
 import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
 import {
   OFFLINE_QUEUE_EVENT,
@@ -1029,9 +1030,10 @@ export default function Inventory({ user }) {
         }),
         loadingMessage: "Saving stock movement…",
       });
+      triggerHaptic("success");
       setTxnModalOpen(false);
       if (!res?.offlineQueued) {
-        showToast("Inventory updated.", "success");
+        showToast("success", "Inventory updated.");
       }
       await refreshOfflineInventoryJobs();
       await loadInventory();
@@ -2698,6 +2700,7 @@ export default function Inventory({ user }) {
                 loadingMessage: "Deleting stock out & restoring inventory…",
                 silentToast: true,
               });
+              triggerHaptic("warning");
               await refreshOfflineInventoryJobs();
               if (!res?.offlineQueued) {
                 await loadInventory();
