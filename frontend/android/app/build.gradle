@@ -147,7 +147,6 @@ dependencies {
     // Jetpack Room (replaces raw SQLiteOpenHelper / SQLiteDatabase)
     def roomVersion = "2.8.3"
     implementation "androidx.room:room-runtime:$roomVersion"
-    implementation "androidx.room:room-ktx:$roomVersion"
     ksp "androidx.room:room-compiler:$roomVersion"
 
     implementation project(':capacitor-android')
