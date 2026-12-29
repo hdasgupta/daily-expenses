@@ -1949,6 +1949,14 @@ export default function DietChart({ user } = {}) {
     };
   }, [date, locationId, reloadTick]);
 
+  useEffect(() => {
+    const onRecipeRequestsUpdated = () => {
+      setReloadTick((t) => t + 1);
+    };
+    window.addEventListener("app:recipe-requests-updated", onRecipeRequestsUpdated);
+    return () => window.removeEventListener("app:recipe-requests-updated", onRecipeRequestsUpdated);
+  }, []);
+
   const handleAutoDetectLocation = async () => {
     setDetectingGps(true);
     try {
@@ -3116,8 +3124,12 @@ export default function DietChart({ user } = {}) {
                                     className="diet-requested-badge"
                                     title={
                                       entry.requestedByName
-                                        ? `Requested by ${entry.requestedByName}`
-                                        : "Requested by guest"
+                                        ? entry.requestedRecipeName &&
+                                          entry.requestedRecipeName.trim().toLowerCase() !==
+                                            String(resolved.name || "").trim().toLowerCase()
+                                          ? `Requested by ${entry.requestedByName} ("${entry.requestedRecipeName}")`
+                                          : `Requested by ${entry.requestedByName}`
+                                        : "Requested"
                                     }
                                   >
                                     Requested

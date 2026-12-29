@@ -6,6 +6,11 @@
 
 import { q } from "../db/index.js";
 import { ensureInventorySchema } from "../services/inventoryService.js";
+import {
+  doesLocationMatch,
+  doesRequestMatchRecipe,
+  isWithinThreeDayRequestWindow,
+} from "../utils/recipeMatch.js";
 
 const VALID_DIET_TIMINGS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
 
@@ -251,58 +256,93 @@ export async function getTodayDietTimingAvailability(req, res) {
 }
 
 async function reconcileAcknowledgedRequestsWithDietChart() {
-  // 1. Mark past-due acknowledged requests that were never added to Diet Chart as rejected.
+  // 1. Mark past-due acknowledged requests that have no active matching Diet Chart entry (exact slot or 3-day window) as rejected.
   // 2. Mark acknowledged requests whose matching Diet Chart entry was soft-deleted (and no active entry remains) as rejected.
   try {
-    await q(
-      `UPDATE public.recipe_requests rr
-          SET status = 'rejected',
-              rejection_reason = COALESCE(NULLIF(TRIM(rr.rejection_reason), ''), 'Not added to Diet Chart')
-        WHERE rr.status = 'acknowledged'
-          AND rr.request_date < (NOW() AT TIME ZONE 'Asia/Kolkata')::date
-          AND NOT EXISTS (
-            SELECT 1
-              FROM public.food_chart_entries fce
-             WHERE COALESCE(fce.is_deleted, FALSE) = FALSE
-               AND fce.chart_date = rr.request_date
-               AND LOWER(TRIM(COALESCE(fce.meal, ''))) = LOWER(TRIM(rr.diet_timing))
-               AND (rr.location_id IS NULL OR fce.location_id IS NOT DISTINCT FROM rr.location_id)
-               AND (
-                 (COALESCE(rr.recipe_id, '') <> '' AND COALESCE(fce.recipe_snapshot->>'id', '') = rr.recipe_id)
-                 OR (COALESCE(rr.recipe_name, '') <> '' AND LOWER(TRIM(COALESCE(fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM(rr.recipe_name)))
-               )
-          )`,
+    const today = todayIsoKolkata();
+    const ackRes = await q(
+      `SELECT id,
+              request_date::text AS request_date,
+              to_char((COALESCE(acknowledged_at, created_at) AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS ack_date,
+              diet_timing,
+              location_id,
+              recipe_id,
+              recipe_name,
+              source
+         FROM public.recipe_requests
+        WHERE status = 'acknowledged'`,
     );
-    await q(
-      `UPDATE public.recipe_requests rr
-          SET status = 'rejected',
-              rejection_reason = COALESCE(NULLIF(TRIM(rr.rejection_reason), ''), 'Removed from Diet Chart')
-        WHERE rr.status = 'acknowledged'
-          AND EXISTS (
-            SELECT 1
-              FROM public.food_chart_entries del_fce
-             WHERE COALESCE(del_fce.is_deleted, FALSE) = TRUE
-               AND del_fce.chart_date = rr.request_date
-               AND LOWER(TRIM(COALESCE(del_fce.meal, ''))) = LOWER(TRIM(rr.diet_timing))
-               AND (rr.location_id IS NULL OR del_fce.location_id IS NOT DISTINCT FROM rr.location_id)
-               AND (
-                 (COALESCE(rr.recipe_id, '') <> '' AND COALESCE(del_fce.recipe_snapshot->>'id', '') = rr.recipe_id)
-                 OR (COALESCE(rr.recipe_name, '') <> '' AND LOWER(TRIM(COALESCE(del_fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM(rr.recipe_name)))
-               )
-          )
-          AND NOT EXISTS (
-            SELECT 1
-              FROM public.food_chart_entries act_fce
-             WHERE COALESCE(act_fce.is_deleted, FALSE) = FALSE
-               AND act_fce.chart_date = rr.request_date
-               AND LOWER(TRIM(COALESCE(act_fce.meal, ''))) = LOWER(TRIM(rr.diet_timing))
-               AND (rr.location_id IS NULL OR act_fce.location_id IS NOT DISTINCT FROM rr.location_id)
-               AND (
-                 (COALESCE(rr.recipe_id, '') <> '' AND COALESCE(act_fce.recipe_snapshot->>'id', '') = rr.recipe_id)
-                 OR (COALESCE(rr.recipe_name, '') <> '' AND LOWER(TRIM(COALESCE(act_fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM(rr.recipe_name)))
-               )
-          )`,
+    const ackRows = ackRes.rows || [];
+    if (!ackRows.length) return;
+
+    let minDate = today;
+    let maxDate = today;
+    for (const rr of ackRows) {
+      const rd = String(rr.request_date || "").slice(0, 10);
+      const ad = String(rr.ack_date || "").slice(0, 10);
+      for (const candidate of [rd, ad]) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(candidate)) {
+          if (candidate < minDate) minDate = candidate;
+          const plus2 = addDaysIso(candidate, 2);
+          if (plus2 > maxDate) maxDate = plus2;
+        }
+      }
+    }
+
+    const chartRes = await q(
+      `SELECT chart_date::text AS chart_date,
+              meal,
+              location_id,
+              COALESCE(is_deleted, FALSE) AS is_deleted,
+              COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
+              COALESCE(recipe_snapshot->>'name', '') AS recipe_name
+         FROM public.food_chart_entries
+        WHERE chart_date BETWEEN $1::date AND $2::date`,
+      [minDate, maxDate],
     );
+    const chartRows = chartRes.rows || [];
+
+    for (const rr of ackRows) {
+      const reqDate = String(rr.request_date || "").slice(0, 10);
+      const ackDate = String(rr.ack_date || "").slice(0, 10);
+      const reqMeal = String(rr.diet_timing || "").trim().toLowerCase();
+
+      const matchesSlotOrWindow = (fce) => {
+        if (!doesLocationMatch(rr.location_id, fce.location_id)) return false;
+        if (!doesRequestMatchRecipe(rr, fce)) return false;
+        const fd = String(fce.chart_date || "").slice(0, 10);
+        const fm = String(fce.meal || "").trim().toLowerCase();
+        return (
+          (fd === reqDate && fm === reqMeal) ||
+          isWithinThreeDayRequestWindow(fd, { requestDate: reqDate, ackDate })
+        );
+      };
+
+      const hasActive = chartRows.some((fce) => !fce.is_deleted && matchesSlotOrWindow(fce));
+      if (hasActive) continue;
+
+      const hasDeleted = chartRows.some((fce) => Boolean(fce.is_deleted) && matchesSlotOrWindow(fce));
+      if (hasDeleted) {
+        await q(
+          `UPDATE public.recipe_requests
+              SET status = 'rejected',
+                  rejection_reason = COALESCE(NULLIF(TRIM(rejection_reason), ''), 'Removed from Diet Chart')
+            WHERE id = $1::bigint AND status = 'acknowledged'`,
+          [rr.id],
+        );
+        continue;
+      }
+
+      if (reqDate && reqDate < today) {
+        await q(
+          `UPDATE public.recipe_requests
+              SET status = 'rejected',
+                  rejection_reason = COALESCE(NULLIF(TRIM(rejection_reason), ''), 'Not added to Diet Chart')
+            WHERE id = $1::bigint AND status = 'acknowledged'`,
+          [rr.id],
+        );
+      }
+    }
   } catch {
     // Non-fatal
   }
@@ -539,44 +579,27 @@ export async function acknowledgeRecipeRequest(req, res) {
     let upcomingMatches = [];
     let slotRecipes = [];
     try {
-      const [exactRes, upcomingRes, slotRes] = await Promise.all([
-        reqDate && reqTiming && (reqRecipeId || reqRecipeName)
-          ? q(
-              `SELECT fce.id,
-                      fce.chart_date::text AS chart_date,
-                      fce.meal,
-                      COALESCE(ml.name, '') AS location_name
-                 FROM public.food_chart_entries fce
-                 LEFT JOIN public.marketing_locations ml ON ml.id = fce.location_id
-                WHERE COALESCE(fce.is_deleted, FALSE) = FALSE
-                  AND fce.chart_date = $1::date
-                  AND LOWER(TRIM(COALESCE(fce.meal, ''))) = LOWER(TRIM($2))
-                  AND ($3 = '' OR fce.location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
-                  AND (
-                    ($4 <> '' AND COALESCE(fce.recipe_snapshot->>'id', '') = $4)
-                    OR ($5 <> '' AND LOWER(TRIM(COALESCE(fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM($5)))
-                  )
-                LIMIT 1`,
-              [reqDate, reqTiming, reqLocId, reqRecipeId, reqRecipeName],
-            )
-          : Promise.resolve({ rows: [] }),
+      const reqMatchTarget = {
+        recipeId: reqRecipeId,
+        recipeName: reqRecipeName,
+        source: formatted.source,
+      };
+      const [upcomingRes, slotRes] = await Promise.all([
         reqRecipeId || reqRecipeName
           ? q(
               `SELECT fce.id,
                       fce.chart_date::text AS chart_date,
                       fce.meal,
-                      COALESCE(ml.name, 'All / Unspecified') AS location_name
+                      fce.location_id,
+                      COALESCE(ml.name, 'All / Unspecified') AS location_name,
+                      COALESCE(fce.recipe_snapshot->>'id', '') AS recipe_id,
+                      COALESCE(fce.recipe_snapshot->>'name', '') AS recipe_name
                  FROM public.food_chart_entries fce
                  LEFT JOIN public.marketing_locations ml ON ml.id = fce.location_id
                 WHERE COALESCE(fce.is_deleted, FALSE) = FALSE
                   AND fce.chart_date >= (NOW() AT TIME ZONE 'Asia/Kolkata')::date
                   AND fce.chart_date <= ((NOW() AT TIME ZONE 'Asia/Kolkata')::date + INTERVAL '2 days')::date
-                  AND (
-                    ($1 <> '' AND COALESCE(fce.recipe_snapshot->>'id', '') = $1)
-                    OR ($2 <> '' AND LOWER(TRIM(COALESCE(fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM($2)))
-                  )
                 ORDER BY fce.chart_date ASC, fce.id ASC`,
-              [reqRecipeId, reqRecipeName],
             )
           : Promise.resolve({ rows: [] }),
         reqDate && reqTiming
@@ -589,27 +612,46 @@ export async function acknowledgeRecipeRequest(req, res) {
                 WHERE COALESCE(fce.is_deleted, FALSE) = FALSE
                   AND fce.chart_date = $1::date
                   AND LOWER(TRIM(COALESCE(fce.meal, ''))) = LOWER(TRIM($2))
-                  AND ($3 = '' OR fce.location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
+                  AND ($3 = '' OR fce.location_id IS NULL OR fce.location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
                 ORDER BY fce.sort_order ASC, fce.id ASC`,
               [reqDate, reqTiming, reqLocId],
             )
           : Promise.resolve({ rows: [] }),
       ]);
-      alreadyAdded = (exactRes.rows || []).length > 0;
-      upcomingMatches = (upcomingRes.rows || []).map((r) => ({
-        id: Number(r.id),
-        date: String(r.chart_date || "").slice(0, 10),
-        meal: r.meal || "",
-        locationName: r.location_name || "Unspecified",
-      }));
+
       slotRecipes = (slotRes.rows || [])
+        .map((r) => {
+          const item = {
+            id: Number(r.id),
+            recipeId: r.recipe_id || "",
+            recipeName: r.recipe_name || "",
+            category: r.category || "",
+          };
+          return {
+            ...item,
+            isMatch: doesRequestMatchRecipe(reqMatchTarget, item),
+          };
+        })
+        .filter((r) => r.recipeName);
+
+      alreadyAdded = slotRecipes.some((r) => r.isMatch);
+
+      upcomingMatches = (upcomingRes.rows || [])
+        .filter(
+          (r) =>
+            doesLocationMatch(reqLocId, r.location_id) &&
+            doesRequestMatchRecipe(reqMatchTarget, {
+              recipeId: r.recipe_id || "",
+              recipeName: r.recipe_name || "",
+            }),
+        )
         .map((r) => ({
           id: Number(r.id),
-          recipeId: r.recipe_id || "",
+          date: String(r.chart_date || "").slice(0, 10),
+          meal: r.meal || "",
+          locationName: r.location_name || "Unspecified",
           recipeName: r.recipe_name || "",
-          category: r.category || "",
-        }))
-        .filter((r) => r.recipeName);
+        }));
     } catch {
       // Non-fatal: still return acknowledged request
     }

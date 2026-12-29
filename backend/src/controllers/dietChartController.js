@@ -19,6 +19,11 @@ import {
 import { listHolidays } from "../models/holidayModel.js";
 import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
+import {
+  doesLocationMatch,
+  doesRequestMatchRecipe,
+  isWithinThreeDayRequestWindow,
+} from "../utils/recipeMatch.js";
 import { recordLocationGpsSelection } from "./marketingController.js";
 import {
   markRecipeYouTubeVideoUnmatching,
@@ -546,28 +551,32 @@ export async function listDietChart(req, res) {
     );
   }
 
-  let guestRequests = [];
+  let acknowledgedRequests = [];
   if (result.rows.length > 0) {
     try {
-      const rrDateWhere = hasRange
-        ? "rr.request_date BETWEEN $1::date AND $2::date"
-        : "rr.request_date = $1::date";
+      const rangeStart = hasRange ? startDate : date;
+      const rangeEnd = hasRange ? endDate : date;
       const rrRes = await q(
-        `SELECT rr.request_date::text AS request_date,
+        `SELECT rr.id,
+                rr.request_date::text AS request_date,
+                to_char((COALESCE(rr.acknowledged_at, rr.created_at) AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS ack_date,
                 rr.diet_timing,
                 rr.location_id,
                 rr.recipe_id,
                 rr.recipe_name,
+                rr.source,
                 rr.requested_by_name
            FROM public.recipe_requests rr
-           LEFT JOIN public.users u ON u.id = rr.requested_by_user_id
-           LEFT JOIN public.roles r ON r.id = u.role_id
-          WHERE ${rrDateWhere}
-            AND rr.status <> 'rejected'
-            AND LOWER(COALESCE(r.name, '')) = 'guest'`,
-        hasRange ? [startDate, endDate] : [date],
+          WHERE rr.status = 'acknowledged'
+            AND (
+              rr.request_date BETWEEN ($1::date - INTERVAL '2 days')::date AND $2::date
+              OR (COALESCE(rr.acknowledged_at, rr.created_at) AT TIME ZONE 'Asia/Kolkata')::date
+                 BETWEEN ($1::date - INTERVAL '2 days')::date AND $2::date
+            )
+          ORDER BY rr.acknowledged_at DESC NULLS LAST, rr.id DESC`,
+        [rangeStart, rangeEnd],
       );
-      guestRequests = rrRes.rows || [];
+      acknowledgedRequests = rrRes.rows || [];
     } catch {
       // Non-fatal if recipe_requests table does not exist yet
     }
@@ -578,20 +587,22 @@ export async function listDietChart(req, res) {
     const rowDate = String(row.date || "").slice(0, 10);
     const rowMeal = String(row.meal || "").trim().toLowerCase();
     const rowLoc = row.locationId != null ? String(row.locationId) : "";
-    const rowRecId = String(normalizedRecipe?.id || row.recipeId || "").trim();
-    const rowRecName = String(normalizedRecipe?.name || "").trim().toLowerCase();
+    const entryRec = {
+      recipeId: String(normalizedRecipe?.id || row.recipeId || "").trim(),
+      recipeName: String(normalizedRecipe?.name || "").trim(),
+    };
 
-    const matchedReq = guestRequests.find((gr) => {
-      if (String(gr.request_date || "").slice(0, 10) !== rowDate) return false;
-      if (String(gr.diet_timing || "").trim().toLowerCase() !== rowMeal) return false;
-      const grLoc = gr.location_id != null ? String(gr.location_id) : "";
-      if (grLoc && rowLoc && grLoc !== rowLoc) return false;
-      const grRecId = String(gr.recipe_id || "").trim();
-      const grRecName = String(gr.recipe_name || "").trim().toLowerCase();
-      return (
-        (grRecId && rowRecId && grRecId === rowRecId) ||
-        (grRecName && rowRecName && grRecName === rowRecName)
-      );
+    const matchedReq = acknowledgedRequests.find((gr) => {
+      if (!doesLocationMatch(gr.location_id, rowLoc)) return false;
+      if (!doesRequestMatchRecipe(gr, entryRec)) return false;
+
+      const reqDate = String(gr.request_date || "").slice(0, 10);
+      const ackDate = String(gr.ack_date || "").slice(0, 10);
+      const reqMeal = String(gr.diet_timing || "").trim().toLowerCase();
+
+      // Match either exact requested (date, meal) OR any existing Diet Chart recipe within 3 days including today
+      if (reqDate === rowDate && reqMeal === rowMeal) return true;
+      return isWithinThreeDayRequestWindow(rowDate, { requestDate: reqDate, ackDate });
     });
 
     return {
@@ -599,6 +610,7 @@ export async function listDietChart(req, res) {
       recipe: normalizedRecipe,
       requestedByGuest: Boolean(matchedReq),
       requestedByName: matchedReq?.requested_by_name || "",
+      requestedRecipeName: matchedReq?.recipe_name || "",
     };
   });
 
@@ -733,9 +745,12 @@ export async function removeDietChartEntry(req, res) {
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
-  const existing = await q("SELECT chart_date FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE id = $1", [
-    req.params.id,
-  ]);
+  const existing = await q(
+    `SELECT chart_date::text AS chart_date, meal, location_id, recipe_id, recipe_snapshot
+       FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
+      WHERE id = $1`,
+    [req.params.id],
+  );
   if (!existing.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
   if (isOneWeekOldOrOlder(existing.rows[0].chart_date)) {
     return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
@@ -755,43 +770,87 @@ export async function removeDietChartEntry(req, res) {
   if (!result.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
   try {
     const info = existing.rows[0];
-    const recId = String(info.recipe_snapshot?.id || info.recipe_id || "").trim();
-    const recName = String(info.recipe_snapshot?.name || "").trim();
-    const chartDate = info.chart_date instanceof Date
-      ? info.chart_date.toISOString().slice(0, 10)
-      : String(info.chart_date || "").slice(0, 10);
-    const meal = String(info.meal || "").trim();
+    const deletedEntry = {
+      recipeId: String(info.recipe_snapshot?.id || info.recipe_id || "").trim(),
+      recipeName: String(info.recipe_snapshot?.name || "").trim(),
+    };
+    const chartDate = String(info.chart_date || "").slice(0, 10);
+    const meal = String(info.meal || "").trim().toLowerCase();
     const locId = info.location_id != null ? String(info.location_id) : "";
-    if (chartDate && meal && (recId || recName)) {
-      const stillActive = await q(
-        `SELECT 1
-           FROM public.food_chart_entries
-          WHERE COALESCE(is_deleted, FALSE) = FALSE
-            AND chart_date = $1::date
-            AND LOWER(TRIM(COALESCE(meal, ''))) = LOWER(TRIM($2))
-            AND (location_id IS NULL OR $3 = '' OR location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
+
+    if (chartDate && (deletedEntry.recipeId || deletedEntry.recipeName)) {
+      const ackRes = await q(
+        `SELECT id,
+                request_date::text AS request_date,
+                to_char((COALESCE(acknowledged_at, created_at) AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS ack_date,
+                diet_timing,
+                location_id,
+                recipe_id,
+                recipe_name,
+                source
+           FROM public.recipe_requests
+          WHERE status = 'acknowledged'
             AND (
-              ($4 <> '' AND COALESCE(recipe_snapshot->>'id', '') = $4)
-              OR ($5 <> '' AND LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) = LOWER(TRIM($5)))
-            )
-          LIMIT 1`,
-        [chartDate, meal, locId, recId, recName],
+              request_date BETWEEN ($1::date - INTERVAL '2 days')::date AND $1::date
+              OR (COALESCE(acknowledged_at, created_at) AT TIME ZONE 'Asia/Kolkata')::date
+                 BETWEEN ($1::date - INTERVAL '2 days')::date AND $1::date
+            )`,
+        [chartDate],
       );
-      if (!stillActive.rowCount) {
-        await q(
-          `UPDATE public.recipe_requests
-              SET status = 'rejected',
-                  rejection_reason = COALESCE(NULLIF(TRIM(rejection_reason), ''), 'Removed from Diet Chart')
-            WHERE status = 'acknowledged'
-              AND request_date = $1::date
-              AND LOWER(TRIM(COALESCE(diet_timing, ''))) = LOWER(TRIM($2))
-              AND ($3 = '' OR location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
-              AND (
-                ($4 <> '' AND COALESCE(recipe_id, '') = $4)
-                OR ($5 <> '' AND LOWER(TRIM(COALESCE(recipe_name, ''))) = LOWER(TRIM($5)))
-              )`,
-          [chartDate, meal, locId, recId, recName],
+
+      const candidates = (ackRes.rows || []).filter((rr) => {
+        if (!doesLocationMatch(rr.location_id, locId)) return false;
+        if (!doesRequestMatchRecipe(rr, deletedEntry)) return false;
+        const reqDate = String(rr.request_date || "").slice(0, 10);
+        const ackDate = String(rr.ack_date || "").slice(0, 10);
+        const reqMeal = String(rr.diet_timing || "").trim().toLowerCase();
+        return (
+          (reqDate === chartDate && reqMeal === meal) ||
+          isWithinThreeDayRequestWindow(chartDate, { requestDate: reqDate, ackDate })
         );
+      });
+
+      if (candidates.length > 0) {
+        const activeRes = await q(
+          `SELECT chart_date::text AS chart_date,
+                  meal,
+                  location_id,
+                  COALESCE(recipe_snapshot->>'id', '') AS recipe_id,
+                  COALESCE(recipe_snapshot->>'name', '') AS recipe_name
+             FROM public.food_chart_entries
+            WHERE COALESCE(is_deleted, FALSE) = FALSE
+              AND chart_date BETWEEN ($1::date - INTERVAL '2 days')::date AND ($1::date + INTERVAL '2 days')::date`,
+          [chartDate],
+        );
+        const activeEntries = activeRes.rows || [];
+
+        for (const rr of candidates) {
+          const reqDate = String(rr.request_date || "").slice(0, 10);
+          const ackDate = String(rr.ack_date || "").slice(0, 10);
+          const reqMeal = String(rr.diet_timing || "").trim().toLowerCase();
+
+          const stillHasActive = activeEntries.some((ae) => {
+            if (!doesLocationMatch(rr.location_id, ae.location_id)) return false;
+            if (!doesRequestMatchRecipe(rr, ae)) return false;
+            const aeDate = String(ae.chart_date || "").slice(0, 10);
+            const aeMeal = String(ae.meal || "").trim().toLowerCase();
+            return (
+              (aeDate === reqDate && aeMeal === reqMeal) ||
+              isWithinThreeDayRequestWindow(aeDate, { requestDate: reqDate, ackDate })
+            );
+          });
+
+          if (!stillHasActive) {
+            await q(
+              `UPDATE public.recipe_requests
+                  SET status = 'rejected',
+                      rejection_reason = COALESCE(NULLIF(TRIM(rejection_reason), ''), 'Removed from Diet Chart')
+                WHERE id = $1::bigint
+                  AND status = 'acknowledged'`,
+              [rr.id],
+            );
+          }
+        }
       }
     }
   } catch {

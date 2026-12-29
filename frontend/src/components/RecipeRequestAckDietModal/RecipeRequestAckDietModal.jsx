@@ -145,6 +145,7 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: "0.85rem", lineHeight: 1.55 }}>
               {slotRecipes.map((sr, idx) => {
                 const isSame =
+                  Boolean(sr.isMatch) ||
                   (req.recipeId && sr.recipeId && String(sr.recipeId) === String(req.recipeId)) ||
                   (req.recipeName &&
                     sr.recipeName.trim().toLowerCase() === req.recipeName.trim().toLowerCase());
@@ -186,6 +187,10 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
                   <strong>{formatDateKolkata(m.date)}</strong> &bull;{" "}
                   <span>{m.locationName || "Unspecified"}</span> &bull;{" "}
                   <strong>{m.meal}</strong>
+                  {m.recipeName &&
+                  m.recipeName.trim().toLowerCase() !== String(req.recipeName || "").trim().toLowerCase() ? (
+                    <span className="muted"> — {m.recipeName}</span>
+                  ) : null}
                 </li>
               ))}
             </ul>
