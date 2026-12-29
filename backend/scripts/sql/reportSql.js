@@ -94,7 +94,7 @@ export const reportSql = {
         ARRAY_AGG(es.survivor_id ORDER BY s.full_name) FILTER (WHERE es.survivor_id IS NOT NULL),
         ARRAY[]::bigint[]
       ) AS survivor_ids
-    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e
+    FROM public.expenses e
     JOIN public.categories c
       ON c.id = e.category_id
     LEFT JOIN public.items i
@@ -105,6 +105,7 @@ export const reportSql = {
       ON es.expense_id = e.id
     LEFT JOIN public.survivors s
       ON s.id = es.survivor_id
+    WHERE COALESCE(e.is_deleted, FALSE) = FALSE
     GROUP BY e.id, e.expense_type, c.name, i.name, u.name
   )`,
 

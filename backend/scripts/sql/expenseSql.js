@@ -54,7 +54,7 @@ export const expenseSql = {
         ),
         '[]'::json
       ) AS marketing_items
-    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
+    FROM public.expenses e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
     LEFT JOIN public.units u ON u.id=e.unit_id
     LEFT JOIN public.marketing_locations ml ON ml.id=e.location_id
     LEFT JOIN public.users cu ON cu.id=e.created_by
@@ -101,7 +101,7 @@ export const expenseSql = {
         ),
         '[]'::json
       ) AS marketing_items
-    FROM (SELECT * FROM public.expenses WHERE COALESCE(is_deleted, FALSE) = FALSE) e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
+    FROM public.expenses e JOIN public.categories c ON c.id=e.category_id LEFT JOIN public.items i ON i.id=e.item_id
     LEFT JOIN public.units u ON u.id=e.unit_id
     LEFT JOIN public.marketing_locations ml ON ml.id=e.location_id
     LEFT JOIN public.users cu ON cu.id=e.created_by
