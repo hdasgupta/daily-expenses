@@ -11,6 +11,13 @@ import { formatInventoryAmount } from "../../lib/inventoryFormat";
 
 export default function RecipeLastStockOutModal({ open, loading, data, recipeName, onClose }) {
   const items = Array.isArray(data?.items) ? data.items : [];
+  const pricedItems = items.filter((it) => it?.approxPrice != null && Number.isFinite(Number(it.approxPrice)));
+  const totalApproxPrice =
+    data?.totalApproxPrice != null && Number.isFinite(Number(data.totalApproxPrice))
+      ? Number(data.totalApproxPrice)
+      : pricedItems.length > 0
+        ? Math.round(pricedItems.reduce((sum, it) => sum + Number(it.approxPrice || 0), 0) * 100) / 100
+        : null;
   return (
     <Modal
       open={open}
@@ -33,13 +40,21 @@ export default function RecipeLastStockOutModal({ open, loading, data, recipeNam
       ) : (
         <div>
           <p className="muted" style={{ margin: "0 0 10px", fontSize: "0.86rem" }}>
-            Last used on <strong>{formatDateKolkata(data.date)}</strong>
-            {data.foodTiming ? (
+            {data?.date ? (
               <>
-                {" "}
-                for <strong>{data.foodTiming}</strong>
+                Last used on <strong>{formatDateKolkata(data.date)}</strong>
+                {data.foodTiming ? (
+                  <>
+                    {" "}
+                    for <strong>{data.foodTiming}</strong>
+                  </>
+                ) : null}
               </>
-            ) : null}
+            ) : (
+              <>
+                From <strong>Planned Stock-Out</strong>
+              </>
+            )}
           </p>
           <div className="table-scroll">
             <table className="data-table recipe-last-stockout-table">
@@ -51,8 +66,8 @@ export default function RecipeLastStockOutModal({ open, loading, data, recipeNam
                 </tr>
               </thead>
               <tbody>
-                {items.map((it) => (
-                  <tr key={it.id}>
+                {items.map((it, idx) => (
+                  <tr key={it.id ?? `${it.itemId ?? it.itemName}-${idx}`}>
                     <td className="recipe-stockout-col-item">
                       <div className="recipe-stockout-item-wrap">
                         <strong>{it.itemName}</strong>
@@ -72,6 +87,18 @@ export default function RecipeLastStockOutModal({ open, loading, data, recipeNam
                   </tr>
                 ))}
               </tbody>
+              {totalApproxPrice != null ? (
+                <tfoot>
+                  <tr>
+                    <td colSpan={2} style={{ textAlign: "right", fontWeight: 700 }}>
+                      Total Approx Price
+                    </td>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap", fontWeight: 700 }}>
+                      ₹{totalApproxPrice.toFixed(2)}
+                    </td>
+                  </tr>
+                </tfoot>
+              ) : null}
             </table>
           </div>
         </div>
