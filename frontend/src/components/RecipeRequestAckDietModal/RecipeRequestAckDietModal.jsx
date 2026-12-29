@@ -23,6 +23,7 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
   const upcomingMatches = Array.isArray(check.upcomingMatches) ? check.upcomingMatches : [];
 
   const handleAddToDietChart = async () => {
+    if (alreadyAdded) return;
     if (!req?.recipeId) {
       showToast(
         "warning",
@@ -62,40 +63,50 @@ export default function RecipeRequestAckDietModal({ open, data, onClose, onAdded
       title={alreadyAdded ? "Recipe Already Added" : "Add Recipe to Diet Chart"}
       onClose={submitting ? undefined : onClose}
       footer={
-        alreadyAdded ? (
-          <button type="button" className="primary" onClick={onClose}>
-            Close
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", width: "100%" }}>
+          <button type="button" className="secondary" disabled={submitting} onClick={onClose}>
+            {alreadyAdded ? "Close" : "Cancel"}
           </button>
-        ) : (
-          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", width: "100%" }}>
-            <button type="button" className="secondary" disabled={submitting} onClick={onClose}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={submitting || !req.recipeId}
-              onClick={() => void handleAddToDietChart()}
-            >
-              {submitting ? "Adding…" : "Add to Diet Chart"}
-            </button>
-          </div>
-        )
+          <button
+            type="button"
+            className="primary"
+            disabled={submitting || alreadyAdded || !req.recipeId}
+            title={
+              alreadyAdded
+                ? "Already exists in Diet Chart for this date, location, and diet timing"
+                : !req.recipeId
+                  ? "Custom recipe not linked to Recipe Master"
+                  : "Add recipe to Diet Chart"
+            }
+            onClick={() => void handleAddToDietChart()}
+          >
+            {submitting ? "Adding…" : "Add to Diet Chart"}
+          </button>
+        </div>
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {alreadyAdded ? (
-          <p style={{ margin: 0, lineHeight: 1.5 }}>
-            <strong>{req.recipeName}</strong> is already added to the Diet Chart for{" "}
-            <strong>{formatDateKolkata(reqDate)}</strong>
-            {req.locationName ? (
-              <>
-                {" "}
-                at <strong>{req.locationName}</strong>
-              </>
-            ) : null}{" "}
-            ({req.dietTiming}).
-          </p>
+          <div
+            style={{
+              padding: "10px 12px",
+              borderRadius: 10,
+              background: "var(--soft, #eef6fc)",
+              border: "1px solid var(--line, #d6e4ef)",
+            }}
+          >
+            <p style={{ margin: 0, lineHeight: 1.5 }}>
+              <strong>{req.recipeName}</strong> already exists in the Diet Chart for{" "}
+              <strong>{formatDateKolkata(reqDate)}</strong>
+              {req.locationName ? (
+                <>
+                  {" "}
+                  at <strong>{req.locationName}</strong>
+                </>
+              ) : null}{" "}
+              (<strong>{req.dietTiming}</strong>). No need to add it again.
+            </p>
+          </div>
         ) : (
           <p style={{ margin: 0, lineHeight: 1.5 }}>
             Add <strong>{req.recipeName}</strong> to the Diet Chart for{" "}
