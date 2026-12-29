@@ -24,11 +24,40 @@ export async function getLocalDb() {
 
   initPromise = (async () => {
     try {
+      // 1. Prefer built-in Android native SQLite bridge (LocalRdbmsBridge.kt) — zero external deps
+      const nativeBridge =
+        typeof window !== "undefined" ? window.DailyExpensesLocalRdbms : null;
+      if (nativeBridge && typeof nativeBridge.querySql === "function") {
+        dbInstance = {
+          async execute(sql) {
+            const parts = String(sql || "")
+              .split(";")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            for (const stmt of parts) {
+              nativeBridge.runSql(stmt, "[]");
+            }
+          },
+          async executeSet(statements = []) {
+            nativeBridge.executeBatch(JSON.stringify(statements));
+          },
+          async run(sql, values = []) {
+            nativeBridge.runSql(String(sql || ""), JSON.stringify(values || []));
+          },
+          async query(sql, values = []) {
+            const raw = nativeBridge.querySql(String(sql || ""), JSON.stringify(values || []));
+            const parsed = raw ? JSON.parse(raw) : [];
+            return { values: Array.isArray(parsed) ? parsed : [] };
+          },
+        };
+        return dbInstance;
+      }
+
       if (!Capacitor.isNativePlatform()) {
         sqliteUnavailable = true;
         return null;
       }
-      // Dynamic import so web/Android builds never break even before npm install @capacitor-community/sqlite
+      // 2. Fallback: dynamic import of @capacitor-community/sqlite if installed
       const mod = await import(/* @vite-ignore */ "@capacitor-community/sqlite");
       const { CapacitorSQLite, SQLiteConnection } = mod;
       if (!CapacitorSQLite || !SQLiteConnection) {

@@ -3,6 +3,8 @@
  * @description Source module for Main.
  */
 
+import "./lib/androidRdbmsStorage";
+
 if (typeof window !== "undefined") {
   try {
     if (window.localStorage.getItem("ui:animations_enabled") === "false") {

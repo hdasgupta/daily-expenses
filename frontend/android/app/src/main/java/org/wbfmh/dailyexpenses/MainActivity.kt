@@ -9,6 +9,7 @@ import org.json.JSONObject
 class MainActivity : BridgeActivity() {
 
     private var credentialVault: CredentialVault? = null
+    private var localRdbmsBridge: LocalRdbmsBridge? = null
     private var backCallback: OnBackPressedCallback? = null
 
     private fun extractAppLinkPath(intent: Intent?): String? {
@@ -83,6 +84,13 @@ class MainActivity : BridgeActivity() {
             "DailyExpensesCredentialVault",
         )
 
+        val rdbms = LocalRdbmsBridge(this)
+        localRdbmsBridge = rdbms
+        webView.addJavascriptInterface(
+            rdbms,
+            "DailyExpensesLocalRdbms",
+        )
+
         dispatchAppLinkToWebView(intent)
     }
 
@@ -100,7 +108,12 @@ class MainActivity : BridgeActivity() {
         bridge.webView?.removeJavascriptInterface(
             "DailyExpensesCredentialVault",
         )
+        bridge.webView?.removeJavascriptInterface(
+            "DailyExpensesLocalRdbms",
+        )
 
+        localRdbmsBridge?.close()
+        localRdbmsBridge = null
         credentialVault = null
 
         super.onDestroy()
