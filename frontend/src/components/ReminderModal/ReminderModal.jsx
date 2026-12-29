@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import Modal from "../Modal/Modal";
+import RecipeRequestAckDietModal from "../RecipeRequestAckDietModal/RecipeRequestAckDietModal";
 import { api } from "../../lib/api";
 import { fetchLocationsWithGps } from "../../lib/locationTracker";
 import { normalizePermissions } from "../../lib/permissions";
@@ -376,9 +377,17 @@ export default function ReminderModal({ user, navigate }) {
     setRecipeAlertOpen(false);
   };
 
+  const [ackDietModalData, setAckDietModalData] = useState(null);
+
   const acknowledgeRecipeAlert = async (id) => {
     try {
-      await api(`/recipe-requests/${id}/acknowledge`, { method: "PATCH" });
+      const res = await api(`/recipe-requests/${id}/acknowledge`, { method: "PATCH" });
+      if (res?.request) {
+        setAckDietModalData({
+          request: res.request,
+          dietChartCheck: res.dietChartCheck || { alreadyAdded: false, upcomingMatches: [] },
+        });
+      }
       setRecipeRequestAlerts((prev) => {
         const next = prev.filter((r) => String(r.id) !== String(id));
         if (next.length === 0) setRecipeAlertOpen(false);
@@ -854,6 +863,11 @@ export default function ReminderModal({ user, navigate }) {
         ))}
       </div>
     </Modal>
+      <RecipeRequestAckDietModal
+        open={Boolean(ackDietModalData)}
+        data={ackDietModalData}
+        onClose={() => setAckDietModalData(null)}
+      />
     </>
   );
 }

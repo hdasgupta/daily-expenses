@@ -278,7 +278,80 @@ export async function acknowledgeRecipeRequest(req, res) {
     if (!updated.rows[0]) {
       return res.status(404).json({ error: "Recipe request not found." });
     }
-    return res.json({ request: formatRow(updated.rows[0]) });
+    const formatted = formatRow(updated.rows[0]);
+
+    // Check Diet Chart: (1) already added for requested slot, (2) scheduled within next 3 days (including today)
+    const reqDate = String(formatted.requestedDate || "").slice(0, 10);
+    const reqTiming = String(formatted.dietTiming || "").trim();
+    const reqLocId =
+      formatted.locationId && /^\d+$/.test(String(formatted.locationId))
+        ? String(formatted.locationId)
+        : "";
+    const reqRecipeId = String(formatted.recipeId || "").trim();
+    const reqRecipeName = String(formatted.recipeName || "").trim();
+
+    let alreadyAdded = false;
+    let upcomingMatches = [];
+    try {
+      const [exactRes, upcomingRes] = await Promise.all([
+        reqDate && reqTiming && (reqRecipeId || reqRecipeName)
+          ? q(
+              `SELECT fce.id,
+                      fce.chart_date::text AS chart_date,
+                      fce.meal,
+                      COALESCE(ml.name, '') AS location_name
+                 FROM public.food_chart_entries fce
+                 LEFT JOIN public.marketing_locations ml ON ml.id = fce.location_id
+                WHERE COALESCE(fce.is_deleted, FALSE) = FALSE
+                  AND fce.chart_date = $1::date
+                  AND LOWER(TRIM(COALESCE(fce.meal, ''))) = LOWER(TRIM($2))
+                  AND ($3 = '' OR fce.location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
+                  AND (
+                    ($4 <> '' AND COALESCE(fce.recipe_snapshot->>'id', '') = $4)
+                    OR ($5 <> '' AND LOWER(TRIM(COALESCE(fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM($5)))
+                  )
+                LIMIT 1`,
+              [reqDate, reqTiming, reqLocId, reqRecipeId, reqRecipeName],
+            )
+          : Promise.resolve({ rows: [] }),
+        reqRecipeId || reqRecipeName
+          ? q(
+              `SELECT fce.id,
+                      fce.chart_date::text AS chart_date,
+                      fce.meal,
+                      COALESCE(ml.name, 'All / Unspecified') AS location_name
+                 FROM public.food_chart_entries fce
+                 LEFT JOIN public.marketing_locations ml ON ml.id = fce.location_id
+                WHERE COALESCE(fce.is_deleted, FALSE) = FALSE
+                  AND fce.chart_date >= (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+                  AND fce.chart_date <= ((NOW() AT TIME ZONE 'Asia/Kolkata')::date + INTERVAL '2 days')::date
+                  AND (
+                    ($1 <> '' AND COALESCE(fce.recipe_snapshot->>'id', '') = $1)
+                    OR ($2 <> '' AND LOWER(TRIM(COALESCE(fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM($2)))
+                  )
+                ORDER BY fce.chart_date ASC, fce.id ASC`,
+              [reqRecipeId, reqRecipeName],
+            )
+          : Promise.resolve({ rows: [] }),
+      ]);
+      alreadyAdded = (exactRes.rows || []).length > 0;
+      upcomingMatches = (upcomingRes.rows || []).map((r) => ({
+        id: Number(r.id),
+        date: String(r.chart_date || "").slice(0, 10),
+        meal: r.meal || "",
+        locationName: r.location_name || "Unspecified",
+      }));
+    } catch {
+      // Non-fatal: still return acknowledged request
+    }
+
+    return res.json({
+      request: formatted,
+      dietChartCheck: {
+        alreadyAdded,
+        upcomingMatches,
+      },
+    });
   } catch (err) {
     return res.status(500).json({ error: err?.message || "Failed to acknowledge recipe request." });
   }

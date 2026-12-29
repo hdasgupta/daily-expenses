@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import Modal from "../../components/Modal/Modal";
+import RecipeRequestAckDietModal from "../../components/RecipeRequestAckDietModal/RecipeRequestAckDietModal";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { api, showToast } from "../../lib/api";
 import { OFFLINE_QUEUE_EVENT, listOfflineJobs, removeOfflineJobWithDependents } from "../../lib/offlineJobQueue";
@@ -344,10 +345,18 @@ export default function RecipeRequest({ user }) {
     }
   };
 
+  const [ackDietModalData, setAckDietModalData] = useState(null);
+
   const handleAcknowledge = async (id) => {
     try {
-      await api(`/recipe-requests/${id}/acknowledge`, { method: "PATCH" });
+      const res = await api(`/recipe-requests/${id}/acknowledge`, { method: "PATCH" });
       showToast("success", "Recipe request marked as acknowledged.");
+      if (res?.request) {
+        setAckDietModalData({
+          request: res.request,
+          dietChartCheck: res.dietChartCheck || { alreadyAdded: false, upcomingMatches: [] },
+        });
+      }
       try {
         window.dispatchEvent(new CustomEvent("app:recipe-requests-updated"));
       } catch {
@@ -761,6 +770,12 @@ export default function RecipeRequest({ user }) {
           </label>
         </form>
       </Modal>
+
+      <RecipeRequestAckDietModal
+        open={Boolean(ackDietModalData)}
+        data={ackDietModalData}
+        onClose={() => setAckDietModalData(null)}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
