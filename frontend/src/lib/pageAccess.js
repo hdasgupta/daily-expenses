@@ -38,6 +38,7 @@ export const ADMINISTRATION_PAGES = new Set([
   "/add-user",
   "/roles",
   "/page-access",
+  "/minimal-pages",
   "/database-backup",
 ]);
 
@@ -48,6 +49,7 @@ export const ADMIN_ONLY_PATHS = new Set([
   "/stock-out-reminder-times",
   "/roles",
   "/page-access",
+  "/minimal-pages",
   "/database-backup",
 ]);
 

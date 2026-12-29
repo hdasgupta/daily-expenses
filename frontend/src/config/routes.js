@@ -71,6 +71,7 @@ import DashboardDetail from "../pages/DashboardDetail/DashboardDetail";
 import DashboardDrilldown from "../pages/DashboardDrilldown/DashboardDrilldown";
 import Users from "../pages/Users/Users";
 import PageAccess from "../pages/PageAccess/PageAccess";
+import MinimalPages from "../pages/MinimalPages/MinimalPages";
 const Roles = lazyWithRetry(() => import("../pages/Roles/Roles"));
 import JobStatus from "../pages/JobStatus/JobStatus";
 import MarketingList from "../pages/MarketingList/MarketingList";
@@ -212,6 +213,11 @@ export const routes = {
   },
   "/page-access": {
     component: PageAccess,
+    permission: "add-user",
+    adminOnly: true,
+  },
+  "/minimal-pages": {
+    component: MinimalPages,
     permission: "add-user",
     adminOnly: true,
   },

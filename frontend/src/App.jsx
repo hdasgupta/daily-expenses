@@ -28,6 +28,10 @@ import {
 } from "./lib/pageAccess";
 import { normalizePermissions, normalizeUser } from "./lib/permissions";
 import {
+  setCachedMinimalPagesRules,
+  setCachedUserMinimalPagesRules,
+} from "./lib/minimalPages";
+import {
   clearStoredAuthenticatedPath,
   currentLocation,
   getStoredAuthenticatedPath,
@@ -155,6 +159,19 @@ export default function App() {
           if (roleChanged || userChanged || applicableChanged) {
             setCachedPageAccessRules(nextRole, { dispatch: true });
           }
+        })
+        .catch(() => {});
+
+      api("/minimal-pages", { silent: true, silentToast: true })
+        .then((res) => {
+          if (!active || !res) return;
+          if (res.rules && typeof res.rules === "object") {
+            setCachedMinimalPagesRules(res.rules, { dispatch: false });
+          }
+          if (res.userRules && typeof res.userRules === "object") {
+            setCachedUserMinimalPagesRules(res.userRules, { dispatch: false });
+          }
+          setCachedMinimalPagesRules(res.rules || {}, { dispatch: true });
         })
         .catch(() => {});
     };

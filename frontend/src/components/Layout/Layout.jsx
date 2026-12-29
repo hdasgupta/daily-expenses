@@ -34,6 +34,12 @@ import {
   getCachedUserPageAccessRules,
   resolveRolePageOverride,
 } from "../../lib/pageAccess";
+import {
+  MINIMAL_PAGES_CHANGED_EVENT,
+  getCachedMinimalPagesRules,
+  getCachedUserMinimalPagesRules,
+  isPageVisibleInMinimalView,
+} from "../../lib/minimalPages";
 import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoAnimatePlugins";
 
 const drawerSlidePlugin = createSlideFromLeftPlugin({ offsetX: -28, duration: 300 });
@@ -341,6 +347,15 @@ export const navItems = [
     path: "/page-access",
     label: "Page Access",
     icon: ShieldCheck,
+    permission: "add-user",
+    adminOnly: true,
+  },
+  {
+    group: "Administration",
+    subGroup: "Users",
+    path: "/minimal-pages",
+    label: "Minimal Pages",
+    icon: Minimize2,
     permission: "add-user",
     adminOnly: true,
   },
@@ -705,7 +720,22 @@ export default function Layout({
       return false;
     }
   });
-  const isMinimalPagesActive = isAdminOrManager && minimalPages;
+  const isMinimalPagesActive = Boolean(user?.id) && minimalPages;
+  const [minimalPagesRules, setMinimalPagesRules] = useState(() => getCachedMinimalPagesRules());
+  const [userMinimalPagesRules, setUserMinimalPagesRules] = useState(() =>
+    getCachedUserMinimalPagesRules(),
+  );
+
+  useEffect(() => {
+    const onMinimalChanged = (e) => {
+      if (e?.detail?.rules) setMinimalPagesRules(e.detail.rules);
+      else setMinimalPagesRules(getCachedMinimalPagesRules());
+      if (e?.detail?.userRules) setUserMinimalPagesRules(e.detail.userRules);
+      else setUserMinimalPagesRules(getCachedUserMinimalPagesRules());
+    };
+    window.addEventListener(MINIMAL_PAGES_CHANGED_EVENT, onMinimalChanged);
+    return () => window.removeEventListener(MINIMAL_PAGES_CHANGED_EVENT, onMinimalChanged);
+  }, []);
 
   useEffect(() => {
     try {
@@ -718,7 +748,7 @@ export default function Layout({
   useEffect(() => {
     document.documentElement.classList.toggle("minimal-pages", isMinimalPagesActive);
     try {
-      if (isAdminOrManager) {
+      if (user?.id) {
         window.localStorage.setItem(pageViewStorageKey, minimalPages ? "true" : "false");
       }
     } catch {
@@ -731,7 +761,7 @@ export default function Layout({
     } catch {
       // ignore
     }
-  }, [isMinimalPagesActive, isAdminOrManager, minimalPages, pageViewStorageKey]);
+  }, [isMinimalPagesActive, user?.id, minimalPages, pageViewStorageKey]);
 
   useEffect(() => {
     const onHolidayThemeChanged = (e) => {
@@ -949,9 +979,24 @@ export default function Layout({
 
   const isOffline = useOfflineStatus();
 
+  const pageAccessNavItems = getNavigationItems(
+    user?.permissions,
+    user?.role,
+    pageAccessRules,
+    user?.id,
+    userPageAccessRules,
+  );
   const rawNavigationItems = isMinimalPagesActive
-    ? getNavigationItems(["add-expense"], "editor", {})
-    : getNavigationItems(user?.permissions, user?.role, pageAccessRules, user?.id, userPageAccessRules);
+    ? pageAccessNavItems.filter((item) =>
+        isPageVisibleInMinimalView(
+          item.path,
+          user?.role,
+          minimalPagesRules,
+          user?.id,
+          userMinimalPagesRules,
+        ),
+      )
+    : pageAccessNavItems;
 
   const navigationItems = isOffline
     ? rawNavigationItems.filter((item) => OFFLINE_ALLOWED_PATHS.has(item.path))
@@ -1692,14 +1737,14 @@ export default function Layout({
             </div>
           </div>
 
-          {isAdminOrManager ? (
+          {user?.id ? (
             <div className="settings-row">
               <div className="settings-row-info">
                 <strong>Page View</strong>
                 <span>
                   {isMinimalPagesActive
-                    ? "Showing minimal editor-like pages. Switch to All pages to restore normal view."
-                    : "Switch between minimal editor-like pages or all pages for your role."}
+                    ? "Showing configured minimal pages. Switch to All pages to restore normal view."
+                    : "Switch between configured minimal pages or all pages for your role."}
                 </span>
               </div>
               <div className="settings-segmented" role="group" aria-label="Page View">
