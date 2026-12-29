@@ -117,7 +117,8 @@ export default function RecipeRequest({ user }) {
   const autoShiftedToTomorrowRef = useRef(false);
   const [locationId, setLocationId] = useState("");
   const userPickedLocationRef = useRef(false);
-  const [dietTiming, setDietTiming] = useState("Lunch");
+  const [dietTiming, setDietTiming] = useState("Breakfast");
+  const userPickedTimingRef = useRef(false);
   const [sourceMode, setSourceMode] = useState("master"); // "master" | "free"
   const [recipeSearch, setRecipeSearch] = useState("");
   const [selectedRecipeId, setSelectedRecipeId] = useState("");
@@ -328,6 +329,9 @@ export default function RecipeRequest({ user }) {
         autoShiftedToTomorrowRef.current = true;
         setRequestDate(tomorrowIso);
       }
+      if (!userPickedTimingRef.current && dietTiming !== "Breakfast") {
+        setDietTiming("Breakfast");
+      }
       return;
     }
 
@@ -341,14 +345,22 @@ export default function RecipeRequest({ user }) {
       return;
     }
 
-    if (requestDate === todayIso && disabledTodayTimings.has(dietTiming)) {
-      const currentIdx = Math.max(0, DIET_TIMINGS.indexOf(dietTiming));
-      for (let step = 1; step < DIET_TIMINGS.length; step += 1) {
-        const candidate = DIET_TIMINGS[(currentIdx + step) % DIET_TIMINGS.length];
-        if (!disabledTodayTimings.has(candidate)) {
-          setDietTiming(candidate);
-          break;
+    if (requestDate === todayIso) {
+      if (disabledTodayTimings.has(dietTiming)) {
+        const currentIdx = Math.max(0, DIET_TIMINGS.indexOf(dietTiming));
+        for (let step = 1; step < DIET_TIMINGS.length; step += 1) {
+          const candidate = DIET_TIMINGS[(currentIdx + step) % DIET_TIMINGS.length];
+          if (!disabledTodayTimings.has(candidate)) {
+            setDietTiming(candidate);
+            break;
+          }
         }
+      } else if (
+        !userPickedTimingRef.current &&
+        !disabledTodayTimings.has("Breakfast") &&
+        dietTiming !== "Breakfast"
+      ) {
+        setDietTiming("Breakfast");
       }
     }
   }, [
@@ -657,7 +669,10 @@ export default function RecipeRequest({ user }) {
                 required
                 value={dietTiming}
                 disabled={loadingAvailability && isSelectedDateToday}
-                onChange={(e) => setDietTiming(e.target.value)}
+                onChange={(e) => {
+                  userPickedTimingRef.current = true;
+                  setDietTiming(e.target.value);
+                }}
               >
                 {DIET_TIMINGS.map((timing) => {
                   const isTimingDisabled =
@@ -809,7 +824,7 @@ export default function RecipeRequest({ user }) {
                 status: "pending",
                 source: payload.recipeId ? "recipe_master" : "custom",
                 requestDate: reqDate,
-                dietTiming: payload.dietTiming || "Lunch",
+                dietTiming: payload.dietTiming || "Breakfast",
                 locationName: payload.locationName || "",
                 recipeName: payload.recipeName || "Recipe request",
                 notes: payload.notes || "",
