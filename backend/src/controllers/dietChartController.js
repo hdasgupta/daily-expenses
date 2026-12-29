@@ -706,7 +706,9 @@ export async function removeDietChartEntry(req, res) {
     const info = existing.rows[0];
     const recId = String(info.recipe_snapshot?.id || info.recipe_id || "").trim();
     const recName = String(info.recipe_snapshot?.name || "").trim();
-    const chartDate = String(info.chart_date || "").slice(0, 10);
+    const chartDate = info.chart_date instanceof Date
+      ? info.chart_date.toISOString().slice(0, 10)
+      : String(info.chart_date || "").slice(0, 10);
     const meal = String(info.meal || "").trim();
     const locId = info.location_id != null ? String(info.location_id) : "";
     if (chartDate && meal && (recId || recName)) {
@@ -716,7 +718,7 @@ export async function removeDietChartEntry(req, res) {
           WHERE COALESCE(is_deleted, FALSE) = FALSE
             AND chart_date = $1::date
             AND LOWER(TRIM(COALESCE(meal, ''))) = LOWER(TRIM($2))
-            AND ($3 = '' OR location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
+            AND (location_id IS NULL OR $3 = '' OR location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
             AND (
               ($4 <> '' AND COALESCE(recipe_snapshot->>'id', '') = $4)
               OR ($5 <> '' AND LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) = LOWER(TRIM($5)))

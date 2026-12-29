@@ -82,8 +82,8 @@ function formatRow(row) {
 
 
 async function reconcileAcknowledgedRequestsWithDietChart() {
-  // Mark past-due acknowledged requests that were never added to Diet Chart as rejected,
-  // and mark acknowledged requests whose Diet Chart entry was soft-deleted as rejected if none remains.
+  // 1. Mark past-due acknowledged requests that were never added to Diet Chart as rejected.
+  // 2. Mark acknowledged requests whose matching Diet Chart entry was soft-deleted (and no active entry remains) as rejected.
   try {
     await q(
       `UPDATE public.recipe_requests rr
@@ -101,6 +101,36 @@ async function reconcileAcknowledgedRequestsWithDietChart() {
                AND (
                  (COALESCE(rr.recipe_id, '') <> '' AND COALESCE(fce.recipe_snapshot->>'id', '') = rr.recipe_id)
                  OR (COALESCE(rr.recipe_name, '') <> '' AND LOWER(TRIM(COALESCE(fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM(rr.recipe_name)))
+               )
+          )`,
+    );
+    await q(
+      `UPDATE public.recipe_requests rr
+          SET status = 'rejected',
+              rejection_reason = COALESCE(NULLIF(TRIM(rr.rejection_reason), ''), 'Removed from Diet Chart')
+        WHERE rr.status = 'acknowledged'
+          AND EXISTS (
+            SELECT 1
+              FROM public.food_chart_entries del_fce
+             WHERE COALESCE(del_fce.is_deleted, FALSE) = TRUE
+               AND del_fce.chart_date = rr.request_date
+               AND LOWER(TRIM(COALESCE(del_fce.meal, ''))) = LOWER(TRIM(rr.diet_timing))
+               AND (rr.location_id IS NULL OR del_fce.location_id IS NOT DISTINCT FROM rr.location_id)
+               AND (
+                 (COALESCE(rr.recipe_id, '') <> '' AND COALESCE(del_fce.recipe_snapshot->>'id', '') = rr.recipe_id)
+                 OR (COALESCE(rr.recipe_name, '') <> '' AND LOWER(TRIM(COALESCE(del_fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM(rr.recipe_name)))
+               )
+          )
+          AND NOT EXISTS (
+            SELECT 1
+              FROM public.food_chart_entries act_fce
+             WHERE COALESCE(act_fce.is_deleted, FALSE) = FALSE
+               AND act_fce.chart_date = rr.request_date
+               AND LOWER(TRIM(COALESCE(act_fce.meal, ''))) = LOWER(TRIM(rr.diet_timing))
+               AND (rr.location_id IS NULL OR act_fce.location_id IS NOT DISTINCT FROM rr.location_id)
+               AND (
+                 (COALESCE(rr.recipe_id, '') <> '' AND COALESCE(act_fce.recipe_snapshot->>'id', '') = rr.recipe_id)
+                 OR (COALESCE(rr.recipe_name, '') <> '' AND LOWER(TRIM(COALESCE(act_fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM(rr.recipe_name)))
                )
           )`,
     );
