@@ -80,10 +80,40 @@ function formatRow(row) {
   };
 }
 
+
+async function reconcileAcknowledgedRequestsWithDietChart() {
+  // Mark past-due acknowledged requests that were never added to Diet Chart as rejected,
+  // and mark acknowledged requests whose Diet Chart entry was soft-deleted as rejected if none remains.
+  try {
+    await q(
+      `UPDATE public.recipe_requests rr
+          SET status = 'rejected',
+              rejection_reason = COALESCE(NULLIF(TRIM(rr.rejection_reason), ''), 'Not added to Diet Chart')
+        WHERE rr.status = 'acknowledged'
+          AND rr.request_date < (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+          AND NOT EXISTS (
+            SELECT 1
+              FROM public.food_chart_entries fce
+             WHERE COALESCE(fce.is_deleted, FALSE) = FALSE
+               AND fce.chart_date = rr.request_date
+               AND LOWER(TRIM(COALESCE(fce.meal, ''))) = LOWER(TRIM(rr.diet_timing))
+               AND (rr.location_id IS NULL OR fce.location_id IS NOT DISTINCT FROM rr.location_id)
+               AND (
+                 (COALESCE(rr.recipe_id, '') <> '' AND COALESCE(fce.recipe_snapshot->>'id', '') = rr.recipe_id)
+                 OR (COALESCE(rr.recipe_name, '') <> '' AND LOWER(TRIM(COALESCE(fce.recipe_snapshot->>'name', ''))) = LOWER(TRIM(rr.recipe_name)))
+               )
+          )`,
+    );
+  } catch {
+    // Non-fatal
+  }
+}
+
 export async function listRecipeRequests(req, res) {
   res.set("Cache-Control", "private, no-cache");
   try {
     await ensureRecipeRequestsTable();
+    await reconcileAcknowledgedRequestsWithDietChart();
     const role = getRoleLower(req.user);
     const privileged = isManagerOrAdmin(req.user);
     if (!privileged && role !== "guest") {

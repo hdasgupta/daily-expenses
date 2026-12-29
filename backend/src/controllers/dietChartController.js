@@ -646,7 +646,7 @@ export async function updateDietChartEntry(req, res) {
   }
   const servings = Math.max(0.25, Number(req.body?.servings) || 0);
   if (!servings) return res.status(400).json({ error: "A valid serving quantity is required" });
-  const existing = await q("SELECT chart_date FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE id = $1", [
+  const existing = await q("SELECT chart_date, meal, location_id, recipe_id, recipe_snapshot FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE id = $1", [
     req.params.id,
   ]);
   if (!existing.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
@@ -702,6 +702,48 @@ export async function removeDietChartEntry(req, res) {
     [req.params.id, req.user?.id ?? null],
   );
   if (!result.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
+  try {
+    const info = existing.rows[0];
+    const recId = String(info.recipe_snapshot?.id || info.recipe_id || "").trim();
+    const recName = String(info.recipe_snapshot?.name || "").trim();
+    const chartDate = String(info.chart_date || "").slice(0, 10);
+    const meal = String(info.meal || "").trim();
+    const locId = info.location_id != null ? String(info.location_id) : "";
+    if (chartDate && meal && (recId || recName)) {
+      const stillActive = await q(
+        `SELECT 1
+           FROM public.food_chart_entries
+          WHERE COALESCE(is_deleted, FALSE) = FALSE
+            AND chart_date = $1::date
+            AND LOWER(TRIM(COALESCE(meal, ''))) = LOWER(TRIM($2))
+            AND ($3 = '' OR location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
+            AND (
+              ($4 <> '' AND COALESCE(recipe_snapshot->>'id', '') = $4)
+              OR ($5 <> '' AND LOWER(TRIM(COALESCE(recipe_snapshot->>'name', ''))) = LOWER(TRIM($5)))
+            )
+          LIMIT 1`,
+        [chartDate, meal, locId, recId, recName],
+      );
+      if (!stillActive.rowCount) {
+        await q(
+          `UPDATE public.recipe_requests
+              SET status = 'rejected',
+                  rejection_reason = COALESCE(NULLIF(TRIM(rejection_reason), ''), 'Removed from Diet Chart')
+            WHERE status = 'acknowledged'
+              AND request_date = $1::date
+              AND LOWER(TRIM(COALESCE(diet_timing, ''))) = LOWER(TRIM($2))
+              AND ($3 = '' OR location_id IS NOT DISTINCT FROM NULLIF($3, '')::bigint)
+              AND (
+                ($4 <> '' AND COALESCE(recipe_id, '') = $4)
+                OR ($5 <> '' AND LOWER(TRIM(COALESCE(recipe_name, ''))) = LOWER(TRIM($5)))
+              )`,
+          [chartDate, meal, locId, recId, recName],
+        );
+      }
+    }
+  } catch {
+    // Non-fatal
+  }
   res.json({ ok: true, id: result.rows[0].id });
 }
 
