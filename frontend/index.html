@@ -113,12 +113,15 @@
         var startupError = "";
         var retriedAssets = {};
         var bootSteps = ["html-init"];
+        var splashShownAt = Date.now();
+        var MIN_SPLASH_MS = 1000;
+        var splashHideTimer = null;
 
         window.__deBoot = function (step) {
           bootSteps.push(step);
         };
 
-        window.__deHideSplash = function () {
+        function performHideSplash() {
           var el = document.getElementById("de-startup-splash");
           if (!el || el.classList.contains("is-hidden")) return;
           el.classList.add("is-hidden");
@@ -127,10 +130,33 @@
             var st = document.getElementById("de-startup-splash-style");
             if (st && st.parentNode) st.parentNode.removeChild(st);
           }, 420);
+        }
+
+        window.__deHideSplash = function (forceImmediate) {
+          var el = document.getElementById("de-startup-splash");
+          if (!el || el.classList.contains("is-hidden")) return;
+          if (forceImmediate) {
+            if (splashHideTimer) {
+              clearTimeout(splashHideTimer);
+              splashHideTimer = null;
+            }
+            performHideSplash();
+            return;
+          }
+          var remaining = Math.max(0, MIN_SPLASH_MS - (Date.now() - splashShownAt));
+          if (remaining <= 0) {
+            performHideSplash();
+            return;
+          }
+          if (splashHideTimer) return;
+          splashHideTimer = setTimeout(function () {
+            splashHideTimer = null;
+            performHideSplash();
+          }, remaining);
         };
 
         function showFallbackCard(reason) {
-          if (window.__deHideSplash) window.__deHideSplash();
+          if (window.__deHideSplash) window.__deHideSplash(true);
           var root = document.getElementById("root");
           if (!root || root.childElementCount > 0) return;
           var msg =
