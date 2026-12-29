@@ -8,8 +8,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Minimize2, RotateCcw, Save, Search, UserCheck, Users } from "lucide-react";
-import { api } from "../../lib/api";
-import { showToast } from "../../lib/toast";
+import { api, showToast } from "../../lib/api";
 import { navItems } from "../../components/Layout/Layout";
 import {
   getCachedPageAccessRules,
@@ -122,7 +121,7 @@ export default function MinimalPages() {
       })
       .catch((err) => {
         if (!active) return;
-        showToast(err?.message || "Failed to load minimal pages configuration.", "error");
+        showToast("error", err?.message || "Failed to load minimal pages configuration.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -267,7 +266,7 @@ export default function MinimalPages() {
           body: JSON.stringify({ rules: draftRules }),
         });
         applyServerPayload(res, { dispatch: true });
-        showToast("Role-wise minimal pages saved.", "success");
+        showToast("success", "Role-wise minimal pages saved.");
       } else if (selectedUser) {
         const uid = String(selectedUser.id);
         const res = await api("/minimal-pages", {
@@ -278,10 +277,10 @@ export default function MinimalPages() {
           }),
         });
         applyServerPayload(res, { dispatch: true });
-        showToast(`Minimal pages saved for ${selectedUser.name}.`, "success");
+        showToast("success", `Minimal pages saved for ${selectedUser.name}.`);
       }
     } catch (err) {
-      showToast(err?.message || "Failed to save minimal pages.", "error");
+      showToast("error", err?.message || "Failed to save minimal pages.");
     } finally {
       setSaving(false);
     }
@@ -293,17 +292,17 @@ export default function MinimalPages() {
       if (activeTab === "role") {
         const res = await api("/minimal-pages", { method: "DELETE" });
         applyServerPayload(res, { dispatch: true });
-        showToast("Role-wise minimal pages reset to defaults.", "success");
+        showToast("success", "Role-wise minimal pages reset to defaults.");
       } else if (selectedUser) {
         const res = await api(
           `/minimal-pages?userId=${encodeURIComponent(String(selectedUser.id))}`,
           { method: "DELETE" },
         );
         applyServerPayload(res, { dispatch: true });
-        showToast(`Minimal pages reset to role defaults for ${selectedUser.name}.`, "success");
+        showToast("success", `Minimal pages reset to role defaults for ${selectedUser.name}.`);
       }
     } catch (err) {
-      showToast(err?.message || "Failed to reset minimal pages.", "error");
+      showToast("error", err?.message || "Failed to reset minimal pages.");
     } finally {
       setSaving(false);
     }
