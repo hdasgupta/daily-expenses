@@ -546,10 +546,61 @@ export async function listDietChart(req, res) {
     );
   }
 
-  const rows = result.rows.map((row) => ({
-    ...row,
-    recipe: normalizeRecipeSnapshot(row.recipe, row.recipeId),
-  }));
+  let guestRequests = [];
+  if (result.rows.length > 0) {
+    try {
+      const rrDateWhere = hasRange
+        ? "rr.request_date BETWEEN $1::date AND $2::date"
+        : "rr.request_date = $1::date";
+      const rrRes = await q(
+        `SELECT rr.request_date::text AS request_date,
+                rr.diet_timing,
+                rr.location_id,
+                rr.recipe_id,
+                rr.recipe_name,
+                rr.requested_by_name
+           FROM public.recipe_requests rr
+           LEFT JOIN public.users u ON u.id = rr.requested_by_user_id
+           LEFT JOIN public.roles r ON r.id = u.role_id
+          WHERE ${rrDateWhere}
+            AND rr.status <> 'rejected'
+            AND LOWER(COALESCE(r.name, '')) = 'guest'`,
+        hasRange ? [startDate, endDate] : [date],
+      );
+      guestRequests = rrRes.rows || [];
+    } catch {
+      // Non-fatal if recipe_requests table does not exist yet
+    }
+  }
+
+  const rows = result.rows.map((row) => {
+    const normalizedRecipe = normalizeRecipeSnapshot(row.recipe, row.recipeId);
+    const rowDate = String(row.date || "").slice(0, 10);
+    const rowMeal = String(row.meal || "").trim().toLowerCase();
+    const rowLoc = row.locationId != null ? String(row.locationId) : "";
+    const rowRecId = String(normalizedRecipe?.id || row.recipeId || "").trim();
+    const rowRecName = String(normalizedRecipe?.name || "").trim().toLowerCase();
+
+    const matchedReq = guestRequests.find((gr) => {
+      if (String(gr.request_date || "").slice(0, 10) !== rowDate) return false;
+      if (String(gr.diet_timing || "").trim().toLowerCase() !== rowMeal) return false;
+      const grLoc = gr.location_id != null ? String(gr.location_id) : "";
+      if (grLoc && rowLoc && grLoc !== rowLoc) return false;
+      const grRecId = String(gr.recipe_id || "").trim();
+      const grRecName = String(gr.recipe_name || "").trim().toLowerCase();
+      return (
+        (grRecId && rowRecId && grRecId === rowRecId) ||
+        (grRecName && rowRecName && grRecName === rowRecName)
+      );
+    });
+
+    return {
+      ...row,
+      recipe: normalizedRecipe,
+      requestedByGuest: Boolean(matchedReq),
+      requestedByName: matchedReq?.requested_by_name || "",
+    };
+  });
 
   res.json(rows);
 }

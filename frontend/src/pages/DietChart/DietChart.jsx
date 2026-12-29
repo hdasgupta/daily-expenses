@@ -3111,6 +3111,18 @@ export default function DietChart({ user } = {}) {
                             <div className="diet-recipe-main">
                               <strong>
                                 {resolved.name}
+                                {entry.requestedByGuest ? (
+                                  <span
+                                    className="diet-requested-badge"
+                                    title={
+                                      entry.requestedByName
+                                        ? `Requested by ${entry.requestedByName}`
+                                        : "Requested by guest"
+                                    }
+                                  >
+                                    Requested
+                                  </span>
+                                ) : null}
                                 {actualRecipePrice != null ? (
                                   <span
                                     style={{
