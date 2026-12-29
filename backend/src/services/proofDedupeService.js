@@ -116,7 +116,7 @@ async function fetchExpensePdfRows() {
        LEFT JOIN public.items i ON i.id = e.item_id
       WHERE e.proof_key IS NOT NULL
         AND TRIM(e.proof_key) <> ''
-      ORDER BY e.expense_date ASC, e.id ASC`,
+      ORDER BY e.expense_date DESC, e.id DESC`,
   );
   return res.rows || [];
 }
@@ -203,8 +203,8 @@ export async function findDuplicatePdfProofs() {
       }
     }
     groupExpenses.sort((a, b) => {
-      const d = String(a.expense_date || "").localeCompare(String(b.expense_date || ""));
-      return d !== 0 ? d : Number(a.id) - Number(b.id);
+      const d = String(b.expense_date || "").localeCompare(String(a.expense_date || ""));
+      return d !== 0 ? d : Number(b.id) - Number(a.id);
     });
 
     const countByKey = new Map(entry.keys.map((k) => [k, (rowsByKey.get(k) || []).length]));
@@ -241,14 +241,20 @@ export async function findDuplicatePdfProofs() {
       })),
     });
   }
+  groups.sort((a, b) => {
+    const da = String(a.expenses?.[0]?.expenseDate || "");
+    const db = String(b.expenses?.[0]?.expenseDate || "");
+    const cmp = db.localeCompare(da);
+    return cmp !== 0 ? cmp : Number(b.expenses?.[0]?.id || 0) - Number(a.expenses?.[0]?.id || 0);
+  });
 
   const sharedProofs = [];
   for (const h of hashed) {
     const linkedRows = rowsByKey.get(h.key) || [];
     if (linkedRows.length < 2) continue;
     const sorted = [...linkedRows].sort((a, b) => {
-      const d = String(a.expense_date || "").localeCompare(String(b.expense_date || ""));
-      return d !== 0 ? d : Number(a.id) - Number(b.id);
+      const d = String(b.expense_date || "").localeCompare(String(a.expense_date || ""));
+      return d !== 0 ? d : Number(b.id) - Number(a.id);
     });
     sharedProofs.push({
       proofKey: h.key,
@@ -264,7 +270,12 @@ export async function findDuplicatePdfProofs() {
       })),
     });
   }
-  sharedProofs.sort((a, b) => b.expenseCount - a.expenseCount);
+  sharedProofs.sort((a, b) => {
+    const da = String(a.expenses?.[0]?.expenseDate || "");
+    const db = String(b.expenses?.[0]?.expenseDate || "");
+    const cmp = db.localeCompare(da);
+    return cmp !== 0 ? cmp : b.expenseCount - a.expenseCount;
+  });
 
   return {
     scannedKeys: distinctKeys.length,
@@ -366,7 +377,12 @@ export async function findUnlinkedS3Pdfs() {
   );
   const rawUnlinked = pdfObjects
     .filter((obj) => !linkedKeys.has(String(obj.key || "").trim()))
-    .sort((a, b) => String(a.key).localeCompare(String(b.key)));
+    .sort((a, b) => {
+      const ta = a.lastModified ? new Date(a.lastModified).getTime() : 0;
+      const tb = b.lastModified ? new Date(b.lastModified).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+      return String(b.key || "").localeCompare(String(a.key || ""));
+    });
 
   const candidateIds = Array.from(
     new Set(
