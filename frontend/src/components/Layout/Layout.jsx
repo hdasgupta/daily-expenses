@@ -1176,7 +1176,6 @@ export default function Layout({
                   : "Location filter: All · Click to change in Settings"
               }
             >
-              <MapPin size={11} />
               <span>{globalLocation.isLocked ? globalLocation.name : "All"}</span>
             </button>
           </div>
