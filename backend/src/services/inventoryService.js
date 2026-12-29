@@ -2445,11 +2445,7 @@ export async function getLastStockOutForRecipe({
     }
   }
 
-  return {
-    recipeName: latest.recipe_name || cleanName,
-    date: latest.txn_date,
-    foodTiming: latest.food_timing || null,
-    items: (itemsRes.rows || []).map((row) => {
+  const mappedItems = (itemsRes.rows || []).map((row) => {
       const resolved = resolveMovementUnitAndQty(
         row.quantity,
         row.unit_id,
@@ -2483,7 +2479,20 @@ export async function getLastStockOutForRecipe({
         locationName: row.location_name || "",
         notes: row.notes || "",
       };
-    }),
+    });
+  const pricedMapped = mappedItems.filter((it) => it.approxPrice != null);
+  const totalApproxPrice =
+    pricedMapped.length > 0
+      ? Math.round(pricedMapped.reduce((sum, it) => sum + Number(it.approxPrice || 0), 0) * 100) / 100
+      : null;
+
+  return {
+    recipeName: latest.recipe_name || cleanName,
+    source: "actual",
+    date: latest.txn_date,
+    foodTiming: latest.food_timing || null,
+    totalApproxPrice,
+    items: mappedItems,
   };
 }
 

@@ -1164,7 +1164,7 @@ export default function DietChart({ user } = {}) {
     setStockOutModalLoading((prev) => prev || !stockOutModalData);
     const offlineNow = isOffline || (typeof navigator !== "undefined" && navigator.onLine === false);
     if (offlineNow) {
-      const qsOff = new URLSearchParams({ recipeName: name });
+      const qsOff = new URLSearchParams({ recipeName: name, includePlanned: "false" });
       if (locationId) qsOff.set("locationId", locationId);
       const nameKey = name.toLowerCase();
       Promise.all([
@@ -1187,7 +1187,7 @@ export default function DietChart({ user } = {}) {
         cancelled = true;
       };
     }
-    const qs = new URLSearchParams({ recipeName: name });
+    const qs = new URLSearchParams({ recipeName: name, includePlanned: "false" });
     if (locationId) qs.set("locationId", locationId);
     api(`/inventory?mode=recipe-last-stock-out&${qs.toString()}`, {
       silent: true,
