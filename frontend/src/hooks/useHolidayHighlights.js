@@ -281,3 +281,4 @@ export function useHolidayHighlights(mainRef, path) {
   }, [mainRef, path, holidays]);
 }
 
+export { useHolidaysList } from "./useHolidayTheme";
