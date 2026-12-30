@@ -153,15 +153,6 @@ export function buildPurchasedMarketingItems({
       }
     }
     return Array.from(byKey.values());
-  }, [
-    marketingItems,
-    weekStart,
-    weekEnd,
-    locationId,
-    recipeCategoryIds,
-    itemStockLookup,
-    globalStockLookup,
-    stockByNameLookup,
 }
 
 export function filterAndSortMarketingItems(purchasedMarketingItems, mktPagination) {
@@ -180,9 +171,4 @@ export function filterAndSortMarketingItems(purchasedMarketingItems, mktPaginati
       }
       return a.itemName.localeCompare(b.itemName) * dir;
     });
-  }, [
-    purchasedMarketingItems,
-    mktPagination.search,
-    mktPagination.sortColumn,
-    mktPagination.sortDirection,
 }

@@ -6,7 +6,7 @@
 import React from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { renderInlineMarkdown } from "./markdownParser";
+import { renderInlineMarkdown } from "./markdownParser.jsx";
 
 function CollapsibleBulletItem({ item, id, collapsedIds, onToggle, depth }) {
   const [branchRef] = useAutoAnimate();

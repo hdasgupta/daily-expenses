@@ -202,6 +202,8 @@ export function InventoryConfirmModals(props) {
             showToast("error", err.message || "Failed to delete stock out.");
           } finally {
             setDeletingStockOutId("");
-    </>
+          }
+        }}
+      />
   );
 }

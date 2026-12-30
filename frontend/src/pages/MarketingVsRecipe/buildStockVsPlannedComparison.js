@@ -165,14 +165,4 @@ export function buildStockVsPlannedComparison({
     };
 
     return { rows, summary };
-  }, [
-    dietEntries,
-    stockProjectionByEntryId,
-    marketingItems,
-    weekStart,
-    weekEnd,
-    locationId,
-    itemStockLookup,
-    globalStockLookup,
-    stockByNameLookup,
 }

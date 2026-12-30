@@ -24,7 +24,7 @@ import {
   filterBlocks,
   filterTreeNodes,
   parseRequirementsTree,
-} from "./markdownParser";
+} from "./markdownParser.jsx";
 import { CollapsibleNode, renderBlocks } from "./RequirementsTreeNodes";
 
 const VALID_COLLAPSE_ID_RE = /^(l2-\d+(-l3-\d+(-l4-\d+)?)?|intro)(-ul-\d+(-b-\d+)+)?$/;

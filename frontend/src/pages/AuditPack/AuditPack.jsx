@@ -384,8 +384,6 @@ export default function AuditPack() {
         </div>
       ) : preview ? (
         <AuditPackPreview preview={preview} summary={summary} formatMoney={formatMoney} />
-          ) : null}
-        </>
       ) : null}
     </section>
   );
