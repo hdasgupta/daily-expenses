@@ -9,6 +9,7 @@ import {
   cleanDatabaseKeepingAdmin,
   cloneDatabaseToTarget,
   getDatabaseBackupStatus,
+  moveProofsToNewBucket,
   restoreDatabaseFromBackupZip,
   setDatabaseResetPin,
 } from "../services/databaseBackupService.js";
@@ -103,6 +104,33 @@ export async function cloneToTarget(req, res, next) {
       username: req.body?.username,
       password: req.body?.password,
       ssl: req.body?.ssl,
+    });
+    return res.json({
+      ok: true,
+      ...result,
+    });
+  } catch (error) {
+    if (error?.status) {
+      return res.status(error.status).json({
+        error: error.message,
+        ...(error.details ? error.details : {}),
+      });
+    }
+    return next(error);
+  }
+}
+
+
+export async function moveProofs(req, res, next) {
+  try {
+    const result = await moveProofsToNewBucket({
+      targetBucket: req.body?.targetBucket,
+      targetEndpoint: req.body?.targetEndpoint,
+      targetRegion: req.body?.targetRegion,
+      targetAccessKeyId: req.body?.targetAccessKeyId,
+      targetSecretAccessKey: req.body?.targetSecretAccessKey,
+      deleteFromSource: req.body?.deleteFromSource !== false,
+      prefix: req.body?.prefix,
     });
     return res.json({
       ok: true,

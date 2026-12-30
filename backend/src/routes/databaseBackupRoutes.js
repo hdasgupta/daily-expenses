@@ -41,6 +41,12 @@ export function createDatabaseBackupRouter() {
     requireAdmin,
     databaseBackupController.cloneToTarget,
   );
+  router.post(
+    "/admin/database/move-proofs",
+    auth,
+    requireAdmin,
+    databaseBackupController.moveProofs,
+  );
 
   return router;
 }
