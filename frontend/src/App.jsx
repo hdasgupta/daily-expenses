@@ -53,22 +53,8 @@ import {
 } from "./lib/accountStore";
 import { getRoleMismatchMessage, isUserAllowedInApp } from "./lib/appRole";
 
-function isRouteAllowed(route, perms, role, pagePath = "", pageAccessRules = null, userId = null, userPageAccessRules = null) {
-  if (!route) return false;
-  const roleLower = String(role || "")
-    .trim()
-    .toLowerCase();
-  if (route.guestOnly && roleLower !== "guest") return false;
-  if (roleLower === "admin") return true;
-  if (route.adminOnly) return false;
-  if (pagePath) {
-    const override = resolveRolePageOverride(pagePath, roleLower, pageAccessRules, userId, userPageAccessRules);
-    if (override !== null) return override;
-  }
-  if (!route.alwaysAllowed && !perms.includes(route.permission)) return false;
-  if (route.managerOrAdminOnly && roleLower !== "manager") return false;
-  return true;
-}
+import { isRouteAllowed, useAppAccessSync } from "./hooks/useAppAccessSync";
+import NavigationDiagnostic from "./components/NavigationDiagnostic/NavigationDiagnostic";
 
 export default function App() {
   const [path, setPath] = useState(() => normalizePath(window.location.pathname));
@@ -113,141 +99,19 @@ export default function App() {
   const [pageAccessRules, setPageAccessRules] = useState(() => getCachedPageAccessRules());
   const [userPageAccessRules, setUserPageAccessRules] = useState(() => getCachedUserPageAccessRules());
 
-  useEffect(() => {
-    const onChanged = (e) => {
-      if (e?.detail?.rules) setPageAccessRules(e.detail.rules);
-      else setPageAccessRules(getCachedPageAccessRules());
-      if (e?.detail?.userRules) setUserPageAccessRules(e.detail.userRules);
-      else setUserPageAccessRules(getCachedUserPageAccessRules());
-    };
-    window.addEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
-    return () => window.removeEventListener(PAGE_ACCESS_CHANGED_EVENT, onChanged);
-  }, []);
 
-  useEffect(() => {
-    if (!user) return undefined;
-    let active = true;
-    const roleLowerCheck = String(user?.role || "")
-      .trim()
-      .toLowerCase();
-
-    const syncRules = () => {
-      api("/page-access", { silent: true, silentToast: true })
-        .then((res) => {
-          if (!active || !res?.rules) return;
-          let applicableChanged = false;
-          if (res.applicablePages && typeof res.applicablePages === "object") {
-            const prevApplicableJson = JSON.stringify(getCachedRoleApplicablePages());
-            const nextApplicable = setCachedRoleApplicablePages(res.applicablePages, { dispatch: false });
-            applicableChanged = JSON.stringify(nextApplicable) !== prevApplicableJson;
-          }
-
-          const prevRoleJson = JSON.stringify(getCachedPageAccessRules());
-          const nextRole = setCachedPageAccessRules(res.rules, { dispatch: false });
-          const roleChanged = JSON.stringify(nextRole) !== prevRoleJson;
-
-          let userChanged = false;
-          let nextUser = getCachedUserPageAccessRules();
-          if (res.userRules && typeof res.userRules === "object") {
-            const prevUserJson = JSON.stringify(nextUser);
-            nextUser = setCachedUserPageAccessRules(res.userRules, { dispatch: false });
-            userChanged = JSON.stringify(nextUser) !== prevUserJson;
-          }
-
-          if (roleChanged) setPageAccessRules(nextRole);
-          if (userChanged) setUserPageAccessRules(nextUser);
-          if (roleChanged || userChanged || applicableChanged) {
-            setCachedPageAccessRules(nextRole, { dispatch: true });
-          }
-        })
-        .catch(() => {});
-
-      api("/minimal-pages", { silent: true, silentToast: true })
-        .then((res) => {
-          if (!active || !res) return;
-          if (res.rules && typeof res.rules === "object") {
-            setCachedMinimalPagesRules(res.rules, { dispatch: false });
-          }
-          if (res.userRules && typeof res.userRules === "object") {
-            setCachedUserMinimalPagesRules(res.userRules, { dispatch: false });
-          }
-          setCachedMinimalPagesRules(res.rules || {}, { dispatch: true });
-        })
-        .catch(() => {});
-    };
-
-    syncRules();
-
-    // Admin has full access (except guest-only Request Recipe) and does not need background polling.
-    if (roleLowerCheck === "admin") {
-      return () => {
-        active = false;
-      };
-    }
-
-    const interval = window.setInterval(syncRules, 10000);
-    const onFocus = () => syncRules();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") syncRules();
-    };
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisible);
-
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [user?.id, user?.role]);
-  useEffect(() => {
-    const storedAccounts = getAccounts();
-    const activeAccountId = getActiveAccountId();
-    const activeAccount = storedAccounts.find((account) => account.id === activeAccountId);
-
-    setAccounts(storedAccounts);
-
-    if (activeAccount?.token) {
-      localStorage.setItem("token", activeAccount.token);
-    }
-  }, []);
-
-  useNavigationSync({ path, user, setPath });
-
-  useAuthBootstrap({ setPath, setAccounts, setAddingAccount, setUser, setChecking, setRawMe });
-
-  /*
-   * Save the authenticated page when
-   * Android sends the WebView into the
-   * background or the document becomes
-   * hidden.
-   */
-  useEffect(() => {
-    if (!user) {
-      return;
-    }
-
-    const rememberCurrentPage = () => {
-      const token = localStorage.getItem("token");
-
-      if (!token || !isAuthenticatedRoute(window.location.pathname)) {
-        return;
-      }
-
-      storeAuthenticatedPath(currentLocation());
-    };
-
-    document.addEventListener("visibilitychange", rememberCurrentPage);
-
-    window.addEventListener("pagehide", rememberCurrentPage);
-
-    return () => {
-      document.removeEventListener("visibilitychange", rememberCurrentPage);
-
-      window.removeEventListener("pagehide", rememberCurrentPage);
-    };
-  }, [user]);
-
+  useAppAccessSync({
+    user,
+    path,
+    setPath,
+    setUser,
+    setRawMe,
+    setChecking,
+    setAccounts,
+    setAddingAccount,
+    setPageAccessRules,
+    setUserPageAccessRules,
+  });
   const permissions = useMemo(() => normalizePermissions(user?.permissions), [user]);
 
   const roleLower = String(user?.role || "")
@@ -580,97 +444,16 @@ export default function App() {
    */
   if (!Component) {
     return (
-      <>
-        <Loader />
-        <Toast />
-        <ScreenMagnifier />
-        <MandatoryFieldFeedback />
-
-        <div className="auth-loading">
-          <div
-            className="card"
-            style={{
-              maxWidth: "900px",
-              margin: "20px auto",
-            }}
-          >
-            <h2>Navigation diagnostic</h2>
-
-            <p>The application received the following user data:</p>
-
-            <pre
-              style={{
-                whiteSpace: "pre-wrap",
-                overflowWrap: "anywhere",
-                fontSize: "12px",
-                textAlign: "left",
-                padding: "12px",
-                borderRadius: "8px",
-                background: "rgba(127,127,127,0.12)",
-              }}
-            >
-              {JSON.stringify(rawMe, null, 2)}
-            </pre>
-
-            <h3>Normalized permissions</h3>
-
-            <pre
-              style={{
-                whiteSpace: "pre-wrap",
-                overflowWrap: "anywhere",
-                fontSize: "12px",
-                textAlign: "left",
-                padding: "12px",
-                borderRadius: "8px",
-                background: "rgba(127,127,127,0.12)",
-              }}
-            >
-              {JSON.stringify(permissions, null, 2)}
-            </pre>
-
-            <h3>Navigation items</h3>
-
-            <pre
-              style={{
-                whiteSpace: "pre-wrap",
-                overflowWrap: "anywhere",
-                fontSize: "12px",
-                textAlign: "left",
-                padding: "12px",
-                borderRadius: "8px",
-                background: "rgba(127,127,127,0.12)",
-              }}
-            >
-              {JSON.stringify(
-                allowedItems.map((item) => ({
-                  path: item.path,
-                  permission: item.permission,
-                })),
-                null,
-                2,
-              )}
-            </pre>
-
-            <button
-              className="primary"
-              type="button"
-              onClick={() => {
-                localStorage.removeItem("token");
-
-                clearStoredAuthenticatedPath();
-
-                setUser(null);
-                setRawMe(null);
-                setPath("/");
-
-                window.history.replaceState({}, "", "/");
-              }}
-            >
-              Return to login
-            </button>
-          </div>
-        </div>
-      </>
+      <NavigationDiagnostic
+        path={path}
+        user={user}
+        permissions={permissions}
+        allowedItems={allowedItems}
+        rawMe={rawMe}
+        setUser={setUser}
+        setRawMe={setRawMe}
+        setPath={setPath}
+      />
     );
   }
 
