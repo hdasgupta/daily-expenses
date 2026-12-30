@@ -13,14 +13,14 @@ const ROLE = String(process.env.VITE_APP_ROLE || "")
 const ROLE_PRUNE_PATTERNS = {
   // Guest only uses Request Recipe and filtered FAQ (no PDF viewer, no GPay matcher, no charts, no admin/entry pages).
   guest: [
-    /^vendor-pdfjs-/i,
+    /^pdf.worker/i,
     /^pdf\.worker/i,
     /^vendor-recharts-/i,
     /^(AuditPack|Dashboard|DashboardDetail|DashboardDrilldown|DietChart|Expense|Inventory|MarketingList|MarketingVsRecipe|OrderFrequency|PageAccess|PeriodicalDietCost|PriceTrend|RecipeFrequency|RecipeList|RecipeMaster|ReportDrilldown|Reports|StockOutVariance|SurvivorMonthlyReport)-.*\.(js|css|map)$/i,
   ],
   // Reviewer uses Manipulation pages (some use Recharts) and filtered FAQ, but no PDF viewer/GPay matcher or Guest Request Recipe page.
   reviewer: [
-    /^vendor-pdfjs-/i,
+    /^pdf.worker/i,
     /^pdf\.worker/i,
     /^(AuditPack|Expense|Inventory|MarketingList|PageAccess|RecipeRequest)-.*\.(js|css|map)$/i,
   ],

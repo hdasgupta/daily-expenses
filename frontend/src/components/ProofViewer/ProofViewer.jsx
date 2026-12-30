@@ -1,4 +1,24 @@
 import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
+
+let _pdfjsPromise = null;
+async function loadPdfjs() {
+  if (typeof window === "undefined") return null;
+  if (!_pdfjsPromise) {
+    _pdfjsPromise = Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.min.mjs?url").catch(() => null),
+    ]).then(([lib, workerMod]) => {
+      const workerUrl = (workerMod && workerMod.default) ||
+        new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+      if (lib && lib.GlobalWorkerOptions && workerUrl) {
+        lib.GlobalWorkerOptions.workerSrc = workerUrl;
+      }
+      return lib;
+    });
+  }
+  return _pdfjsPromise;
+}
+
 /**
  * @file frontend/src/components/ProofViewer/ProofViewer.jsx
  * @description Shared React UI component for Proof Viewer.
@@ -6,8 +26,6 @@ import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import * as pdfjsLib from "pdfjs-dist";
-import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
   ChevronLeft,
   ChevronRight,
@@ -24,7 +42,6 @@ import { Share } from "@capacitor/share";
 import Modal from "../Modal/Modal";
 import { openRemoteFile } from "../../lib/download";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 import {
   blobToBase64,
@@ -158,7 +175,7 @@ export default function ProofViewer({
         setBlobCache(blob);
 
         if (looksLikePdf) {
-          loadingTask = pdfjsLib.getDocument({ data: bytes });
+          loadingTask = (await loadPdfjs()).getDocument({ data: bytes });
           const doc = await loadingTask.promise;
           if (cancelled) {
             if (typeof doc?.destroy === "function") {

@@ -1,13 +1,30 @@
+
+let _pdfjsPromise = null;
+async function loadPdfjs() {
+  if (typeof window === "undefined") return null;
+  if (!_pdfjsPromise) {
+    _pdfjsPromise = Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.min.mjs?url").catch(() => null),
+    ]).then(([lib, workerMod]) => {
+      const workerUrl = (workerMod && workerMod.default) ||
+        new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+      if (lib && lib.GlobalWorkerOptions && workerUrl) {
+        lib.GlobalWorkerOptions.workerSrc = workerUrl;
+      }
+      return lib;
+    });
+  }
+  return _pdfjsPromise;
+}
+
 /**
  * @file frontend/src/lib/proofScanner/pdfExtract.js
  * @description Extracts embedded proof images from page 1 of PDFs (with page-render fallback).
  */
 
-import * as pdfjsLib from "pdfjs-dist";
-import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { cropPdfScreenshotContent, releaseCanvas } from "./canvasUtils";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 function pdfImageObjToCanvas(imgObj) {
   if (!imgObj) return null;
@@ -67,7 +84,7 @@ function pdfImageObjToCanvas(imgObj) {
 }
 
 async function extractEmbeddedImageFromPdfToCanvas(arrayBuffer) {
-  const loadingTask = pdfjsLib.getDocument({
+  const loadingTask = (await loadPdfjs()).getDocument({
     data: arrayBuffer,
     disableAutoFetch: true,
     disableStream: true,
@@ -157,7 +174,7 @@ async function extractEmbeddedImageFromPdfToCanvas(arrayBuffer) {
 }
 
 async function renderPdfPage1ToCanvas(arrayBuffer) {
-  const loadingTask = pdfjsLib.getDocument({
+  const loadingTask = (await loadPdfjs()).getDocument({
     data: arrayBuffer,
     disableAutoFetch: true,
     disableStream: true,

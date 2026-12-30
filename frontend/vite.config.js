@@ -1,3 +1,23 @@
+
+let _pdfjsPromise = null;
+async function loadPdfjs() {
+  if (typeof window === "undefined") return null;
+  if (!_pdfjsPromise) {
+    _pdfjsPromise = Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.min.mjs?url").catch(() => null),
+    ]).then(([lib, workerMod]) => {
+      const workerUrl = (workerMod && workerMod.default) ||
+        new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+      if (lib && lib.GlobalWorkerOptions && workerUrl) {
+        lib.GlobalWorkerOptions.workerSrc = workerUrl;
+      }
+      return lib;
+    });
+  }
+  return _pdfjsPromise;
+}
+
 /**
  * @file frontend/vite.config.js
  * @description Source module for Vite.config.
