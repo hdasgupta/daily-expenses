@@ -35,5 +35,12 @@ export function createDatabaseBackupRouter() {
     databaseBackupController.restoreBackup,
   );
 
+  router.post(
+    "/admin/database/clone-to-target",
+    auth,
+    requireAdmin,
+    databaseBackupController.cloneToTarget,
+  );
+
   return router;
 }

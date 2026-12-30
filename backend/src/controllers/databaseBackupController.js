@@ -7,6 +7,7 @@
 import {
   buildDatabaseBackupZip,
   cleanDatabaseKeepingAdmin,
+  cloneDatabaseToTarget,
   getDatabaseBackupStatus,
   restoreDatabaseFromBackupZip,
   setDatabaseResetPin,
@@ -79,6 +80,30 @@ export async function restoreBackup(req, res, next) {
       return res.status(400).json({ error: "Backup ZIP file is required." });
     }
     const result = await restoreDatabaseFromBackupZip(file.buffer);
+    return res.json({
+      ok: true,
+      ...result,
+    });
+  } catch (error) {
+    if (error?.status) {
+      return res.status(error.status).json({
+        error: error.message,
+        ...(error.details ? error.details : {}),
+      });
+    }
+    return next(error);
+  }
+}
+
+
+export async function cloneToTarget(req, res, next) {
+  try {
+    const result = await cloneDatabaseToTarget({
+      connectionUrl: req.body?.connectionUrl,
+      username: req.body?.username,
+      password: req.body?.password,
+      ssl: req.body?.ssl,
+    });
     return res.json({
       ok: true,
       ...result,
