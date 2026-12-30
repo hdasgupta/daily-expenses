@@ -95,7 +95,6 @@ export function useInventoryLoaders(ctx) {
     stockSortDir,
   ]);
 
-  const initialTxnLoadedRef = useRef(false);
   const loadTransactions = useCallback(async () => {
     const reqId = ++txnSeqRef.current;
     const isSilent = initialTxnLoadedRef.current;

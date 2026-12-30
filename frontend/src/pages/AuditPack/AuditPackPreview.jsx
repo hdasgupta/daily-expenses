@@ -184,5 +184,7 @@ export default function AuditPackPreview({ preview, summary, formatMoney }) {
                 </table>
               </div>
             </div>
+          ) : null}
+        </>
   );
 }

@@ -31,6 +31,7 @@ export default function PeriodicalDietCostFilters({
   userChoseLocationRef,
 }) {
   return (
+    <>
       <div className="card form-stack" ref={filterCardRef} style={{ marginBottom: 14 }}>
         <button
           type="button"
@@ -153,5 +154,6 @@ export default function PeriodicalDietCostFilters({
           <strong>{Number(summary.totalWeeks || 0)}</strong>
         </div>
       </div>
+    </>
   );
 }
