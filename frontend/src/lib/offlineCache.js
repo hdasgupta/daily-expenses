@@ -15,6 +15,7 @@ const NON_CACHEABLE_PREFIXES = [
   "/client-errors",
   "/me/last-page",
   "/marketing-locations/track-selection",
+  "/sync/delta",
 ];
 
 function getAndroidRdbmsBridge() {

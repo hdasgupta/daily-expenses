@@ -859,12 +859,23 @@ export async function refreshAllCachesOnReconnect() {
   isRefreshingCache = true;
   lastCacheRefreshAt = now;
   try {
-    responseCache.clear();
-    const { warmOfflineMasterData } = await import("./offlineWarmup");
-    await warmOfflineMasterData({ force: true });
-    emitQueueChange({ online: true, cacheRefreshed: true });
+    const { syncDeltaOnReconnect } = await import("./deltaSync");
+    const deltaSummary = await syncDeltaOnReconnect();
+    emitQueueChange({
+      online: true,
+      cacheRefreshed: true,
+      deltaSync: deltaSummary,
+    });
   } catch {
-    // Non-fatal: keep existing offline cache intact
+    // Fallback to full warmup only if delta sync failed
+    try {
+      responseCache.clear();
+      const { warmOfflineMasterData } = await import("./offlineWarmup");
+      await warmOfflineMasterData({ force: true });
+      emitQueueChange({ online: true, cacheRefreshed: true });
+    } catch {
+      // Non-fatal: keep existing offline cache intact
+    }
   } finally {
     isRefreshingCache = false;
   }

@@ -246,6 +246,15 @@ export async function warmOfflineMasterData({ force = false } = {}) {
       ]);
 
       await Promise.allSettled([masterTask, pageWiseTask]);
+      try {
+        const { getDeltaCursor, seedDeltaCursorFromServer } = await import("./deltaSync");
+        const existingCursor = await getDeltaCursor();
+        if (!existingCursor) {
+          await seedDeltaCursorFromServer();
+        }
+      } catch {
+        // non-fatal
+      }
       lastWarmAt = Date.now();
     } finally {
       warmingPromise = null;

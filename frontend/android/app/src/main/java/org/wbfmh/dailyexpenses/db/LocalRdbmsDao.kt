@@ -71,4 +71,17 @@ interface LocalRdbmsDao {
 
     @Query("SELECT COUNT(*) FROM recipe_stock_out_snapshots")
     fun countSnapshots(): Long
+
+    // --- delta_sync_records ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsertDeltaRecords(records: List<DeltaRecordEntity>)
+
+    @Query("DELETE FROM delta_sync_records WHERE table_name = :tableName AND record_id IN (:ids)")
+    fun deleteDeltaRecords(tableName: String, ids: List<String>): Int
+
+    @Query("SELECT * FROM delta_sync_records WHERE table_name = :tableName ORDER BY updated_at DESC")
+    fun listDeltaRecordsByTable(tableName: String): List<DeltaRecordEntity>
+
+    @Query("SELECT COUNT(*) FROM delta_sync_records")
+    fun countDeltaRecords(): Long
 }

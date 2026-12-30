@@ -12,6 +12,7 @@ import org.json.JSONObject
 import org.wbfmh.dailyexpenses.db.ApiCacheEntity
 import org.wbfmh.dailyexpenses.db.AppKvEntity
 import org.wbfmh.dailyexpenses.db.AppLocalDatabase
+import org.wbfmh.dailyexpenses.db.DeltaRecordEntity
 import org.wbfmh.dailyexpenses.db.OfflineJobRecordEntity
 
 @CapacitorPlugin(name = "LocalRdbms")
@@ -352,10 +353,106 @@ class LocalRdbmsPlugin : Plugin() {
                         put("categories", dao.countCategories())
                         put("items", dao.countItems())
                         put("recipe_stock_out_snapshots", dao.countSnapshots())
+                        put("delta_sync_records", dao.countDeltaRecords())
                     },
                 )
             } catch (err: Throwable) {
                 call.reject(err.message ?: "getStorageStats failed")
+            }
+        }
+    }
+
+    // --- Delta Sync Atomic Upsert + Tombstone Purge (delta_sync_records) ---
+
+    @PluginMethod
+    fun applyDeltaBatch(call: PluginCall) {
+        val cursor = call.getString("cursor")
+        val tablesJson = call.getString("tablesJson")
+        if (tablesJson.isNullOrBlank()) {
+            call.resolve(
+                JSObject().apply {
+                    put("ok", true)
+                    put("upserted", 0)
+                    put("deleted", 0)
+                    put("cursor", cursor ?: JSONObject.NULL)
+                },
+            )
+            return
+        }
+        AppLocalDatabase.ioExecutor.execute {
+            try {
+                val tablesObj = JSONObject(tablesJson)
+                val dao = database.localRdbmsDao()
+                val nowMs = System.currentTimeMillis()
+                var totalUpserted = 0
+                var totalDeleted = 0
+
+                database.runInTransaction {
+                    val keys = tablesObj.keys()
+                    while (keys.hasNext()) {
+                        val tableName = keys.next()
+                        val spec = tablesObj.optJSONObject(tableName) ?: continue
+
+                        val upsertsArr = spec.optJSONArray("upserts")
+                        if (upsertsArr != null && upsertsArr.length() > 0) {
+                            val batch = ArrayList<DeltaRecordEntity>(upsertsArr.length())
+                            for (i in 0 until upsertsArr.length()) {
+                                val rowObj = upsertsArr.optJSONObject(i) ?: continue
+                                val recId = rowObj.optString("id", "").trim()
+                                if (recId.isEmpty()) continue
+                                batch.add(
+                                    DeltaRecordEntity(
+                                        tableName = tableName,
+                                        recordId = recId,
+                                        dataJson = rowObj.toString(),
+                                        updatedAt = nowMs,
+                                    ),
+                                )
+                            }
+                            if (batch.isNotEmpty()) {
+                                dao.upsertDeltaRecords(batch)
+                                totalUpserted += batch.size
+                            }
+                        }
+
+                        val tombArr = spec.optJSONArray("tombstones")
+                        if (tombArr != null && tombArr.length() > 0) {
+                            val ids = ArrayList<String>(tombArr.length())
+                            for (i in 0 until tombArr.length()) {
+                                val rawId = tombArr.optString(i, "").trim()
+                                if (rawId.isNotEmpty()) ids.add(rawId)
+                            }
+                            // Chunk tombstones to stay well below SQLite 999 bind-arg limit
+                            var offset = 0
+                            while (offset < ids.size) {
+                                val end = minOf(offset + 400, ids.size)
+                                totalDeleted += dao.deleteDeltaRecords(tableName, ids.subList(offset, end))
+                                offset = end
+                            }
+                        }
+                    }
+
+                    if (!cursor.isNullOrBlank()) {
+                        dao.putKv(
+                            AppKvEntity(
+                                key = "sync:delta_cursor",
+                                value = cursor,
+                                updatedAt = nowMs,
+                            ),
+                        )
+                    }
+                }
+
+                call.resolve(
+                    JSObject().apply {
+                        put("ok", true)
+                        put("upserted", totalUpserted)
+                        put("deleted", totalDeleted)
+                        put("cursor", cursor ?: JSONObject.NULL)
+                    },
+                )
+            } catch (err: Throwable) {
+                call.reject(err.message ?: "applyDeltaBatch failed")
             }
         }
     }

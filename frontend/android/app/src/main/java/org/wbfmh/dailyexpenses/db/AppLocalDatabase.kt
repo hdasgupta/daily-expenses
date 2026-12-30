@@ -18,8 +18,9 @@ import java.util.concurrent.Executors
         ApiCacheEntity::class,
         OfflineJobEntity::class,
         OfflineJobRecordEntity::class,
+        DeltaRecordEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AppLocalDatabase : RoomDatabase() {
@@ -265,6 +266,25 @@ abstract class AppLocalDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS delta_sync_records (
+                        table_name TEXT NOT NULL,
+                        record_id TEXT NOT NULL,
+                        data_json TEXT NOT NULL,
+                        updated_at INTEGER NOT NULL,
+                        PRIMARY KEY (table_name, record_id)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS idx_delta_sync_table_updated ON delta_sync_records(table_name, updated_at)",
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppLocalDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -273,7 +293,7 @@ abstract class AppLocalDatabase : RoomDatabase() {
                     DB_NAME,
                 )
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
-                    .addMigrations(MIGRATION_1_3, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_3, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

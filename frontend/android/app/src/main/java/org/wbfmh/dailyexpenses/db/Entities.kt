@@ -130,3 +130,20 @@ data class OfflineJobRecordEntity(
     @ColumnInfo(name = "job_json")
     val jobJson: String,
 )
+
+
+@Entity(
+    tableName = "delta_sync_records",
+    primaryKeys = ["table_name", "record_id"],
+    indices = [Index(value = ["table_name", "updated_at"], name = "idx_delta_sync_table_updated")],
+)
+data class DeltaRecordEntity(
+    @ColumnInfo(name = "table_name")
+    val tableName: String,
+    @ColumnInfo(name = "record_id")
+    val recordId: String,
+    @ColumnInfo(name = "data_json")
+    val dataJson: String,
+    @ColumnInfo(name = "updated_at")
+    val updatedAt: Long,
+)
