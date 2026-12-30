@@ -191,6 +191,7 @@ function baseFilters(range) {
     categoryItems: [],
     categories: [],
     survivors: [],
+    locations: [],
   };
 }
 
@@ -199,6 +200,7 @@ function addSelectionFilters(filters, selection, groupBy) {
     ...filters,
     categories: [...filters.categories],
     survivors: [...filters.survivors],
+    locations: [...(filters.locations || [])],
   };
 
   if (groupBy.includes("date") && selection.date) {
@@ -237,6 +239,12 @@ function addSelectionFilters(filters, selection, groupBy) {
     next.survivors = selection.survivors.map(String).filter(Boolean);
   } else if (selection.survivor_id != null && selection.survivor_id !== "") {
     next.survivors = [String(selection.survivor_id)];
+  }
+
+  if (Array.isArray(selection.locations) && selection.locations.length) {
+    next.locations = selection.locations.map(String).filter(Boolean);
+  } else if (selection.location_id != null && selection.location_id !== "") {
+    next.locations = [String(selection.location_id)];
   }
 
   return next;

@@ -3027,27 +3027,29 @@ export default function DietChart({ user } = {}) {
           </>
         ) : null}
       </section>
-      <div
-        className="diet-date-bar"
-        style={{
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "8px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          <span style={{ fontWeight: 600 }}>Day&apos;s Total Recipe Expense:</span>
-          <strong style={{ color: "var(--primary, #1769aa)", fontSize: "1.05rem" }}>
-            {dayRecipeSummary.hasPrice ? `₹${dayRecipeSummary.total.toFixed(2)}` : "—"}
-          </strong>
+      {date <= todayKolkata() ? (
+        <div
+          className="diet-date-bar"
+          style={{
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "8px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <span style={{ fontWeight: 600 }}>Day&apos;s Total Recipe Expense:</span>
+            <strong style={{ color: "var(--primary, #1769aa)", fontSize: "1.05rem" }}>
+              {dayRecipeSummary.hasPrice ? `₹${dayRecipeSummary.total.toFixed(2)}` : "—"}
+            </strong>
+          </div>
+          {dayRecipeSummary.totalCount > 0 ? (
+            <span className="diet-muted" style={{ fontSize: "0.84rem" }}>
+              {dayRecipeSummary.pricedCount} of {dayRecipeSummary.totalCount}{" "}
+              {dayRecipeSummary.totalCount === 1 ? "recipe" : "recipes"} priced
+            </span>
+          ) : null}
         </div>
-        {dayRecipeSummary.totalCount > 0 ? (
-          <span className="diet-muted" style={{ fontSize: "0.84rem" }}>
-            {dayRecipeSummary.pricedCount} of {dayRecipeSummary.totalCount}{" "}
-            {dayRecipeSummary.totalCount === 1 ? "recipe" : "recipes"} priced
-          </span>
-        ) : null}
-      </div>
+      ) : null}
       {showFloatingDate ? (
         <div className="diet-sticky-date-banner" style={{ top: `${stickyHeaderOffset}px` }}>
           <CalendarDays size={16} />

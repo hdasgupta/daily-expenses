@@ -17,9 +17,11 @@ async function ensureDashboardUserFiltersTable() {
         report_key VARCHAR(100) NOT NULL,
         categories JSONB NOT NULL DEFAULT '[]'::jsonb,
         survivors JSONB NOT NULL DEFAULT '[]'::jsonb,
+        locations JSONB NOT NULL DEFAULT '[]'::jsonb,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         PRIMARY KEY (user_id, report_key)
-      )`,
+      );
+      ALTER TABLE public.dashboard_user_filters ADD COLUMN IF NOT EXISTS locations JSONB NOT NULL DEFAULT '[]'::jsonb;`,
     ).catch((err) => {
       tableReadyPromise = null;
       console.error("Failed to ensure public.dashboard_user_filters table", err);
@@ -49,7 +51,7 @@ export async function getUserDashboardFilters(userId, reportKey) {
   await ensureDashboardUserFiltersTable();
 
   const result = await q(
-    `SELECT categories, survivors
+    `SELECT categories, survivors, locations
        FROM public.dashboard_user_filters
       WHERE user_id = $1
         AND report_key = $2`,
@@ -61,6 +63,7 @@ export async function getUserDashboardFilters(userId, reportKey) {
     reportKey: key,
     categories: cleanIdArray(row?.categories),
     survivors: cleanIdArray(row?.survivors),
+    locations: cleanIdArray(row?.locations),
   };
 }
 
@@ -70,22 +73,25 @@ export async function saveUserDashboardFilters(userId, reportKey, payload = {}) 
 
   const categories = cleanIdArray(payload?.categories);
   const survivors = cleanIdArray(payload?.survivors);
+  const locations = cleanIdArray(payload?.locations);
 
   await q(
-    `INSERT INTO public.dashboard_user_filters (user_id, report_key, categories, survivors, updated_at)
-     VALUES ($1, $2, $3::jsonb, $4::jsonb, now())
+    `INSERT INTO public.dashboard_user_filters (user_id, report_key, categories, survivors, locations, updated_at)
+     VALUES ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, now())
      ON CONFLICT (user_id, report_key)
      DO UPDATE SET
        categories = EXCLUDED.categories,
        survivors = EXCLUDED.survivors,
+       locations = EXCLUDED.locations,
        updated_at = now()`,
-    [userId, key, JSON.stringify(categories), JSON.stringify(survivors)],
+    [userId, key, JSON.stringify(categories), JSON.stringify(survivors), JSON.stringify(locations)],
   );
 
   return {
     reportKey: key,
     categories,
     survivors,
+    locations,
   };
 }
 
@@ -93,7 +99,7 @@ export async function getAllUserDashboardFilters(userId) {
   await ensureDashboardUserFiltersTable();
   const validKeys = new Set(getDashboardReportKeys());
   const result = await q(
-    `SELECT report_key, categories, survivors, updated_at
+    `SELECT report_key, categories, survivors, locations, updated_at
        FROM public.dashboard_user_filters
       WHERE user_id = $1
       ORDER BY updated_at DESC`,
@@ -109,10 +115,11 @@ export async function getAllUserDashboardFilters(userId) {
       reportKey: key,
       categories: cleanIdArray(row.categories),
       survivors: cleanIdArray(row.survivors),
+      locations: cleanIdArray(row.locations),
       updatedAt: row.updated_at || null,
     };
     filtersByReport[key] = entry;
-    if (!latest && (entry.categories.length > 0 || entry.survivors.length > 0)) {
+    if (!latest && (entry.categories.length > 0 || entry.survivors.length > 0 || entry.locations.length > 0)) {
       latest = entry;
     }
   }
@@ -129,23 +136,26 @@ export async function saveAllUserDashboardFilters(userId, payload = {}) {
   const reportKeys = requestedKeys.length ? [...new Set(requestedKeys)] : Array.from(validKeys);
   const categories = cleanIdArray(payload?.categories);
   const survivors = cleanIdArray(payload?.survivors);
+  const locations = cleanIdArray(payload?.locations);
 
   await q(
-    `INSERT INTO public.dashboard_user_filters (user_id, report_key, categories, survivors, updated_at)
-     SELECT $1, rk, $3::jsonb, $4::jsonb, now()
+    `INSERT INTO public.dashboard_user_filters (user_id, report_key, categories, survivors, locations, updated_at)
+     SELECT $1, rk, $3::jsonb, $4::jsonb, $5::jsonb, now()
        FROM unnest($2::varchar[]) AS rk
      ON CONFLICT (user_id, report_key)
      DO UPDATE SET
        categories = EXCLUDED.categories,
        survivors = EXCLUDED.survivors,
+       locations = EXCLUDED.locations,
        updated_at = now()`,
-    [userId, reportKeys, JSON.stringify(categories), JSON.stringify(survivors)],
+    [userId, reportKeys, JSON.stringify(categories), JSON.stringify(survivors), JSON.stringify(locations)],
   );
 
   return {
     reportKeys,
     categories,
     survivors,
+    locations,
   };
 }
 
@@ -160,10 +170,12 @@ async function ensureDashboardFilterPresetsTable() {
         name VARCHAR(150) NOT NULL,
         categories JSONB NOT NULL DEFAULT '[]'::jsonb,
         survivors JSONB NOT NULL DEFAULT '[]'::jsonb,
+        locations JSONB NOT NULL DEFAULT '[]'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         UNIQUE(user_id, name)
-      )`,
+      );
+      ALTER TABLE public.dashboard_filter_presets ADD COLUMN IF NOT EXISTS locations JSONB NOT NULL DEFAULT '[]'::jsonb;`,
     ).catch((err) => {
       presetsTableReadyPromise = null;
       console.error("Failed to ensure public.dashboard_filter_presets table", err);
@@ -175,7 +187,7 @@ async function ensureDashboardFilterPresetsTable() {
 export async function listUserDashboardFilterPresets(userId) {
   await ensureDashboardFilterPresetsTable();
   const res = await q(
-    `SELECT id, name, categories, survivors, updated_at
+    `SELECT id, name, categories, survivors, locations, updated_at
        FROM public.dashboard_filter_presets
       WHERE user_id = $1
       ORDER BY LOWER(name) ASC, id ASC`,
@@ -186,6 +198,7 @@ export async function listUserDashboardFilterPresets(userId) {
     name: String(row.name || ""),
     categories: cleanIdArray(row.categories),
     survivors: cleanIdArray(row.survivors),
+    locations: cleanIdArray(row.locations),
     updatedAt: row.updated_at,
   }));
 }
@@ -202,17 +215,19 @@ export async function saveUserDashboardFilterPreset(userId, payload = {}) {
   }
   const categories = cleanIdArray(payload?.categories);
   const survivors = cleanIdArray(payload?.survivors);
+  const locations = cleanIdArray(payload?.locations);
 
   const res = await q(
-    `INSERT INTO public.dashboard_filter_presets (user_id, name, categories, survivors, updated_at)
-     VALUES ($1, $2, $3::jsonb, $4::jsonb, now())
+    `INSERT INTO public.dashboard_filter_presets (user_id, name, categories, survivors, locations, updated_at)
+     VALUES ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, now())
      ON CONFLICT (user_id, name)
      DO UPDATE SET
        categories = EXCLUDED.categories,
        survivors = EXCLUDED.survivors,
+       locations = EXCLUDED.locations,
        updated_at = now()
-     RETURNING id, name, categories, survivors, updated_at`,
-    [userId, name, JSON.stringify(categories), JSON.stringify(survivors)],
+     RETURNING id, name, categories, survivors, locations, updated_at`,
+    [userId, name, JSON.stringify(categories), JSON.stringify(survivors), JSON.stringify(locations)],
   );
   const row = res.rows[0];
   return {
@@ -220,6 +235,7 @@ export async function saveUserDashboardFilterPreset(userId, payload = {}) {
     name: String(row.name || ""),
     categories: cleanIdArray(row.categories),
     survivors: cleanIdArray(row.survivors),
+    locations: cleanIdArray(row.locations),
     updatedAt: row.updated_at,
   };
 }

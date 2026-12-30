@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Filter,
   Layers3,
+  MapPin,
   RefreshCw,
   RotateCcw,
   Save,
@@ -157,11 +158,15 @@ export default function Dashboard({ navigate, user }) {
 
   const [categories, setCategories] = useState([]);
   const [survivors, setSurvivors] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [categoryFilters, setCategoryFilters] = useState(
     () => readCachedDashboardFilters(user?.id, "__home__").categories,
   );
   const [survivorFilters, setSurvivorFilters] = useState(
     () => readCachedDashboardFilters(user?.id, "__home__").survivors,
+  );
+  const [locationFilters, setLocationFilters] = useState(
+    () => readCachedDashboardFilters(user?.id, "__home__").locations,
   );
   const [filterPresets, setFilterPresets] = useState(() => readCachedDashboardPresets(user?.id));
   const [selectedPresetId, setSelectedPresetId] = useState("");
@@ -180,16 +185,19 @@ export default function Dashboard({ navigate, user }) {
     const cached = readCachedDashboardFilters(user?.id, "__home__");
     setCategoryFilters(cached.categories);
     setSurvivorFilters(cached.survivors);
+    setLocationFilters(cached.locations);
 
     Promise.all([
       api("/meta/categories", { silent: true }).catch(() => []),
       api("/meta/survivors", { silent: true }).catch(() => []),
+      api("/marketing-locations", { silent: true }).catch(() => []),
       api("/dashboard/filter-presets", { silent: true }).catch(() => []),
       api("/dashboard/filters-all", { silent: true }).catch(() => null),
-    ]).then(([catData, survData, presetList, allSaved]) => {
+    ]).then(([catData, survData, locData, presetList, allSaved]) => {
       if (cancelled) return;
       setCategories(asArray(catData));
       setSurvivors(asArray(survData));
+      setLocations(asArray(locData));
       if (Array.isArray(presetList)) {
         setFilterPresets(presetList);
         writeCachedDashboardPresets(user?.id, presetList);
@@ -208,11 +216,16 @@ export default function Dashboard({ navigate, user }) {
         const nextSurv = Array.isArray(allSaved.latest.survivors)
           ? allSaved.latest.survivors.map(String).filter(Boolean)
           : [];
+        const nextLoc = Array.isArray(allSaved.latest.locations)
+          ? allSaved.latest.locations.map(String).filter(Boolean)
+          : [];
         setCategoryFilters(nextCat);
         setSurvivorFilters(nextSurv);
+        setLocationFilters(nextLoc);
         writeCachedDashboardFilters(user?.id, "__home__", {
           categories: nextCat,
           survivors: nextSurv,
+          locations: nextLoc,
         });
       }
     });
@@ -223,9 +236,14 @@ export default function Dashboard({ navigate, user }) {
   }, [user?.id]);
 
   useEffect(() => {
-    const matchedId = findMatchingPresetId(filterPresets, categoryFilters, survivorFilters);
+    const matchedId = findMatchingPresetId(
+      filterPresets,
+      categoryFilters,
+      survivorFilters,
+      locationFilters,
+    );
     setSelectedPresetId(matchedId);
-  }, [filterPresets, categoryFilters, survivorFilters]);
+  }, [filterPresets, categoryFilters, survivorFilters, locationFilters]);
 
   const categoryOptions = useMemo(
     () => categories.map((c) => ({ id: String(c.id), label: c.name })),
@@ -237,28 +255,40 @@ export default function Dashboard({ navigate, user }) {
     [survivors],
   );
 
-  const updateHomeCache = (nextCategories, nextSurvivors) => {
+  const locationOptions = useMemo(
+    () => locations.map((l) => ({ id: String(l.id), label: l.name })),
+    [locations],
+  );
+
+  const updateHomeCache = (nextCategories, nextSurvivors, nextLocations = locationFilters) => {
     writeCachedDashboardFilters(user?.id, "__home__", {
       categories: nextCategories,
       survivors: nextSurvivors,
+      locations: nextLocations,
     });
   };
 
   const handleCategoryFiltersChange = (nextCategories) => {
     setCategoryFilters(nextCategories);
-    updateHomeCache(nextCategories, survivorFilters);
+    updateHomeCache(nextCategories, survivorFilters, locationFilters);
   };
 
   const handleSurvivorFiltersChange = (nextSurvivors) => {
     setSurvivorFilters(nextSurvivors);
-    updateHomeCache(categoryFilters, nextSurvivors);
+    updateHomeCache(categoryFilters, nextSurvivors, locationFilters);
+  };
+
+  const handleLocationFiltersChange = (nextLocations) => {
+    setLocationFilters(nextLocations);
+    updateHomeCache(categoryFilters, survivorFilters, nextLocations);
   };
 
   const handleResetFilters = () => {
     setCategoryFilters([]);
     setSurvivorFilters([]);
+    setLocationFilters([]);
     setSelectedPresetId("");
-    updateHomeCache([], []);
+    updateHomeCache([], [], []);
   };
 
   const handleApplyPreset = (presetId) => {
@@ -267,10 +297,12 @@ export default function Dashboard({ navigate, user }) {
     if (!chosen) return;
     const nextCategories = Array.isArray(chosen.categories) ? chosen.categories.map(String) : [];
     const nextSurvivors = Array.isArray(chosen.survivors) ? chosen.survivors.map(String) : [];
+    const nextLocations = Array.isArray(chosen.locations) ? chosen.locations.map(String) : [];
     setCategoryFilters(nextCategories);
     setSurvivorFilters(nextSurvivors);
+    setLocationFilters(nextLocations);
     setPresetName(chosen.name || "");
-    updateHomeCache(nextCategories, nextSurvivors);
+    updateHomeCache(nextCategories, nextSurvivors, nextLocations);
   };
 
   const handleSavePreset = async (event) => {
@@ -285,6 +317,7 @@ export default function Dashboard({ navigate, user }) {
           name: cleanName,
           categories: categoryFilters,
           survivors: survivorFilters,
+          locations: locationFilters,
         }),
         toast: { type: "success", message: `Saved filter "${cleanName}".` },
       });
@@ -324,8 +357,12 @@ export default function Dashboard({ navigate, user }) {
     const payload = {
       categories: Array.isArray(categoryFilters) ? categoryFilters.map(String).filter(Boolean) : [],
       survivors: Array.isArray(survivorFilters) ? survivorFilters.map(String).filter(Boolean) : [],
+      locations: Array.isArray(locationFilters) ? locationFilters.map(String).filter(Boolean) : [],
     };
-    const hasAny = payload.categories.length > 0 || payload.survivors.length > 0;
+    const hasAny =
+      payload.categories.length > 0 ||
+      payload.survivors.length > 0 ||
+      payload.locations.length > 0;
     setApplyingAll(true);
     try {
       await api("/dashboard/filters-all", {
@@ -342,7 +379,7 @@ export default function Dashboard({ navigate, user }) {
         },
       });
       reports.forEach((r) => writeCachedDashboardFilters(user?.id, r.key, payload));
-      updateHomeCache(payload.categories, payload.survivors);
+      updateHomeCache(payload.categories, payload.survivors, payload.locations);
     } finally {
       setApplyingAll(false);
     }
@@ -350,7 +387,7 @@ export default function Dashboard({ navigate, user }) {
 
   return (
     <section className="dashboard-home-section">
-      {showFloatingBanner && (categoryFilters.length > 0 || survivorFilters.length > 0) ? (
+      {showFloatingBanner && (categoryFilters.length > 0 || survivorFilters.length > 0 || locationFilters.length > 0) ? (
         <div
           className="report-sticky-filter-banner"
           style={{ top: `${stickyHeaderOffset + 6}px` }}
@@ -366,7 +403,11 @@ export default function Dashboard({ navigate, user }) {
               ·{" "}
               {survivorFilters.length
                 ? `${survivorFilters.length} ${survivorFilters.length === 1 ? "survivor" : "survivors"}`
-                : "All survivors"}
+                : "All survivors"}{" "}
+              ·{" "}
+              {locationFilters.length
+                ? `${locationFilters.length} ${locationFilters.length === 1 ? "location" : "locations"}`
+                : "All locations"}
             </span>
           </span>
           <button
@@ -430,14 +471,14 @@ export default function Dashboard({ navigate, user }) {
               <CheckCheck size={15} />
               {applyingAll ? "Applying…" : "Apply to all"}
             </button>
-            {categoryFilters.length > 0 || survivorFilters.length > 0 ? (
+            {categoryFilters.length > 0 || survivorFilters.length > 0 || locationFilters.length > 0 ? (
               <button
                 type="button"
                 className="secondary dashboard-filter-clear-btn"
                 onClick={handleResetFilters}
               >
                 <RotateCcw size={14} />
-                Reset filters ({categoryFilters.length + survivorFilters.length})
+                Reset filters ({categoryFilters.length + survivorFilters.length + locationFilters.length})
               </button>
             ) : null}
             <button
@@ -472,6 +513,15 @@ export default function Dashboard({ navigate, user }) {
                 options={survivorOptions}
                 selectedIds={survivorFilters}
                 onChange={handleSurvivorFiltersChange}
+              />
+
+              <SmartMultiSelect
+                label="Locations"
+                icon={MapPin}
+                placeholder="All locations included — click to select…"
+                options={locationOptions}
+                selectedIds={locationFilters}
+                onChange={handleLocationFiltersChange}
               />
             </div>
 

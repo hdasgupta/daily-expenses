@@ -537,6 +537,11 @@ export default function DashboardDetail({ navigate, user }) {
       .catch(() => {});
 
     if (report) {
+      api("/marketing-locations", { silent: true })
+        .then((locRes) => {
+          if (!cancelled) setLocations(Array.isArray(locRes) ? locRes : []);
+        })
+        .catch(() => {});
       api(`/dashboard/filters/${encodeURIComponent(report.key)}`, { silent: true })
         .then((saved) => {
           if (cancelled || !saved) return;
@@ -562,9 +567,9 @@ export default function DashboardDetail({ navigate, user }) {
   }, [reportKey, user?.id]);
 
   useEffect(() => {
-    const matchedId = findMatchingPresetId(filterPresets, categoryFilters, survivorFilters);
+    const matchedId = findMatchingPresetId(filterPresets, categoryFilters, survivorFilters, locationFilters);
     setSelectedPresetId(matchedId);
-  }, [filterPresets, categoryFilters, survivorFilters]);
+  }, [filterPresets, categoryFilters, survivorFilters, locationFilters]);
 
   useEffect(() => {
     return () => {
@@ -618,6 +623,7 @@ export default function DashboardDetail({ navigate, user }) {
           name: cleanName,
           categories: categoryFilters,
           survivors: survivorFilters,
+          locations: locationFilters,
         }),
         toast: { type: "success", message: `Saved filter "${cleanName}".` },
       });
@@ -705,8 +711,9 @@ export default function DashboardDetail({ navigate, user }) {
     () => ({
       categories: categoryFilters,
       survivors: survivorFilters,
+      locations: locationFilters,
     }),
-    [categoryFilters, survivorFilters],
+    [categoryFilters, survivorFilters, locationFilters],
   );
 
   const scheduleFilters = useMemo(() => {
@@ -1326,6 +1333,22 @@ export default function DashboardDetail({ navigate, user }) {
                 options={survivorOptions}
                 selectedIds={survivorFilters}
                 onChange={handleSurvivorFiltersChange}
+              />
+
+              <SmartMultiSelect
+                label="Locations"
+                icon={MapPin}
+                placeholder="All locations included — click to select…"
+                options={locations.map((l) => ({ id: String(l.id), label: l.name }))}
+                selectedIds={locationFilters}
+                onChange={(nextLocs) => {
+                  setLocationFilters(nextLocs);
+                  writeCachedDashboardFilters(user?.id, report.key, {
+                    categories: categoryFilters,
+                    survivors: survivorFilters,
+                    locations: nextLocs,
+                  });
+                }}
               />
             </div>
 

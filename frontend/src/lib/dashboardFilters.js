@@ -13,10 +13,10 @@ function dashboardPresetsCacheKey(userId) {
 }
 
 export function readCachedDashboardFilters(userId, reportKey) {
-  if (!reportKey) return { categories: [], survivors: [] };
+  if (!reportKey) return { categories: [], survivors: [], locations: [] };
   try {
     const raw = localStorage.getItem(dashboardFilterCacheKey(userId, reportKey));
-    if (!raw) return { categories: [], survivors: [] };
+    if (!raw) return { categories: [], survivors: [], locations: [] };
     const parsed = JSON.parse(raw);
     return {
       categories: Array.isArray(parsed?.categories)
@@ -25,9 +25,12 @@ export function readCachedDashboardFilters(userId, reportKey) {
       survivors: Array.isArray(parsed?.survivors)
         ? parsed.survivors.map(String).filter(Boolean)
         : [],
+      locations: Array.isArray(parsed?.locations)
+        ? parsed.locations.map(String).filter(Boolean)
+        : [],
     };
   } catch {
-    return { categories: [], survivors: [] };
+    return { categories: [], survivors: [], locations: [] };
   }
 }
 
@@ -42,6 +45,9 @@ export function writeCachedDashboardFilters(userId, reportKey, filters) {
           : [],
         survivors: Array.isArray(filters?.survivors)
           ? filters.survivors.map(String).filter(Boolean)
+          : [],
+        locations: Array.isArray(filters?.locations)
+          ? filters.locations.map(String).filter(Boolean)
           : [],
       }),
     );
@@ -78,13 +84,17 @@ function normalizedIdKey(list) {
     .join(",");
 }
 
-export function findMatchingPresetId(presets, categories, survivors) {
+export function findMatchingPresetId(presets, categories, survivors, locations = []) {
   if (!Array.isArray(presets) || !presets.length) return "";
   const catKey = normalizedIdKey(categories);
   const survKey = normalizedIdKey(survivors);
-  if (!catKey && !survKey) return "";
+  const locKey = normalizedIdKey(locations);
+  if (!catKey && !survKey && !locKey) return "";
   const match = presets.find(
-    (p) => normalizedIdKey(p?.categories) === catKey && normalizedIdKey(p?.survivors) === survKey,
+    (p) =>
+      normalizedIdKey(p?.categories) === catKey &&
+      normalizedIdKey(p?.survivors) === survKey &&
+      normalizedIdKey(p?.locations) === locKey,
   );
   return match?.id != null ? String(match.id) : "";
 }
