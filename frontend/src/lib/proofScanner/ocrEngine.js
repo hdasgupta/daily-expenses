@@ -31,7 +31,6 @@ async function recognizeCanvasWithMlKit(canvas) {
   };
 }
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 /* -------------------------------------------------------------------------- */
 /*  OCR Engine Lifecycle (Tesseract.js CDN + Warm Worker + Worker Pool)       */

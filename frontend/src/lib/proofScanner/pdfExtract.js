@@ -95,7 +95,7 @@ async function extractEmbeddedImageFromPdfToCanvas(arrayBuffer) {
     pdfDoc = await loadingTask.promise;
     page = await pdfDoc.getPage(1);
     const opList = await page.getOperatorList();
-    const { OPS } = pdfjsLib;
+    const { OPS } = (await loadPdfjs()) || {};
 
     let extractedCanvas = null;
     let bestArea = 0;
