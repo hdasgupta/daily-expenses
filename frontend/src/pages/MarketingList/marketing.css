@@ -211,15 +211,15 @@ html.dark .marketing-weekday-modal-option.is-active {
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
-button.marketing-aisle-toggle-btn.is-active,
-button.marketing-aisle-toggle-btn:active {
+button.marketing-aisle-toggle-btn.is-active:not(:disabled),
+button.marketing-aisle-toggle-btn:active:not(:disabled) {
   background: var(--primary, #1769aa) !important;
   border-color: var(--primary, #1769aa) !important;
   color: var(--btn-text, #ffffff) !important;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--primary, #1769aa) 35%, transparent);
 }
 
-button.marketing-aisle-toggle-btn:active {
+button.marketing-aisle-toggle-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
 

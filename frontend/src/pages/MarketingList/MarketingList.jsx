@@ -1,5 +1,6 @@
 import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
+import { usePaginationEnabled } from "../../hooks/usePaginationPreference";
 /**
  * @file frontend/src/pages/MarketingList/MarketingList.jsx
  * @description React page component for Marketing List.
@@ -1481,6 +1482,7 @@ export default function MarketingList({ user, navigate }) {
     () => filteredRows.filter((row) => row.status !== "pending"),
     [filteredRows],
   );
+  const paginationEnabled = usePaginationEnabled();
   const [groupByCategory, setGroupByCategory] = useState(() => {
     try {
       return localStorage.getItem("marketing-list:group-by-category:v1") === "true";
@@ -1488,9 +1490,11 @@ export default function MarketingList({ user, navigate }) {
       return false;
     }
   });
+  const effectiveGroupByCategory = !paginationEnabled && groupByCategory;
   const [collapsedAisles, setCollapsedAisles] = useState({});
 
   const toggleGroupByCategory = () => {
+    if (paginationEnabled) return;
     setGroupByCategory((prev) => {
       const next = !prev;
       try {
@@ -3194,17 +3198,20 @@ export default function MarketingList({ user, navigate }) {
             )}
             <button
               type="button"
-              className={`${groupByCategory ? "primary is-active" : "secondary"} marketing-aisle-toggle-btn`}
-              aria-pressed={groupByCategory}
+              className={`${effectiveGroupByCategory ? "primary is-active" : "secondary"} marketing-aisle-toggle-btn`}
+              disabled={paginationEnabled}
+              aria-pressed={effectiveGroupByCategory}
               onClick={toggleGroupByCategory}
               title={
-                groupByCategory
-                  ? "Switch back to flat list view"
-                  : "Group pending items by category / shop aisle with collapsible subtotals"
+                paginationEnabled
+                  ? "Turn off Pagination in Settings (Show all) to group by categories"
+                  : effectiveGroupByCategory
+                    ? "Switch back to flat list view"
+                    : "Group pending items by category with collapsible subtotals"
               }
             >
               <Layers size={15} />
-              <span>{groupByCategory ? "Grouped by Categories" : "Group by Categories"}</span>
+              <span>{effectiveGroupByCategory ? "Grouped by Categories" : "Group by Categories"}</span>
             </button>
             <button
               type="button"
@@ -3243,7 +3250,7 @@ export default function MarketingList({ user, navigate }) {
           </div>
         </div>
         {selectionControls("top")}
-        {!groupByCategory && (
+        {!effectiveGroupByCategory && (
           <Pagination
             page={safePage}
             setPage={setPage}
@@ -3259,7 +3266,7 @@ export default function MarketingList({ user, navigate }) {
               <span className="marketing-loading-mark" />
               Loading marketing list…
             </div>
-          ) : (groupByCategory ? filteredRows.length > 0 : visibleRows.length > 0) ? (
+          ) : (effectiveGroupByCategory ? filteredRows.length > 0 : visibleRows.length > 0) ? (
             (() => {
               const renderMarketingCard = (row) => {
                 const status =
@@ -3489,7 +3496,7 @@ export default function MarketingList({ user, navigate }) {
                 );
               };
 
-              if (!groupByCategory) {
+              if (!effectiveGroupByCategory) {
                 return (
                   <div className="marketing-item-grid" ref={listSwipeProps.rowsRef}>
                     {visibleRows.map(renderMarketingCard)}
@@ -3652,7 +3659,7 @@ export default function MarketingList({ user, navigate }) {
           )}
         </div>
         {selectionControls("bottom")}
-        {!groupByCategory && (
+        {!effectiveGroupByCategory && (
           <Pagination
             page={safePage}
             setPage={setPage}
