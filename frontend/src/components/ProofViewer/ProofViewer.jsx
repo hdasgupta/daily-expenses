@@ -26,107 +26,13 @@ import { openRemoteFile } from "../../lib/download";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
-const BACKEND_API_BASE_URL = "https://daily-expenses-8pbr.vercel.app/api";
-
-function isCapacitorNative() {
-  try {
-    if (typeof window === "undefined") return false;
-    if (Capacitor.isNativePlatform()) return true;
-    const ua = String(window.navigator?.userAgent || "").toLowerCase();
-    return ua.includes("android") && (ua.includes("wv") || ua.includes("capacitor"));
-  } catch {
-    return false;
-  }
-}
-
-function getApiBaseUrl() {
-  const configured = String(import.meta.env.VITE_API_BASE_URL || "").trim();
-  const isNative = isCapacitorNative();
-  const isVercelWeb =
-    !isNative &&
-    typeof window !== "undefined" &&
-    /\.vercel\.app$/i.test(String(window.location?.hostname || ""));
-  if (isVercelWeb) return "/api";
-  if (configured) return configured.replace(/\/$/, "");
-  return isNative || import.meta.env.PROD ? BACKEND_API_BASE_URL : "/api";
-}
-
-function isPdfBytes(bytes) {
-  if (!bytes || bytes.length < 4) return false;
-  // %PDF
-  return bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
-}
-
-function blobToBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = String(reader.result || "");
-      const idx = result.indexOf(",");
-      resolve(idx >= 0 ? result.slice(idx + 1) : result);
-    };
-    reader.onerror = () => reject(reader.error || new Error("Unable to read file."));
-    reader.readAsDataURL(blob);
-  });
-}
-
-function PdfPageCanvas({ pdfDoc, pageNumber, scale, rotation, registerRef }) {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let renderTask = null;
-
-    const renderPage = async () => {
-      if (!pdfDoc || typeof pdfDoc.getPage !== "function") return;
-      const page = await pdfDoc.getPage(pageNumber);
-      if (cancelled || !canvasRef.current) return;
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      const viewport = page.getViewport({ scale, rotation });
-      const canvas = canvasRef.current;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      canvas.width = Math.floor(viewport.width * dpr);
-      canvas.height = Math.floor(viewport.height * dpr);
-      canvas.style.width = `${Math.floor(viewport.width)}px`;
-      canvas.style.height = `${Math.floor(viewport.height)}px`;
-
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      renderTask = page.render({ canvasContext: ctx, viewport });
-      await renderTask.promise;
-    };
-
-    renderPage().catch((err) => {
-      if (err?.name !== "RenderingCancelledException") {
-        // Ignore cancelled renders on zoom/rotate
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      if (renderTask && typeof renderTask.cancel === "function") {
-        try {
-          renderTask.cancel();
-        } catch {
-          // Ignore
-        }
-      }
-    };
-  }, [pdfDoc, pageNumber, scale, rotation]);
-
-  return (
-    <div
-      className="pdf-viewer-page-wrap"
-      ref={(el) => registerRef(pageNumber, el)}
-      data-page={pageNumber}
-    >
-      <canvas ref={canvasRef} className="pdf-viewer-canvas" />
-      <span className="pdf-viewer-page-badge">Page {pageNumber}</span>
-    </div>
-  );
-}
+import {
+  blobToBase64,
+  getApiBaseUrl,
+  isCapacitorNative,
+  isPdfBytes,
+} from "./proofViewerHelpers";
+import ProofViewerViewport from "./ProofViewerViewport";
 
 export default function ProofViewer({
   url = "",
@@ -558,59 +464,24 @@ export default function ProofViewer({
           </div>
         ) : null}
 
-        <div
-          className="pdf-viewer-viewport"
-          ref={viewportRef}
-          onScroll={handleScroll}
-          onTouchStart={handleViewportTouchStart}
-          onTouchMove={handleViewportTouchMove}
-          onTouchEnd={handleViewportTouchEnd}
-        >
-          {loading ? <div className="empty-card">Loading proof PDF…</div> : null}
-
-          {!loading && error ? (
-            <div className="notice error-notice" style={{ width: "100%" }}>
-              <p style={{ marginTop: 0 }}>{error}</p>
-              {url ? (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => void openRemoteFile(url, fileName)}
-                >
-                  <ExternalLink size={15} /> Open Externally
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {!loading && !error && pdfDoc
-            ? Array.from({ length: numPages }, (_, idx) => idx + 1).map((pageNum) => (
-                <PdfPageCanvas
-                  key={`${pageNum}-${rotation}`}
-                  pdfDoc={pdfDoc}
-                  pageNumber={pageNum}
-                  scale={scale}
-                  rotation={rotation}
-                  registerRef={registerPageRef}
-                />
-              ))
-            : null}
-
-          {!loading && !error && imageObjectUrl ? (
-            <div className="pdf-viewer-image-wrap">
-              <img
-                src={imageObjectUrl}
-                alt={title}
-                style={{
-                  transform: `scale(${scale}) rotate(${rotation}deg)`,
-                  transformOrigin: "center center",
-                  maxWidth: "100%",
-                  borderRadius: 8,
-                }}
-              />
-            </div>
-          ) : null}
-        </div>
+        <ProofViewerViewport
+          viewportRef={viewportRef}
+          handleScroll={handleScroll}
+          handleViewportTouchStart={handleViewportTouchStart}
+          handleViewportTouchMove={handleViewportTouchMove}
+          handleViewportTouchEnd={handleViewportTouchEnd}
+          loading={loading}
+          error={error}
+          url={url}
+          fileName={fileName}
+          pdfDoc={pdfDoc}
+          numPages={numPages}
+          rotation={rotation}
+          scale={scale}
+          registerPageRef={registerPageRef}
+          imageObjectUrl={imageObjectUrl}
+          title={title}
+        />
       </div>
     </Modal>
   );

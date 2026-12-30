@@ -18,37 +18,8 @@ import {
   isValidCoordinates,
 } from "../../lib/locationTracker";
 
-const TABLE_PAGE_NAMES = {
-  marketing_list_items: "Marketing List",
-  expenses: "Add Expenses",
-  inventory_transactions: "Inventory",
-  food_chart_entries: "Diet Chart",
-};
-
-const ACTION_BADGE_STYLE = {
-  ADD: { background: "rgba(34, 197, 94, 0.16)", color: "#4ade80", border: "1px solid rgba(34, 197, 94, 0.35)" },
-  MODIFY: { background: "rgba(250, 204, 21, 0.16)", color: "#facc15", border: "1px solid rgba(250, 204, 21, 0.35)" },
-  DELETE: { background: "rgba(248, 113, 113, 0.16)", color: "#f87171", border: "1px solid rgba(248, 113, 113, 0.35)" },
-};
-
-function formatDateTime(value) {
-  if (!value) return "—";
-  try {
-    return new Date(value).toLocaleString("en-IN", {
-      timeZone: "Asia/Kolkata",
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      fractionalSecondDigits: 3,
-      hour12: true,
-    });
-  } catch {
-    return String(value);
-  }
-}
+import { ACTION_BADGE_STYLE, TABLE_PAGE_NAMES, formatDateTime } from "./eventsHelpers";
+import EventsHeader from "./EventsHeader";
 
 export default function Events({ user } = {}) {
   const [events, setEvents] = useState([]);
@@ -245,64 +216,14 @@ export default function Events({ user } = {}) {
 
   return (
     <div className="page-stack">
-      {showStickyFilters ? (
-        <div
-          className="report-sticky-filter-banner"
-          style={{ top: `${stickyTopOffset}px`, cursor: "pointer" }}
-          role="button"
-          tabIndex={0}
-          onClick={scrollToFilters}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              scrollToFilters();
-            }
-          }}
-          title="Tap to jump back to filters"
-        >
-          <Filter size={15} />
-          <span
-            style={{
-              whiteSpace: "normal",
-              overflow: "visible",
-              textOverflow: "clip",
-              wordBreak: "break-word",
-              lineHeight: 1.35,
-            }}
-          >
-            {stickyFilterSummaryText}
-          </span>
-        </div>
-      ) : null}
-      <div
-        className="page-header"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
-          <h1 style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: 0 }}>
-            <Activity size={20} /> Activities
-          </h1>
-          <p className="muted" style={{ margin: "4px 0 0" }}>
-            Live scan of Marketing List, Expenses, Inventory, and Diet Chart tables (latest on top).
-          </p>
-        </div>
-        <button
-          type="button"
-          className="secondary"
-          disabled={loading}
-          onClick={() => void loadEvents()}
-          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-        >
-          <RefreshCw size={15} className={loading ? "spin" : ""} />
-          {loading ? "Loading…" : "Refresh"}
-        </button>
-      </div>
+      <EventsHeader
+        showStickyFilters={showStickyFilters}
+        stickyTopOffset={stickyTopOffset}
+        scrollToFilters={scrollToFilters}
+        stickyFilterSummaryText={stickyFilterSummaryText}
+        loading={loading}
+        loadEvents={loadEvents}
+      />
 
       <div
         ref={filterCardRef}

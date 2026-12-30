@@ -9,6 +9,7 @@ import { AlertTriangle, PackageMinus, Plus, Trash2, ArrowLeft, RefreshCw } from 
 import { api, showToast } from "../../lib/api";
 import "../../pages/DietChart/dietChart.css";
 import "./missingStockOutBlocker.css";
+import MissingRecipeList from "./MissingRecipeList";
 
 function fmtDate(iso) {
   const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -309,40 +310,13 @@ export default function MissingStockOutBlocker({ user, path }) {
           {error ? <div className="notice error-notice">{error}</div> : null}
 
           {!activeEntry ? (
-            <div className="msob-list">
-              {missingRecipes.map((entry) => (
-                <div key={entry.entryId} className="msob-row">
-                  <div className="msob-row-info">
-                    <span className="msob-row-name">{entry.recipeName}</span>
-                    <span className="msob-row-meta">
-                      {fmtDate(entry.chartDate)} · {entry.meal} · {entry.locationName}
-                    </span>
-                  </div>
-                  <div className="msob-row-actions">
-                    <button
-                      type="button"
-                      className="msob-icon-btn is-fill"
-                      title={`Fill actual stock-out for ${entry.recipeName}`}
-                      aria-label={`Fill actual stock-out for ${entry.recipeName}`}
-                      disabled={Boolean(removingId)}
-                      onClick={() => void openStockOutForm(entry)}
-                    >
-                      <PackageMinus size={17} />
-                    </button>
-                    <button
-                      type="button"
-                      className="msob-icon-btn is-remove"
-                      title={`Remove ${entry.recipeName} from diet chart`}
-                      aria-label={`Remove ${entry.recipeName} from diet chart`}
-                      disabled={removingId === entry.entryId}
-                      onClick={() => void removeRecipeFromChart(entry)}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <MissingRecipeList
+              missingRecipes={missingRecipes}
+              fmtDate={fmtDate}
+              removingId={removingId}
+              openStockOutForm={openStockOutForm}
+              removeRecipeFromChart={removeRecipeFromChart}
+            />
           ) : entryLoading ? (
             <p className="muted" style={{ margin: 0 }}>
               Loading last stock out items…
