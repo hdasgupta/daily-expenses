@@ -205,5 +205,6 @@ export function InventoryConfirmModals(props) {
           }
         }}
       />
+    </>
   );
 }
