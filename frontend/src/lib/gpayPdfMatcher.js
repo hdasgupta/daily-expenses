@@ -565,6 +565,153 @@ export async function scanUnlinkedGpayPdfs({
 }
 
 
+function pdfImageObjToCanvas(imgObj) {
+  if (!imgObj) return null;
+  const width = Number(imgObj.width || imgObj.bitmap?.width || 0);
+  const height = Number(imgObj.height || imgObj.bitmap?.height || 0);
+  if (width <= 0 || height <= 0) return null;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+
+  if (imgObj.bitmap) {
+    ctx.drawImage(imgObj.bitmap, 0, 0, width, height);
+    return canvas;
+  }
+
+  if (
+    typeof HTMLImageElement !== "undefined" &&
+    (imgObj instanceof HTMLImageElement || imgObj instanceof HTMLCanvasElement)
+  ) {
+    ctx.drawImage(imgObj, 0, 0, width, height);
+    return canvas;
+  }
+
+  const data = imgObj.data;
+  if (!data || !data.length) return null;
+
+  const imageData = ctx.createImageData(width, height);
+  const out = imageData.data;
+  const pixelCount = width * height;
+
+  if (data.length === pixelCount * 4) {
+    out.set(data);
+  } else if (data.length === pixelCount * 3) {
+    for (let s = 0, d = 0; s < data.length; s += 3, d += 4) {
+      out[d] = data[s];
+      out[d + 1] = data[s + 1];
+      out[d + 2] = data[s + 2];
+      out[d + 3] = 255;
+    }
+  } else if (data.length === pixelCount) {
+    for (let s = 0, d = 0; s < data.length; s += 1, d += 4) {
+      const v = data[s];
+      out[d] = v;
+      out[d + 1] = v;
+      out[d + 2] = v;
+      out[d + 3] = 255;
+    }
+  } else {
+    return null;
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+  return canvas;
+}
+
+async function extractOnlyImageFromPdfToCanvas(arrayBuffer) {
+  const loadingTask = pdfjsLib.getDocument({
+    data: arrayBuffer,
+    disableAutoFetch: true,
+    disableStream: true,
+  });
+  let pdfDoc = null;
+  let page = null;
+  try {
+    pdfDoc = await loadingTask.promise;
+    page = await pdfDoc.getPage(1);
+    const opList = await page.getOperatorList();
+    const { OPS } = pdfjsLib;
+
+    let extractedCanvas = null;
+    let bestArea = 0;
+
+    for (let i = 0; i < opList.fnArray.length; i += 1) {
+      const fn = opList.fnArray[i];
+      const args = opList.argsArray[i];
+      let candidateObj = null;
+
+      if (fn === OPS.paintInlineImageXObject && args?.[0]) {
+        candidateObj = args[0];
+      } else if (
+        (fn === OPS.paintImageXObject ||
+          fn === OPS.paintImageXObjectRepeat ||
+          fn === OPS.paintJpegXObject) &&
+        args?.[0]
+      ) {
+        const imgName = String(args[0]);
+        const store = imgName.startsWith("g_") ? page.commonObjs : page.objs;
+        candidateObj = await new Promise((resolve) => {
+          let done = false;
+          const timer = setTimeout(() => {
+            if (!done) {
+              done = true;
+              resolve(null);
+            }
+          }, 2500);
+          try {
+            store.get(imgName, (obj) => {
+              if (!done) {
+                done = true;
+                clearTimeout(timer);
+                resolve(obj || null);
+              }
+            });
+          } catch {
+            if (!done) {
+              done = true;
+              clearTimeout(timer);
+              resolve(null);
+            }
+          }
+        });
+      }
+
+      if (candidateObj) {
+        const c = pdfImageObjToCanvas(candidateObj);
+        if (c) {
+          const area = c.width * c.height;
+          if (area > bestArea) {
+            releaseCanvas(extractedCanvas);
+            extractedCanvas = c;
+            bestArea = area;
+          } else {
+            releaseCanvas(c);
+          }
+        }
+      }
+    }
+
+    return extractedCanvas;
+  } finally {
+    try {
+      if (page) page.cleanup();
+    } catch {}
+    try {
+      if (pdfDoc) {
+        await pdfDoc.cleanup();
+        await pdfDoc.destroy();
+      }
+    } catch {}
+    try {
+      await loadingTask.destroy();
+    } catch {}
+  }
+}
+
 export async function scanProofPdfAmounts({
   items = [],
   recognizeCanvas,
@@ -585,7 +732,7 @@ export async function scanProofPdfAmounts({
 
   const processOne = async (item, recognizeFn) => {
     if (isCancelled?.()) return;
-    let pageCanvas = null;
+    let imageCanvas = null;
     let ocrCanvas = null;
     let arrayBuffer = null;
     let amount = null;
@@ -594,45 +741,27 @@ export async function scanProofPdfAmounts({
       arrayBuffer = await fetchApiArrayBuffer(`/expenses/${encodeURIComponent(item.expenseId)}/proof-file`);
       if (isCancelled?.()) return;
 
-      // Fast path: check embedded PDF text first
-      let embeddedText = "";
-      try {
-        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
-        const pdf = await loadingTask.promise;
-        const page = await pdf.getPage(1);
-        const textContent = await page.getTextContent();
-        embeddedText = (textContent?.items || [])
-          .map((it) => String(it?.str || ""))
-          .join(" ")
-          .trim();
-        await pdf.destroy();
-      } catch {
-        embeddedText = "";
+      // Extract the embedded image directly from the PDF (fallback to page 1 render only if none found)
+      imageCanvas = await extractOnlyImageFromPdfToCanvas(arrayBuffer.slice(0));
+      if (!imageCanvas && !isCancelled?.()) {
+        imageCanvas = await renderPdfPage1ToCanvas(arrayBuffer);
       }
+      arrayBuffer = null;
 
-      if (embeddedText) {
-        amount = extractAmountFallbackFromText(embeddedText);
-      }
+      if (imageCanvas && !isCancelled?.()) {
+        ocrCanvas = buildOcrPreparedCanvas(imageCanvas);
+        const targetForOcr = ocrCanvas || imageCanvas;
+        const ocrRes = await recognizeFn(targetForOcr);
+        const fullText = ocrRes?.data?.text || "";
+        releaseCanvas(ocrCanvas);
+        ocrCanvas = null;
 
-      // OCR fallback for scanned / screenshot PDFs (GPay, bills, receipts)
-      if (amount == null && !isCancelled?.()) {
-        pageCanvas = await renderPdfPage1ToCanvas(arrayBuffer);
-        arrayBuffer = null;
         if (!isCancelled?.()) {
-          ocrCanvas = buildOcrPreparedCanvas(pageCanvas);
-          const targetForOcr = ocrCanvas || pageCanvas;
-          const ocrRes = await recognizeFn(targetForOcr);
-          const fullText = [embeddedText, ocrRes?.data?.text || ""].filter(Boolean).join("\n");
-          releaseCanvas(ocrCanvas);
-          ocrCanvas = null;
-
-          if (!isCancelled?.()) {
-            const imgAmt =
-              typeof extractAmountFromImage === "function"
-                ? await extractAmountFromImage(pageCanvas, fullText, recognizeFn)
-                : null;
-            amount = imgAmt ?? extractAmountFallbackFromText(fullText);
-          }
+          const imgAmt =
+            typeof extractAmountFromImage === "function"
+              ? await extractAmountFromImage(imageCanvas, fullText, recognizeFn)
+              : null;
+          amount = imgAmt ?? extractAmountFallbackFromText(fullText);
         }
       }
     } catch {
@@ -640,7 +769,7 @@ export async function scanProofPdfAmounts({
     } finally {
       arrayBuffer = null;
       releaseCanvas(ocrCanvas);
-      releaseCanvas(pageCanvas);
+      releaseCanvas(imageCanvas);
     }
 
     if (!isCancelled?.()) {
