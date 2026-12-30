@@ -75,7 +75,8 @@ import { useInventoryLoaders } from "./useInventoryLoaders";
 import { InventoryFilterCard } from "./InventoryFilterCard";
 import { InventoryBalancesSection } from "./InventoryBalancesSection";
 import { InventoryTransactionsSection } from "./InventoryTransactionsSection";
-import { InventoryTxnModals } from "./InventoryTxnModals";
+import { InventoryMovementModal } from "./InventoryMovementModal";
+import { InventoryEditModals } from "./InventoryEditModals";
 import { InventoryConfirmModals } from "./InventoryConfirmModals";
 
 export default function Inventory({ user }) {
@@ -896,7 +897,8 @@ export default function Inventory({ user }) {
       <InventoryFilterCard {...filterCardProps} />
       <InventoryBalancesSection {...balancesSectionProps} />
       <InventoryTransactionsSection {...transactionsSectionProps} />
-      <InventoryTxnModals {...modalsProps} />
+      <InventoryMovementModal {...modalsProps} />
+      <InventoryEditModals {...modalsProps} />
       <InventoryConfirmModals {...modalsProps} />
     </div>
   );
