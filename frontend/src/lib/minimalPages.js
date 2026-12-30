@@ -161,3 +161,16 @@ export function isPageVisibleInMinimalView(
 
   return DEFAULT_MINIMAL_PATHS.has(cleanPath);
 }
+
+export function isMinimalPageForRole(pagePath, role, rules = null) {
+  const normPath = String(pagePath || "").trim();
+  const roleKey = String(role || "").trim().toLowerCase();
+  const source = rules || getCachedMinimalPagesRules();
+  const rolePaths = source?.[roleKey];
+  if (Array.isArray(rolePaths)) {
+    return rolePaths.includes(normPath);
+  }
+  return Array.isArray(DEFAULT_MINIMAL_PATHS?.[roleKey])
+    ? DEFAULT_MINIMAL_PATHS[roleKey].includes(normPath)
+    : false;
+}

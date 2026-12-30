@@ -278,3 +278,15 @@ export function resolveRolePageOverride(pagePath, role, rules, userId = null, us
   }
   return null;
 }
+
+export function isPageAllowedForRole(pagePath, role, rules = null, applicablePages = null) {
+  const normPath = String(pagePath || "").trim();
+  const roleKey = String(role || "").trim().toLowerCase();
+  if (!normPath) return false;
+  if (roleKey === "admin") return true;
+  if (Array.isArray(ALWAYS_ALLOWED_PAGES) && ALWAYS_ALLOWED_PAGES.includes(normPath)) return true;
+  if (Array.isArray(ADMIN_ONLY_PATHS) && ADMIN_ONLY_PATHS.includes(normPath)) return false;
+  const override = resolveRolePageOverride(normPath, roleKey, rules);
+  if (override !== null && override !== undefined) return Boolean(override);
+  return isPageEligibleForRole(normPath, roleKey, applicablePages);
+}

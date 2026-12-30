@@ -23,3 +23,10 @@ export function formatExpenseType(value) {
   if (normalized === "cash") return "Cash";
   return value ? String(value) : "—";
 }
+
+export function formatInventoryAmount(qty, unitName = "") {
+  const n = Number(qty);
+  const formatted = Number.isFinite(n) ? (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.00$/, "")) : "0";
+  const unit = String(unitName || "").trim();
+  return unit ? `${formatted} ${unit}` : formatted;
+}

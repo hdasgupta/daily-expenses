@@ -280,3 +280,8 @@ export function useHolidayHighlights(mainRef, path) {
     };
   }, [mainRef, path, holidays]);
 }
+
+export function useHolidaysList() {
+  const { holidays } = useHolidayHighlights();
+  return Array.isArray(holidays) ? holidays : [];
+}

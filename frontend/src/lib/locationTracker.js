@@ -445,3 +445,9 @@ export function describeAutoMatchReason(loc) {
   }
   return "Auto-selected default location";
 }
+
+export function formatDistanceKm(km) {
+  const n = Number(km);
+  if (!Number.isFinite(n) || n < 0) return "";
+  return formatDistanceLabel(n);
+}

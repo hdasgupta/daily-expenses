@@ -337,3 +337,30 @@ export default function AppUpdatePrompt() {
     </Modal>
   );
 }
+
+export function isAutoUpdateCheckEnabled() {
+  try {
+    const raw = localStorage.getItem(AUTO_UPDATE_STORAGE_KEY);
+    if (raw === null) return true;
+    return raw === "true" || raw === "1";
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoUpdateCheckEnabled(enabled) {
+  try {
+    localStorage.setItem(AUTO_UPDATE_STORAGE_KEY, enabled ? "true" : "false");
+    window.dispatchEvent(new CustomEvent(AUTO_UPDATE_CHANGED_EVENT, { detail: { enabled: Boolean(enabled) } }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function triggerManualUpdateCheck() {
+  try {
+    window.dispatchEvent(new CustomEvent("app:check-for-update", { detail: { manual: true } }));
+  } catch {
+    // ignore
+  }
+}
