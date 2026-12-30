@@ -263,6 +263,7 @@ export default function ReportDrilldown({ navigate }) {
                 <thead>
                   <tr>
                     <th>Date</th>
+                    <th>Location</th>
                     <th>Category</th>
                     <th>Item</th>
                     <th className="number-cell">Qty</th>
@@ -278,6 +279,7 @@ export default function ReportDrilldown({ navigate }) {
                   {data.rows.map((row, index) => (
                     <tr key={`${row.expense_id || row.id || index}-${index}`}>
                       <td>{formatDateKolkata(row.expense_date)}</td>
+                      <td>{row.location || "—"}</td>
                       <td>{row.category || "—"}</td>
                       <td>{row.item || "—"}</td>
                       <td className="number-cell">

@@ -17,8 +17,8 @@ import { reportSql } from "../../scripts/sql/reportSql.js";
 import { signedObjectUrl } from "./storageService.js";
 
 const groupable = new Set(Object.keys(reportSql.groupExpr));
-const rawSortable = new Set(["date", "category", "item", "survivor"]);
-const groupedSortable = new Set(["date", "survivor", "category", "item", "price", ...groupable]);
+const rawSortable = new Set(["date", "location", "category", "item", "survivor"]);
+const groupedSortable = new Set(["date", "location", "survivor", "category", "item", "price", ...groupable]);
 
 function cleanConfig(config = {}) {
   const filters = config.filters || {};
@@ -52,6 +52,9 @@ function cleanConfig(config = {}) {
         : [],
       categories: Array.isArray(filters.categories)
         ? [...new Set(filters.categories.map(String))]
+        : [],
+      locations: Array.isArray(filters.locations)
+        ? [...new Set(filters.locations.map(String))]
         : [],
       survivors: Array.isArray(filters.survivors)
         ? [...new Set(filters.survivors.map(String))]
@@ -111,6 +114,11 @@ function addFilter(where, params, filters, alias) {
   if (filters.categories.length) {
     params.push(filters.categories);
     where.push(reportSql.filterCategories(alias, params.length));
+  }
+
+  if (filters.locations.length) {
+    params.push(filters.locations);
+    where.push(reportSql.filterLocations(alias, params.length));
   }
 
   if (filters.survivors.length) {
@@ -211,6 +219,7 @@ function reportRow(row) {
   return {
     expense_id: row.expense_id ?? row.id,
     expense_date: row.expense_date,
+    location: row.location || "Unassigned",
     category: row.category,
     item: row.item,
     quantity: row.quantity,
@@ -317,6 +326,7 @@ export async function runReport(input) {
         totalPages,
         columns: [
           "expense_date",
+          "location",
           "category",
           "item",
           "quantity",
@@ -430,6 +440,9 @@ export async function runReport(input) {
 
   if (config.groupBy.includes("category")) {
     groupSelect.push("MIN(category_id) AS category_id");
+  }
+  if (config.groupBy.includes("location")) {
+    groupSelect.push("MIN(location_id) AS location_id");
   }
   if (config.groupBy.includes("survivor")) {
     groupSelect.push("MIN(survivor_id) AS survivor_id");
@@ -586,7 +599,7 @@ export async function buildReportPdfData(config = {}) {
     summarise: false,
     groupBy: ["survivor"],
     sortColumns: (Array.isArray(config.sortColumns) ? config.sortColumns : [])
-      .filter((item) => ["date", "category", "item", "survivor"].includes(item?.column))
+      .filter((item) => ["date", "location", "category", "item", "survivor"].includes(item?.column))
       .map((item) => ({
         column: item.column,
         direction: item.direction === "desc" ? "desc" : "asc",

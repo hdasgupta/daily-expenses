@@ -61,6 +61,7 @@ const GROUP_OPTIONS = [
   ["week", "Week"],
   ["month", "Month"],
   ["year", "Year"],
+  ["location", "Location"],
   ["category", "Category"],
   ["item", "Item"],
   ["survivor", "Survivor"],
@@ -68,6 +69,7 @@ const GROUP_OPTIONS = [
 
 const SORT_OPTIONS = [
   ["date", "Date"],
+  ["location", "Location"],
   ["category", "Category"],
   ["item", "Item"],
   ["survivor", "Survivor"],
@@ -75,6 +77,7 @@ const SORT_OPTIONS = [
 
 const GROUP_SORT_BASE_OPTIONS = [
   ["date", "Date"],
+  ["location", "Location"],
   ["survivor", "Survivor"],
   ["category", "Category"],
   ["item", "Item"],
@@ -84,6 +87,7 @@ const GROUP_SORT_BASE_OPTIONS = [
 const FILTER_OPTIONS = [
   ["date", "Date / range / month / year"],
   ["hasProof", "Has proof"],
+  ["locations", "Location"],
   ["categories", "Category"],
   ["survivors", "Survivors"],
 ];
@@ -101,6 +105,7 @@ const initialConfig = {
     hasProof: "",
     categoryItems: [],
     categories: [],
+    locations: [],
     survivors: [],
   },
 
@@ -119,6 +124,7 @@ function normalizeLoaded(config = {}) {
     : [
         ...(config.dateFilterType && config.dateFilterType !== "none" ? ["date"] : []),
         ...(config.filters?.hasProof ? ["hasProof"] : []),
+        ...(config.filters?.locations?.length ? ["locations"] : []),
         ...(config.filters?.categories?.length ? ["categories"] : []),
         ...(config.filters?.categoryItems?.length ? ["categoryItems"] : []),
         ...(config.filters?.survivors?.length ? ["survivors"] : []),
@@ -139,6 +145,7 @@ function normalizeLoaded(config = {}) {
         ? config.filters.categoryItems
         : [],
       categories: Array.isArray(config.filters?.categories) ? config.filters.categories : [],
+      locations: Array.isArray(config.filters?.locations) ? config.filters.locations : [],
       survivors: Array.isArray(config.filters?.survivors) ? config.filters.survivors : [],
     },
 
@@ -553,6 +560,7 @@ export default function Reports({ user, navigate }) {
   const [items, setItems] = useState([]);
 
   const [survivors, setSurvivors] = useState([]);
+  const [locations, setLocations] = useState([]);
 
   const [filterModal, setFilterModal] = usePersistedModalState("filterModal", false);
 
@@ -822,6 +830,12 @@ export default function Reports({ user, navigate }) {
       });
       filterChips.push({ label: "Items", value: labels.join(", ") });
     }
+    if (Array.isArray(f.locations) && f.locations.length) {
+      const names = f.locations.map(
+        (id) => locations.find((l) => String(l.id) === String(id))?.name || `Location ${id}`,
+      );
+      filterChips.push({ label: "Locations", value: names.join(", ") });
+    }
     if (Array.isArray(f.survivors) && f.survivors.length) {
       const names = f.survivors.map(
         (id) => survivors.find((s) => String(s.id) === String(id))?.full_name || `Survivor ${id}`,
@@ -1000,10 +1014,14 @@ export default function Reports({ user, navigate }) {
       api("/meta/survivors", {
         loadingMessage: "Loading report survivors…",
       }),
+      api("/marketing-locations", {
+        loadingMessage: "Loading report locations…",
+      }).catch(() => []),
     ])
-      .then(([cats, surv]) => {
+      .then(([cats, surv, locs]) => {
         setCategories(cats);
         setSurvivors(surv);
+        setLocations(Array.isArray(locs) ? locs : []);
       })
       .catch(() => {});
   }, []);
@@ -1101,6 +1119,11 @@ export default function Reports({ user, navigate }) {
         if (catNames.length) parts.push(`Category: ${catNames.join(", ")}`);
         if (itemNames.length) parts.push(`Items: ${itemNames.join(", ")}`);
         if (!catNames.length && !itemNames.length) parts.push("Category: None");
+      } else if (type === "locations") {
+        const locNames = (config.filters.locations || []).map(
+          (id) => locations.find((l) => String(l.id) === String(id))?.name || id,
+        );
+        parts.push(locNames.length ? `Locations: ${locNames.join(", ")}` : "Locations: None");
       } else if (type === "survivors") {
         const survNames = (config.filters.survivors || []).map(
           (id) => survivors.find((s) => String(s.id) === String(id))?.full_name || id,
@@ -1110,7 +1133,7 @@ export default function Reports({ user, navigate }) {
     }
     parts.push(groupText);
     return parts.join(" · ");
-  }, [config, categoryOptions, categoryItemOptions, survivors]);
+  }, [config, categoryOptions, categoryItemOptions, locations, survivors]);
 
   const addFilter = () => {
     if (!filterType || config.activeFilters.includes(filterType)) {
@@ -1165,6 +1188,13 @@ export default function Reports({ user, navigate }) {
         next.filters = {
           ...next.filters,
           categories: [],
+        };
+      }
+
+      if (type === "locations") {
+        next.filters = {
+          ...next.filters,
+          locations: [],
         };
       }
 
@@ -1751,6 +1781,7 @@ export default function Reports({ user, navigate }) {
                   setFilter={setFilter}
                   categoryItemOptions={categoryItemOptions}
                   categoryOptions={categoryOptions}
+                  locations={locations}
                   survivors={survivors}
                   onRemove={() => removeFilter(type)}
                 />
@@ -2938,6 +2969,7 @@ function FilterCard({
   setFilter,
   categoryItemOptions,
   categoryOptions,
+  locations = [],
   survivors,
   onRemove,
 }) {
@@ -3113,6 +3145,32 @@ function FilterCard({
                     ...(Array.isArray(config.filters.categoryItems)
                       ? config.filters.categoryItems
                       : []),
+                    String(value),
+                  ],
+            )
+          }
+        />
+      ) : null}
+
+      {type === "locations" ? (
+        <MultiPicker
+          label="Location"
+          options={locations.map((loc) => ({
+            value: loc.id,
+            label: loc.name,
+          }))}
+          selected={Array.isArray(config.filters.locations) ? config.filters.locations : []}
+          onToggle={(value) =>
+            setFilter(
+              "locations",
+              (Array.isArray(config.filters.locations) ? config.filters.locations : []).includes(
+                String(value),
+              )
+                ? (Array.isArray(config.filters.locations) ? config.filters.locations : []).filter(
+                    (item) => item !== String(value),
+                  )
+                : [
+                    ...(Array.isArray(config.filters.locations) ? config.filters.locations : []),
                     String(value),
                   ],
             )

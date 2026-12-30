@@ -23,6 +23,8 @@ export const reportSql = {
       e.comment,
       (e.proof_key IS NOT NULL) AS has_proof,
       e.proof_key,
+      e.location_id,
+      COALESCE(ml.name, 'Unassigned') AS location,
       c.name AS category,
       COALESCE(i.name, e.other_item, 'Total') AS item,
       u.name AS unit,
@@ -45,6 +47,8 @@ export const reportSql = {
       ON es.expense_id = e.id
     LEFT JOIN public.survivors s
       ON s.id = es.survivor_id
+    LEFT JOIN public.marketing_locations ml
+      ON ml.id = e.location_id
   )`,
 
   /*
@@ -66,6 +70,8 @@ export const reportSql = {
       e.comment,
       (e.proof_key IS NOT NULL) AS has_proof,
       e.proof_key,
+      e.location_id,
+      COALESCE(ml.name, 'Unassigned') AS location,
       c.name AS category,
       COALESCE(i.name, e.other_item, 'Total') AS item,
       u.name AS unit,
@@ -105,13 +111,16 @@ export const reportSql = {
       ON es.expense_id = e.id
     LEFT JOIN public.survivors s
       ON s.id = es.survivor_id
+    LEFT JOIN public.marketing_locations ml
+      ON ml.id = e.location_id
     WHERE COALESCE(e.is_deleted, FALSE) = FALSE
-    GROUP BY e.id, e.expense_type, c.name, i.name, u.name
+    GROUP BY e.id, e.expense_type, c.name, i.name, u.name, ml.name
   )`,
 
   rawSelectPerSurvivor: `
     id AS expense_id,
     expense_date,
+    location,
     category,
     item,
     quantity,
@@ -156,6 +165,7 @@ export const reportSql = {
   rawSelectPerExpense: `
     id AS expense_id,
     expense_date,
+    location,
     category,
     item,
     quantity,
@@ -217,6 +227,7 @@ export const reportSql = {
   filterSearch: (alias, index) => `(
     COALESCE(${alias}.category, '') ILIKE $${index}
     OR COALESCE(${alias}.item, '') ILIKE $${index}
+    OR COALESCE(${alias}.location, '') ILIKE $${index}
     OR COALESCE(${alias}.survivor, '') ILIKE $${index}
     OR COALESCE(${alias}.comment, '') ILIKE $${index}
     OR COALESCE(${alias}.unit, '') ILIKE $${index}
@@ -304,6 +315,7 @@ export const reportSql = {
 
   filterSurvivors: (alias, index) => `${alias}.survivor_ids && $${index}::bigint[]`,
   filterCategories: (alias, index) => `${alias}.category_id = ANY($${index}::bigint[])`,
+  filterLocations: (alias, index) => `${alias}.location_id = ANY($${index}::bigint[])`,
   order: (expr, dir) => `${expr} ${dir}`,
   defaultRawOrder: "expense_date DESC, id DESC",
 
@@ -312,6 +324,7 @@ export const reportSql = {
     week: "(((now() AT TIME ZONE 'Asia/Kolkata')::date - 7) - (FLOOR((((now() AT TIME ZONE 'Asia/Kolkata')::date - 1 - expense_date)::numeric) / 7)::int * 7))::date",
     month: "date_trunc('month', expense_date)::date",
     year: "extract(year from expense_date)::int",
+    location: "location",
     category: "category",
     item: "item",
     survivor: "survivor",
