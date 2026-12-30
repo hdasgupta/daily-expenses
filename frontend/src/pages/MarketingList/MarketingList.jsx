@@ -3204,7 +3204,7 @@ export default function MarketingList({ user, navigate }) {
               }
             >
               <Layers size={15} />
-              <span>{groupByCategory ? "Grouped by Aisle" : "Group by Aisle"}</span>
+              <span>{groupByCategory ? "Grouped by Categories" : "Group by Categories"}</span>
             </button>
             <button
               type="button"
