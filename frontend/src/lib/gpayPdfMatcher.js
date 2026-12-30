@@ -119,12 +119,17 @@ export function extractPaymentDateFromText(rawText) {
 
 function extractAmountFallbackFromText(rawText) {
   const text = String(rawText || "");
-  const m = /payment\s+of\s+[₹$%?ftzFrR]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+completed/i.exec(
-    text,
-  );
-  if (m) {
-    const val = Number(m[1].replace(/,/g, ""));
-    if (Number.isFinite(val) && val > 0 && val <= 10000000) return val;
+  const patterns = [
+    /payment\s+of\s+[₹$%?ftzFrR]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s+completed/i,
+    /(?:grand\s*total|net\s*(?:amount|payable)|total\s*(?:amount|payable|paid)|amount\s*paid|bill\s*amount)\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i,
+    /(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i,
+  ];
+  for (const re of patterns) {
+    const m = re.exec(text);
+    if (m) {
+      const val = Number(m[1].replace(/,/g, ""));
+      if (Number.isFinite(val) && val > 0 && val <= 10000000) return val;
+    }
   }
   return null;
 }
@@ -586,7 +591,7 @@ export async function scanProofPdfAmounts({
     let amount = null;
 
     try {
-      arrayBuffer = await fetchApiArrayBuffer(`/expenses/${encodeURIComponent(item.expenseId)}/proof`);
+      arrayBuffer = await fetchApiArrayBuffer(`/expenses/${encodeURIComponent(item.expenseId)}/proof-file`);
       if (isCancelled?.()) return;
 
       // Fast path: check embedded PDF text first

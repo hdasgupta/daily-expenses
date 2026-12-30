@@ -3955,21 +3955,50 @@ export default function Expense({ user } = {}) {
                       })}
                     </tbody>
                     <tfoot>
-                      <tr>
-                        <th colSpan={2}>All Groups Total</th>
-                        <th>
-                          ₹
-                          {dedupeData.groups
-                            .reduce(
-                              (sum, g) =>
-                                sum +
-                                (g.expenses || []).reduce((s, ex) => s + Number(ex.amount || 0), 0),
-                              0,
-                            )
-                            .toFixed(2)}
-                        </th>
-                        <th colSpan={3} />
-                      </tr>
+                      {(() => {
+                        const allGroupsExpTotal = dedupeData.groups.reduce(
+                          (sum, g) =>
+                            sum +
+                            (g.expenses || []).reduce((s, ex) => s + Number(ex.amount || 0), 0),
+                          0,
+                        );
+                        const anyLoading = dedupeData.groups.some(
+                          (g) => dedupePdfAmounts[g.sha256]?.status === "loading",
+                        );
+                        const scannedVals = dedupeData.groups
+                          .map((g) => dedupePdfAmounts[g.sha256]?.amount)
+                          .filter((v) => v != null && Number.isFinite(Number(v)));
+                        const allGroupsPdfTotal = scannedVals.reduce((s, v) => s + Number(v), 0);
+                        const hasAnyPdf = scannedVals.length > 0;
+                        const totalMismatch =
+                          hasAnyPdf && Math.abs(allGroupsPdfTotal - allGroupsExpTotal) >= 0.01;
+                        return (
+                          <tr>
+                            <th colSpan={2}>All Groups Total</th>
+                            <th>₹{allGroupsExpTotal.toFixed(2)}</th>
+                            <th>
+                              {anyLoading ? (
+                                <span className="muted" style={{ fontSize: "0.8rem" }}>
+                                  Reading…
+                                </span>
+                              ) : hasAnyPdf ? (
+                                <span
+                                  style={{
+                                    color: totalMismatch
+                                      ? "var(--warning, #d97706)"
+                                      : "var(--success, #16a34a)",
+                                  }}
+                                >
+                                  ₹{allGroupsPdfTotal.toFixed(2)}
+                                </span>
+                              ) : (
+                                <span className="muted">—</span>
+                              )}
+                            </th>
+                            <th colSpan={2} />
+                          </tr>
+                        );
+                      })()}
                     </tfoot>
                   </table>
                 </div>
@@ -4098,24 +4127,50 @@ export default function Expense({ user } = {}) {
                       })}
                     </tbody>
                     <tfoot>
-                      <tr>
-                        <th colSpan={2}>All Shared PDFs Total</th>
-                        <th>
-                          ₹
-                          {dedupeData.sharedProofs
-                            .reduce(
-                              (sum, sp) =>
-                                sum +
-                                (sp.expenses || []).reduce(
-                                  (s, ex) => s + Number(ex.amount || 0),
-                                  0,
-                                ),
-                              0,
-                            )
-                            .toFixed(2)}
-                        </th>
-                        <th colSpan={3} />
-                      </tr>
+                      {(() => {
+                        const allSharedExpTotal = dedupeData.sharedProofs.reduce(
+                          (sum, sp) =>
+                            sum +
+                            (sp.expenses || []).reduce((s, ex) => s + Number(ex.amount || 0), 0),
+                          0,
+                        );
+                        const anyLoading = dedupeData.sharedProofs.some(
+                          (sp) => dedupePdfAmounts[sp.proofKey]?.status === "loading",
+                        );
+                        const scannedVals = dedupeData.sharedProofs
+                          .map((sp) => dedupePdfAmounts[sp.proofKey]?.amount)
+                          .filter((v) => v != null && Number.isFinite(Number(v)));
+                        const allSharedPdfTotal = scannedVals.reduce((s, v) => s + Number(v), 0);
+                        const hasAnyPdf = scannedVals.length > 0;
+                        const totalMismatch =
+                          hasAnyPdf && Math.abs(allSharedPdfTotal - allSharedExpTotal) >= 0.01;
+                        return (
+                          <tr>
+                            <th colSpan={2}>All Shared PDFs Total</th>
+                            <th>₹{allSharedExpTotal.toFixed(2)}</th>
+                            <th>
+                              {anyLoading ? (
+                                <span className="muted" style={{ fontSize: "0.8rem" }}>
+                                  Reading…
+                                </span>
+                              ) : hasAnyPdf ? (
+                                <span
+                                  style={{
+                                    color: totalMismatch
+                                      ? "var(--warning, #d97706)"
+                                      : "var(--success, #16a34a)",
+                                  }}
+                                >
+                                  ₹{allSharedPdfTotal.toFixed(2)}
+                                </span>
+                              ) : (
+                                <span className="muted">—</span>
+                              )}
+                            </th>
+                            <th colSpan={2} />
+                          </tr>
+                        );
+                      })()}
                     </tfoot>
                   </table>
                 </div>
