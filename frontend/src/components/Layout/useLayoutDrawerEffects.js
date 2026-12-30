@@ -3,7 +3,7 @@
  * @description Drawer slide/resize/auto-animate effects and live page-access rule sync listener.
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import autoAnimate from "@formkit/auto-animate";
 import { animateSlideFromLeft, createSlideFromLeftPlugin } from "../../lib/autoAnimatePlugins";
 import {
@@ -24,8 +24,6 @@ export function useLayoutDrawerEffects({
   setAccountMenuOpen,
   setDrawerTop,
   setOpen,
-  setPageAccessRules,
-  setUserPageAccessRules,
 }) {
   useEffect(() => {
     document.documentElement.classList.toggle("no-animations", !animationsEnabled);

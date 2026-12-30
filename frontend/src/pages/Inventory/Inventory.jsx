@@ -898,9 +898,6 @@ export default function Inventory({ user }) {
       <InventoryTransactionsSection {...transactionsSectionProps} />
       <InventoryTxnModals {...modalsProps} />
       <InventoryConfirmModals {...modalsProps} />
-          }
-        }}
-      />
     </div>
   );
 }

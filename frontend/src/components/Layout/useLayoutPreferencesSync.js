@@ -15,8 +15,7 @@ import {
   getCachedMinimalPagesRules,
   getCachedUserMinimalPagesRules,
 } from "../../lib/minimalPages";
-import AppUpdatePrompt, {
-
+import { isAutoUpdateCheckEnabled, setAutoUpdateCheckEnabled } from "../AppUpdatePrompt/AppUpdatePrompt";
 export function useLayoutPreferencesSync({
   user,
   activeBaseTheme,
