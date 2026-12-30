@@ -781,7 +781,10 @@ export async function scanProofPdfAmounts({
   try {
     if (pool && pool.size > 0) {
       const workerLoop = async (slotIndex) => {
-        const recognizeFn = (canvas) => pool.recognizeAt(slotIndex, canvas);
+        const recognizeFn = (canvas) =>
+          typeof pool.recognizeWith === "function"
+            ? pool.recognizeWith(slotIndex, canvas)
+            : recognizeCanvas(canvas);
         while (!isCancelled?.()) {
           const nextIdx = cursor;
           if (nextIdx >= items.length) break;
@@ -799,8 +802,8 @@ export async function scanProofPdfAmounts({
       }
     }
   } finally {
-    if (pool) {
-      await pool.terminate();
+    if (pool && typeof pool.terminateAll === "function") {
+      await pool.terminateAll();
     }
   }
 
