@@ -8,7 +8,7 @@ import Loader from "../Loader/Loader";
 import Toast from "../Toast/Toast";
 import ScreenMagnifier from "../ScreenMagnifier/ScreenMagnifier";
 import MandatoryFieldFeedback from "../MandatoryFieldFeedback/MandatoryFieldFeedback";
-import { clearStoredAuthenticatedPath } from "../../lib/navigation";
+import { clearStoredAuthenticatedPath } from "../../lib/navigationHistory";
 
 export default function NavigationDiagnostic({
   path,

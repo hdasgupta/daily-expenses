@@ -57,7 +57,7 @@ export function useLayoutPreferencesSync({
     }
   }, [rajaVisible]);
 
-  const [autoUpdateEnabled, setAutoUpdateEnabled] = useState(() => isAutoUpdateEnabled());
+  const [autoUpdateEnabled, setAutoUpdateEnabled] = useState(() => isAutoUpdateCheckEnabled());
   useEffect(() => {
     try {
       window.localStorage.setItem(AUTO_UPDATE_STORAGE_KEY, autoUpdateEnabled ? "true" : "false");

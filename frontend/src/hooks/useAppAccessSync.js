@@ -10,7 +10,6 @@ import {
   PAGE_ACCESS_CHANGED_EVENT,
   getCachedPageAccessRules,
   getCachedUserPageAccessRules,
-  resolveEffectivePageAccess,
   setCachedPageAccessRules,
   setCachedRoleApplicablePages,
   setCachedUserPageAccessRules,
@@ -22,8 +21,8 @@ import {
 import {
   getAccounts,
   getActiveAccountId,
-} from "../lib/accounts";
-import { currentLocation, storeAuthenticatedPath } from "../lib/navigation";
+} from "../lib/accountStore";
+import { currentLocation, storeAuthenticatedPath } from "../lib/navigationHistory";
 import { useAuthBootstrap } from "./useAuthBootstrap";
 import { useNavigationSync } from "./useNavigationSync";
 

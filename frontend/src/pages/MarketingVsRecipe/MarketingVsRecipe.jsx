@@ -20,7 +20,6 @@ import {
   recordLocationSelection,
 } from "../../lib/locationTracker";
 import { todayKolkata } from "../../utils/dates";
-import "./marketingVsRecipe.css";
 import {
   buildPurchasedMarketingItems,
   filterAndSortMarketingItems,
