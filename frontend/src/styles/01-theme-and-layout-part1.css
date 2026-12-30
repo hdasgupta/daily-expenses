@@ -95,6 +95,55 @@ body::before {
     0 0;
   background-repeat: no-repeat, repeat;
 }
+html:not(.no-animations) body::after {
+  content: "";
+  position: fixed;
+  inset: -16%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      42% 38% at 22% 24%,
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      38% 36% at 78% 26%,
+      color-mix(in srgb, var(--success) 13%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      44% 40% at 54% 78%,
+      color-mix(in srgb, var(--primary-deep, var(--primary)) 14%, transparent),
+      transparent 74%
+    );
+  opacity: 0.78;
+  will-change: transform, opacity;
+  animation: app-ambient-bg-drift 22s ease-in-out infinite alternate;
+}
+html.dark:not(.no-animations) body::after {
+  opacity: 0.55;
+}
+@keyframes app-ambient-bg-drift {
+  0% {
+    transform: translate3d(-2.5%, -1.8%, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(2.2%, 1.6%, 0) scale(1.045);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-1.4%, 2.4%, 0) scale(1.015);
+    opacity: 0.76;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.no-animations) body::after {
+    animation: none;
+    will-change: auto;
+  }
+}
 input,
 textarea,
 select,
