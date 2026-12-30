@@ -48,153 +48,21 @@ import {
   recordLocationSelection,
 } from "../../lib/locationTracker";
 
-const WEEKLY_RECIPE_COST_DRILLDOWN_KEY = "weekly_recipe_cost_drilldown_v1";
-const WEEKLY_RECIPE_COST_RETURN_KEY = "weekly_recipe_cost_return_state_v1";
-const WEEKLY_RECIPE_COST_ACTIVE_KEY = "weekly_recipe_cost_drilldown_active_v1";
-
-function consumeWeeklyRecipeCostReturnState() {
-  try {
-    if (sessionStorage.getItem(WEEKLY_RECIPE_COST_ACTIVE_KEY) !== "1") return null;
-    sessionStorage.removeItem(WEEKLY_RECIPE_COST_ACTIVE_KEY);
-    const raw = sessionStorage.getItem(WEEKLY_RECIPE_COST_RETURN_KEY);
-    sessionStorage.removeItem(WEEKLY_RECIPE_COST_RETURN_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-const PERIOD_CONFIG = {
-  daily: {
-    title: "Daily Diet Cost",
-    subtitle:
-      "Last 7 days analysis · Per-day recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
-    chartTitle: "Daily Diet Cost per Day",
-    tableTitle: "Daily Breakdown",
-    periodColLabel: "Date",
-    periodFilterLabel: "Date",
-    latestCardLabel: "Latest Day Avg / Day",
-    countCardLabel: "Days Analyzed",
-    totalColLabel: "Total Day Cost",
-    avgColLabel: "Day Diet Cost",
-    emptyText: "No Diet Chart data for the selected range.",
-  },
-  weekly: {
-    title: "Weekly Diet Cost",
-    subtitle:
-      "Current week + 4 complete past weeks analysis · Per-week average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
-    chartTitle: "{cfg.chartTitle}",
-    tableTitle: "Weekly Breakdown",
-    periodColLabel: "Week (Sun–Sat)",
-    periodFilterLabel: "Week",
-    latestCardLabel: "Latest Week Avg / Day",
-    countCardLabel: "Weeks Analyzed",
-    totalColLabel: "Total Week Cost",
-    avgColLabel: "Avg Daily Diet Cost",
-    emptyText: "No Diet Chart data for the selected range.",
-  },
-  monthly: {
-    title: "Monthly Diet Cost",
-    subtitle:
-      "Current month + 3 complete past months analysis · Per-month average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
-    chartTitle: "Average Daily Diet Cost per Month",
-    tableTitle: "Monthly Breakdown",
-    periodColLabel: "Month",
-    periodFilterLabel: "Month",
-    latestCardLabel: "Latest Month Avg / Day",
-    countCardLabel: "Months Analyzed",
-    totalColLabel: "Total Month Cost",
-    avgColLabel: "Avg Daily Diet Cost",
-    emptyText: "No Diet Chart data for the selected range.",
-  },
-  yearly: {
-    title: "Yearly Diet Cost",
-    subtitle:
-      "Current year + 2 complete past years analysis · Per-year average daily recipe cost calculated from Diet Chart meal plans, recipe preparation prices, and special meal expenses.",
-    chartTitle: "Average Daily Diet Cost per Year",
-    tableTitle: "Yearly Breakdown",
-    periodColLabel: "Year",
-    periodFilterLabel: "Year",
-    latestCardLabel: "Latest Year Avg / Day",
-    countCardLabel: "Years Analyzed",
-    totalColLabel: "Total Year Cost",
-    avgColLabel: "Avg Daily Diet Cost",
-    emptyText: "No Diet Chart data for the selected range.",
-  },
-};
-
-function getDefaultFromForPeriod(defaultTo, period) {
-  if (period === "daily") return shiftIsoDate(defaultTo, -6);
-  if (period === "monthly") {
-    const [y, m] = String(defaultTo).split("-").map(Number);
-    const dt = new Date(Date.UTC(y, m - 1 - 3, 1));
-    return dt.toISOString().slice(0, 10);
-  }
-  if (period === "yearly") {
-    const y = Number(String(defaultTo).slice(0, 4)) || new Date().getUTCFullYear();
-    return `${y - 2}-01-01`;
-  }
-  // Weekly (Sun–Sat): current broken week + 4 complete past weeks
-  const [y, m, d] = String(defaultTo).split("-").map(Number);
-  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1, 12));
-  const currentWeekStart = shiftIsoDate(defaultTo, -dt.getUTCDay());
-  return shiftIsoDate(currentWeekStart, -28);
-}
-
-function formatPeriodDisplay(row, period) {
-  if (!row) return "";
-  if (period === "daily") return formatDateKolkata(row.weekStart || row.periodStart);
-  if (period === "monthly") {
-    const iso = String(row.weekStart || row.periodStart || "");
-    const [y, m] = iso.split("-").map(Number);
-    if (!y || !m) return String(row.periodKey || iso);
-    return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-IN", {
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    });
-  }
-  if (period === "yearly") {
-    return String(row.periodKey || String(row.weekStart || "").slice(0, 4));
-  }
-  return `${formatDateKolkata(row.weekStart)} – ${formatDateKolkata(row.weekEnd)}`;
-}
-
-function formatChartAxisLabel(row, period) {
-  if (!row) return "";
-  if (period === "monthly" || period === "yearly") return formatPeriodDisplay(row, period);
-  return formatDateKolkata(row.weekStart);
-}
-
-function prefStorageKey(userId, period) {
-  return `recipe_cost_prefs:${period}:${userId || "anon"}`;
-}
-
-function readCachedPrefs(userId, period) {
-  try {
-    const raw = localStorage.getItem(prefStorageKey(userId, period));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return null;
-    return {
-      locationId: String(parsed.locationId || ""),
-      userChoseLocation: Boolean(parsed.userChoseLocation),
-      page: Number(parsed.page) || 1,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedPrefs(userId, period, prefs) {
-  try {
-    localStorage.setItem(prefStorageKey(userId, period), JSON.stringify(prefs));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
+import {
+  PERIOD_CONFIG,
+  WEEKLY_RECIPE_COST_ACTIVE_KEY,
+  WEEKLY_RECIPE_COST_DRILLDOWN_KEY,
+  WEEKLY_RECIPE_COST_RETURN_KEY,
+  consumeWeeklyRecipeCostReturnState,
+  formatChartAxisLabel,
+  formatPeriodDisplay,
+  getDefaultFromForPeriod,
+  readCachedPrefs,
+  writeCachedPrefs,
+} from "./periodicalDietCostHelpers";
+import PeriodicalDietCostFilters from "./PeriodicalDietCostFilters";
+import PeriodicalDietCostChart from "./PeriodicalDietCostChart";
+import PeriodicalDietCostTable from "./PeriodicalDietCostTable";
 
 export default function PeriodicalDietCost({ navigate, user, period: propPeriod = "weekly" }) {
   const activePeriod = ["daily", "weekly", "monthly", "yearly"].includes(propPeriod)
@@ -578,452 +446,50 @@ export default function PeriodicalDietCost({ navigate, user, period: propPeriod 
         </div>
       </div>
 
-      <div className="card form-stack" ref={filterCardRef} style={{ marginBottom: 14 }}>
-        <button
-          type="button"
-          className="collapsible-form-toggle"
-          aria-expanded={!filtersCollapsed}
-          onClick={() => setFiltersCollapsed((v) => !v)}
-          style={
-            !filtersCollapsed
-              ? { marginBottom: 10, gridColumn: "1 / -1" }
-              : { gridColumn: "1 / -1" }
-          }
-        >
-          <span className="collapsible-form-toggle-left">
-            <span>Filters</span>
-          </span>
-          {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
-        </button>
-        {!filtersCollapsed ? (
-          <>
-            <div className="two-col">
-              <label>
-                <span
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 8,
-                  }}
-                >
-                  <span>Location</span>
-                  <button
-                    type="button"
-                    className="secondary"
-                    style={{ padding: "2px 8px", fontSize: 11.5 }}
-                    onClick={handleAutoDetectLocation}
-                    disabled={globalLocation.isLocked || detectingGps || !locations.length}
-                  >
-                    <LocateFixed size={13} />
-                    {detectingGps ? "Locating…" : "Auto GPS"}
-                  </button>
-                </span>
-                <select
-                  disabled={globalLocation.isLocked}
-                  value={globalLocation.isLocked ? globalLocation.id : locationId}
-                  onChange={(e) => {
-                    if (globalLocation.isLocked) return;
-                    const val = e.target.value;
-                    userChoseLocationRef.current = Boolean(val);
-                    setAutoLocationHint("");
-                    setLocationId(val);
-                    setPage(1);
-                    if (val) {
-                      void recordLocationSelection(val, {
-                        coords: currentCoords,
-                        source: "weekly_recipe_cost_select",
-                      });
-                    }
-                  }}
-                >
-                  {locations.map((loc) => (
-                    <option key={loc.id} value={loc.id}>
-                      {formatLocationOptionLabel(loc)}
-                    </option>
-                  ))}
-                </select>
-                {autoLocationHint ? (
-                  <small style={{ color: "var(--muted)" }}>{autoLocationHint}</small>
-                ) : null}
-              </label>
-              <div className="two-col">
-                <label>
-                  From date
-                  <input
-                    type="date"
-                    value={fromDate}
-                    onChange={(e) => {
-                      setFromDate(e.target.value);
-                      setPage(1);
-                    }}
-                  />
-                </label>
-                <label>
-                  To date
-                  <input
-                    type="date"
-                    value={toDate}
-                    onChange={(e) => {
-                      setToDate(e.target.value);
-                      setPage(1);
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
-          </>
-        ) : null}
-      </div>
-
-      {error ? (
-        <div className="error-notice" style={{ marginBottom: 14 }}>
-          {error}
-        </div>
-      ) : null}
-
-      <div className="summary-card" style={{ marginBottom: 14 }}>
-        <div>
-          <span>Overall Avg / Day</span>
-          <strong>₹{Number(summary.overallAvgDailyCost || 0).toFixed(2)}</strong>
-        </div>
-        <div>
-          <span>{cfg.latestCardLabel}</span>
-          <strong>₹{Number(summary.latestWeekAvgDailyCost || 0).toFixed(2)}</strong>
-        </div>
-        <div>
-          <span>Total Diet Cost</span>
-          <strong>₹{Number(summary.totalCost || 0).toFixed(2)}</strong>
-        </div>
-        <div>
-          <span>{cfg.countCardLabel}</span>
-          <strong>{Number(summary.totalWeeks || 0)}</strong>
-        </div>
-      </div>
+      <PeriodicalDietCostFilters
+        autoLocationHint={autoLocationHint}
+        cfg={cfg}
+        currentCoords={currentCoords}
+        detectingGps={detectingGps}
+        error={error}
+        filterCardRef={filterCardRef}
+        filtersCollapsed={filtersCollapsed}
+        fromDate={fromDate}
+        globalLocation={globalLocation}
+        handleAutoDetectLocation={handleAutoDetectLocation}
+        locationId={locationId}
+        locations={locations}
+        setAutoLocationHint={setAutoLocationHint}
+        setFiltersCollapsed={setFiltersCollapsed}
+        setFromDate={setFromDate}
+        setLocationId={setLocationId}
+        setPage={setPage}
+        setToDate={setToDate}
+        summary={summary}
+        toDate={toDate}
+        userChoseLocationRef={userChoseLocationRef}
+      />
 
       {chartData.length ? (
-        <div className="card" style={{ marginBottom: 14 }}>
-          <div className="section-title">
-            <IndianRupee size={17} />
-            Average Daily Diet Cost per Week (Sun–Sat)
-          </div>
-          <div style={{ width: "100%", height: 280 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 10, right: 16, left: 4, bottom: 16 }}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${v}`} />
-                <Tooltip
-                  wrapperStyle={{ pointerEvents: "auto", zIndex: 30 }}
-                  content={({ active, payload }) => {
-                    if (!active || !Array.isArray(payload) || !payload.length) return null;
-                    const wk = payload[0]?.payload || {};
-                    return (
-                      <div
-                        style={{
-                          background: "var(--card)",
-                          color: "var(--text)",
-                          border: "1px solid var(--line)",
-                          borderRadius: "10px",
-                          padding: "10px 12px",
-                          boxShadow: "var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.2))",
-                          fontSize: "12px",
-                          minWidth: "220px",
-                          pointerEvents: "auto",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            fontWeight: 700,
-                            marginBottom: "6px",
-                            paddingBottom: "4px",
-                            borderBottom: "1px solid var(--line)",
-                          }}
-                        >
-                          <span>
-                            {cfg.periodFilterLabel}: {wk.weekLabel || wk.label}
-                          </span>
-                          <button
-                            type="button"
-                            className="icon-button"
-                            title="Open full drilldown"
-                            aria-label="Open full drilldown"
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onTouchStart={(e) => e.stopPropagation()}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openWeekDrilldown(wk, "");
-                            }}
-                            style={{
-                              width: "26px",
-                              height: "26px",
-                              minWidth: "26px",
-                              minHeight: "26px",
-                              padding: 0,
-                            }}
-                          >
-                            <ArrowUpRight size={14} />
-                          </button>
-                        </div>
-                        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                          {payload.map((entry) => (
-                            <div
-                              key={entry.dataKey}
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: "8px",
-                              }}
-                            >
-                              <span
-                                style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                              >
-                                <span
-                                  style={{
-                                    width: "8px",
-                                    height: "8px",
-                                    borderRadius: "50%",
-                                    background: entry.color || "var(--primary)",
-                                  }}
-                                />
-                                <span>{entry.name}</span>
-                              </span>
-                              <span
-                                style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                              >
-                                <strong>₹{Number(entry.value || 0).toFixed(2)}</strong>
-                                <button
-                                  type="button"
-                                  className="icon-button"
-                                  title={`Open ${entry.name} drilldown`}
-                                  aria-label={`Open ${entry.name} drilldown`}
-                                  onMouseDown={(e) => e.stopPropagation()}
-                                  onTouchStart={(e) => e.stopPropagation()}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openWeekDrilldown(wk, entry.name);
-                                  }}
-                                  style={{
-                                    width: "24px",
-                                    height: "24px",
-                                    minWidth: "24px",
-                                    minHeight: "24px",
-                                    padding: 0,
-                                  }}
-                                >
-                                  <ArrowUpRight size={13} />
-                                </button>
-                              </span>
-                            </div>
-                          ))}
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              gap: "12px",
-                              marginTop: "4px",
-                              paddingTop: "4px",
-                              borderTop: "1px solid var(--line)",
-                            }}
-                          >
-                            <span>
-                              Stacked Total (÷ {wk.weekDayDivisor || 7}{" "}
-                              {(wk.weekDayDivisor || 7) === 1 ? "day" : "days"})
-                            </span>
-                            <strong>
-                              ₹
-                              {(
-                                Number(wk.avgBreakfastCost || 0) +
-                                Number(wk.avgLunchCost || 0) +
-                                Number(wk.avgEveningSnacksCost || 0) +
-                                Number(wk.avgDinnerCost || 0)
-                              ).toFixed(2)}
-                            </strong>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  }}
-                />
-                <Legend />
-                <Bar
-                  dataKey="avgBreakfastCost"
-                  name="Breakfast"
-                  stackId="dietTiming"
-                  fill="var(--dashboard-series-1, #2563eb)"
-                />
-                <Bar
-                  dataKey="avgLunchCost"
-                  name="Lunch"
-                  stackId="dietTiming"
-                  fill="var(--dashboard-series-2, #16a34a)"
-                />
-                <Bar
-                  dataKey="avgEveningSnacksCost"
-                  name="Evening Snacks"
-                  stackId="dietTiming"
-                  fill="var(--dashboard-series-3, #d97706)"
-                />
-                <Bar
-                  dataKey="avgDinnerCost"
-                  name="Dinner"
-                  stackId="dietTiming"
-                  fill="var(--dashboard-series-4, #9333ea)"
-                  radius={[6, 6, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <PeriodicalDietCostChart
+          cfg={cfg}
+          chartData={chartData}
+          openWeekDrilldown={openWeekDrilldown}
+        />
       ) : null}
 
-      <div className="card">
-        <div className="section-title">
-          <CalendarDays size={17} />
-          {cfg.tableTitle}
-        </div>
-        <Pagination
-          page={safePage}
-          setPage={setPage}
-          total={filteredAndSortedWeeks.length}
-          {...pagination}
-          sortOptions={[
-            { value: "weekStart", label: "Week" },
-            { value: "avgDailyCost", label: "Avg Daily Cost" },
-            { value: "avgBreakfastCost", label: "Avg Breakfast" },
-            { value: "avgLunchCost", label: "Avg Lunch" },
-            { value: "avgEveningSnacksCost", label: "Avg Evening Snacks" },
-            { value: "avgDinnerCost", label: "Avg Dinner" },
-            { value: "totalWeekCost", label: "Total Week Cost" },
-            { value: "pricedDays", label: "Priced Days" },
-          ]}
-        />
-        {visibleWeeks.length ? (
-          <div
-            className="table-scroll"
-            style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}
-          >
-            <table className="data-table weekly-recipe-cost-table">
-              <thead>
-                <tr>
-                  <th>{cfg.periodColLabel}</th>
-                  <th>Priced / Planned Days</th>
-                  <th>Priced / Planned Recipes</th>
-                  <th>Avg Breakfast</th>
-                  <th>Avg Lunch</th>
-                  <th>Avg Evening Snacks</th>
-                  <th>Avg Dinner</th>
-                  <th>{cfg.totalColLabel}</th>
-                  <th>{cfg.avgColLabel}</th>
-                </tr>
-              </thead>
-              <tbody ref={swipeProps.rowsRef}>
-                {visibleWeeks.map((wk) => (
-                  <tr key={wk.weekStart}>
-                    <td>
-                      <strong>{formatPeriodDisplay(wk, activePeriod)}</strong>
-                    </td>
-                    <td>
-                      {wk.pricedDays} / {wk.activeDays}
-                    </td>
-                    <td>
-                      {wk.pricedRecipes} / {wk.totalRecipes}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="table-link-button"
-                        style={{ color: "var(--dashboard-series-1, #2563eb)", cursor: "pointer" }}
-                        title="Drill down into Breakfast recipe costs"
-                        onClick={() => openWeekDrilldown(wk, "Breakfast")}
-                      >
-                        ₹{Number(wk.avgBreakfastCost || 0).toFixed(2)}
-                      </button>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="table-link-button"
-                        style={{ color: "var(--dashboard-series-2, #16a34a)", cursor: "pointer" }}
-                        title="Drill down into Lunch recipe costs"
-                        onClick={() => openWeekDrilldown(wk, "Lunch")}
-                      >
-                        ₹{Number(wk.avgLunchCost || 0).toFixed(2)}
-                      </button>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="table-link-button"
-                        style={{ color: "var(--dashboard-series-3, #d97706)", cursor: "pointer" }}
-                        title="Drill down into Evening Snacks recipe costs"
-                        onClick={() => openWeekDrilldown(wk, "Evening Snacks")}
-                      >
-                        ₹{Number(wk.avgEveningSnacksCost || 0).toFixed(2)}
-                      </button>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="table-link-button"
-                        style={{ color: "var(--dashboard-series-4, #9333ea)", cursor: "pointer" }}
-                        title="Drill down into Dinner recipe costs"
-                        onClick={() => openWeekDrilldown(wk, "Dinner")}
-                      >
-                        ₹{Number(wk.avgDinnerCost || 0).toFixed(2)}
-                      </button>
-                    </td>
-                    <td>
-                      <strong style={{ color: "var(--dashboard-series-5, #0891b2)" }}>
-                        ₹{Number(wk.totalWeekCost || 0).toFixed(2)}
-                      </strong>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="table-link-button"
-                        style={{ color: "var(--primary, #1769aa)", cursor: "pointer" }}
-                        title="Drill down into all diet timing recipe costs"
-                        onClick={() => openWeekDrilldown(wk, "")}
-                      >
-                        ₹{Number(wk.avgDailyCost || 0).toFixed(2)}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="empty-card">
-            {loading
-              ? "Loading weekly recipe costs…"
-              : "No Diet Chart data for the selected range."}
-          </div>
-        )}
-        <Pagination
-          page={safePage}
-          setPage={setPage}
-          total={filteredAndSortedWeeks.length}
-          {...pagination}
-          sortOptions={[
-            { value: "weekStart", label: "Week" },
-            { value: "avgDailyCost", label: "Avg Daily Cost" },
-            { value: "avgBreakfastCost", label: "Avg Breakfast" },
-            { value: "avgLunchCost", label: "Avg Lunch" },
-            { value: "avgEveningSnacksCost", label: "Avg Evening Snacks" },
-            { value: "avgDinnerCost", label: "Avg Dinner" },
-            { value: "totalWeekCost", label: "Total Week Cost" },
-            { value: "pricedDays", label: "Priced Days" },
-          ]}
-        />
-      </div>
+      <PeriodicalDietCostTable
+        activePeriod={activePeriod}
+        cfg={cfg}
+        filteredAndSortedWeeks={filteredAndSortedWeeks}
+        loading={loading}
+        openWeekDrilldown={openWeekDrilldown}
+        pagination={pagination}
+        safePage={safePage}
+        setPage={setPage}
+        swipeProps={swipeProps}
+        visibleWeeks={visibleWeeks}
+      />
     </section>
   );
 }
