@@ -190,19 +190,19 @@ html.dark {
     0 8px 26px color-mix(in srgb, var(--primary-deep) 16%, transparent);
 }
 .top-header {
-  min-height: 46px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 0 20px;
+  gap: 6px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--aero-border);
 }
 .app-version-badge {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  padding: 2px 8px;
+  padding: 2px 6px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--soft);
@@ -244,7 +244,7 @@ html.dark {
 .user-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   font-size: 13px;
   color: var(--muted);
 }
@@ -263,12 +263,15 @@ html.dark {
 .header-button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   border: 0;
   background: transparent;
   color: var(--text);
-  padding: 7px 9px;
+  padding: 5px 6px;
   border-radius: 8px;
+}
+.top-header .icon-button {
+  padding: 5px;
 }
 .header-button:hover {
   background: var(--soft);
@@ -445,7 +448,7 @@ html.dark {
 .top-header-badges {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   flex-shrink: 1;
 }

@@ -189,9 +189,9 @@
 .account-switcher-button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
-  padding: 5px 8px;
+  padding: 3px 6px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface, transparent);
@@ -339,7 +339,7 @@
   }
 
   .account-switcher-button {
-    padding: 4px;
+    padding: 3px;
   }
 
   .account-menu {
