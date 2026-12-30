@@ -39,7 +39,7 @@ import {
   listOfflineJobs,
   removeOfflineJobWithDependents,
 } from "../../lib/offlineJobQueue";
-import { scanUnlinkedGpayPdfs } from "../../lib/gpayPdfMatcher";
+import { scanProofPdfAmounts, scanUnlinkedGpayPdfs } from "../../lib/gpayPdfMatcher";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -1021,6 +1021,7 @@ export default function Expense({ user } = {}) {
   const [dedupeSaving, setDedupeSaving] = useState(false);
   const [dedupeData, setDedupeData] = useState(null);
   const [dedupeError, setDedupeError] = useState("");
+  const [dedupePdfAmounts, setDedupePdfAmounts] = useState({});
   const [anomalyScanModalOpen, setAnomalyScanModalOpen] = usePersistedModalState(
     "anomalyScanModalOpen",
     false,
@@ -2029,6 +2030,62 @@ export default function Expense({ user } = {}) {
       cancelled = true;
     };
   }, [dedupeModalOpen]);
+
+  useEffect(() => {
+    if (!dedupeModalOpen || !dedupeData) {
+      setDedupePdfAmounts({});
+      return undefined;
+    }
+
+    const items = [];
+    const seen = new Set();
+    for (const g of dedupeData.groups || []) {
+      const firstId = g?.expenses?.[0]?.id;
+      if (g?.sha256 && firstId && !seen.has(g.sha256)) {
+        seen.add(g.sha256);
+        items.push({ id: g.sha256, expenseId: firstId });
+      }
+    }
+    for (const sp of dedupeData.sharedProofs || []) {
+      const firstId = sp?.expenses?.[0]?.id;
+      if (sp?.proofKey && firstId && !seen.has(sp.proofKey)) {
+        seen.add(sp.proofKey);
+        items.push({ id: sp.proofKey, expenseId: firstId });
+      }
+    }
+
+    if (!items.length) {
+      setDedupePdfAmounts({});
+      return undefined;
+    }
+
+    let cancelled = false;
+    const initialMap = {};
+    for (const it of items) {
+      initialMap[it.id] = { status: "loading", amount: null };
+    }
+    setDedupePdfAmounts(initialMap);
+
+    void scanProofPdfAmounts({
+      items,
+      recognizeCanvas: recognizeCanvasFast,
+      createOcrWorkerPool,
+      concurrency: 3,
+      extractAmountFromImage: detectAmountFromImage,
+      isCancelled: () => cancelled,
+      onItemScanned: ({ id, amount }) => {
+        if (cancelled) return;
+        setDedupePdfAmounts((prev) => ({
+          ...prev,
+          [id]: { status: "done", amount },
+        }));
+      },
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dedupeModalOpen, dedupeData]);
 
   const anomalyScanSeqRef = useRef(0);
 
@@ -3796,6 +3853,7 @@ export default function Expense({ user } = {}) {
                         <th>Group</th>
                         <th>Date</th>
                         <th>Amount</th>
+                        <th>PDF Amount</th>
                         <th>Item</th>
                         <th>Action</th>
                       </tr>
@@ -3806,13 +3864,41 @@ export default function Expense({ user } = {}) {
                           (sum, ex) => sum + Number(ex.amount || 0),
                           0,
                         );
+                        const pdfAmtEntry = dedupePdfAmounts[g.sha256];
+                        const pdfAmtVal = pdfAmtEntry?.amount;
+                        const pdfAmtLoading = pdfAmtEntry?.status === "loading";
+                        const pdfAmtMismatch =
+                          pdfAmtVal != null && Math.abs(Number(pdfAmtVal) - groupTotal) >= 0.01;
                         return [
-                          ...(g.expenses || []).map((ex) => (
+                          ...(g.expenses || []).map((ex, exIdx) => (
                             <tr key={`${g.sha256}-${ex.id}`}>
                               <td>#{gIdx + 1}</td>
                               <td>{formatDateKolkata(ex.expenseDate)}</td>
                               <td>
                                 <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
+                              </td>
+                              <td>
+                                {exIdx === 0 ? (
+                                  pdfAmtLoading ? (
+                                    <span className="muted" style={{ fontSize: "0.8rem" }}>
+                                      Reading…
+                                    </span>
+                                  ) : pdfAmtVal != null ? (
+                                    <strong
+                                      style={{
+                                        color: pdfAmtMismatch
+                                          ? "var(--warning, #d97706)"
+                                          : "var(--success, #16a34a)",
+                                      }}
+                                    >
+                                      ₹{Number(pdfAmtVal).toFixed(2)}
+                                    </strong>
+                                  ) : (
+                                    <span className="muted">—</span>
+                                  )
+                                ) : (
+                                  <span className="muted">↳</span>
+                                )}
                               </td>
                               <td>{ex.itemName || ex.categoryName || "Expense"}</td>
                               <td>
@@ -3842,6 +3928,25 @@ export default function Expense({ user } = {}) {
                             <td>
                               <strong>₹{groupTotal.toFixed(2)}</strong>
                             </td>
+                            <td>
+                              {pdfAmtLoading ? (
+                                <span className="muted" style={{ fontSize: "0.8rem" }}>
+                                  Reading…
+                                </span>
+                              ) : pdfAmtVal != null ? (
+                                <strong
+                                  style={{
+                                    color: pdfAmtMismatch
+                                      ? "var(--warning, #d97706)"
+                                      : "var(--success, #16a34a)",
+                                  }}
+                                >
+                                  ₹{Number(pdfAmtVal).toFixed(2)}
+                                </strong>
+                              ) : (
+                                <span className="muted">—</span>
+                              )}
+                            </td>
                             <td colSpan={2} className="muted">
                               {(g.expenses || []).length} expense(s)
                             </td>
@@ -3863,7 +3968,7 @@ export default function Expense({ user } = {}) {
                             )
                             .toFixed(2)}
                         </th>
-                        <th colSpan={2} />
+                        <th colSpan={3} />
                       </tr>
                     </tfoot>
                   </table>
@@ -3888,6 +3993,7 @@ export default function Expense({ user } = {}) {
                         <th>PDF</th>
                         <th>Date</th>
                         <th>Amount</th>
+                        <th>PDF Amount</th>
                         <th>Item</th>
                         <th>Expense</th>
                       </tr>
@@ -3898,6 +4004,11 @@ export default function Expense({ user } = {}) {
                           (sum, ex) => sum + Number(ex.amount || 0),
                           0,
                         );
+                        const pdfAmtEntry = dedupePdfAmounts[sp.proofKey];
+                        const pdfAmtVal = pdfAmtEntry?.amount;
+                        const pdfAmtLoading = pdfAmtEntry?.status === "loading";
+                        const pdfAmtMismatch =
+                          pdfAmtVal != null && Math.abs(Number(pdfAmtVal) - pdfTotal) >= 0.01;
                         return [
                           ...(sp.expenses || []).map((ex, exIdx) => (
                             <tr key={`${sp.proofKey}-${ex.id}`}>
@@ -3923,6 +4034,29 @@ export default function Expense({ user } = {}) {
                               <td>
                                 <strong>₹{Number(ex.amount || 0).toFixed(2)}</strong>
                               </td>
+                              <td>
+                                {exIdx === 0 ? (
+                                  pdfAmtLoading ? (
+                                    <span className="muted" style={{ fontSize: "0.8rem" }}>
+                                      Reading…
+                                    </span>
+                                  ) : pdfAmtVal != null ? (
+                                    <strong
+                                      style={{
+                                        color: pdfAmtMismatch
+                                          ? "var(--warning, #d97706)"
+                                          : "var(--success, #16a34a)",
+                                      }}
+                                    >
+                                      ₹{Number(pdfAmtVal).toFixed(2)}
+                                    </strong>
+                                  ) : (
+                                    <span className="muted">—</span>
+                                  )
+                                ) : (
+                                  <span className="muted">↳</span>
+                                )}
+                              </td>
                               <td>{ex.itemName || ex.categoryName || "Expense"}</td>
                               <td>#{ex.id}</td>
                             </tr>
@@ -3936,6 +4070,25 @@ export default function Expense({ user } = {}) {
                             </td>
                             <td>
                               <strong>₹{pdfTotal.toFixed(2)}</strong>
+                            </td>
+                            <td>
+                              {pdfAmtLoading ? (
+                                <span className="muted" style={{ fontSize: "0.8rem" }}>
+                                  Reading…
+                                </span>
+                              ) : pdfAmtVal != null ? (
+                                <strong
+                                  style={{
+                                    color: pdfAmtMismatch
+                                      ? "var(--warning, #d97706)"
+                                      : "var(--success, #16a34a)",
+                                  }}
+                                >
+                                  ₹{Number(pdfAmtVal).toFixed(2)}
+                                </strong>
+                              ) : (
+                                <span className="muted">—</span>
+                              )}
                             </td>
                             <td colSpan={2} className="muted">
                               {(sp.expenses || []).length} expense(s)
@@ -3961,7 +4114,7 @@ export default function Expense({ user } = {}) {
                             )
                             .toFixed(2)}
                         </th>
-                        <th colSpan={2} />
+                        <th colSpan={3} />
                       </tr>
                     </tfoot>
                   </table>

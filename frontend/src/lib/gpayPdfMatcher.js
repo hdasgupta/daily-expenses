@@ -558,3 +558,117 @@ export async function scanUnlinkedGpayPdfs({
   ).length;
   return { files: updatedFiles, remappableCount };
 }
+
+
+export async function scanProofPdfAmounts({
+  items = [],
+  recognizeCanvas,
+  createOcrWorkerPool,
+  concurrency = 3,
+  extractAmountFromImage,
+  onItemScanned,
+  isCancelled,
+}) {
+  if (!Array.isArray(items) || !items.length) return {};
+
+  const results = {};
+  const threadCount = Math.max(1, Math.min(Number(concurrency) || 3, items.length, 6));
+  const pool =
+    typeof createOcrWorkerPool === "function" ? await createOcrWorkerPool(threadCount) : null;
+
+  let cursor = 0;
+
+  const processOne = async (item, recognizeFn) => {
+    if (isCancelled?.()) return;
+    let pageCanvas = null;
+    let ocrCanvas = null;
+    let arrayBuffer = null;
+    let amount = null;
+
+    try {
+      arrayBuffer = await fetchApiArrayBuffer(`/expenses/${encodeURIComponent(item.expenseId)}/proof`);
+      if (isCancelled?.()) return;
+
+      // Fast path: check embedded PDF text first
+      let embeddedText = "";
+      try {
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+        const pdf = await loadingTask.promise;
+        const page = await pdf.getPage(1);
+        const textContent = await page.getTextContent();
+        embeddedText = (textContent?.items || [])
+          .map((it) => String(it?.str || ""))
+          .join(" ")
+          .trim();
+        await pdf.destroy();
+      } catch {
+        embeddedText = "";
+      }
+
+      if (embeddedText) {
+        amount = extractAmountFallbackFromText(embeddedText);
+      }
+
+      // OCR fallback for scanned / screenshot PDFs (GPay, bills, receipts)
+      if (amount == null && !isCancelled?.()) {
+        pageCanvas = await renderPdfPage1ToCanvas(arrayBuffer);
+        arrayBuffer = null;
+        if (!isCancelled?.()) {
+          ocrCanvas = buildOcrPreparedCanvas(pageCanvas);
+          const targetForOcr = ocrCanvas || pageCanvas;
+          const ocrRes = await recognizeFn(targetForOcr);
+          const fullText = [embeddedText, ocrRes?.data?.text || ""].filter(Boolean).join("\n");
+          releaseCanvas(ocrCanvas);
+          ocrCanvas = null;
+
+          if (!isCancelled?.()) {
+            const imgAmt =
+              typeof extractAmountFromImage === "function"
+                ? await extractAmountFromImage(pageCanvas, fullText, recognizeFn)
+                : null;
+            amount = imgAmt ?? extractAmountFallbackFromText(fullText);
+          }
+        }
+      }
+    } catch {
+      amount = null;
+    } finally {
+      arrayBuffer = null;
+      releaseCanvas(ocrCanvas);
+      releaseCanvas(pageCanvas);
+    }
+
+    if (!isCancelled?.()) {
+      results[item.id] = amount;
+      onItemScanned?.({ id: item.id, amount });
+    }
+  };
+
+  try {
+    if (pool && pool.size > 0) {
+      const workerLoop = async (slotIndex) => {
+        const recognizeFn = (canvas) => pool.recognizeAt(slotIndex, canvas);
+        while (!isCancelled?.()) {
+          const nextIdx = cursor;
+          if (nextIdx >= items.length) break;
+          cursor += 1;
+          await processOne(items[nextIdx], recognizeFn);
+          await yieldToGc(40);
+        }
+      };
+      await Promise.all(Array.from({ length: pool.size }, (_, slot) => workerLoop(slot)));
+    } else {
+      for (const item of items) {
+        if (isCancelled?.()) break;
+        await processOne(item, recognizeCanvas);
+        await yieldToGc(40);
+      }
+    }
+  } finally {
+    if (pool) {
+      await pool.terminate();
+    }
+  }
+
+  return results;
+}
