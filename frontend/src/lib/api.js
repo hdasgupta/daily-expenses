@@ -420,12 +420,14 @@ export async function api(path, options = {}) {
     if (!ok) {
       if (status === 401) {
         const isOfflineNow = typeof navigator !== "undefined" && navigator.onLine === false;
-        if (!isOfflineNow) {
+        const sentToken = String(token || "").trim();
+        const isAuthEndpoint = String(path || "").startsWith("/auth/");
+        if (!isOfflineNow && sentToken && !isAuthEndpoint) {
           responseCache.clear();
           void clearOfflineCache();
           window.dispatchEvent(
             new CustomEvent("app:auth-expired", {
-              detail: { token },
+              detail: { token: sentToken },
             }),
           );
         }

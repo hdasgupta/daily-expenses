@@ -59,6 +59,9 @@ export function useAuthBootstrap({
       const eventToken = String(event?.detail?.token || "").trim();
       const currentToken = String(localStorage.getItem("token") || "").trim();
 
+      if (event && !eventToken && currentToken) {
+        return;
+      }
       if (eventToken && currentToken && eventToken !== currentToken) {
         return;
       }

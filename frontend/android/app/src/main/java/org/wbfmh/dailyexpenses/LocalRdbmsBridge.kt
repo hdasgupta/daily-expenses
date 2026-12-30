@@ -2,6 +2,7 @@ package org.wbfmh.dailyexpenses
 
 import android.content.Context
 import android.database.Cursor
+import android.util.Log
 import android.webkit.JavascriptInterface
 import androidx.sqlite.db.SimpleSQLiteQuery
 import org.json.JSONArray
@@ -17,18 +18,57 @@ import java.util.concurrent.TimeUnit
 
 class LocalRdbmsBridge(context: Context) {
 
-    private val database: AppLocalDatabase = AppLocalDatabase.getInstance(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val database: AppLocalDatabase = AppLocalDatabase.getInstance(appContext)
     private val dao = database.localRdbmsDao()
+    private val backupPrefs = appContext.getSharedPreferences(KV_BACKUP_PREFS, Context.MODE_PRIVATE)
     private val kvCache = ConcurrentHashMap<String, String>()
     private val preloadLatch = CountDownLatch(1)
 
     init {
+        // 1. Hydrate immediately from SharedPreferences backup so auth tokens are
+        //    available synchronously on cold start before Room finishes opening/migrating.
+        try {
+            for ((k, v) in backupPrefs.all) {
+                if (k != null && v is String) {
+                    kvCache[k] = v
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "Failed to read KV backup prefs", t)
+        }
+
+        // 2. Load Room app_kv_store asynchronously and reconcile with backup prefs.
         AppLocalDatabase.ioExecutor.execute {
             try {
-                for (entry in dao.getAllKvEntries()) {
-                    kvCache[entry.key] = entry.value
+                val roomEntries = dao.getAllKvEntries()
+                val editor = backupPrefs.edit()
+                var prefsDirty = false
+                val roomKeys = HashSet<String>(roomEntries.size)
+                for (entry in roomEntries) {
+                    roomKeys.add(entry.key)
+                    // Keep any value already written during this session; otherwise load from Room.
+                    if (!kvCache.containsKey(entry.key)) {
+                        kvCache[entry.key] = entry.value
+                        editor.putString(entry.key, entry.value)
+                        prefsDirty = true
+                    }
                 }
-            } catch (_: Throwable) {
+                // Backfill any backup-only keys (e.g. written right before a process kill) into Room.
+                val now = System.currentTimeMillis()
+                for ((k, v) in kvCache) {
+                    if (!roomKeys.contains(k)) {
+                        try {
+                            dao.putKv(AppKvEntity(key = k, value = v, updatedAt = now))
+                        } catch (_: Throwable) {
+                        }
+                    }
+                }
+                if (prefsDirty) {
+                    editor.apply()
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed to preload app_kv_store from Room", t)
             } finally {
                 preloadLatch.countDown()
             }
@@ -38,7 +78,7 @@ class LocalRdbmsBridge(context: Context) {
     private fun awaitPreload() {
         if (preloadLatch.count > 0L) {
             try {
-                preloadLatch.await(2500L, TimeUnit.MILLISECONDS)
+                preloadLatch.await(6000L, TimeUnit.MILLISECONDS)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
             }
@@ -59,21 +99,37 @@ class LocalRdbmsBridge(context: Context) {
     @JavascriptInterface
     fun getItem(key: String?): String? {
         if (key == null) return null
+        // Fast path: return immediately if already hydrated from backup prefs or session writes.
+        kvCache[key]?.let { return it }
         awaitPreload()
-        return kvCache[key]
+        kvCache[key]?.let { return it }
+        // Final fallback if preload timed out before Room finished opening.
+        if (preloadLatch.count > 0L) {
+            val fromRoom = runOnIo<String?>(null) { dao.getKvValue(key) }
+            if (fromRoom != null) {
+                kvCache[key] = fromRoom
+                backupPrefs.edit().putString(key, fromRoom).apply()
+                return fromRoom
+            }
+        }
+        return null
     }
 
     @JavascriptInterface
     fun setItem(key: String?, value: String?): Boolean {
         if (key == null) return false
-        awaitPreload()
         val safeVal = value ?: ""
         kvCache[key] = safeVal
+        try {
+            backupPrefs.edit().putString(key, safeVal).apply()
+        } catch (_: Throwable) {
+        }
         val ts = System.currentTimeMillis()
         AppLocalDatabase.ioExecutor.execute {
             try {
                 dao.putKv(AppKvEntity(key = key, value = safeVal, updatedAt = ts))
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed to persist KV key=$key to Room", t)
             }
         }
         return true
@@ -82,12 +138,16 @@ class LocalRdbmsBridge(context: Context) {
     @JavascriptInterface
     fun removeItem(key: String?): Boolean {
         if (key == null) return false
-        awaitPreload()
         kvCache.remove(key)
+        try {
+            backupPrefs.edit().remove(key).apply()
+        } catch (_: Throwable) {
+        }
         AppLocalDatabase.ioExecutor.execute {
             try {
                 dao.deleteKv(key)
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed to remove KV key=$key from Room", t)
             }
         }
         return true
@@ -95,12 +155,16 @@ class LocalRdbmsBridge(context: Context) {
 
     @JavascriptInterface
     fun clear(): Boolean {
-        awaitPreload()
         kvCache.clear()
+        try {
+            backupPrefs.edit().clear().apply()
+        } catch (_: Throwable) {
+        }
         AppLocalDatabase.ioExecutor.execute {
             try {
                 dao.clearKv()
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed to clear app_kv_store in Room", t)
             }
         }
         return true
@@ -304,5 +368,10 @@ class LocalRdbmsBridge(context: Context) {
 
     fun close() {
         // AppLocalDatabase is a process-wide Room singleton; keep it open across Activity recreations.
+    }
+
+    companion object {
+        private const val TAG = "LocalRdbmsBridge"
+        private const val KV_BACKUP_PREFS = "daily_expenses_kv_backup"
     }
 }

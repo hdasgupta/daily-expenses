@@ -569,7 +569,12 @@ export async function flushOfflineQueue() {
 
       const resolvedPath = replaceTempIdsInString(job.path, idMap);
       const token =
-        typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
+        typeof localStorage !== "undefined" ? String(localStorage.getItem("token") || "").trim() : "";
+      if (!token) {
+        await putJob({ ...job, status: "pending" });
+        pausedForAuth = true;
+        break;
+      }
       const reqHeaders = { ...(job.headers || {}) };
       if (!job.isFormData && !reqHeaders["Content-Type"]) {
         reqHeaders["Content-Type"] = "application/json";
@@ -622,6 +627,11 @@ export async function flushOfflineQueue() {
         });
 
         if (res.status === 401) {
+          const isPreferenceSync = /\/preferences(\?|$)/i.test(resolvedPath);
+          if (isPreferenceSync) {
+            await removeOfflineJob(job.id);
+            continue;
+          }
           await putJob({
             ...job,
             status: "pending",
