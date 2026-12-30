@@ -39,47 +39,9 @@ import {
 } from "../../lib/locationTracker";
 import { formatLongDateWithWeekday } from "../../utils/dates.js";
 
-function shortDate(value) {
-  if (!value) return "—";
-  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) return String(value);
-  const [, y, m, d] = match;
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "2-digit",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(Number(y), Number(m) - 1, Number(d), 12)));
-}
-
-function prefStorageKey(userId) {
-  return `price_trend_prefs:${userId || "anon"}`;
-}
-
-function readCachedPrefs(userId) {
-  try {
-    const raw = localStorage.getItem(prefStorageKey(userId));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return null;
-    return {
-      locationId: String(parsed.locationId || ""),
-      categoryId: String(parsed.categoryId || ""),
-      itemId: String(parsed.itemId || ""),
-      unitId: String(parsed.unitId || ""),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedPrefs(userId, prefs) {
-  try {
-    localStorage.setItem(prefStorageKey(userId), JSON.stringify(prefs));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
+import { readCachedPrefs, shortDate, writeCachedPrefs } from "./priceTrendHelpers";
+import PriceTrendFilters from "./PriceTrendFilters";
+import PriceTrendResults from "./PriceTrendResults";
 
 export default function PriceTrend({ user }) {
   const initialCached = useMemo(() => readCachedPrefs(user?.id), [user?.id]);
@@ -465,113 +427,29 @@ export default function PriceTrend({ user }) {
         </div>
       </div>
 
-      <div className="card price-trend-filters" ref={filterCardRef}>
-        <button
-          type="button"
-          className="collapsible-form-toggle"
-          aria-expanded={!filtersCollapsed}
-          onClick={() => setFiltersCollapsed((v) => !v)}
-          style={
-            !filtersCollapsed
-              ? { marginBottom: 10, gridColumn: "1 / -1" }
-              : { gridColumn: "1 / -1" }
-          }
-        >
-          <span className="collapsible-form-toggle-left">
-            <span>Filters</span>
-          </span>
-          {filtersCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
-        </button>
-        {!filtersCollapsed ? (
-          <>
-            <label>
-              <span
-                className="location-label-row"
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <span>Location</span>
-                <button
-                  type="button"
-                  className="secondary"
-                  style={{ padding: "2px 7px", fontSize: 11 }}
-                  onClick={handleAutoDetectLocation}
-                  disabled={globalLocation.isLocked || detectingGps || !locations.length}
-                  title="Auto-select nearest GPS location"
-                >
-                  <LocateFixed size={12} />
-                  {detectingGps ? "Locating…" : "Auto GPS"}
-                </button>
-              </span>
-              <select
-                disabled={globalLocation.isLocked}
-                value={globalLocation.isLocked ? globalLocation.id : locationId}
-                onChange={(e) => {
-                  if (globalLocation.isLocked) return;
-                  userChoseLocationRef.current = Boolean(e.target.value);
-                  setAutoLocationHint("");
-                  setLocationId(e.target.value);
-                }}
-              >
-                {locations.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
-                    {formatLocationOptionLabel(loc)}
-                  </option>
-                ))}
-              </select>
-              {autoLocationHint ? (
-                <small className="field-note" style={{ color: "var(--primary)" }}>
-                  {autoLocationHint}
-                </small>
-              ) : null}
-            </label>
-
-            <label>
-              Category
-              <select value={categoryId} onChange={(e) => handleCategoryChange(e.target.value)}>
-                <option value="">Choose category</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Item
-              <select
-                value={itemId}
-                onChange={(e) => handleItemChange(e.target.value)}
-                disabled={!categoryId}
-              >
-                <option value="">{categoryId ? "Choose item" : "Select category first"}</option>
-                {items.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Unit (1 unit price)
-              <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
-                <option value="">Choose unit</option>
-                {units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
-        ) : null}
-      </div>
+      <PriceTrendFilters
+        filterCardRef={filterCardRef}
+        filtersCollapsed={filtersCollapsed}
+        setFiltersCollapsed={setFiltersCollapsed}
+        categories={categories}
+        categoryId={categoryId}
+        handleCategoryChange={handleCategoryChange}
+        items={items}
+        itemId={itemId}
+        handleItemChange={handleItemChange}
+        units={units}
+        unitId={unitId}
+        setUnitId={setUnitId}
+        locations={locations}
+        locationId={locationId}
+        setLocationId={setLocationId}
+        globalLocation={globalLocation}
+        userChoseLocationRef={userChoseLocationRef}
+        setAutoLocationHint={setAutoLocationHint}
+        handleAutoDetectLocation={handleAutoDetectLocation}
+        detectingGps={detectingGps}
+        autoLocationHint={autoLocationHint}
+      />
 
       {error ? <div className="error-banner">{error}</div> : null}
 
@@ -583,135 +461,7 @@ export default function PriceTrend({ user }) {
       ) : loading && !trend ? (
         <div className="empty-card">Loading price trend…</div>
       ) : trend && chartData.length ? (
-        <>
-          {stats ? (
-            <div className="price-trend-kpis">
-              <div className="summary-card dashboard-summary-card">
-                <span>Latest 1 {trend.unitName} approx. price</span>
-                <strong>{money(stats.latest)}</strong>
-              </div>
-              <div className="summary-card dashboard-summary-card">
-                <span>Average (last {chartData.length})</span>
-                <strong>{money(stats.avg)}</strong>
-              </div>
-              <div className="summary-card dashboard-summary-card">
-                <span>Min / Max</span>
-                <strong>
-                  {money(stats.min)} / {money(stats.max)}
-                </strong>
-              </div>
-              <div className="summary-card dashboard-summary-card">
-                <span>Change vs oldest shown</span>
-                <strong
-                  style={{
-                    color:
-                      stats.diff > 0
-                        ? "var(--danger)"
-                        : stats.diff < 0
-                          ? "var(--success)"
-                          : "var(--text)",
-                  }}
-                >
-                  {stats.diff > 0 ? "+" : ""}
-                  {money(stats.diff)}
-                </strong>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="card dashboard-detail-chart">
-            <div className="card-title">
-              <strong>
-                <TrendingUp size={17} />1 {trend.unitName} Price Trend — {trend.itemName} (
-                {trend.locationName})
-              </strong>
-              <span>Up to 5 latest prices in date descending order</span>
-            </div>
-
-            <div className="dashboard-detail-chart-scroll">
-              <div className="dashboard-detail-chart-inner" style={{ minWidth: "560px" }}>
-                <ResponsiveContainer width="100%" height={340}>
-                  <LineChart data={chartData} margin={{ top: 24, right: 30, left: 12, bottom: 24 }}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="xLabel" tick={{ fontSize: 11 }} />
-                    <YAxis
-                      tick={{ fontSize: 11 }}
-                      tickFormatter={(v) => `₹${Number(v).toFixed(0)}`}
-                    />
-                    <Tooltip
-                      formatter={(value) => [
-                        `${money(value)} / ${trend.unitName}`,
-                        "1 unit approx. price",
-                      ]}
-                      labelFormatter={(_, payload) => {
-                        const pt = payload?.[0]?.payload;
-                        if (!pt) return "";
-                        return `${formatLongDateWithWeekday(pt.date)} · ${pt.locationName} (${pt.quantity} ${pt.unitName} = ${money(pt.totalPrice)})`;
-                      }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="unitPrice"
-                      name={`Approx. price per 1 ${trend.unitName}`}
-                      stroke="var(--primary)"
-                      strokeWidth={3}
-                      dot={{ r: 5, fill: "var(--primary)", strokeWidth: 2, stroke: "var(--card)" }}
-                      activeDot={{ r: 7 }}
-                    >
-                      <LabelList
-                        dataKey="unitPrice"
-                        position="top"
-                        offset={10}
-                        fill="var(--text)"
-                        fontSize={11}
-                        formatter={(v) => `₹${Number(v).toFixed(2)}`}
-                      />
-                    </Line>
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          <div className="card">
-            <div className="card-title">
-              <strong>Latest {chartData.length} Price Records (Date Descending)</strong>
-              <span>Normalized to 1 {trend.unitName}</span>
-            </div>
-            <div className="table-scroll">
-              <table className="data-table price-trend-sticky-table">
-                <thead>
-                  <tr>
-                    <th className="price-trend-sticky-col">Date</th>
-                    <th>Location</th>
-                    <th className="number-cell">Quantity</th>
-                    <th className="number-cell">Approx. Price</th>
-                    <th className="number-cell">1 {trend.unitName} Approx. Price</th>
-                    <th>Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {chartData.map((row) => (
-                    <tr key={row.id}>
-                      <td className="price-trend-sticky-col">
-                        <span className="price-trend-date-vertical">{formatLongDateWithWeekday(row.date)}</span>
-                      </td>
-                      <td>{row.locationName}</td>
-                      <td className="number-cell">
-                        {row.quantity} {row.unitName}
-                      </td>
-                      <td className="number-cell">{money(row.totalPrice)}</td>
-                      <td className="number-cell">
-                        <strong>{money(row.unitPrice)}</strong>
-                      </td>
-                      <td>{row.source}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
+        <PriceTrendResults trend={trend} stats={stats} chartData={chartData} />
       ) : (
         <div className="empty-card">
           No matching approximate price records found for this item and unit
