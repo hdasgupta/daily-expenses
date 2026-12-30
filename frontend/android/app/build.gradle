@@ -152,6 +152,9 @@ dependencies {
     // Google ML Kit On-Device Text Recognition (100% offline native OCR)
     implementation "com.google.mlkit:text-recognition:16.0.1"
 
+    // AndroidX BiometricPrompt (fingerprint / face / device credential gate)
+    implementation "androidx.biometric:biometric:1.1.0"
+
     implementation project(':capacitor-android')
 
     testImplementation "junit:junit:$junitVersion"

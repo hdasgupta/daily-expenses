@@ -41,6 +41,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(LocalRdbmsPlugin::class.java)
         registerPlugin(HapticFeedbackPlugin::class.java)
         registerPlugin(MlKitOcrPlugin::class.java)
+        registerPlugin(BiometricGatePlugin::class.java)
         super.onCreate(savedInstanceState)
 
         val callback = object : OnBackPressedCallback(true) {

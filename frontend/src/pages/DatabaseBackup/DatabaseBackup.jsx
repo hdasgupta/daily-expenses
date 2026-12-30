@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Database,
   Download,
+  Fingerprint,
   FolderSync,
   KeyRound,
   RefreshCw,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import Modal from "../../components/Modal/Modal";
 import { api, downloadApiPostBlob, showToast } from "../../lib/api";
+import { isNativeBiometricAvailable, requireBiometricGate } from "../../lib/biometricGate";
 
 function formatLocalTimestamp() {
   const now = new Date();
@@ -63,6 +65,7 @@ export default function DatabaseBackup({ user }) {
   const [moveProofsModalOpen, setMoveProofsModalOpen] = useState(false);
   const [movingProofs, setMovingProofs] = useState(false);
   const [moveProofsReport, setMoveProofsReport] = useState(null);
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
 
   const loadStatus = useCallback(async () => {
     setLoading(true);
@@ -81,6 +84,13 @@ export default function DatabaseBackup({ user }) {
   useEffect(() => {
     if (!isAdmin) return;
     void loadStatus();
+    let mounted = true;
+    void isNativeBiometricAvailable().then((res) => {
+      if (mounted) setBiometricAvailable(Boolean(res?.available));
+    });
+    return () => {
+      mounted = false;
+    };
   }, [isAdmin, loadStatus]);
 
   const handleOpenCloneModal = (event) => {
@@ -93,6 +103,15 @@ export default function DatabaseBackup({ user }) {
   };
 
   const handleConfirmCloneToTarget = async () => {
+    const gate = await requireBiometricGate({
+      title: "Authorize Database Clone",
+      subtitle: "Verify with fingerprint or face unlock",
+      description: "This will drop all existing tables in the target PostgreSQL database and load all current tables.",
+    });
+    if (!gate.allowed) {
+      showToast("error", gate.message || "Biometric authorization required.");
+      return;
+    }
     setCloning(true);
     setCloneReport(null);
     try {
@@ -147,6 +166,17 @@ export default function DatabaseBackup({ user }) {
   };
 
   const handleConfirmMoveProofs = async () => {
+    const gate = await requireBiometricGate({
+      title: deleteSourceProofs ? "Authorize Move Proofs" : "Authorize Copy Proofs",
+      subtitle: "Verify with fingerprint or face unlock",
+      description: deleteSourceProofs
+        ? `Transfer all proof files to "${targetBucketName.trim()}" and delete originals from the source bucket.`
+        : `Copy all proof files to "${targetBucketName.trim()}".`,
+    });
+    if (!gate.allowed) {
+      showToast("error", gate.message || "Biometric authorization required.");
+      return;
+    }
     setMovingProofs(true);
     setMoveProofsReport(null);
     try {
@@ -265,6 +295,15 @@ export default function DatabaseBackup({ user }) {
       showToast("error", "Enter a valid 4-digit reset PIN.");
       return;
     }
+    const gate = await requireBiometricGate({
+      title: "Authorize Clean Database",
+      subtitle: "Confirm with fingerprint or face unlock alongside your 4-digit PIN",
+      description: "This will permanently delete all non-admin data across all tables.",
+    });
+    if (!gate.allowed) {
+      showToast("error", gate.message || "Biometric authorization required.");
+      return;
+    }
     setCleaning(true);
     try {
       const res = await api("/admin/database/clean", {
@@ -344,9 +383,25 @@ export default function DatabaseBackup({ user }) {
     <div className="page-container">
       <div className="page-heading">
         <div>
-          <h1 style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
+          <h1 style={{ display: "flex", alignItems: "center", gap: 8, margin: 0, flexWrap: "wrap" }}>
             <Database size={22} />
             Backup &amp; Restore
+            {biometricAvailable ? (
+              <span
+                className="chip"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                }}
+                title="High-impact actions require Android fingerprint or face unlock"
+              >
+                <Fingerprint size={13} />
+                Biometric Gate Active
+              </span>
+            ) : null}
           </h1>
           <p className="muted" style={{ margin: "4px 0 0" }}>
             Admin-only tool to export data as ZIP, clean the database keeping only admin user(s),
