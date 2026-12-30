@@ -40,6 +40,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(ReminderNotifierPlugin::class.java)
         registerPlugin(LocalRdbmsPlugin::class.java)
         registerPlugin(HapticFeedbackPlugin::class.java)
+        registerPlugin(MlKitOcrPlugin::class.java)
         super.onCreate(savedInstanceState)
 
         val callback = object : OnBackPressedCallback(true) {

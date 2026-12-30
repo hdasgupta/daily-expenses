@@ -11,8 +11,35 @@
  *   detectAmountFromProofFile, scanProofBatch
  */
 
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+
+const MlKitOcr = registerPlugin("MlKitOcr");
+
+function isNativeAndroidMlKitAvailable() {
+  try {
+    return (
+      typeof Capacitor !== "undefined" &&
+      Capacitor.isNativePlatform() &&
+      Capacitor.getPlatform() === "android" &&
+      typeof MlKitOcr?.recognizeBase64 === "function"
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function recognizeCanvasWithMlKit(canvas) {
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+  const res = await MlKitOcr.recognizeBase64({ imageBase64: dataUrl });
+  return {
+    data: {
+      text: String(res?.text || ""),
+      blocks: Array.isArray(res?.blocks) ? res.blocks : [],
+    },
+  };
+}
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
@@ -64,6 +91,9 @@ export function loadTesseractScript() {
 }
 
 export function getWarmOcrWorker() {
+  if (isNativeAndroidMlKitAvailable()) {
+    return Promise.resolve({ worker: null, Tesseract: null, nativeMlKit: true });
+  }
   if (warmWorkerPromise) {
     return warmWorkerPromise;
   }
@@ -96,6 +126,13 @@ export async function terminateWarmOcrWorker() {
 }
 
 export async function recognizeCanvasFast(canvas) {
+  if (isNativeAndroidMlKitAvailable()) {
+    try {
+      return await recognizeCanvasWithMlKit(canvas);
+    } catch {
+      // Fallback to Tesseract.js if native ML Kit call fails
+    }
+  }
   const { worker, Tesseract } = await getWarmOcrWorker();
   if (worker && typeof worker.recognize === "function") {
     return worker.recognize(canvas);
@@ -104,6 +141,21 @@ export async function recognizeCanvasFast(canvas) {
 }
 
 export async function createOcrWorkerPool(poolSize = 5) {
+  if (isNativeAndroidMlKitAvailable()) {
+    const count = Math.max(1, Math.min(4, Number(poolSize) || 3));
+    return {
+      size: count,
+      nativeMlKit: true,
+      recognizeWith: async (_idx, canvas) => {
+        try {
+          return await recognizeCanvasWithMlKit(canvas);
+        } catch {
+          return recognizeCanvasFast(canvas);
+        }
+      },
+      terminateAll: async () => {},
+    };
+  }
   const Tesseract = await loadTesseractScript();
   const count = Math.max(1, Math.min(10, Number(poolSize) || 5));
   if (typeof Tesseract.createWorker !== "function") {
