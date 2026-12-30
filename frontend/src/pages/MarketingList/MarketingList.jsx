@@ -763,6 +763,8 @@ export default function MarketingList({ user, navigate }) {
     try {
       await api(`/marketing-list/${purchasedEditRow.id}`, {
         method: "PUT",
+        baseRecord: purchasedEditRow,
+        baseUpdatedAt: purchasedEditRow.updated_at || null,
         body: JSON.stringify({
           quantity: purchasedEditForm.quantity,
           unitId: purchasedEditForm.unitId,
@@ -1929,8 +1931,13 @@ export default function MarketingList({ user, navigate }) {
         latitude: coords ? coords.latitude : null,
         longitude: coords ? coords.longitude : null,
       };
+      const editingBaseRow = editing
+        ? (rows || []).find((r) => String(r.id) === String(editing)) || null
+        : null;
       await api(editing ? `/marketing-list/${editing}` : "/marketing-list", {
         method: editing ? "PUT" : "POST",
+        baseRecord: editingBaseRow,
+        baseUpdatedAt: editingBaseRow?.updated_at || null,
         body: JSON.stringify(payload),
       });
       void recordLocationSelection(form.locationId, { coords, source: "marketing_list_save" });

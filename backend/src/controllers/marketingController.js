@@ -9,6 +9,7 @@ import { autoRecordPurchaseStockIn } from "../services/inventoryService.js";
 import { isOneWeekOldOrOlder, todayIso } from "../utils/dates.js";
 import crypto from "node:crypto";
 import { q } from "../db/index.js";
+import { extractConflictMeta, resolveFieldLevelMerge } from "../utils/conflictMerge.js";
 import { env } from "../config/env.js";
 import { sendMarketingListEmail } from "../services/mailService.js";
 
@@ -452,8 +453,17 @@ export async function updateItem(req, res) {
   }
   await ensureMarketingItemCostSchema();
   const b = req.body || {};
+  const conflictMeta = extractConflictMeta(b, req);
   const existing = await q(
     `SELECT m.status,
+            m.category_id,
+            m.item_id,
+            m.item_name,
+            m.quantity,
+            m.unit_id,
+            m.approximate_cost,
+            m.location_id,
+            m.updated_at,
             m.purchase_date::text AS purchase_date,
             (m.updated_at AT TIME ZONE 'Asia/Kolkata')::date::text AS updated_date_ist,
             e.expense_date::text AS expense_date
@@ -475,6 +485,20 @@ export async function updateItem(req, res) {
       return res.status(409).json({ error: "Purchased items can only be edited on the same day" });
     }
     const approximateCost = normalizeApproximateCost(b.approximateCost ?? b.approximate_cost);
+    const purchasedMerge = resolveFieldLevelMerge({
+      currentRow: existing.rows[0],
+      incoming: {
+        quantity: b.quantity ?? "",
+        unitId: b.unitId || "",
+        approximateCost,
+      },
+      conflictMeta,
+      fieldMap: [
+        { payloadKey: "quantity", dbKey: "quantity" },
+        { payloadKey: "unitId", dbKey: "unit_id" },
+        { payloadKey: "approximateCost", dbKey: "approximate_cost", aliases: ["approximate_cost"] },
+      ],
+    });
     const r = await q(
       `UPDATE public.marketing_list_items
           SET quantity = NULLIF($2,'')::numeric,
@@ -488,13 +512,18 @@ export async function updateItem(req, res) {
         RETURNING *`,
       [
         req.params.id,
-        String(b.quantity ?? ""),
-        String(b.unitId || ""),
-        approximateCost,
+        String(purchasedMerge.values.quantity ?? ""),
+        String(purchasedMerge.values.unitId ?? ""),
+        normalizeApproximateCost(purchasedMerge.values.approximateCost),
         req.user.id,
       ],
     );
-    return res.json(r.rows[0]);
+    return res.json({
+      ...r.rows[0],
+      conflictMerged: purchasedMerge.conflictMerged,
+      preservedServerFields: purchasedMerge.preservedServerFields,
+      appliedClientFields: purchasedMerge.appliedClientFields,
+    });
   }
   if (existing.rows[0].status !== "pending") {
     return res.status(409).json({ error: "Removed items are read-only" });
@@ -520,25 +549,50 @@ export async function updateItem(req, res) {
       unitId: b.unitId,
     });
   }
+  const pendingMerge = resolveFieldLevelMerge({
+    currentRow: existing.rows[0],
+    incoming: {
+      categoryId: b.categoryId || "",
+      itemId: b.itemId || "",
+      itemName: String(b.itemName).trim(),
+      quantity: b.quantity ?? "",
+      unitId: b.unitId || "",
+      approximateCost,
+      purchaseDate: b.purchaseDate,
+      locationId: b.locationId || "",
+    },
+    conflictMeta,
+    fieldMap: [
+      { payloadKey: "categoryId", dbKey: "category_id" },
+      { payloadKey: "itemId", dbKey: "item_id" },
+      { payloadKey: "itemName", dbKey: "item_name" },
+      { payloadKey: "quantity", dbKey: "quantity" },
+      { payloadKey: "unitId", dbKey: "unit_id" },
+      { payloadKey: "approximateCost", dbKey: "approximate_cost", aliases: ["approximate_cost"] },
+      { payloadKey: "purchaseDate", dbKey: "purchase_date" },
+      { payloadKey: "locationId", dbKey: "location_id" },
+    ],
+  });
+  const mv = pendingMerge.values;
   const r = await q(
     `UPDATE public.marketing_list_items SET category_id=NULLIF($2,'')::bigint,item_id=NULLIF($3,'')::bigint,item_name=$4,quantity=NULLIF($5,'')::numeric,unit_id=NULLIF($6,'')::bigint,approximate_cost=NULLIF($7,'')::numeric,purchase_date=$8,location_id=NULLIF($9,'')::bigint,updated_by=$10,updated_at=now() WHERE id=$1 RETURNING *`,
     [
       req.params.id,
-      String(b.categoryId || ""),
-      String(b.itemId || ""),
-      String(b.itemName).trim(),
-      String(b.quantity ?? ""),
-      String(b.unitId || ""),
-      approximateCost,
-      b.purchaseDate,
-      String(b.locationId || ""),
+      String(mv.categoryId ?? ""),
+      String(mv.itemId ?? ""),
+      String(mv.itemName ?? "").trim(),
+      String(mv.quantity ?? ""),
+      String(mv.unitId ?? ""),
+      normalizeApproximateCost(mv.approximateCost),
+      String(mv.purchaseDate || "").slice(0, 10),
+      String(mv.locationId ?? ""),
       req.user.id,
     ],
   );
 
-  if (b.locationId) {
+  if (mv.locationId) {
     void recordLocationGpsSelection({
-      locationId: b.locationId,
+      locationId: mv.locationId,
       userId: req.user?.id,
       latitude: b.latitude ?? b.lat,
       longitude: b.longitude ?? b.lng,
@@ -546,7 +600,12 @@ export async function updateItem(req, res) {
     }).catch(() => {});
   }
 
-  res.json(r.rows[0]);
+  res.json({
+    ...r.rows[0],
+    conflictMerged: pendingMerge.conflictMerged,
+    preservedServerFields: pendingMerge.preservedServerFields,
+    appliedClientFields: pendingMerge.appliedClientFields,
+  });
 }
 
 export async function removeItem(req, res) {

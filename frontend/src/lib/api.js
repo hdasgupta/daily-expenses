@@ -328,6 +328,9 @@ export async function api(path, options = {}) {
         body: requestOptions.body,
         headers,
         label: offlineLabel,
+        baseUpdatedAt: options.baseUpdatedAt || null,
+        baseRecord: options.baseRecord || null,
+        changedFields: options.changedFields || null,
       });
       if (!options.silentToast && !options.silent) {
         showToast("information", "Saved offline. Will sync automatically when back online.");
@@ -491,6 +494,9 @@ export async function api(path, options = {}) {
           body: options.body,
           headers,
           label: options.offlineLabel,
+          baseUpdatedAt: options.baseUpdatedAt || null,
+          baseRecord: options.baseRecord || null,
+          changedFields: options.changedFields || null,
         });
       } catch {
         queued = null;

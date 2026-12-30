@@ -1065,6 +1065,8 @@ export default function Inventory({ user }) {
     try {
       await api("/inventory/reorder-level", {
         method: "PUT",
+        baseRecord: reorderModal,
+        baseUpdatedAt: reorderModal.updated_at || null,
         body: JSON.stringify({
           locationId: reorderModal.location_id ?? (locationId || null),
           itemId: reorderModal.item_id,

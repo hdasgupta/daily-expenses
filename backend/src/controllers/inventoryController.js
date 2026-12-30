@@ -1,3 +1,4 @@
+import { extractConflictMeta } from "../utils/conflictMerge.js";
 /**
  * @file backend/src/controllers/inventoryController.js
  * @description Express request controller for Inventory Controller.
@@ -178,12 +179,14 @@ export async function addTransaction(req, res) {
 
 export async function saveReorderLevel(req, res) {
   const b = req.body || {};
+  const conflictMeta = extractConflictMeta(b, req);
   const row = await updateReorderLevel({
     locationId: b.locationId,
     itemId: b.itemId,
     unitId: b.unitId,
     reorderLevel: b.reorderLevel,
     userId: req.user?.id || null,
+    conflictMeta,
   });
   res.json(row);
 }

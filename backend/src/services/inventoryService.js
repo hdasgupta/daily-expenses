@@ -5,6 +5,7 @@
  */
 
 import { pool, q } from "../db/index.js";
+import { resolveFieldLevelMerge } from "../utils/conflictMerge.js";
 import { dateMinusDays, todayIso } from "../utils/dates.js";
 import { getIngredientMappingLookup } from "./ingredientMappingService.js";
 
@@ -1101,6 +1102,7 @@ export async function updateReorderLevel({
   unitId = null,
   reorderLevel,
   userId = null,
+  conflictMeta = null,
 }) {
   await ensureInventorySchema();
   const cleanLoc = /^\d+$/.test(String(locationId || "").trim()) ? Number(locationId) : null;
@@ -1115,15 +1117,31 @@ export async function updateReorderLevel({
 
   const existing = cleanLoc
     ? await q(
-        `SELECT id FROM public.inventory_balances WHERE location_id = $1::bigint AND item_id = $2::bigint LIMIT 1`,
+        `SELECT id, reorder_level, unit_id, updated_at FROM public.inventory_balances WHERE location_id = $1::bigint AND item_id = $2::bigint LIMIT 1`,
         [cleanLoc, cleanItem],
       )
     : await q(
-        `SELECT id FROM public.inventory_balances WHERE location_id IS NULL AND item_id = $1::bigint LIMIT 1`,
+        `SELECT id, reorder_level, unit_id, updated_at FROM public.inventory_balances WHERE location_id IS NULL AND item_id = $1::bigint LIMIT 1`,
         [cleanItem],
       );
 
   if (existing.rowCount > 0) {
+    const merge = resolveFieldLevelMerge({
+      currentRow: existing.rows[0],
+      incoming: {
+        reorderLevel: numReorder,
+        unitId: cleanUnit,
+      },
+      conflictMeta,
+      fieldMap: [
+        { payloadKey: "reorderLevel", dbKey: "reorder_level" },
+        { payloadKey: "unitId", dbKey: "unit_id" },
+      ],
+    });
+    const mergedReorder = Math.max(0, Number(merge.values.reorderLevel) || 0);
+    const mergedUnit = /^\d+$/.test(String(merge.values.unitId || "").trim())
+      ? Number(merge.values.unitId)
+      : null;
     const res = await q(
       `UPDATE public.inventory_balances
           SET reorder_level = $2,
@@ -1132,9 +1150,14 @@ export async function updateReorderLevel({
               updated_at = now()
         WHERE id = $1
         RETURNING *`,
-      [existing.rows[0].id, numReorder, cleanUnit, userId],
+      [existing.rows[0].id, mergedReorder, mergedUnit, userId],
     );
-    return res.rows[0];
+    return {
+      ...res.rows[0],
+      conflictMerged: merge.conflictMerged,
+      preservedServerFields: merge.preservedServerFields,
+      appliedClientFields: merge.appliedClientFields,
+    };
   }
 
   const res = await q(
