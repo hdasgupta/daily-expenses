@@ -3526,7 +3526,7 @@ export default function MarketingList({ user, navigate }) {
                     <div className="marketing-aisle-controls-bar">
                       <span className="marketing-aisle-summary-text">
                         {pendingAisleGroups.length}{" "}
-                        {pendingAisleGroups.length === 1 ? "pending aisle" : "pending aisles"} ·{" "}
+                        {pendingAisleGroups.length === 1 ? "pending category" : "pending categories"} ·{" "}
                         {pendingFilteredRows.length}{" "}
                         {pendingFilteredRows.length === 1 ? "pending item" : "pending items"}
                       </span>
@@ -3535,7 +3535,7 @@ export default function MarketingList({ user, navigate }) {
                         className="secondary marketing-aisle-collapse-all-btn"
                         onClick={() => setAllAislesCollapsed(anyExpanded)}
                       >
-                        {anyExpanded ? "Collapse all aisles" : "Expand all aisles"}
+                        {anyExpanded ? "Collapse all categories" : "Expand all categories"}
                       </button>
                     </div>
                   )}
@@ -3576,7 +3576,7 @@ export default function MarketingList({ user, navigate }) {
                               title={
                                 group.costItemCount > 0
                                   ? `Estimated subtotal across ${group.costItemCount} of ${group.items.length} items with cost`
-                                  : "No estimated cost recorded for items in this aisle"
+                                  : "No estimated cost recorded for items in this category"
                               }
                             >
                               <Wallet size={13} />
@@ -3594,7 +3594,7 @@ export default function MarketingList({ user, navigate }) {
                                 }
                               >
                                 <Check size={13} />
-                                <span>{allAisleSelected ? "Deselect aisle" : "Select aisle"}</span>
+                                <span>{allAisleSelected ? "Deselect categories" : "Select categories"}</span>
                               </button>
                             )}
                           </div>
