@@ -5,7 +5,7 @@
  */
 
 import { useEffect } from "react";
-import { HOLIDAY_THEME_CHANGED_EVENT, isSundayDate, useHolidaysList } from "./useHolidayTheme";
+import { HOLIDAY_THEME_CHANGED_EVENT, isSundayDate } from "./useHolidayTheme";
 
 const ISO_DATE_RE = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
 const DMY_DATE_RE = /\b(\d{2})[/-](\d{2})[/-](\d{4})\b/g;
@@ -281,7 +281,3 @@ export function useHolidayHighlights(mainRef, path) {
   }, [mainRef, path, holidays]);
 }
 
-export function useHolidaysList() {
-  const { holidays } = useHolidayHighlights();
-  return Array.isArray(holidays) ? holidays : [];
-}
