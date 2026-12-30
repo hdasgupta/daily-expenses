@@ -380,14 +380,63 @@ function buildPureHeroDigitsCanvas(img) {
     const hasSuperscriptRupee =
       first.ch < maxCh * 0.92 || maxCy1 - first.cy1 >= maxCh * 0.06 || first.cy0 > maxCh * 0.08;
 
+    // Also detect full-height '₹' (e.g. GPay confirmation screen "₹4,000.00"):
+    // two full-width horizontal bars in the upper half + empty lower-left quadrant.
+    let hasFullHeightRupee = false;
+    if (!hasSuperscriptRupee && first.w >= 6 && first.ch >= 12) {
+      const fY0 = by0 + first.cy0;
+      const fH = first.ch;
+      const fW = first.w;
+      const topEnd = fY0 + Math.max(1, Math.floor(fH * 0.25));
+      const midStart = fY0 + Math.floor(fH * 0.25);
+      const midEnd = fY0 + Math.floor(fH * 0.52);
+      let topColsHit = 0;
+      let midColsHit = 0;
+      for (let x = first.x0; x <= first.x1; x += 1) {
+        let hitTop = false;
+        for (let y = fY0; y < topEnd; y += 1) {
+          if (fg[y * w + x] > 130) {
+            hitTop = true;
+            break;
+          }
+        }
+        if (hitTop) topColsHit += 1;
+        let hitMid = false;
+        for (let y = midStart; y < midEnd; y += 1) {
+          if (fg[y * w + x] > 130) {
+            hitMid = true;
+            break;
+          }
+        }
+        if (hitMid) midColsHit += 1;
+      }
+      const llYStart = fY0 + Math.floor(fH * 0.62);
+      const llYEnd = fY0 + fH;
+      const llXEnd = first.x0 + Math.max(1, Math.floor(fW * 0.42));
+      let llLit = 0;
+      let llTotal = 0;
+      for (let y = llYStart; y < llYEnd; y += 1) {
+        for (let x = first.x0; x < llXEnd; x += 1) {
+          llTotal += 1;
+          if (fg[y * w + x] > 130) llLit += 1;
+        }
+      }
+      const topCov = topColsHit / fW;
+      const midCov = midColsHit / fW;
+      const llDens = llTotal > 0 ? llLit / llTotal : 1;
+      hasFullHeightRupee = topCov >= 0.92 && midCov >= 0.88 && llDens <= 0.2;
+    }
+
+    const hasLeadingRupee = hasSuperscriptRupee || hasFullHeightRupee;
+
     candidates.push({
       by0,
       by1,
       bh,
       colRuns,
-      hasSuperscriptRupee,
-      digitRuns: hasSuperscriptRupee ? colRuns.slice(1) : colRuns,
-      score: bh * 2 + (hasSuperscriptRupee ? 120 : 0),
+      hasSuperscriptRupee: hasLeadingRupee,
+      digitRuns: hasLeadingRupee ? colRuns.slice(1) : colRuns,
+      score: bh * 2 + (hasLeadingRupee ? 120 : 0),
     });
   }
 
