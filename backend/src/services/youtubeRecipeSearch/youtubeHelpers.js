@@ -8,7 +8,7 @@ import { q } from "../../db/index.js";
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const CHANNEL_COUNTRY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_CACHE_ENTRIES = 500;
-const candidateCache = new Map();
+export const candidateCache = new Map();
 const channelCountryCache = new Map();
 let exclusionTableReady = false;
 
@@ -175,7 +175,7 @@ function isIndiaCountry(country) {
   return norm === "in" || norm === "india";
 }
 
-async function fetchChannelCountriesFromApi(channelIds, apiKey) {
+export async function fetchChannelCountriesFromApi(channelIds, apiKey) {
   const missing = channelIds.filter((id) => {
     const cached = channelCountryCache.get(id);
     return !cached || Date.now() - cached.cachedAt >= CHANNEL_COUNTRY_TTL_MS;

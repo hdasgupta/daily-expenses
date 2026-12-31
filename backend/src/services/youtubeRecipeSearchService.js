@@ -12,13 +12,13 @@ import {
   annotateAndFilterIndiaCandidates,
   buildSearchQuery,
   collectVideoRenderers,
+  candidateCache,
   ensureExclusionTable,
   extractYtInitialData,
+  fetchChannelCountriesFromApi,
   normalizeRecipeKey,
   readText,
 } from "./youtubeRecipeSearch/youtubeHelpers.js";
-
-const recipeSearchCache = new Map();
 
 async function searchViaYouTubeApi(query, langPref) {
   const apiKey = String(process.env.YOUTUBE_API_KEY || "").trim();
