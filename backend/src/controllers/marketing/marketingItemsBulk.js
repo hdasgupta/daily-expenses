@@ -7,7 +7,7 @@ import { assertEditorCanModifyRecord, assertEditorCanModifyRecords } from "../..
 import { autoRecordPurchaseStockIn } from "../../services/inventoryService.js";
 import { isOneWeekOldOrOlder } from "../../utils/dates.js";
 import { q } from "../../db/index.js";
-import { ONE_WEEK_MARKETING_LOCK_ERROR } from "./marketingHelpers.js";
+import { ONE_WEEK_MARKETING_LOCK_ERROR, ensureMarketingItemCostSchema } from "./marketingHelpers.js";
 
 export async function markPurchased(req, res) {
   try {

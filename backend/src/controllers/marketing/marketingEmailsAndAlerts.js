@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import { q } from "../../db/index.js";
 import { env } from "../../config/env.js";
 import { sendMarketingListEmail } from "../../services/mailService.js";
-import { itemSelect, nextDayIST } from "./marketingHelpers.js";
+import { ensureMarketingItemCostSchema, itemSelect, nextDayIST } from "./marketingHelpers.js";
 
 export async function sendMarketingListForDate(purchaseDate = nextDayIST()) {
   await ensureMarketingItemCostSchema();
