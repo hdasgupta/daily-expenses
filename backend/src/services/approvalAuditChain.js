@@ -27,8 +27,9 @@ export async function ensureApprovalQueueSchema() {
     schemaReadyPromise = (async () => {
       await runSafeDdl(`
         CREATE TABLE IF NOT EXISTS public.app_settings (
-          key VARCHAR(120) PRIMARY KEY,
-          value TEXT NOT NULL,
+          setting_key TEXT PRIMARY KEY,
+          setting_value TEXT NOT NULL,
+          updated_by BIGINT NULL,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
       `);

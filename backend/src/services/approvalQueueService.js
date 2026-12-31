@@ -18,10 +18,11 @@ export { ensureApprovalQueueSchema, listApprovalAuditLog, verifyApprovalAuditCha
 
 export async function getHighValueThreshold() {
   await ensureApprovalQueueSchema();
-  const res = await q(`SELECT value FROM public.app_settings WHERE key = $1 LIMIT 1`, [
-    THRESHOLD_SETTING_KEY,
-  ]);
-  const num = Number(res.rows[0]?.value);
+  const res = await q(
+    `SELECT setting_value FROM public.app_settings WHERE setting_key = $1 LIMIT 1`,
+    [THRESHOLD_SETTING_KEY],
+  );
+  const num = Number(res.rows[0]?.setting_value);
   return Number.isFinite(num) && num >= 0 ? num : DEFAULT_HIGH_VALUE_THRESHOLD;
 }
 
@@ -282,10 +283,13 @@ export async function updateHighValueThreshold({
     throw err;
   }
   await q(
-    `INSERT INTO public.app_settings(key, value, updated_at)
-     VALUES ($1, $2, now())
-     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-    [THRESHOLD_SETTING_KEY, String(num)],
+    `INSERT INTO public.app_settings(setting_key, setting_value, updated_by, updated_at)
+     VALUES ($1, $2, $3, now())
+     ON CONFLICT (setting_key) DO UPDATE
+       SET setting_value = EXCLUDED.setting_value,
+           updated_by = EXCLUDED.updated_by,
+           updated_at = now()`,
+    [THRESHOLD_SETTING_KEY, String(num), user?.id || null],
   );
   const auditEntry = await appendApprovalAuditEntry({
     entityType: "approval_policy",
