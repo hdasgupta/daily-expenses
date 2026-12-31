@@ -249,15 +249,77 @@ export async function updateDietChartEntry(req, res) {
   } catch (err) {
     return res.status(err.status || 403).json({ error: err.message });
   }
-  const servings = Math.max(0.25, Number(req.body?.servings) || 0);
-  if (!servings) return res.status(400).json({ error: "A valid serving quantity is required" });
-  const existing = await q("SELECT chart_date, meal, location_id, recipe_id, recipe_snapshot FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE id = $1", [
-    req.params.id,
-  ]);
+  const existing = await q(
+    "SELECT chart_date, meal, location_id, recipe_id, recipe_snapshot, servings FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE id = $1",
+    [req.params.id],
+  );
   if (!existing.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
-  if (isOneWeekOldOrOlder(existing.rows[0].chart_date)) {
+  const prevRow = existing.rows[0];
+  if (isOneWeekOldOrOlder(prevRow.chart_date)) {
     return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
   }
+
+  const swapRecipeId = String(req.body?.recipeId || "").trim();
+  if (swapRecipeId) {
+    const snapshot = staticRecipes.find((recipe) => String(recipe.id) === swapRecipeId);
+    if (!snapshot) {
+      return res.status(404).json({ error: "Recipe not found in the static catalogue" });
+    }
+    const numericRecipeId = /^\d+$/.test(swapRecipeId) ? swapRecipeId : null;
+    const duplicateCheck = await q(
+      `SELECT id
+         FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries
+        WHERE id <> $1::bigint
+          AND chart_date = $2::date
+          AND meal = $3
+          AND location_id IS NOT DISTINCT FROM $4::bigint
+          AND (
+            recipe_snapshot->>'id' = $5
+            OR LOWER(TRIM(recipe_snapshot->>'name')) = LOWER(TRIM($6))
+            OR ($7::bigint IS NOT NULL AND recipe_id = $7::bigint)
+          )
+        LIMIT 1`,
+      [
+        req.params.id,
+        prevRow.chart_date,
+        prevRow.meal,
+        prevRow.location_id ?? null,
+        String(snapshot.id),
+        String(snapshot.name),
+        numericRecipeId,
+      ],
+    );
+    if (duplicateCheck.rowCount > 0) {
+      return res.status(409).json({
+        error: `"${snapshot.name}" is already scheduled for ${prevRow.meal} on this date and location.`,
+      });
+    }
+    const nextServings = Math.max(
+      0.25,
+      Number(req.body?.servings) || Number(prevRow.servings) || Number(snapshot.servings) || 2,
+    );
+    const swapRes = await q(
+      `UPDATE public.food_chart_entries
+          SET recipe_id = NULL,
+              recipe_snapshot = $2::jsonb,
+              servings = $3,
+              updated_by = $4,
+              updated_at = now()
+        WHERE id = $1
+          AND COALESCE(is_deleted, FALSE) = FALSE
+        RETURNING id,chart_date::text AS date,meal,location_id AS "locationId",recipe_id AS "recipeId",recipe_snapshot AS recipe,servings,sort_order AS "sortOrder"`,
+      [req.params.id, JSON.stringify(snapshot), nextServings, req.user?.id ?? null],
+    );
+    if (!swapRes.rowCount) return res.status(404).json({ error: "Food chart entry not found" });
+    const swapped = swapRes.rows[0];
+    return res.json({
+      ...swapped,
+      recipe: normalizeRecipeSnapshot(swapped.recipe, swapped.recipeId),
+    });
+  }
+
+  const servings = Math.max(0.25, Number(req.body?.servings) || 0);
+  if (!servings) return res.status(400).json({ error: "A valid serving quantity is required" });
   const result = await q(
     `UPDATE public.food_chart_entries
         SET servings = $2,

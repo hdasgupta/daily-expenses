@@ -15,6 +15,7 @@ import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";
 import { isCollapsibilityEnabled, useCollapsibleMap, useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   BookOpen,
   CalendarDays,
   Check,
@@ -1401,6 +1402,7 @@ export default function DietChart({ user } = {}) {
   const [resetting, setResetting] = useState(false);
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);
+  const [swapTarget, setSwapTarget] = useState(null);
   const [kitchenMode, setKitchenMode] = useState(() => {
     try {
       return localStorage.getItem("daily_diet_kitchen_mode_v1") === "1";
@@ -2254,6 +2256,73 @@ export default function DietChart({ user } = {}) {
     }
   };
 
+  const closePicker = () => {
+    setAdding(false);
+    setSwapTarget(null);
+  };
+
+  const openSwapPicker = (entry, resolved) => {
+    if (isSelectedDateLocked || isProtectedForEditor(entry)) return;
+    const targetMeal = entry.meal || "Breakfast";
+    const targetCategory = String(resolved?.category || "").trim();
+    setSwapTarget({
+      entry,
+      recipeName: resolved?.name || "Recipe",
+      category: targetCategory,
+    });
+    setMeal(targetMeal);
+    setPickerCategory(
+      targetCategory && pickerCategories.includes(targetCategory) ? targetCategory : "All",
+    );
+    setQuery("");
+    setPickerLimit(INITIAL_PICKER_LIMIT);
+    setAdding(true);
+  };
+
+  const swapDish = async (recipe) => {
+    if (!swapTarget?.entry || saving) return;
+    const targetEntry = swapTarget.entry;
+    const targetMeal = targetEntry.meal || meal;
+    if (isRecipeAlreadyInMeal(recipe, targetMeal)) {
+      const msg = `"${recipe.name}" is already planned for ${targetMeal} on this date and location.`;
+      setError(msg);
+      showToast("warning", msg);
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const updated = await api(`/diet-chart/${targetEntry.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          recipeId: recipe.id,
+          servings: targetEntry.servings || recipe.servings || 2,
+        }),
+        loadingMessage: `Swapping to ${recipe.name}…`,
+      });
+      if (recipe?.id) {
+        setLocalUsage(incrementLocalRecipeUsage(recipe.id));
+        setLocalMealUsage((prev) => {
+          const key = `${targetMeal}|${recipe.id}`;
+          return { ...prev, [key]: (prev[key] || 0) + 1 };
+        });
+      }
+      triggerHaptic("success");
+      setEntries((old) =>
+        old.map((x) => (String(x.id) === String(targetEntry.id) ? updated : x)),
+      );
+      showToast("success", `Swapped "${swapTarget.recipeName}" → "${recipe.name}".`);
+      closePicker();
+      setQuery("");
+    } catch (err) {
+      const msg = err?.message || "Unable to swap recipe";
+      setError(msg);
+      showToast("error", msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   useEffect(() => {
     if (editServingsTarget?.entry && editServingsValue === "") {
       setEditServingsValue(String(editServingsTarget.entry.servings || 2));
@@ -2823,6 +2892,7 @@ export default function DietChart({ user } = {}) {
             title={isSelectedDateLocked ? "Locked: 1 week old or older" : "Add recipe"}
             onClick={() => {
               if (isSelectedDateLocked) return;
+              setSwapTarget(null);
               setMeal("Breakfast");
               setPickerLimit(INITIAL_PICKER_LIMIT);
               setPickerCategory("All");
@@ -3205,6 +3275,7 @@ export default function DietChart({ user } = {}) {
                       onClick={(e) => {
                         e.stopPropagation();
                         if (isSelectedDateLocked) return;
+                        setSwapTarget(null);
                         setMeal(m);
                         setPickerLimit(INITIAL_PICKER_LIMIT);
                         setPickerCategory("All");
@@ -3309,6 +3380,28 @@ export default function DietChart({ user } = {}) {
                                 );
                               })()}
                               <button
+                                type="button"
+                                className="icon-button"
+                                title={
+                                  isSelectedDateLocked
+                                    ? "Locked: 1 week old or older"
+                                    : hasRecipeStockOut
+                                      ? "Cannot swap: stock out already registered for this recipe"
+                                      : isProtectedForEditor(entry)
+                                        ? "Editors cannot modify entries created by an Admin or Manager"
+                                        : "Quick swap dish (in-place replace)"
+                                }
+                                aria-label={`Swap ${resolved.name}`}
+                                disabled={
+                                  isSelectedDateLocked ||
+                                  hasRecipeStockOut ||
+                                  isProtectedForEditor(entry)
+                                }
+                                onClick={() => openSwapPicker(entry, resolved)}
+                              >
+                                <ArrowLeftRight size={15} />
+                              </button>
+                              <button
                                 className="icon-button"
                                 title={
                                   isSelectedDateLocked
@@ -3409,7 +3502,7 @@ export default function DietChart({ user } = {}) {
         <div
           className={`diet-modal-backdrop${addingPresence.closing ? " is-closing" : ""}`}
           onMouseDown={(e) =>
-            !addingPresence.closing && e.target === e.currentTarget && setAdding(false)
+            !addingPresence.closing && e.target === e.currentTarget && closePicker()
           }
         >
           <section
@@ -3417,15 +3510,24 @@ export default function DietChart({ user } = {}) {
           >
             <header>
               <div>
-                <h2>Add Recipe</h2>
+                <h2>{swapTarget ? "Swap Recipe" : "Add Recipe"}</h2>
                 <p className="diet-muted">
-                  {date} ·{" "}
-                  {locations.find((x) => String(x.id) === String(locationId))?.name ||
-                    "All locations"}{" "}
-                  · Choose the meal and recipe to add.
+                  {swapTarget ? (
+                    <>
+                      Replacing <strong>{swapTarget.recipeName}</strong> in {meal} · Tap a dish to
+                      swap in place.
+                    </>
+                  ) : (
+                    <>
+                      {date} ·{" "}
+                      {locations.find((x) => String(x.id) === String(locationId))?.name ||
+                        "All locations"}{" "}
+                      · Choose the meal and recipe to add.
+                    </>
+                  )}
                 </p>
               </div>
-              <button className="icon-button" onClick={() => setAdding(false)} aria-label="Close">
+              <button className="icon-button" onClick={closePicker} aria-label="Close">
                 <X size={18} />
               </button>
             </header>
@@ -3433,7 +3535,12 @@ export default function DietChart({ user } = {}) {
               <span>
                 Meal section <RequiredStar />
               </span>
-              <select required value={meal} onChange={(e) => setMeal(e.target.value)}>
+              <select
+                required
+                value={meal}
+                disabled={Boolean(swapTarget)}
+                onChange={(e) => setMeal(e.target.value)}
+              >
                 {meals.map((m) => (
                   <option key={m}>{m}</option>
                 ))}
@@ -3595,14 +3702,26 @@ export default function DietChart({ user } = {}) {
                             title={
                               isDuplicate
                                 ? `"${r.name}" is already planned for ${meal} on this date and location`
-                                : `Add ${r.name} to ${meal}`
+                                : swapTarget
+                                  ? `Swap "${swapTarget.recipeName}" with "${r.name}"`
+                                  : `Add ${r.name} to ${meal}`
                             }
                             aria-label={
-                              isDuplicate ? `${r.name} already added` : `Add ${r.name} to ${meal}`
+                              isDuplicate
+                                ? `${r.name} already added`
+                                : swapTarget
+                                  ? `Swap with ${r.name}`
+                                  : `Add ${r.name} to ${meal}`
                             }
-                            onClick={() => add(r)}
+                            onClick={() => (swapTarget ? void swapDish(r) : void add(r))}
                           >
-                            {isDuplicate ? <Check size={15} /> : <Plus size={15} />}
+                            {isDuplicate ? (
+                              <Check size={15} />
+                            ) : swapTarget ? (
+                              <ArrowLeftRight size={15} />
+                            ) : (
+                              <Plus size={15} />
+                            )}
                           </button>
                         </div>
                       </div>
