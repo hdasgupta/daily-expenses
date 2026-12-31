@@ -191,6 +191,9 @@ export default function Layout({
     setHolidayThemeId,
   });
 
+  const [pageAccessRules, setPageAccessRules] = useState(() => getCachedPageAccessRules());
+  const [userPageAccessRules, setUserPageAccessRules] = useState(() => getCachedUserPageAccessRules());
+
   useLayoutDrawerEffects({
     animationsEnabled,
     collapsibleEnabled,
