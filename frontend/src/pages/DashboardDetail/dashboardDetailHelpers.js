@@ -331,6 +331,12 @@ export function openDrilldown(navigate, reportKey, groupBy, row, activeFilters =
     selection.survivors = activeFilters.survivors;
   }
 
+  if (row.location_id != null) {
+    selection.location_id = row.location_id;
+  } else if (Array.isArray(activeFilters.locations) && activeFilters.locations.length) {
+    selection.locations = activeFilters.locations;
+  }
+
   const query = encodeURIComponent(JSON.stringify(selection));
 
   navigate(`/dashboard/drilldown/${reportKey}?selection=${query}`);

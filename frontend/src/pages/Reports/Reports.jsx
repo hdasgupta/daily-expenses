@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import { ALL_ITEMS_PAGE_SIZE, usePaginationEnabled } from "../../hooks/usePaginationPreference";
 import {
   Bar,
@@ -526,8 +527,40 @@ function consumeJobStatusReportPayload() {
   }
 }
 
+function applyGlobalLocationToReportConfig(cfg, globalLocation) {
+  const base = cfg || initialConfig;
+  if (!globalLocation?.isLocked || !globalLocation?.id) return base;
+  const targetId = String(globalLocation.id);
+  const currentActive = Array.isArray(base.activeFilters) ? base.activeFilters : [];
+  const currentLocs = Array.isArray(base.filters?.locations)
+    ? base.filters.locations.map(String)
+    : [];
+  const hasActive = currentActive.includes("locations");
+  const matchesLoc = currentLocs.length === 1 && currentLocs[0] === targetId;
+  if (hasActive && matchesLoc) return base;
+  return {
+    ...base,
+    activeFilters: hasActive ? currentActive : ["locations", ...currentActive],
+    filters: {
+      ...(base.filters || initialConfig.filters),
+      locations: [targetId],
+    },
+  };
+}
+
 export default function Reports({ user, navigate }) {
-  const [config, setConfig] = useState(() => readCachedReportConfig(user?.id) || initialConfig);
+  const globalLocation = useGlobalLocationFilter();
+  const [config, setConfig] = useState(() =>
+    applyGlobalLocationToReportConfig(
+      readCachedReportConfig(user?.id) || initialConfig,
+      globalLocation,
+    ),
+  );
+
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    setConfig((current) => applyGlobalLocationToReportConfig(current, globalLocation));
+  }, [globalLocation.isLocked, globalLocation.id]);
   const holidayInfo = useHolidayTheme(
     config?.dateFilterType === "date" ? config?.filters?.date : "",
   );
@@ -722,7 +755,7 @@ export default function Reports({ user, navigate }) {
   }, [scheduleEmailModal, user?.role]);
 
   const runReportWithConfig = async (targetConfig, paginationOverrides = {}) => {
-    const queryConfig = targetConfig || config;
+    const queryConfig = applyGlobalLocationToReportConfig(targetConfig || config, globalLocation);
     const isPaginatedRaw = !queryConfig.groupBy?.length && !queryConfig.summarise;
     const nextPage = paginationOverrides.page ?? 1;
     const nextPageSize = paginationOverrides.pageSize ?? effectiveReportPageSize;
@@ -924,11 +957,12 @@ export default function Reports({ user, navigate }) {
 
     const jobPayload = consumeJobStatusReportPayload();
     if (jobPayload) {
-      setConfig(jobPayload.config);
-      writeCachedReportConfig(user?.id, jobPayload.config);
+      const effectiveJobConfig = applyGlobalLocationToReportConfig(jobPayload.config, globalLocation);
+      setConfig(effectiveJobConfig);
+      writeCachedReportConfig(user?.id, effectiveJobConfig);
       preferencesHydratedRef.current = true;
       if (jobPayload.autoRun) {
-        void runReportWithConfig(jobPayload.config).catch(() => {});
+        void runReportWithConfig(effectiveJobConfig).catch(() => {});
       }
       return () => {
         cancelled = true;
@@ -937,9 +971,10 @@ export default function Reports({ user, navigate }) {
 
     const returnedState = consumeReportReturnState();
     if (returnedState) {
-      setConfig(returnedState.config);
-      lastRunConfigRef.current = returnedState.config;
-      writeCachedReportConfig(user?.id, returnedState.config);
+      const effectiveReturnedConfig = applyGlobalLocationToReportConfig(returnedState.config, globalLocation);
+      setConfig(effectiveReturnedConfig);
+      lastRunConfigRef.current = effectiveReturnedConfig;
+      writeCachedReportConfig(user?.id, effectiveReturnedConfig);
       setResult(returnedState.result);
       setShowChart(returnedState.showChart);
       setReportPage(returnedState.reportPage);
@@ -958,14 +993,17 @@ export default function Reports({ user, navigate }) {
 
     const cached = readCachedReportConfig(user?.id);
     if (cached) {
-      setConfig(cached);
+      setConfig(applyGlobalLocationToReportConfig(cached, globalLocation));
     }
 
     api("/reports/preferences", { silent: true })
       .then((saved) => {
         if (cancelled) return;
         if (saved?.config) {
-          const normalized = normalizeLoaded(saved.config);
+          const normalized = applyGlobalLocationToReportConfig(
+            normalizeLoaded(saved.config),
+            globalLocation,
+          );
           setConfig(normalized);
           writeCachedReportConfig(user?.id, normalized);
         }
@@ -1158,7 +1196,8 @@ export default function Reports({ user, navigate }) {
     setFilterType("");
   };
 
-  const removeFilter = (type) =>
+  const removeFilter = (type) => {
+    if (type === "locations" && globalLocation.isLocked) return;
     setConfig((current) => {
       const next = {
         ...current,
@@ -1207,8 +1246,10 @@ export default function Reports({ user, navigate }) {
 
       return next;
     });
+  };
 
-  const setFilter = (key, value) =>
+  const setFilter = (key, value) => {
+    if (key === "locations" && globalLocation.isLocked) return;
     setConfig((current) => ({
       ...current,
 
@@ -1217,6 +1258,7 @@ export default function Reports({ user, navigate }) {
         [key]: value,
       },
     }));
+  };
 
   const toggleUnique = (key, value) =>
     setFilter(
@@ -1233,7 +1275,10 @@ export default function Reports({ user, navigate }) {
   useEffect(() => {
     const onVoice = (event) => {
       if (event?.detail?.type === "run-report" && event.detail.config) {
-        const normalized = normalizeLoaded(event.detail.config);
+        const normalized = applyGlobalLocationToReportConfig(
+          normalizeLoaded(event.detail.config),
+          globalLocation,
+        );
         setConfig(normalized);
         writeCachedReportConfig(user?.id, normalized);
         void runReportWithConfig(normalized).catch(() => {});
@@ -1397,7 +1442,7 @@ export default function Reports({ user, navigate }) {
   };
 
   const reset = () => {
-    setConfig(initialConfig);
+    setConfig(applyGlobalLocationToReportConfig(initialConfig, globalLocation));
     setResult(null);
     setShowChart(false);
     setReportPage(1);
@@ -1782,6 +1827,8 @@ export default function Reports({ user, navigate }) {
                   categoryItemOptions={categoryItemOptions}
                   categoryOptions={categoryOptions}
                   locations={locations}
+                  locationLocked={globalLocation.isLocked}
+                  globalLocation={globalLocation}
                   survivors={survivors}
                   onRemove={() => removeFilter(type)}
                 />
@@ -2392,7 +2439,7 @@ export default function Reports({ user, navigate }) {
                   <button
                     type="button"
                     onClick={() => {
-                      setConfig(normalizeLoaded(selection.config));
+                      setConfig(applyGlobalLocationToReportConfig(normalizeLoaded(selection.config), globalLocation));
 
                       setShowChart(false);
                       setLoadModal(false);
@@ -2970,10 +3017,27 @@ function FilterCard({
   categoryItemOptions,
   categoryOptions,
   locations = [],
+  locationLocked = false,
+  globalLocation = null,
   survivors,
   onRemove,
 }) {
   const dateType = config.dateFilterType;
+  const isRemoveDisabled = type === "locations" && Boolean(locationLocked);
+  const locationPickerOptions = locations.map((loc) => ({
+    value: loc.id,
+    label: loc.name,
+  }));
+  if (
+    isRemoveDisabled &&
+    globalLocation?.id &&
+    !locationPickerOptions.some((opt) => String(opt.value) === String(globalLocation.id))
+  ) {
+    locationPickerOptions.unshift({
+      value: globalLocation.id,
+      label: globalLocation.name || `Location #${globalLocation.id}`,
+    });
+  }
 
   return (
     <div className="filter-card">
@@ -2981,14 +3045,18 @@ function FilterCard({
         <div>
           <strong>{FILTER_OPTIONS.find(([key]) => key === type)?.[1] || type}</strong>
 
-          <span>Active filter</span>
+          <span>
+            {isRemoveDisabled ? "Locked by Settings location filter" : "Active filter"}
+          </span>
         </div>
 
         <button
           className="icon-button danger-soft"
           type="button"
-          title="Remove filter"
-          onClick={onRemove}
+          disabled={isRemoveDisabled}
+          title={isRemoveDisabled ? "Locked by Settings location filter" : "Remove filter"}
+          style={isRemoveDisabled ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
+          onClick={isRemoveDisabled ? undefined : onRemove}
         >
           <Trash2 size={16} />
         </button>
@@ -3155,12 +3223,11 @@ function FilterCard({
       {type === "locations" ? (
         <MultiPicker
           label="Location"
-          options={locations.map((loc) => ({
-            value: loc.id,
-            label: loc.name,
-          }))}
+          disabled={isRemoveDisabled}
+          options={locationPickerOptions}
           selected={Array.isArray(config.filters.locations) ? config.filters.locations : []}
-          onToggle={(value) =>
+          onToggle={(value) => {
+            if (isRemoveDisabled) return;
             setFilter(
               "locations",
               (Array.isArray(config.filters.locations) ? config.filters.locations : []).includes(
@@ -3173,8 +3240,8 @@ function FilterCard({
                     ...(Array.isArray(config.filters.locations) ? config.filters.locations : []),
                     String(value),
                   ],
-            )
-          }
+            );
+          }}
         />
       ) : null}
 
@@ -3262,7 +3329,14 @@ function GroupArea({ groupBy, onAdd, onRemove }) {
   );
 }
 
-function MultiPicker({ label, options = [], selected = [], onToggle, useSlider = false }) {
+function MultiPicker({
+  label,
+  options = [],
+  selected = [],
+  onToggle,
+  useSlider = false,
+  disabled = false,
+}) {
   const safeOptions = Array.isArray(options) ? options : [];
   const safeSelected = Array.isArray(selected) ? selected : [];
 
@@ -3278,13 +3352,17 @@ function MultiPicker({ label, options = [], selected = [], onToggle, useSlider =
               <label
                 key={String(option.value)}
                 className={`check-option${useSlider ? " switch-option" : ""}`}
+                style={disabled ? { opacity: 0.72, cursor: "not-allowed" } : undefined}
               >
                 <input
                   type="checkbox"
                   role={useSlider ? "switch" : undefined}
                   aria-checked={useSlider ? isChecked : undefined}
                   checked={isChecked}
-                  onChange={() => onToggle(option.value)}
+                  disabled={disabled}
+                  onChange={() => {
+                    if (!disabled) onToggle(option.value);
+                  }}
                 />
                 {useSlider ? <span className="switch multi-switch" aria-hidden="true" /> : null}
                 <span>{option.label}</span>

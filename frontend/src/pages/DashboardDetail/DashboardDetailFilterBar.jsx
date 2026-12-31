@@ -4,7 +4,7 @@
  */
 
 import React from "react";
-import { ChevronDown, ChevronRight, Filter, RotateCcw, Save, Tags, Trash2, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, Filter, MapPin, RotateCcw, Save, Tags, Trash2, Users } from "lucide-react";
 import SmartMultiSelect from "../../components/SmartMultiSelect/SmartMultiSelect";
 
 export default function DashboardDetailFilterBar({
@@ -16,9 +16,13 @@ export default function DashboardDetailFilterBar({
   handleApplyPreset,
   handleCategoryFiltersChange,
   handleDeletePreset,
+  handleLocationFiltersChange,
   handleResetFilters,
   handleSavePreset,
   handleSurvivorFiltersChange,
+  locationFilters = [],
+  locationLocked = false,
+  locationOptions = [],
   presetName,
   report,
   savingPreset,
@@ -56,14 +60,14 @@ export default function DashboardDetailFilterBar({
             </div>
           </div>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            {categoryFilters.length > 0 || survivorFilters.length > 0 ? (
+            {categoryFilters.length > 0 || survivorFilters.length > 0 || (!locationLocked && locationFilters.length > 0) ? (
               <button
                 type="button"
                 className="secondary dashboard-filter-clear-btn"
                 onClick={handleResetFilters}
               >
                 <RotateCcw size={14} />
-                Reset filters ({categoryFilters.length + survivorFilters.length})
+                Reset filters ({categoryFilters.length + survivorFilters.length + (locationLocked ? 0 : locationFilters.length)})
               </button>
             ) : null}
             <button
@@ -104,16 +108,11 @@ export default function DashboardDetailFilterBar({
                 label="Locations"
                 icon={MapPin}
                 placeholder="All locations included — click to select…"
-                options={locations.map((l) => ({ id: String(l.id), label: l.name }))}
+                options={locationOptions}
                 selectedIds={locationFilters}
-                onChange={(nextLocs) => {
-                  setLocationFilters(nextLocs);
-                  writeCachedDashboardFilters(user?.id, report.key, {
-                    categories: categoryFilters,
-                    survivors: survivorFilters,
-                    locations: nextLocs,
-                  });
-                }}
+                onChange={handleLocationFiltersChange}
+                disabled={locationLocked}
+                disabledHint={locationLocked ? "Locked by Settings location filter" : ""}
               />
             </div>
 
@@ -177,7 +176,7 @@ export default function DashboardDetailFilterBar({
                   disabled={
                     savingPreset ||
                     !String(presetName || "").trim() ||
-                    (categoryFilters.length === 0 && survivorFilters.length === 0)
+                    (categoryFilters.length === 0 && survivorFilters.length === 0 && locationFilters.length === 0)
                   }
                 >
                   <Save size={15} /> {savingPreset ? "Saving…" : "Save filter"}

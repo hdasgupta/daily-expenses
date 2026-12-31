@@ -12,34 +12,38 @@ import {
   writeCachedDashboardFilters,
   writeCachedDashboardPresets,
 } from "../../lib/dashboardFilters";
-import { asArray } from "./dashboardDetailHelpers";
 
 export function useDashboardDetailFilters({
   user,
   report,
   reportKey,
-  categories,
-  survivors,
+  globalLocation,
   categoryFilters,
   setCategoryFilters,
   survivorFilters,
   setSurvivorFilters,
+  locationFilters,
+  setLocationFilters,
   filterPresets,
   setFilterPresets,
   selectedPresetId,
   setSelectedPresetId,
   presetName,
   setPresetName,
+  savingPreset,
   setSavingPreset,
   saveFilterTimerRef,
-  load,
+  openInReportsRef,
+  data,
 }) {
   useEffect(() => {
     let cancelled = false;
     const cached = readCachedDashboardFilters(user?.id, reportKey);
     setCategoryFilters(cached.categories);
     setSurvivorFilters(cached.survivors);
-    load();
+    if (!globalLocation?.isLocked) {
+      setLocationFilters(cached.locations);
+    }
 
     const cachedPresets = readCachedDashboardPresets(user?.id);
     if (cachedPresets.length) {
@@ -56,11 +60,6 @@ export function useDashboardDetailFilters({
       .catch(() => {});
 
     if (report) {
-      api("/marketing-locations", { silent: true })
-        .then((locRes) => {
-          if (!cancelled) setLocations(Array.isArray(locRes) ? locRes : []);
-        })
-        .catch(() => {});
       api(`/dashboard/filters/${encodeURIComponent(report.key)}`, { silent: true })
         .then((saved) => {
           if (cancelled || !saved) return;
@@ -70,11 +69,18 @@ export function useDashboardDetailFilters({
           const nextSurvivors = Array.isArray(saved.survivors)
             ? saved.survivors.map(String).filter(Boolean)
             : [];
+          const nextLocations = Array.isArray(saved.locations)
+            ? saved.locations.map(String).filter(Boolean)
+            : [];
           setCategoryFilters(nextCategories);
           setSurvivorFilters(nextSurvivors);
+          if (!globalLocation?.isLocked) {
+            setLocationFilters(nextLocations);
+          }
           writeCachedDashboardFilters(user?.id, report.key, {
             categories: nextCategories,
             survivors: nextSurvivors,
+            locations: nextLocations,
           });
         })
         .catch(() => {});
@@ -83,10 +89,15 @@ export function useDashboardDetailFilters({
     return () => {
       cancelled = true;
     };
-  }, [reportKey, user?.id]);
+  }, [reportKey, user?.id, globalLocation?.isLocked]);
 
   useEffect(() => {
-    const matchedId = findMatchingPresetId(filterPresets, categoryFilters, survivorFilters, locationFilters);
+    const matchedId = findMatchingPresetId(
+      filterPresets,
+      categoryFilters,
+      survivorFilters,
+      locationFilters,
+    );
     setSelectedPresetId(matchedId);
   }, [filterPresets, categoryFilters, survivorFilters, locationFilters]);
 
@@ -98,12 +109,17 @@ export function useDashboardDetailFilters({
     };
   }, []);
 
-  const persistFilters = (nextCategories, nextSurvivors) => {
+  const persistFilters = (
+    nextCategories,
+    nextSurvivors,
+    nextLocations = locationFilters,
+  ) => {
     if (!report) return;
     const targetReportKey = report.key;
     const payload = {
       categories: Array.isArray(nextCategories) ? nextCategories.map(String).filter(Boolean) : [],
       survivors: Array.isArray(nextSurvivors) ? nextSurvivors.map(String).filter(Boolean) : [],
+      locations: Array.isArray(nextLocations) ? nextLocations.map(String).filter(Boolean) : [],
     };
     writeCachedDashboardFilters(user?.id, targetReportKey, payload);
     if (saveFilterTimerRef.current) {
@@ -124,10 +140,16 @@ export function useDashboardDetailFilters({
     if (!chosen) return;
     const nextCategories = Array.isArray(chosen.categories) ? chosen.categories.map(String) : [];
     const nextSurvivors = Array.isArray(chosen.survivors) ? chosen.survivors.map(String) : [];
+    const nextLocations = globalLocation?.isLocked
+      ? [globalLocation.id]
+      : Array.isArray(chosen.locations)
+        ? chosen.locations.map(String)
+        : [];
     setCategoryFilters(nextCategories);
     setSurvivorFilters(nextSurvivors);
+    setLocationFilters(nextLocations);
     setPresetName(chosen.name || "");
-    persistFilters(nextCategories, nextSurvivors);
+    persistFilters(nextCategories, nextSurvivors, nextLocations);
   };
 
   const handleSavePreset = async (event) => {
@@ -179,18 +201,26 @@ export function useDashboardDetailFilters({
 
   const handleCategoryFiltersChange = (nextCategories) => {
     setCategoryFilters(nextCategories);
-    persistFilters(nextCategories, survivorFilters);
+    persistFilters(nextCategories, survivorFilters, locationFilters);
   };
 
   const handleSurvivorFiltersChange = (nextSurvivors) => {
     setSurvivorFilters(nextSurvivors);
-    persistFilters(categoryFilters, nextSurvivors);
+    persistFilters(categoryFilters, nextSurvivors, locationFilters);
+  };
+
+  const handleLocationFiltersChange = (nextLocations) => {
+    if (globalLocation?.isLocked) return;
+    setLocationFilters(nextLocations);
+    persistFilters(categoryFilters, survivorFilters, nextLocations);
   };
 
   const handleResetFilters = () => {
+    const nextLocations = globalLocation?.isLocked ? [globalLocation.id] : [];
     setCategoryFilters([]);
     setSurvivorFilters([]);
-    persistFilters([], []);
+    setLocationFilters(nextLocations);
+    persistFilters([], [], nextLocations);
   };
 
   useEffect(() => {
@@ -205,17 +235,18 @@ export function useDashboardDetailFilters({
           setSurvivorFilters(nextSurvs);
         }
       } else if (detail.type === "dashboard-reset-filters") {
+        const nextLocations = globalLocation?.isLocked ? [globalLocation.id] : [];
         setCategoryFilters([]);
         setSurvivorFilters([]);
-        persistFilters([], []);
+        setLocationFilters(nextLocations);
+        persistFilters([], [], nextLocations);
       } else if (detail.type === "dashboard-show-report") {
-        openInReports();
+        openInReportsRef?.current?.();
       }
     };
     window.addEventListener("app:voice-action", onVoice);
     return () => window.removeEventListener("app:voice-action", onVoice);
-  }, [reportKey, data, categoryFilters, survivorFilters]);
-
+  }, [reportKey, data, categoryFilters, survivorFilters, locationFilters, globalLocation?.isLocked, globalLocation?.id]);
 
   return {
     persistFilters,
@@ -224,6 +255,7 @@ export function useDashboardDetailFilters({
     handleDeletePreset,
     handleCategoryFiltersChange,
     handleSurvivorFiltersChange,
+    handleLocationFiltersChange,
     handleResetFilters,
   };
 }

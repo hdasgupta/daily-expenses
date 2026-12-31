@@ -9,6 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import {
   ArrowLeft,
   BarChart3,
@@ -41,14 +42,33 @@ export default function DashboardDetail({ navigate, user }) {
 
   const [loading, setLoading] = useState(true);
 
+  const globalLocation = useGlobalLocationFilter();
   const [categories, setCategories] = useState([]);
   const [survivors, setSurvivors] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [categoryFilters, setCategoryFilters] = useState(
     () => readCachedDashboardFilters(user?.id, reportKey).categories,
   );
   const [survivorFilters, setSurvivorFilters] = useState(
     () => readCachedDashboardFilters(user?.id, reportKey).survivors,
   );
+  const [locationFilters, setLocationFilters] = useState(() =>
+    globalLocation.isLocked
+      ? [globalLocation.id]
+      : readCachedDashboardFilters(user?.id, reportKey).locations,
+  );
+  const effectiveLocationFilters = useMemo(
+    () => (globalLocation.isLocked ? [globalLocation.id] : locationFilters),
+    [globalLocation.isLocked, globalLocation.id, locationFilters],
+  );
+  const effectiveLocationKey = effectiveLocationFilters.join(",");
+  const openInReportsRef = useRef(() => {});
+
+  useEffect(() => {
+    if (globalLocation.isLocked) {
+      setLocationFilters([globalLocation.id]);
+    }
+  }, [globalLocation.isLocked, globalLocation.id]);
   const [filterPresets, setFilterPresets] = useState(() => readCachedDashboardPresets(user?.id));
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
@@ -72,14 +92,20 @@ export default function DashboardDetail({ navigate, user }) {
     Promise.all([
       api("/meta/categories", { silent: true }).catch(() => []),
       api("/meta/survivors", { silent: true }).catch(() => []),
-    ]).then(([catData, survData]) => {
+      api("/marketing-locations", { silent: true }).catch(() => []),
+    ]).then(([catData, survData, locData]) => {
       setCategories(asArray(catData));
       setSurvivors(asArray(survData));
+      setLocations(asArray(locData));
     });
   }, []);
 
-  const load = () => {
+  const load = (overrideLocations = null) => {
     if (!report) return;
+    const locsToUse = Array.isArray(overrideLocations)
+      ? overrideLocations
+      : effectiveLocationFilters;
+    const selection = locsToUse.length ? { locations: locsToUse } : {};
 
     setLoading(true);
 
@@ -89,6 +115,7 @@ export default function DashboardDetail({ navigate, user }) {
       body: JSON.stringify({
         reportKey: report.key,
         mode: "summary",
+        selection,
       }),
 
       loadingMessage: "Loading dashboard report…",
@@ -98,6 +125,10 @@ export default function DashboardDetail({ navigate, user }) {
       .finally(() => setLoading(false));
   };
 
+  useEffect(() => {
+    load();
+  }, [reportKey, effectiveLocationKey]);
+
 
   const {
     handleApplyPreset,
@@ -105,26 +136,34 @@ export default function DashboardDetail({ navigate, user }) {
     handleDeletePreset,
     handleCategoryFiltersChange,
     handleSurvivorFiltersChange,
+    handleLocationFiltersChange,
     handleResetFilters,
   } = useDashboardDetailFilters({
     user,
     report,
     reportKey,
+    globalLocation,
     categories,
     survivors,
+    locations,
+    setLocations,
     categoryFilters,
     setCategoryFilters,
     survivorFilters,
     setSurvivorFilters,
+    locationFilters: effectiveLocationFilters,
+    setLocationFilters,
     filterPresets,
     setFilterPresets,
     selectedPresetId,
     setSelectedPresetId,
     presetName,
     setPresetName,
+    savingPreset,
     setSavingPreset,
     saveFilterTimerRef,
-    load,
+    openInReportsRef,
+    data,
   });
   const categoryOptions = useMemo(
     () => categories.map((c) => ({ id: String(c.id), label: c.name })),
@@ -136,25 +175,36 @@ export default function DashboardDetail({ navigate, user }) {
     [survivors],
   );
 
+  const locationOptions = useMemo(() => {
+    const opts = locations.map((l) => ({ id: String(l.id), label: l.name }));
+    if (globalLocation.isLocked && !opts.some((o) => o.id === String(globalLocation.id))) {
+      opts.unshift({ id: String(globalLocation.id), label: globalLocation.name });
+    }
+    return opts;
+  }, [locations, globalLocation.isLocked, globalLocation.id, globalLocation.name]);
+
   const activeFilters = useMemo(
     () => ({
       categories: categoryFilters,
       survivors: survivorFilters,
-      locations: locationFilters,
+      locations: effectiveLocationFilters,
     }),
-    [categoryFilters, survivorFilters, locationFilters],
+    [categoryFilters, survivorFilters, effectiveLocationFilters],
   );
 
   const scheduleFilters = useMemo(() => {
     const categoryMap = new Map(categories.map((c) => [String(c.id), c.name]));
     const survivorMap = new Map(survivors.map((s) => [String(s.id), s.full_name]));
+    const locationMap = new Map(locationOptions.map((l) => [String(l.id), l.label]));
     return {
       categories: categoryFilters,
       categoryLabels: categoryFilters.map((id) => categoryMap.get(String(id)) || String(id)),
       survivors: survivorFilters,
       survivorLabels: survivorFilters.map((id) => survivorMap.get(String(id)) || String(id)),
+      locations: effectiveLocationFilters,
+      locationLabels: effectiveLocationFilters.map((id) => locationMap.get(String(id)) || String(id)),
     };
-  }, [categoryFilters, survivorFilters, categories, survivors]);
+  }, [categoryFilters, survivorFilters, effectiveLocationFilters, categories, survivors, locationOptions]);
 
   const filteredData = useMemo(
     () => filterDashboardData(data, categoryFilters, survivorFilters, categories, survivors),
@@ -181,12 +231,15 @@ export default function DashboardDetail({ navigate, user }) {
     scheduleFilters,
     categoryFilters,
     survivorFilters,
+    locationFilters: effectiveLocationFilters,
     categories,
     survivors,
+    locations,
     exportingExcel,
     setExportingExcel,
     navigate,
   });
+  openInReportsRef.current = openInReports;
   const createSchedule = async (payload) => {
     setScheduleBusy(true);
 
@@ -213,16 +266,19 @@ export default function DashboardDetail({ navigate, user }) {
     const survMap = new Map(survivors.map((s) => [String(s.id), s.full_name]));
     const catNames = categoryFilters.map((id) => catMap.get(String(id))).filter(Boolean);
     const survNames = survivorFilters.map((id) => survMap.get(String(id))).filter(Boolean);
+    const locMap = new Map(locationOptions.map((l) => [String(l.id), l.label]));
+    const locNames = effectiveLocationFilters.map((id) => locMap.get(String(id))).filter(Boolean);
     const parts = [
       `Categories: ${catNames.length ? catNames.join(", ") : "All"}`,
       `Survivors: ${survNames.length ? survNames.join(", ") : "All"}`,
+      `Locations: ${locNames.length ? locNames.join(", ") : "All"}`,
     ];
     if (selectedPresetId) {
       const preset = filterPresets.find((pr) => String(pr.id) === String(selectedPresetId));
       if (preset?.name) parts.push(`Preset: ${preset.name}`);
     }
     return parts.join(" · ");
-  }, [categories, survivors, categoryFilters, survivorFilters, selectedPresetId, filterPresets]);
+  }, [categories, survivors, locationOptions, categoryFilters, survivorFilters, effectiveLocationFilters, selectedPresetId, filterPresets]);
 
   if (!report) {
     return (
@@ -327,9 +383,13 @@ export default function DashboardDetail({ navigate, user }) {
         handleApplyPreset={handleApplyPreset}
         handleCategoryFiltersChange={handleCategoryFiltersChange}
         handleDeletePreset={handleDeletePreset}
+        handleLocationFiltersChange={handleLocationFiltersChange}
         handleResetFilters={handleResetFilters}
         handleSavePreset={handleSavePreset}
         handleSurvivorFiltersChange={handleSurvivorFiltersChange}
+        locationFilters={effectiveLocationFilters}
+        locationLocked={globalLocation.isLocked}
+        locationOptions={locationOptions}
         presetName={presetName}
         report={report}
         savingPreset={savingPreset}

@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import { api } from "../../lib/api";
 import Pagination from "../../components/Pagination/Pagination";
 import Modal from "../../components/Modal/Modal";
@@ -28,6 +29,7 @@ import DashboardDrilldownModals from "./DashboardDrilldownModals";
 
 export default function DashboardDrilldown({ navigate }) {
   const { reportKey, selection: encoded } = readRoute();
+  const globalLocation = useGlobalLocationFilter();
 
   const [data, setData] = useState(null);
 
@@ -53,6 +55,9 @@ export default function DashboardDrilldown({ navigate }) {
       selection = encoded ? JSON.parse(encoded) : {};
     } catch {
       selection = {};
+    }
+    if (globalLocation.isLocked) {
+      selection = { ...selection, locations: [globalLocation.id] };
     }
 
     api("/dashboard/query", {
@@ -109,7 +114,7 @@ export default function DashboardDrilldown({ navigate }) {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [reportKey, encoded]);
+  }, [reportKey, encoded, globalLocation.isLocked, globalLocation.id]);
 
   useEffect(() => {
     setPage(1);

@@ -50,10 +50,25 @@
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 }
-.smart-multiselect-trigger:hover,
+.smart-multiselect-trigger:hover:not(:disabled),
 .smart-multiselect.is-open .smart-multiselect-trigger {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.smart-multiselect.is-disabled .smart-multiselect-trigger {
+  opacity: 0.72;
+  cursor: not-allowed;
+  background: var(--soft, var(--card));
+}
+.smart-multiselect.is-disabled .smart-multiselect-chip {
+  cursor: not-allowed;
+}
+.smart-multiselect-disabled-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--primary);
+  font-weight: 500;
 }
 .smart-multiselect-trigger-content {
   flex: 1 1 auto;

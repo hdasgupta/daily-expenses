@@ -14,10 +14,16 @@ export default function SmartMultiSelect({
   options,
   selectedIds,
   onChange,
+  disabled = false,
+  disabledHint = "",
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (disabled && open) setOpen(false);
+  }, [disabled, open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -57,6 +63,7 @@ export default function SmartMultiSelect({
   );
 
   const toggleOption = (id) => {
+    if (disabled) return;
     const key = String(id);
     if (selectedSet.has(key)) {
       onChange(selectedIds.filter((item) => String(item) !== key));
@@ -66,6 +73,7 @@ export default function SmartMultiSelect({
   };
 
   const selectAllMatching = () => {
+    if (disabled) return;
     const next = new Set(selectedIds.map(String));
     filteredOptions.forEach((opt) => next.add(String(opt.id)));
     onChange(Array.from(next));
@@ -73,6 +81,7 @@ export default function SmartMultiSelect({
 
   const clearSelection = (event) => {
     if (event) event.stopPropagation();
+    if (disabled) return;
     onChange([]);
   };
 
@@ -80,7 +89,7 @@ export default function SmartMultiSelect({
     <div
       className={`smart-multiselect${open ? " is-open" : ""}${
         selectedIds.length ? " has-selection" : ""
-      }`}
+      }${disabled ? " is-disabled" : ""}`}
       ref={containerRef}
     >
       <div className="smart-multiselect-header">
@@ -100,9 +109,13 @@ export default function SmartMultiSelect({
       <button
         type="button"
         className="smart-multiselect-trigger"
-        onClick={() => setOpen((prev) => !prev)}
+        disabled={disabled}
+        title={disabled && disabledHint ? disabledHint : undefined}
+        onClick={() => {
+          if (!disabled) setOpen((prev) => !prev);
+        }}
         aria-haspopup="listbox"
-        aria-expanded={open}
+        aria-expanded={!disabled && open}
       >
         <div className="smart-multiselect-trigger-content">
           {selectedOptions.length === 0 ? (
@@ -115,11 +128,11 @@ export default function SmartMultiSelect({
                   className="smart-multiselect-chip"
                   onClick={(e) => {
                     e.stopPropagation();
-                    toggleOption(opt.id);
+                    if (!disabled) toggleOption(opt.id);
                   }}
                 >
                   <span>{opt.label}</span>
-                  <X size={12} />
+                  {!disabled ? <X size={12} /> : null}
                 </span>
               ))}
               {selectedOptions.length > 3 ? (
@@ -132,7 +145,7 @@ export default function SmartMultiSelect({
         </div>
 
         <div className="smart-multiselect-trigger-actions">
-          {selectedIds.length > 0 ? (
+          {!disabled && selectedIds.length > 0 ? (
             <span
               role="button"
               tabIndex={0}
@@ -150,7 +163,11 @@ export default function SmartMultiSelect({
         </div>
       </button>
 
-      {open ? (
+      {disabled && disabledHint ? (
+        <small className="smart-multiselect-disabled-hint">{disabledHint}</small>
+      ) : null}
+
+      {!disabled && open ? (
         <div className="smart-multiselect-popover">
           <div className="smart-multiselect-search">
             <Search size={14} />

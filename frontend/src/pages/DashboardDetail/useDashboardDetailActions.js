@@ -25,8 +25,10 @@ export function useDashboardDetailActions({
   scheduleFilters,
   categoryFilters,
   survivorFilters,
+  locationFilters = [],
   categories,
   survivors,
+  locations = [],
   exportingExcel,
   setExportingExcel,
   navigate,
@@ -204,8 +206,9 @@ export function useDashboardDetailActions({
             ? categories.filter((c) => categoryFilters.includes(String(c.id))).map((c) => c.name)
             : [],
           survivors: survivorFilters.length
-            ? survivors.filter((s) => survivorFilters.includes(String(s.id))).map((s) => s.name)
+            ? survivors.filter((s) => survivorFilters.includes(String(s.id))).map((s) => s.full_name || s.name)
             : [],
+          locations: locationFilters.length ? [...locationFilters] : [],
         },
         activeFilterSummary: [
           categoryFilters.length
@@ -217,7 +220,13 @@ export function useDashboardDetailActions({
           survivorFilters.length
             ? `Survivors: ${survivors
                 .filter((s) => survivorFilters.includes(String(s.id)))
-                .map((s) => s.name)
+                .map((s) => s.full_name || s.name)
+                .join(", ")}`
+            : null,
+          locationFilters.length
+            ? `Locations: ${scheduleFilters?.locationLabels?.join(", ") || locations
+                .filter((l) => locationFilters.includes(String(l.id)))
+                .map((l) => l.name)
                 .join(", ")}`
             : null,
         ]
@@ -280,6 +289,9 @@ export function useDashboardDetailActions({
     }
     if (scheduleFilters.survivorLabels?.length) {
       lines.push(`Survivors: ${scheduleFilters.survivorLabels.join(", ")}`);
+    }
+    if (scheduleFilters.locationLabels?.length) {
+      lines.push(`Locations: ${scheduleFilters.locationLabels.join(", ")}`);
     }
 
     const seriesList = Array.isArray(chartModel?.series) ? chartModel.series : [];
@@ -392,6 +404,7 @@ export function useDashboardDetailActions({
     if (dateFrom || dateTo) activeFilterTypes.push("date");
     if (categoryFilters.length) activeFilterTypes.push("categories");
     if (survivorFilters.length) activeFilterTypes.push("survivors");
+    if (locationFilters.length) activeFilterTypes.push("locations");
 
     const sortColumns = groupBy.map((column, index) => ({
       column,
@@ -411,6 +424,7 @@ export function useDashboardDetailActions({
         categoryItems: [],
         categories: [...categoryFilters],
         survivors: [...survivorFilters],
+        locations: [...locationFilters],
       },
       sortColumns,
       groupBy: [...groupBy],
