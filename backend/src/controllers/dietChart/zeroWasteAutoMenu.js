@@ -7,7 +7,7 @@
 
 import { q } from "../../db/index.js";
 import { listHolidays } from "../../models/holidayModel.js";
-import { getIngredientMappingLookup } from "../../services/ingredientMappingService.js";
+import { getIngredientMappingLookup, getSkippedIngredientKeys } from "../../services/ingredientMappingService.js";
 import { todayIso } from "../../utils/dates.js";
 import { recordLocationGpsSelection } from "../marketingController.js";
 import {
@@ -87,6 +87,7 @@ export async function previewZeroWasteWeeklyMenu(req, res) {
     plannedMarketingRes,
     holidaysList,
     mappingLookup,
+    skippedKeysList,
   ] = await Promise.all([
     q(
       `SELECT chart_date::text AS chart_date, meal,
@@ -152,7 +153,11 @@ export async function previewZeroWasteWeeklyMenu(req, res) {
     ).catch(() => ({ rows: [] })),
     listHolidays().catch(() => []),
     getIngredientMappingLookup().catch(() => new Map()),
+    getSkippedIngredientKeys().catch(() => []),
   ]);
+  const skippedIngSet = new Set(
+    (Array.isArray(skippedKeysList) ? skippedKeysList : []).map((k) => normalizeKey(k)).filter(Boolean),
+  );
 
   // 1. Existing occupied slots in target future week
   const occupiedSlots = new Set();
@@ -272,11 +277,15 @@ export async function previewZeroWasteWeeklyMenu(req, res) {
     const fb = feedbackById.get(idStr) || feedbackByName.get(nameLower) || "none";
     if (fb === "dislike") continue;
 
-    const ingNames = extractRecipeIngredientNames(recipe);
+    const allIngNames = extractRecipeIngredientNames(recipe);
+    const requiredIngNames = allIngNames.filter((ing) => !skippedIngSet.has(ing));
+    if (!requiredIngNames.length) continue;
+
     const matchedItems = [];
     const seenKeys = new Set();
+    let allMatched = true;
 
-    for (const ing of ingNames) {
+    for (const ing of requiredIngNames) {
       const mapped = mappingLookup instanceof Map ? mappingLookup.get(ing) : null;
       let stockInfo = null;
       if (mapped?.itemId && stockByItemId.has(String(mapped.itemId))) {
@@ -286,11 +295,17 @@ export async function previewZeroWasteWeeklyMenu(req, res) {
       } else if (stockByItemName.has(ing)) {
         stockInfo = stockByItemName.get(ing);
       }
-      if (stockInfo && !seenKeys.has(stockInfo.key)) {
+      if (!stockInfo) {
+        allMatched = false;
+        break;
+      }
+      if (!seenKeys.has(stockInfo.key)) {
         seenKeys.add(stockInfo.key);
         matchedItems.push(stockInfo);
       }
     }
+
+    if (!allMatched || !matchedItems.length) continue;
 
     const searchBlob = `${recipe.name || ""} ${recipe.category || ""} ${recipe.region || ""}`;
     const isFestiveRecipe = FESTIVE_RECIPE_RE.test(searchBlob);
@@ -301,7 +316,7 @@ export async function previewZeroWasteWeeklyMenu(req, res) {
       nameLower,
       feedback: fb,
       isRecent14: recent14Set.has(nameLower),
-      ingCount: ingNames.length,
+      ingCount: matchedItems.length,
       matchedItems,
       isFestiveRecipe,
       searchBlob,
@@ -353,9 +368,9 @@ export async function previewZeroWasteWeeklyMenu(req, res) {
           }
         }
 
-        const coveragePct = item.ingCount
-          ? Math.round((availableForDay.length / item.ingCount) * 100)
-          : 0;
+        // Require 100% of required ingredients to be in current stock or planned on/before isoDate
+        if (availableForDay.length < item.matchedItems.length) continue;
+        const coveragePct = 100;
 
         let score = dayStockScore * 3.2 + coveragePct / 20;
         if (item.isRecent14) score -= 50;

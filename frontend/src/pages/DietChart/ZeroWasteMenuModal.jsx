@@ -300,7 +300,7 @@ export default function ZeroWasteMenuModal({
 
                     {!hasAnyDish ? (
                       <div className="muted" style={{ fontSize: "0.8rem" }}>
-                        All meal slots already filled for this day.
+                        All meal slots filled or no 100% ingredient-matched recipes available for this day.
                       </div>
                     ) : (
                       <div style={{ display: "grid", gap: "6px" }}>
