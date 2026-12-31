@@ -210,6 +210,7 @@ function RecipeViewer({
   onAddFromPicker = null,
   isAlreadyInMeal = false,
   addingSaving = false,
+  recentDaysAgo = null,
 }) {
   const {
     mounted,
@@ -229,8 +230,20 @@ function RecipeViewer({
     >
       <section className={`diet-modal${closingClass}`}>
         <header>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1, flexWrap: "wrap" }}>
             <h2 style={{ margin: 0 }}>{activeRecipe.name}</h2>
+            {recentDaysAgo != null ? (
+              <span
+                className="diet-usage-badge"
+                style={{
+                  background: "color-mix(in srgb, #d97706 16%, var(--card))",
+                  color: "#b45309",
+                  border: "1px solid color-mix(in srgb, #d97706 38%, var(--line))",
+                }}
+              >
+                Served {recentDaysAgo} {recentDaysAgo === 1 ? "day" : "days"} ago
+              </span>
+            ) : null}
             {activeEntry._fromPicker && onAddFromPicker ? (
               <button
                 type="button"
@@ -1404,6 +1417,7 @@ export default function DietChart({ user } = {}) {
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);
   const [swapTarget, setSwapTarget] = useState(null);
+  const [recentDishDaysAgo, setRecentDishDaysAgo] = useState(() => new Map());
   const [kitchenMode, setKitchenMode] = useState(() => {
     try {
       return localStorage.getItem("daily_diet_kitchen_mode_v1") === "1";
@@ -1448,6 +1462,42 @@ export default function DietChart({ user } = {}) {
   const triggerDateSwipe = useSwipeTransition(date, dietMealsRef);
   const [reloadTick, setReloadTick] = useState(0);
   const load = useCallback(() => setReloadTick((t) => t + 1), []);
+
+  useEffect(() => {
+    if (!date || isOffline) {
+      setRecentDishDaysAgo(new Map());
+      return undefined;
+    }
+    let cancelled = false;
+    const dayOffsets = [-7, -6, -5, -4, -3, -2, -1];
+    const queries = dayOffsets.map((offset) => {
+      const iso = shiftIsoDate(date, offset);
+      const qs = new URLSearchParams({ date: iso });
+      if (locationId) qs.set("locationId", String(locationId));
+      return api(`/diet-chart?${qs.toString()}`, { silent: true })
+        .then((res) => ({ daysAgo: Math.abs(offset), rows: Array.isArray(res) ? res : [] }))
+        .catch(() => ({ daysAgo: Math.abs(offset), rows: [] }));
+    });
+    Promise.all(queries).then((results) => {
+      if (cancelled) return;
+      const map = new Map();
+      for (const { daysAgo, rows: dayRows } of results) {
+        for (const row of dayRows) {
+          const resolved = resolveEntryRecipe(row, recipesMap);
+          const key = String(resolved?.name || row?.recipeSnapshot?.name || "")
+            .trim()
+            .toLowerCase();
+          if (!key) continue;
+          const prev = map.get(key);
+          if (prev == null || daysAgo < prev) map.set(key, daysAgo);
+        }
+      }
+      setRecentDishDaysAgo(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [date, locationId, isOffline, recipesMap, reloadTick]);
 
   const loadDietChartStockOuts = useCallback(async () => {
     let serverList = [];
@@ -3669,6 +3719,24 @@ export default function DietChart({ user } = {}) {
                                 Already planned for {meal}
                               </span>
                             )}
+                            {(() => {
+                              const daysAgo = recentDishDaysAgo.get(
+                                String(r.name || "").trim().toLowerCase(),
+                              );
+                              if (daysAgo == null) return null;
+                              return (
+                                <span
+                                  className="diet-usage-badge"
+                                  style={{
+                                    background: "color-mix(in srgb, #d97706 16%, var(--card))",
+                                    color: "#b45309",
+                                    border: "1px solid color-mix(in srgb, #d97706 38%, var(--line))",
+                                  }}
+                                >
+                                  Served {daysAgo} {daysAgo === 1 ? "day" : "days"} ago
+                                </span>
+                              );
+                            })()}
                           </div>
                           <span>
                             {r.category} · {r.region} · {r.ingredients?.length || 0} ingredients
@@ -3797,6 +3865,11 @@ export default function DietChart({ user } = {}) {
             : false
         }
         addingSaving={saving}
+                  recentDaysAgo={recentDishDaysAgo.get(
+                    String(resolveEntryRecipe(viewer, recipesMap)?.name || "")
+                      .trim()
+                      .toLowerCase(),
+                  ) ?? null}
         onAddIngredient={openAddIngredient}
         showStockOutButton={isManagerOrAdmin}
         onRegisterStockOut={openIngredientStockOut}
