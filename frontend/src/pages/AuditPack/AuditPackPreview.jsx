@@ -4,6 +4,7 @@
  */
 
 import React from "react";
+import { FileText } from "lucide-react";
 
 export default function AuditPackPreview({ preview, summary, formatMoney }) {
   return (

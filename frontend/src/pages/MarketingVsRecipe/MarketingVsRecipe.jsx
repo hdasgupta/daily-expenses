@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Calendar, Download, RefreshCw } from "lucide-react";
+import { Calendar, Download, Filter, RefreshCw } from "lucide-react";
 import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";

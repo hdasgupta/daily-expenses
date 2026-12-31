@@ -11,6 +11,7 @@ import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useStickyFilterBanner } from "../../hooks/useStickyFilterBanner";
 import {
   ArrowLeft,
+  BarChart3,
   CalendarClock,
   FileSpreadsheet,
   Filter,

@@ -4,7 +4,16 @@
  */
 
 import React from "react";
-import { Edit3, MapPin, Navigation, Trash2 } from "lucide-react";
+import {
+  Compass,
+  Edit3,
+  LocateFixed,
+  MapPin,
+  Navigation,
+  Pencil,
+  Star,
+  Trash2,
+} from "lucide-react";
 import Pagination from "../../components/Pagination/Pagination";
 import {
   formatDistanceKm,

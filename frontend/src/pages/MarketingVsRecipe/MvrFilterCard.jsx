@@ -6,8 +6,10 @@
 import React from "react";
 import {
   Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   LocateFixed,
   MapPin,
   RotateCcw,

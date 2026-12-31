@@ -4,7 +4,7 @@
  */
 
 import React from "react";
-import { Clock, Edit3, Trash2 } from "lucide-react";
+import { Clock, Edit3, Pencil, Trash2 } from "lucide-react";
 import Modal from "../../components/Modal/Modal";
 import { DEFAULT_TIMES, MEALS, REMINDER_LABELS, formatHm12h } from "./reminderTimesHelpers";
 

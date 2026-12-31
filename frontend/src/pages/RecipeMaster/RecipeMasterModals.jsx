@@ -4,7 +4,16 @@
  */
 
 import React from "react";
-import { PackageMinus, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Copy,
+  PackageMinus,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
+import Modal from "../../components/Modal/Modal";
+import RequiredStar from "../../components/RequiredStar/RequiredStar";
 export function RecipeMasterModals({
   stockOutModal,
   setStockOutModal,

@@ -5,6 +5,7 @@
 
 import React from "react";
 import Modal from "../../components/Modal/Modal";
+import { CheckCircle2, Search } from "lucide-react";
 
 export default function IngredientMappingModals({
   catModalOpen,

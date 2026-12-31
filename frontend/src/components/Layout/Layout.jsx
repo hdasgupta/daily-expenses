@@ -16,7 +16,7 @@ import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import { useDefaultHolidayTheme } from "../../hooks/useHolidayTheme";
 import { getCachedPageAccessRules, getCachedUserPageAccessRules } from "../../lib/pageAccess";
 import { isPageVisibleInMinimalView } from "../../lib/minimalPages";
-import { WifiOff } from "lucide-react";
+import { Menu, WifiOff, X } from "lucide-react";
 import RequirementsModal from "../RequirementsModal/RequirementsModal";
 import AppUpdatePrompt, { APK_DOWNLOAD_PROGRESS_EVENT } from "../AppUpdatePrompt/AppUpdatePrompt";
 import RajaChatbot from "../RajaChatbot/RajaChatbot";
@@ -33,6 +33,7 @@ import { useLayoutDrawerEffects } from "./useLayoutDrawerEffects";
 import LayoutHeader from "./LayoutHeader";
 import LayoutDrawer from "./LayoutDrawer";
 import LayoutSettingsModal from "./LayoutSettingsModal";
+import ThemedDatePicker from "../ThemedDatePicker/ThemedDatePicker";
 
 export { navItems, getNavigationItems };
 

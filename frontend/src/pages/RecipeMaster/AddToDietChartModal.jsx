@@ -4,9 +4,17 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { CalendarPlus, X } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarDays,
+  CalendarPlus,
+  Clock3,
+  MapPin,
+  X,
+} from "lucide-react";
 import { formatLocationOptionLabel } from "../../lib/locationTracker";
 import { todayKolkata } from "../../utils/dates";
+import RequiredStar from "../../components/RequiredStar/RequiredStar";
 
 export const MEAL_OPTIONS = [
   { value: "Breakfast", label: "Breakfast (Morning)" },

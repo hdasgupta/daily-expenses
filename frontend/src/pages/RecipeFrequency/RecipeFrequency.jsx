@@ -26,6 +26,7 @@ import {
   writeCachedPrefs,
 } from "./recipeFrequencyHelpers";
 import RecipeFrequencyResults from "./RecipeFrequencyResults";
+import { ChevronDown, ChevronRight, Filter, LocateFixed, RefreshCw, RotateCcw, Utensils } from "lucide-react";
 
 export default function RecipeFrequency({ user }) {
   const initialCached = useMemo(() => readCachedPrefs(user?.id), [user?.id]);
