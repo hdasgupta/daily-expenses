@@ -437,7 +437,7 @@ export default function RecipeRequest({ user }) {
       <RecipeRequestForm
         allTodayTimingsDisabled={allTodayTimingsDisabled}
         autoShiftedToTomorrowRef={autoShiftedToTomorrowRef}
-        currentToday={currentToday}
+        currentToday={todayIso}
         dietTiming={dietTiming}
         disabledTodayTimings={disabledTodayTimings}
         effectiveMinDate={effectiveMinDate}
