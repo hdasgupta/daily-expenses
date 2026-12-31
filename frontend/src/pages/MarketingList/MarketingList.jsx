@@ -10,6 +10,7 @@ import { usePaginationEnabled } from "../../hooks/usePaginationPreference";
 import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import "./marketing.css";
+import MarketModeView from "./MarketModeView";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
@@ -32,6 +33,7 @@ import {
   Pencil,
   RotateCcw,
   ShoppingBasket,
+  ShoppingCart,
   Trash2,
   Wallet,
   X,
@@ -1485,6 +1487,66 @@ export default function MarketingList({ user, navigate }) {
     [filteredRows],
   );
   const paginationEnabled = usePaginationEnabled();
+  const [marketMode, setMarketMode] = useState(() => {
+    try {
+      return localStorage.getItem("marketing_list_market_mode_v1") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleMarketMode = () => {
+    triggerHaptic("light");
+    setMarketMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("marketing_list_market_mode_v1", next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleMarketModeSavePrice = async (row, nextPrice) => {
+    const priceStr = Number(nextPrice).toFixed(2);
+    await api(`/marketing-list/${row.id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        categoryId: String(row.category_id || ""),
+        itemId: String(row.item_id || ""),
+        itemName: row.item_name || "",
+        quantity: formatQuantityInputValue(row.quantity),
+        unitId: String(row.unit_id || ""),
+        approximateCost: priceStr,
+        purchaseDate: String(row.purchase_date || "").slice(0, 10),
+        locationId: String(row.location_id || ""),
+      }),
+      silent: true,
+    });
+    setRows((prev) =>
+      prev.map((r) =>
+        String(r.id) === String(row.id) ? { ...r, approximate_cost: Number(priceStr) } : r,
+      ),
+    );
+  };
+
+  const handleMarketModeCheckout = (checkedRows, multiCategory) => {
+    if (multiCategory) {
+      showToast("error", "Select items from one category at a time to log expense.");
+      return;
+    }
+    const hasMissing = checkedRows.some((r) => {
+      const q = Number(r.quantity);
+      const cost = getEffectiveRowApproximateCost(r, rows, units);
+      return !Number.isFinite(q) || q <= 0 || !String(r.unit_id || "").trim() || !cost || cost <= 0;
+    });
+    if (hasMissing) {
+      buySelected();
+      return;
+    }
+    proceedToPurchase(checkedRows);
+  };
+
   const [groupByCategory, setGroupByCategory] = useState(() => {
     try {
       return localStorage.getItem("marketing-list:group-by-category:v1") === "true";
@@ -3205,6 +3267,21 @@ export default function MarketingList({ user, navigate }) {
             )}
             <button
               type="button"
+              className={`${marketMode ? "primary is-active" : "secondary"} marketing-aisle-toggle-btn`}
+              aria-pressed={marketMode}
+              onClick={toggleMarketMode}
+              title={
+                marketMode
+                  ? "Exit Market Mode back to full list view"
+                  : "Switch to thumb-friendly Market Mode with large checkboxes, quick price entry, and live basket total"
+              }
+            >
+              <ShoppingCart size={15} />
+              <span>{marketMode ? "Market Mode On" : "Market Mode"}</span>
+            </button>
+            {!marketMode && (
+            <button
+              type="button"
               className={`${effectiveGroupByCategory ? "primary is-active" : "secondary"} marketing-aisle-toggle-btn`}
               disabled={paginationEnabled}
               aria-pressed={effectiveGroupByCategory}
@@ -3220,6 +3297,7 @@ export default function MarketingList({ user, navigate }) {
               <Layers size={15} />
               <span>{effectiveGroupByCategory ? "Grouped by Categories" : "Group by Categories"}</span>
             </button>
+            )}
             <button
               type="button"
               className="secondary whatsapp-share-btn"
@@ -3246,18 +3324,20 @@ export default function MarketingList({ user, navigate }) {
               <WhatsAppIcon size={15} />
               <span>Purchased ({purchasedShareRows.length})</span>
             </button>
-            <div className="marketing-list-legend">
-              <span>
-                <i className="status-dot pending-dot" /> Pending
-              </span>
-              <span>
-                <i className="status-dot purchased-dot" /> Purchased
-              </span>
-            </div>
+            {!marketMode && (
+              <div className="marketing-list-legend">
+                <span>
+                  <i className="status-dot pending-dot" /> Pending
+                </span>
+                <span>
+                  <i className="status-dot purchased-dot" /> Purchased
+                </span>
+              </div>
+            )}
           </div>
         </div>
-        {selectionControls("top")}
-        {!effectiveGroupByCategory && (
+        {!marketMode && selectionControls("top")}
+        {!marketMode && !effectiveGroupByCategory && (
           <Pagination
             page={safePage}
             setPage={setPage}
@@ -3273,6 +3353,20 @@ export default function MarketingList({ user, navigate }) {
               <span className="marketing-loading-mark" />
               Loading marketing list…
             </div>
+          ) : marketMode && filteredRows.length > 0 ? (
+            <MarketModeView
+              rows={filteredRows}
+              allRows={rows}
+              units={units}
+              selectedIds={selectedIds}
+              canSelect={canSelectMarketingItems}
+              isRowLocked={(row) => isOneWeekOldOrOlder(row.purchase_date)}
+              isProtectedForEditor={isProtectedForEditor}
+              getEffectiveCost={getEffectiveRowApproximateCost}
+              onToggleSelect={toggleOne}
+              onSaveInlinePrice={handleMarketModeSavePrice}
+              onCheckout={handleMarketModeCheckout}
+            />
           ) : (effectiveGroupByCategory ? filteredRows.length > 0 : visibleRows.length > 0) ? (
             (() => {
               const renderMarketingCard = (row) => {

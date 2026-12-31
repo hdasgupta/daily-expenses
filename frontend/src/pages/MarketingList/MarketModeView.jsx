@@ -1,0 +1,355 @@
+/**
+ * @file frontend/src/pages/MarketingList/MarketModeView.jsx
+ * @description Thumb-friendly "Market Mode" shopping checklist with large tap-to-buy checkboxes,
+ *              quick inline actual-price entry, category quick-pills, and a sticky live basket total bar.
+ */
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ShoppingCart,
+  Wallet,
+} from "lucide-react";
+import { triggerHaptic } from "../../lib/haptics";
+import "./marketMode.css";
+
+function parseCostNum(val) {
+  if (val === null || val === undefined || String(val).trim() === "") return 0;
+  const n = Number(String(val).replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+export default function MarketModeView({
+  rows,
+  allRows,
+  units,
+  selectedIds,
+  canSelect,
+  isRowLocked,
+  isProtectedForEditor,
+  getEffectiveCost,
+  onToggleSelect,
+  onSaveInlinePrice,
+  onCheckout,
+}) {
+  const [priceDrafts, setPriceDrafts] = useState({});
+  const [savingId, setSavingId] = useState("");
+  const [savedFlashId, setSavedFlashId] = useState("");
+  const [activeCat, setActiveCat] = useState("all");
+  const [showPurchased, setShowPurchased] = useState(false);
+
+  const pendingRows = useMemo(
+    () => (rows || []).filter((r) => r.status === "pending"),
+    [rows],
+  );
+  const purchasedRows = useMemo(
+    () => (rows || []).filter((r) => r.status !== "pending" && r.status !== "removed"),
+    [rows],
+  );
+
+  // Sync default drafts for rows that haven't been edited locally
+  useEffect(() => {
+    setPriceDrafts((prev) => {
+      const next = { ...prev };
+      for (const row of pendingRows) {
+        const key = String(row.id);
+        if (next[key] === undefined) {
+          const eff = getEffectiveCost(row, allRows, units);
+          next[key] = eff !== null && eff > 0 ? String(Number(eff.toFixed(2))) : "";
+        }
+      }
+      return next;
+    });
+  }, [pendingRows, allRows, units, getEffectiveCost]);
+
+  const categoryPills = useMemo(() => {
+    const map = new Map();
+    for (const r of pendingRows) {
+      const name = String(r.category_name || "Uncategorized").trim() || "Uncategorized";
+      map.set(name, (map.get(name) || 0) + 1);
+    }
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [pendingRows]);
+
+  useEffect(() => {
+    if (activeCat !== "all" && !categoryPills.some(([name]) => name === activeCat)) {
+      setActiveCat("all");
+    }
+  }, [activeCat, categoryPills]);
+
+  const visiblePending = useMemo(() => {
+    if (activeCat === "all") return pendingRows;
+    return pendingRows.filter(
+      (r) => (String(r.category_name || "Uncategorized").trim() || "Uncategorized") === activeCat,
+    );
+  }, [pendingRows, activeCat]);
+
+  const selectedSet = useMemo(() => new Set((selectedIds || []).map(String)), [selectedIds]);
+
+  const basketStats = useMemo(() => {
+    let checkedCount = 0;
+    let basketTotal = 0;
+    let pricedCount = 0;
+    const catSet = new Set();
+    const checkedRows = [];
+
+    for (const row of pendingRows) {
+      const key = String(row.id);
+      if (!selectedSet.has(key)) continue;
+      checkedCount += 1;
+      checkedRows.push(row);
+      if (row.category_id) catSet.add(String(row.category_id));
+      const draftVal = priceDrafts[key];
+      const price =
+        draftVal !== undefined
+          ? parseCostNum(draftVal)
+          : parseCostNum(getEffectiveCost(row, allRows, units));
+      if (price > 0) {
+        basketTotal += price;
+        pricedCount += 1;
+      }
+    }
+
+    return {
+      checkedCount,
+      basketTotal: Math.round(basketTotal * 100) / 100,
+      pricedCount,
+      multiCategory: catSet.size > 1,
+      checkedRows,
+    };
+  }, [pendingRows, selectedSet, priceDrafts, allRows, units, getEffectiveCost]);
+
+  const commitInlinePrice = async (row) => {
+    const key = String(row.id);
+    const raw = priceDrafts[key];
+    const parsed = parseCostNum(raw);
+    const saved = parseCostNum(row.approximate_cost);
+    if (parsed <= 0 || Math.abs(parsed - saved) < 0.005) return;
+
+    setSavingId(key);
+    try {
+      await onSaveInlinePrice(row, parsed);
+      setSavedFlashId(key);
+      setTimeout(() => {
+        setSavedFlashId((cur) => (cur === key ? "" : cur));
+      }, 1400);
+    } finally {
+      setSavingId("");
+    }
+  };
+
+  const handleTapToggle = (row, disabled) => {
+    if (disabled) return;
+    triggerHaptic("light");
+    onToggleSelect(row.id);
+  };
+
+  const handleCheckoutClick = async () => {
+    if (!basketStats.checkedRows.length) return;
+    // Persist any unsaved inline actual prices for checked rows before checkout
+    const updatedMap = new Map();
+    for (const row of basketStats.checkedRows) {
+      const key = String(row.id);
+      const parsed = parseCostNum(priceDrafts[key]);
+      const saved = parseCostNum(row.approximate_cost);
+      if (parsed > 0 && Math.abs(parsed - saved) >= 0.005) {
+        try {
+          await onSaveInlinePrice(row, parsed);
+          updatedMap.set(key, { ...row, approximate_cost: parsed });
+        } catch {
+          // Proceed even if inline save fails; buySelected validation handles it
+        }
+      }
+    }
+    const finalRows = basketStats.checkedRows.map((r) => updatedMap.get(String(r.id)) || r);
+    onCheckout(finalRows, basketStats.multiCategory);
+  };
+
+  const purchasedTotal = useMemo(
+    () =>
+      purchasedRows.reduce(
+        (sum, r) => sum + parseCostNum(r.expense_total_cost ?? r.expense_price ?? r.approximate_cost),
+        0,
+      ),
+    [purchasedRows],
+  );
+
+  return (
+    <div className="market-mode-shell">
+      {categoryPills.length > 1 && (
+        <div className="market-mode-cat-bar" role="tablist" aria-label="Filter by category">
+          <button
+            type="button"
+            className={`market-mode-cat-pill${activeCat === "all" ? " is-active" : ""}`}
+            onClick={() => setActiveCat("all")}
+          >
+            All ({pendingRows.length})
+          </button>
+          {categoryPills.map(([name, count]) => (
+            <button
+              key={name}
+              type="button"
+              className={`market-mode-cat-pill${activeCat === name ? " is-active" : ""}`}
+              onClick={() => setActiveCat(name)}
+            >
+              {name} ({count})
+            </button>
+          ))}
+        </div>
+      )}
+
+      {visiblePending.length === 0 ? (
+        <div className="market-mode-empty">
+          <CheckCircle2 size={26} />
+          <strong>All pending items in this view are done!</strong>
+        </div>
+      ) : (
+        <div className="market-mode-list">
+          {visiblePending.map((row) => {
+            const key = String(row.id);
+            const checked = selectedSet.has(key);
+            const locked = isRowLocked(row) || !canSelect || isProtectedForEditor(row);
+            const qtyLabel =
+              row.quantity !== null && row.quantity !== undefined && String(row.quantity).trim() !== ""
+                ? `${row.quantity}${row.unit_name ? ` ${row.unit_name}` : ""}`
+                : row.unit_name || "";
+
+            return (
+              <div
+                key={key}
+                className={`market-mode-row${checked ? " is-checked" : ""}${locked ? " is-locked" : ""}`}
+              >
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={checked}
+                  aria-label={`Mark ${row.item_name || "item"} in basket`}
+                  disabled={locked}
+                  className={`market-mode-check-btn${checked ? " is-checked" : ""}`}
+                  onClick={() => handleTapToggle(row, locked)}
+                >
+                  {checked ? <Check size={24} strokeWidth={3} /> : null}
+                </button>
+
+                <div
+                  className="market-mode-item-body"
+                  onClick={() => handleTapToggle(row, locked)}
+                >
+                  <div className="market-mode-item-title">
+                    {row.item_name || "Unnamed item"}
+                  </div>
+                  <div className="market-mode-item-meta">
+                    {qtyLabel ? <span className="market-mode-qty-pill">{qtyLabel}</span> : null}
+                    {row.category_name ? (
+                      <span className="market-mode-cat-label">{row.category_name}</span>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div
+                  className="market-mode-price-wrap"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <span className="market-mode-rupee" aria-hidden="true">₹</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    placeholder="Price"
+                    aria-label={`Actual price for ${row.item_name || "item"}`}
+                    disabled={locked || savingId === key}
+                    value={priceDrafts[key] ?? ""}
+                    onChange={(e) =>
+                      setPriceDrafts((prev) => ({ ...prev, [key]: e.target.value }))
+                    }
+                    onBlur={() => void commitInlinePrice(row)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.currentTarget.blur();
+                      }
+                    }}
+                  />
+                  {savedFlashId === key ? (
+                    <span className="market-mode-saved-dot" title="Saved">
+                      <Check size={12} />
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {purchasedRows.length > 0 && (
+        <div className="market-mode-purchased-block">
+          <button
+            type="button"
+            className="market-mode-purchased-toggle"
+            aria-expanded={showPurchased}
+            onClick={() => setShowPurchased((v) => !v)}
+          >
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              {showPurchased ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <CheckCircle2 size={15} />
+              <span>Already Purchased ({purchasedRows.length})</span>
+            </span>
+            <strong>₹{purchasedTotal.toFixed(2)}</strong>
+          </button>
+          {showPurchased && (
+            <div className="market-mode-purchased-list">
+              {purchasedRows.map((row) => {
+                const paid = parseCostNum(
+                  row.expense_total_cost ?? row.expense_price ?? row.approximate_cost,
+                );
+                const qty = row.purchased_quantity ?? row.quantity ?? "";
+                const unit = row.purchased_unit_name || row.unit_name || "";
+                return (
+                  <div key={row.id} className="market-mode-purchased-row">
+                    <span>
+                      <strong>{row.item_name}</strong>
+                      {qty ? ` · ${qty}${unit ? ` ${unit}` : ""}` : ""}
+                    </span>
+                    <span>{paid > 0 ? `₹${paid.toFixed(2)}` : "Done"}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="market-mode-basket-bar" role="region" aria-label="Live basket total">
+        <div className="market-mode-basket-summary">
+          <div className="market-mode-basket-label">
+            <Wallet size={15} />
+            <span>
+              Basket: <strong>{basketStats.checkedCount}</strong> / {pendingRows.length}
+            </span>
+          </div>
+          <div className="market-mode-basket-total">
+            ₹{basketStats.basketTotal.toFixed(2)}
+          </div>
+          {basketStats.multiCategory ? (
+            <small className="market-mode-basket-hint">
+              Select 1 category at a time to log expense
+            </small>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          className="primary market-mode-checkout-btn"
+          disabled={basketStats.checkedCount === 0 || basketStats.multiCategory}
+          onClick={() => void handleCheckoutClick()}
+        >
+          <ShoppingCart size={16} />
+          <span>Log Expense ({basketStats.checkedCount})</span>
+        </button>
+      </div>
+    </div>
+  );
+}
