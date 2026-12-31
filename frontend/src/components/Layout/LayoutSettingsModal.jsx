@@ -104,7 +104,7 @@ export default function LayoutSettingsModal({
                   </button>
                 );
               })}
-            </div>            </div>
+            </div>
           </div>
           <div className="settings-row settings-theme-section">
             <div className="settings-row-info">
