@@ -39,7 +39,7 @@ import {
   getPrevMarketingDate,
   normalizeMarketingWeekdays,
 } from "../../utils/marketingDates";
-import "../DietChart/dietChart.css";
+import "../DailyDiet/dietChart.css";
 import "./sevenDayStockCoverage.css";
 
 import { fmtLongDate, fmtQty, fmtShortDate } from "./stockCoverageHelpers";

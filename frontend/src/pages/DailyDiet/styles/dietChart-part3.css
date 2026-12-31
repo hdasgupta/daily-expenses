@@ -1,0 +1,406 @@
+.diet-scroll-sentinel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 12px;
+  color: var(--diet-muted, #70757a);
+  font-size: 0.86rem;
+}
+.diet-scroll-loader {
+  font-weight: 500;
+}
+.diet-scroll-end {
+  text-align: center;
+  padding: 16px 12px;
+  color: var(--diet-muted, #70757a);
+  font-size: 0.84rem;
+}
+@media (max-width: 600px) {
+  .diet-search-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .diet-sort-bar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.diet-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Multi-ingredient picker & tiered match badges in Recipe Master */
+.diet-ingredient-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.diet-ingredient-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--diet-border, #d9dde3);
+  border-radius: 10px;
+  background: var(--diet-surface, #fff);
+  color: var(--diet-muted, #70757a);
+}
+
+.diet-ingredient-input-row input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text, #202124);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.diet-ingredient-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.diet-ingredient-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--primary, #2563eb);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.diet-ingredient-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.diet-ingredient-dropdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--diet-border, #d9dde3);
+  border-radius: 10px;
+  background: var(--diet-surface, #fff);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.diet-ingredient-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--diet-border, #d9dde3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text, #202124);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.diet-ingredient-option:hover {
+  border-color: var(--primary, #2563eb);
+  color: var(--primary, #2563eb);
+}
+
+.diet-match-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.diet-match-badge--exact {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+.diet-match-badge--cooked {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.diet-match-badge--partial {
+  background: rgba(100, 116, 139, 0.14);
+  color: var(--diet-muted, #475569);
+}
+
+.diet-mapped-item-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 13%, var(--card));
+  vertical-align: middle;
+}
+
+.diet-stock-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.diet-stock-badge.in-stock {
+  color: #15803d;
+  background: color-mix(in srgb, #16a34a 15%, var(--card));
+}
+
+.dark .diet-stock-badge.in-stock {
+  color: #4ade80;
+}
+
+.diet-stock-badge.out-of-stock {
+  color: #b91c1c;
+  background: color-mix(in srgb, #ef4444 14%, var(--card));
+}
+
+.dark .diet-stock-badge.out-of-stock {
+  color: #f87171;
+}
+
+.diet-stock-badge.low-stock {
+  color: #b45309;
+  background: color-mix(in srgb, #d97706 16%, var(--card));
+}
+
+.dark .diet-stock-badge.low-stock {
+  color: #fbbf24;
+}
+
+.diet-stock-out-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: color-mix(in srgb, #2563eb 14%, var(--card));
+  vertical-align: middle;
+}
+
+.dark .diet-stock-out-badge {
+  color: #60a5fa;
+}
+
+.diet-view-ingredient-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.diet-stock-out-btn {
+  border-color: var(--diet-border);
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+.dark .diet-stock-out-btn {
+  color: #f87171;
+}
+
+.diet-stock-out-btn.is-registered {
+  color: #16a34a;
+  border-color: color-mix(in srgb, #16a34a 45%, var(--diet-border));
+}
+
+.dark .diet-stock-out-btn.is-registered {
+  color: #4ade80;
+}
+
+/* Compact vertical spacing for Food Chart meal cards & recipe rows */
+.diet-meals {
+  gap: 10px;
+}
+
+.diet-meal-card > header {
+  padding: 9px 12px;
+}
+
+.diet-meal-entries {
+  padding: 0 8px;
+}
+
+.diet-meal-entries .diet-recipe-row {
+  padding: 6px 6px;
+  gap: 8px;
+}
+
+.diet-meal-entries .diet-recipe-main {
+  gap: 2px;
+}
+
+.diet-actions.diet-actions-compact {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  align-items: center;
+  justify-items: center;
+  gap: 2px;
+}
+
+.diet-actions.diet-actions-compact .icon-button,
+.diet-actions.diet-actions-compact .icon-button.danger {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+
+.diet-update-inventory-btn {
+  border-color: var(--diet-border);
+  color: var(--diet-accent, #2563eb);
+  flex-shrink: 0;
+}
+
+.dark .diet-update-inventory-btn {
+  color: #60a5fa;
+}
+
+@media (max-width: 700px) {
+  .diet-meal-entries .diet-recipe-row {
+    padding: 5px 4px;
+  }
+}
+
+@media (max-width: 600px) {
+  .diet-actions.diet-actions-compact {
+    gap: 2px;
+  }
+  .diet-actions.diet-actions-compact .icon-button,
+  .diet-actions.diet-actions-compact .icon-button.danger {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
+  }
+}
+
+.diet-view-ingredient-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.diet-ingredient-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.diet-ingredient-badges .diet-mapped-item-tag,
+.diet-ingredient-badges .diet-stock-badge,
+.diet-ingredient-badges .diet-stock-out-badge {
+  margin-left: 0;
+}
+
+.diet-mapped-item-tag.is-unmapped {
+  color: var(--diet-muted, #64748b);
+  background: color-mix(in srgb, var(--diet-muted, #64748b) 12%, var(--card));
+}
+
+.diet-stock-badge.not-tracked {
+  color: var(--diet-muted, #64748b);
+  background: color-mix(in srgb, var(--diet-muted, #64748b) 12%, var(--card));
+}
+
+.diet-stock-out-badge.is-none {
+  color: var(--diet-muted, #64748b);
+  background: color-mix(in srgb, var(--diet-muted, #64748b) 12%, var(--card));
+}
+
+/* Ultra-compact padding/margins for Update Inventory modal in Food Chart */
+.fc-batch-inv-form {
+  margin: 0;
+  padding: 0;
+}
+
+.fc-batch-inv-table th,
+.fc-batch-inv-table td {
+  padding: 2px 3px !important;
+  vertical-align: middle;
+}
+
+.fc-batch-inv-table th {
+  font-size: 0.74rem;
+  padding: 3px 4px !important;
+}
+
+.fc-batch-inv-table select,
+.fc-batch-inv-table input {
+  padding: 3px 5px !important;
+  font-size: 0.8rem;
+  min-height: 28px;
+  height: 28px;
+  margin: 0;
+}
+
+.fc-batch-inv-table .icon-button {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+}
+
+.fc-batch-inv-form .secondary {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+
+.fc-batch-inv-form label {
+  font-size: 0.8rem;
+}
+
+.fc-batch-inv-form input[type="text"] {
+  padding: 4px 7px;
+  font-size: 0.82rem;
+  min-height: 28px;
+  height: 28px;
+}
+
+.fc-batch-row-readonly {
+  background: color-mix(in srgb, var(--diet-muted, #64748b) 8%, transparent);
+}
+
+.fc-batch-row-readonly select,
+.fc-batch-row-readonly input {
+  opacity: 0.72;
+  cursor: not-allowed;
+}

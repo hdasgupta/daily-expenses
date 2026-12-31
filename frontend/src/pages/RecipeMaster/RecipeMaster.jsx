@@ -57,7 +57,7 @@ import {
 } from "../../lib/locationTracker";
 import { formatDateKolkata, isOneWeekOldOrOlder, todayKolkata } from "../../utils/dates.js";
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
-import "../DietChart/dietChart.css";
+import "../DailyDiet/dietChart.css";
 
 import {
   ING_META_CACHE_KEY,
