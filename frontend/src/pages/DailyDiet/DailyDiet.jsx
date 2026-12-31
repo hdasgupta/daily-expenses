@@ -1419,16 +1419,42 @@ export default function DietChart({ user } = {}) {
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);
   const [swapTarget, setSwapTarget] = useState(null);
-  const [kitchenMode, setKitchenMode] = useState(() => {
+  const [kitchenModePref, setKitchenModePref] = useState(() => {
     try {
       return localStorage.getItem("daily_diet_kitchen_mode_v1") === "1";
     } catch {
       return false;
     }
   });
+  const kitchenModeEligibility = useMemo(() => {
+    const todayIso = todayKolkata();
+    const targetIso = String(date || todayIso).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(targetIso)) {
+      return { eligible: true, reason: "" };
+    }
+    if (targetIso > todayIso) {
+      return {
+        eligible: false,
+        reason: "Kitchen Mode is not available for future dates.",
+      };
+    }
+    const minAllowedIso = shiftIsoDate(todayIso, -7);
+    if (targetIso <= minAllowedIso) {
+      return {
+        eligible: false,
+        reason: "Kitchen Mode is not available for dates 7 or more days in the past.",
+      };
+    }
+    return { eligible: true, reason: "" };
+  }, [date]);
+  const kitchenMode = kitchenModePref && kitchenModeEligibility.eligible;
   const toggleKitchenMode = () => {
+    if (!kitchenModeEligibility.eligible) {
+      showToast("info", kitchenModeEligibility.reason);
+      return;
+    }
     triggerHaptic("light");
-    setKitchenMode((prev) => {
+    setKitchenModePref((prev) => {
       const next = !prev;
       try {
         localStorage.setItem("daily_diet_kitchen_mode_v1", next ? "1" : "0");
@@ -2925,11 +2951,14 @@ export default function DietChart({ user } = {}) {
             type="button"
             className={kitchenMode ? "diet-primary" : "diet-secondary"}
             aria-pressed={kitchenMode}
+            disabled={!kitchenModeEligibility.eligible}
             onClick={toggleKitchenMode}
             title={
-              kitchenMode
-                ? "Exit Kitchen Mode back to full Daily Diet view"
-                : "Switch to thumb-friendly Kitchen Mode checklist for quick actual stock-out updates"
+              !kitchenModeEligibility.eligible
+                ? kitchenModeEligibility.reason
+                : kitchenMode
+                  ? "Exit Kitchen Mode back to full Daily Diet view"
+                  : "Switch to thumb-friendly Kitchen Mode checklist for quick actual stock-out updates"
             }
             style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
           >
