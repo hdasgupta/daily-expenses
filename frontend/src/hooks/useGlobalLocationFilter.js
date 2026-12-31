@@ -40,6 +40,17 @@ function getUserLocationStorageKey(userId) {
   return clean ? `${GLOBAL_LOCATION_STORAGE_KEY}:user:${clean}` : "";
 }
 
+export function hasUserSavedLocationFilter(userId) {
+  if (typeof window === "undefined") return false;
+  const key = getUserLocationStorageKey(userId);
+  if (!key) return false;
+  try {
+    return window.localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function getUserSavedLocationFilter(userId) {
   if (typeof window === "undefined") {
     return { id: "", name: "All", isLocked: false };

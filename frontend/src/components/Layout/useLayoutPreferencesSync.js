@@ -10,6 +10,7 @@ import { isHapticsEnabled, setHapticsEnabled as applyHapticsEnabled } from "../.
 import {
   getUserRestrictedLocationIds,
   getUserSavedLocationFilter,
+  hasUserSavedLocationFilter,
   setGlobalLocationFilter,
   useGlobalLocationFilter,
 } from "../../hooks/useGlobalLocationFilter";
@@ -115,18 +116,28 @@ export function useLayoutPreferencesSync({
           name: user?.locationName || user?.location_name || `Location #${singleId}`,
         });
       }
-    } else if (userSwitched) {
+    } else if (userSwitched || hasUserSavedLocationFilter(currentUserId)) {
       const savedForUser = getUserSavedLocationFilter(currentUserId);
       const validSaved =
         savedForUser.isLocked &&
         (allowedSet.size === 0 || allowedSet.has(String(savedForUser.id)))
           ? savedForUser
           : { id: "", name: "All" };
-      setGlobalLocationFilter(validSaved);
+      if (
+        String(globalLocation.id || "") !== String(validSaved.id || "") ||
+        Boolean(globalLocation.isLocked) !== Boolean(validSaved.isLocked)
+      ) {
+        setGlobalLocationFilter(validSaved);
+      }
     }
 
-    api("/marketing-locations", { silent: true })
-      .then((res) => {
+    Promise.all([
+      api("/marketing-locations", { silent: true }).catch(() => []),
+      restrictedIds.length === 1
+        ? Promise.resolve(null)
+        : api("/auth/ui-preferences", { silent: true }).catch(() => null),
+    ])
+      .then(([res, uiPrefRes]) => {
         if (!active) return;
         const allList = Array.isArray(res) ? res : [];
         const list =
@@ -150,9 +161,32 @@ export function useLayoutPreferencesSync({
           return;
         }
 
-        const activeFilter = userSwitched
-          ? getUserSavedLocationFilter(currentUserId)
-          : globalLocation;
+        const serverLocPref = uiPrefRes?.preferences?.globalLocationFilter;
+        if (
+          !hasUserSavedLocationFilter(currentUserId) &&
+          serverLocPref &&
+          typeof serverLocPref === "object"
+        ) {
+          const srvId = String(serverLocPref.id ?? "").trim();
+          const srvValid = !srvId || allowedSet.size === 0 || allowedSet.has(srvId);
+          if (srvValid) {
+            const matchedSrv = srvId
+              ? effectiveList.find((loc) => String(loc.id) === srvId)
+              : null;
+            setGlobalLocationFilter(
+              srvId
+                ? { id: srvId, name: matchedSrv?.name || serverLocPref.name || `Location #${srvId}` }
+                : { id: "", name: "All" },
+              { userId: currentUserId },
+            );
+            return;
+          }
+        }
+
+        const activeFilter =
+          userSwitched || hasUserSavedLocationFilter(currentUserId)
+            ? getUserSavedLocationFilter(currentUserId)
+            : globalLocation;
         if (activeFilter.isLocked) {
           if (allowedSet.size > 0 && !allowedSet.has(String(activeFilter.id))) {
             setGlobalLocationFilter({ id: "", name: "All" }, { userId: currentUserId });

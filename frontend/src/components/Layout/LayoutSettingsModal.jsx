@@ -7,6 +7,7 @@ import React from "react";
 import { MapPin, Maximize2, Minimize2, PauseCircle, PlayCircle, Settings } from "lucide-react";
 import Modal from "../Modal/Modal";
 import { setHapticsEnabled as applyHapticsEnabled } from "../../hooks/useHapticsPreference";
+import { api } from "../../lib/api";
 import {
   getUserRestrictedLocationIds,
   setGlobalLocationFilter,
@@ -77,7 +78,16 @@ export default function LayoutSettingsModal({
                   aria-selected={!globalLocation.isLocked}
                   className={`settings-location-tab${!globalLocation.isLocked ? " active" : ""}`}
                   onClick={() => {
-                    setGlobalLocationFilter({ id: "", name: "All" }, { userId: user?.id });
+                    const nextLoc = setGlobalLocationFilter({ id: "", name: "All" }, { userId: user?.id });
+                    if (user?.id) {
+                      api("/auth/ui-preferences", {
+                        method: "PUT",
+                        body: JSON.stringify({
+                          preferences: { globalLocationFilter: { id: nextLoc.id, name: nextLoc.name } },
+                        }),
+                        silent: true,
+                      }).catch(() => {});
+                    }
                   }}
                 >
                   All
@@ -97,7 +107,16 @@ export default function LayoutSettingsModal({
                     className={`settings-location-tab${isSelected ? " active" : ""}`}
                     onClick={() => {
                       if (isSingleRestricted) return;
-                      setGlobalLocationFilter({ id: locIdStr, name: loc.name }, { userId: user?.id });
+                      const nextLoc = setGlobalLocationFilter({ id: locIdStr, name: loc.name }, { userId: user?.id });
+                      if (user?.id) {
+                        api("/auth/ui-preferences", {
+                          method: "PUT",
+                          body: JSON.stringify({
+                            preferences: { globalLocationFilter: { id: nextLoc.id, name: nextLoc.name } },
+                          }),
+                          silent: true,
+                        }).catch(() => {});
+                      }
                     }}
                   >
                     {loc.name}
