@@ -23,6 +23,7 @@ import {
   FileText,
   FileUp,
   LocateFixed,
+  SlidersHorizontal,
   MessageSquareText,
   Plus,
   RotateCcw,
@@ -69,6 +70,7 @@ import { usePagination } from "../../hooks/usePagination";
 import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
 import { useSwipePagination } from "../../hooks/useSwipePagination";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
+import { ExpenseQuickEditMode } from "./ExpenseQuickEditMode";
 
 const TOTAL_ITEM = "__total__";
 const OTHER_ITEM = "__other__";
@@ -267,6 +269,7 @@ export default function Expense({ user } = {}) {
   const [filterCategoryId, setFilterCategoryId] = useState("");
   const [form, setForm] = useState(emptyForm());
   const [editingId, setEditingId] = useState(null);
+  const [quickEditMode, setQuickEditMode] = useState(false);
   const [hasLinkedMarketingList, setHasLinkedMarketingList] = useState(() => {
     try {
       const prefill = JSON.parse(localStorage.getItem("marketing-purchase-prefill") || "null");
@@ -2811,6 +2814,22 @@ export default function Expense({ user } = {}) {
               ? "Filtered expenses recorded for the selected date."
               : "All expenses recorded for the selected date."}
           </p>
+          <div style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              className={quickEditMode ? "primary" : "secondary"}
+              aria-pressed={quickEditMode}
+              onClick={() => {
+                triggerHaptic("light");
+                setQuickEditMode((v) => !v);
+              }}
+              style={{ minHeight: 36, padding: "6px 12px", fontSize: "0.82rem" }}
+              title="Switch to thumb-friendly Quick Edit Mode for inline Amount, Qty, Comment & Missing Proof fixes"
+            >
+              <SlidersHorizontal size={14} />
+              <span>{quickEditMode ? "Quick Edit On" : "Quick Edit Mode"}</span>
+            </button>
+          </div>
         </div>
 
         <div
@@ -2846,6 +2865,28 @@ export default function Expense({ user } = {}) {
         </div>
       </div>
 
+      {quickEditMode ? (
+        <ExpenseQuickEditMode
+          date={date}
+          locationId={filterLocationId}
+          categoryId={filterCategoryId}
+          fallbackRows={displayExpenseRows}
+          isOffline={isOffline}
+          onOpenProof={(row) => openProof(row)}
+          onUploadProof={(row) => {
+            setProofExpense(row);
+            setProofFile(null);
+          }}
+          onFullEdit={(row) => {
+            setQuickEditMode(false);
+            void beginEdit(row);
+          }}
+          onSaved={async () => {
+            await refreshOfflineExpenseJobs();
+            await loadExpenses();
+          }}
+        />
+      ) : (
       <div
         style={listSwipeProps.style}
         onTouchStart={listSwipeProps.onTouchStart}
@@ -3087,6 +3128,7 @@ export default function Expense({ user } = {}) {
           ]}
         />
       </div>
+      )}
 
       <Modal
         open={Boolean(proofExpense)}
