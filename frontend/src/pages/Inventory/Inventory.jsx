@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Filter,
   Package,
   PackageX,
@@ -78,6 +79,7 @@ import { InventoryTransactionsSection } from "./InventoryTransactionsSection";
 import { InventoryMovementModal } from "./InventoryMovementModal";
 import { InventoryEditModals } from "./InventoryEditModals";
 import { InventoryConfirmModals } from "./InventoryConfirmModals";
+import { InventoryAuditMode } from "./InventoryAuditMode";
 
 export default function Inventory({ user }) {
   const initialPrefs = readLocalInventoryPrefs(user?.id);
@@ -92,6 +94,7 @@ export default function Inventory({ user }) {
     globalLocation.isLocked ? globalLocation.id : initialPrefs?.stockLocationTab || "",
   );
   const [activeTab, setActiveTab] = useState(initialPrefs?.stockTab || "low_stock");
+  const [auditMode, setAuditMode] = useState(false);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("inventory-filters", false);
   const filterCardRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
@@ -926,6 +929,20 @@ export default function Inventory({ user }) {
           </button>
           <button
             type="button"
+            className={auditMode ? "primary" : "secondary"}
+            aria-pressed={auditMode}
+            style={{ whiteSpace: "nowrap", flexShrink: 0 }}
+            onClick={() => {
+              triggerHaptic("light");
+              setAuditMode((v) => !v);
+            }}
+            title="Toggle thumb-friendly Physical Audit Mode to reconcile shelf stock counts"
+          >
+            <ClipboardCheck size={15} />
+            {auditMode ? "Audit Mode On" : "Physical Audit"}
+          </button>
+          <button
+            type="button"
             className="primary"
             style={{ whiteSpace: "nowrap", flexShrink: 0 }}
             onClick={() => openMovementModal({ txnType: "stock_out" })}
@@ -937,8 +954,24 @@ export default function Inventory({ user }) {
       </div>
 
       <InventoryFilterCard {...filterCardProps} />
-      <InventoryBalancesSection {...balancesSectionProps} />
-      <InventoryTransactionsSection {...transactionsSectionProps} />
+      {auditMode ? (
+        <InventoryAuditMode
+          locationId={locationId || stockLocationTab || ""}
+          categoryId={categoryId}
+          locations={locations}
+          isOffline={isOffline}
+          onExit={() => setAuditMode(false)}
+          onReconciled={async () => {
+            await refreshOfflineInventoryJobs();
+            await loadInventory();
+          }}
+        />
+      ) : (
+        <>
+          <InventoryBalancesSection {...balancesSectionProps} />
+          <InventoryTransactionsSection {...transactionsSectionProps} />
+        </>
+      )}
       <InventoryMovementModal {...modalsProps} />
       <InventoryEditModals {...modalsProps} />
       <InventoryConfirmModals {...modalsProps} />
