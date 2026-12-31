@@ -17,6 +17,7 @@ import {
 } from "./scheduledReport/scheduledReportHelpers.js";
 export {
   formatScheduledFilterSummary,
+  normalizePayload,
   normalizeScheduledFilters,
   reportFrequency,
 } from "./scheduledReport/scheduledReportHelpers.js";
@@ -261,4 +262,3 @@ export async function sendScheduledReportJob(job) {
   };
 }
 
-export { normalizePayload };
