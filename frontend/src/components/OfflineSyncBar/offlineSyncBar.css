@@ -76,12 +76,16 @@
   color: #dc2626;
 }
 
-.offline-sync-icon-btn {
+.offline-sync-wrap .offline-sync-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  flex-shrink: 0;
   border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--card);
@@ -89,8 +93,20 @@
   cursor: pointer;
 }
 
-.offline-sync-icon-btn.danger {
+.offline-sync-wrap .offline-sync-icon-btn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.offline-sync-wrap .offline-sync-icon-btn.danger {
+  padding: 0;
+  border-color: color-mix(in srgb, #dc2626 50%, var(--line));
+  background: color-mix(in srgb, #dc2626 14%, var(--card));
   color: #dc2626;
+}
+
+.dark .offline-sync-wrap .offline-sync-icon-btn.danger {
+  color: #fca5a5;
 }
 
 .offline-sync-drawer {
