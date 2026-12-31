@@ -341,7 +341,7 @@ export const FAQ_ITEMS = [
     category: "Admin & System",
     question: "Where is the API documentation (Swagger UI)?",
     answer:
-      "Swagger UI is hosted at https://daily-expenses-8pbr.vercel.app/api/docs (OpenAPI JSON at `/api/openapi.json`).",
+      "Swagger UI is hosted at https://daily-expenses-neon.vercel.app/api/docs (OpenAPI JSON at `/api/openapi.json`).",
   },
 ];
 

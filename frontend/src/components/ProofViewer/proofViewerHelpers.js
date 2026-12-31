@@ -3,7 +3,7 @@
  * @description Platform detection, API base URL, PDF byte check, and Blob-to-base64 helpers.
  */
 
-const BACKEND_API_BASE_URL = "https://daily-expenses-8pbr.vercel.app/api";
+const BACKEND_API_BASE_URL = "https://daily-expenses-neon.vercel.app/api";
 
 export function isCapacitorNative() {
   try {

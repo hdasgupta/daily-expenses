@@ -6,7 +6,7 @@
 import { getOfflineCache, setOfflineCache } from "../offlineCache";
 import { initOfflineSync } from "../offlineJobQueue";
 
-const BACKEND_API_BASE_URL = "https://daily-expenses-8pbr.vercel.app/api";
+const BACKEND_API_BASE_URL = "https://daily-expenses-neon.vercel.app/api";
 
 function isCapacitorNative() {
   if (typeof window === "undefined") {

@@ -75,7 +75,7 @@ export const FEATURE_KNOWLEDGE = [
       "west bengal forum",
     ],
     answer:
-      "Daily Expenses (West Bengal Forum for Mental Health) is a web and Android app for tracking daily expenses, marketing lists, inventory & stock coverage, diet charts, 1,862 recipes, survivor monthly reports, audit packs, reminders/notifications, and automated backups.\n• Web: https://daily-expenses-wbffmh.vercel.app\n• API Docs: https://daily-expenses-8pbr.vercel.app/api/docs",
+      "Daily Expenses (West Bengal Forum for Mental Health) is a web and Android app for tracking daily expenses, marketing lists, inventory & stock coverage, diet charts, 1,862 recipes, survivor monthly reports, audit packs, reminders/notifications, and automated backups.\n• Web: https://daily-expenses-wbffmh.vercel.app\n• API Docs: https://daily-expenses-neon.vercel.app/api/docs",
   },
   {
     id: "auth_rbac",
@@ -439,7 +439,7 @@ export const FEATURE_KNOWLEDGE = [
       "rest api",
     ],
     answer:
-      "Live endpoints and API documentation:\n• **Frontend:** https://daily-expenses-wbffmh.vercel.app\n• **Backend:** https://daily-expenses-8pbr.vercel.app\n• **Swagger UI:** https://daily-expenses-8pbr.vercel.app/api/docs\n• **OpenAPI JSON:** /api/openapi.json",
+      "Live endpoints and API documentation:\n• **Frontend:** https://daily-expenses-wbffmh.vercel.app\n• **Backend:** https://daily-expenses-neon.vercel.app\n• **Swagger UI:** https://daily-expenses-neon.vercel.app/api/docs\n• **OpenAPI JSON:** /api/openapi.json",
   },
   {
     id: "raja_help",

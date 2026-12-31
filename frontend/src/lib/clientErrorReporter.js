@@ -4,7 +4,7 @@
  * @exports reportClientError
  */
 
-const DEFAULT_API = "https://daily-expenses-8pbr.vercel.app/api";
+const DEFAULT_API = "https://daily-expenses-neon.vercel.app/api";
 function base() {
   return (String(import.meta.env.VITE_API_BASE_URL || "").trim() || DEFAULT_API).replace(/\/$/, "");
 }

@@ -81,7 +81,7 @@ Use these structured examples for few-shot prompting, evals, or intent-router fi
 - *"7-day stock coverage"* → `/seven-day-stock-coverage` (label: **Stock Coverage**, Manager/Admin)
 - *"price history" / "rate trend"* → `/price-trend`
 - *"audit report" / "monthly closing"* → `/audit-pack`
-- *"API docs" / "swagger"* → `https://daily-expenses-8pbr.vercel.app/api/docs`
+- *"API docs" / "swagger"* → `https://daily-expenses-neon.vercel.app/api/docs`
 
 ## 11. Voice or Image Request (Text-Only Rule)
 - **User**: *"Can I talk to you by voice?"* / *"Read this aloud"* / *"Check this photo"*

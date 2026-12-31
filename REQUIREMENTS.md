@@ -7,7 +7,7 @@ Daily Expenses (West Bengal Forum for Mental Health — Rehabilitation Center Ex
 - **Frontend**: React `19.3.1`, Vite `8.4.3`, `@formkit/auto-animate` `0.11.0`, `lucide-react` `1.91.0`, `recharts` `3.11.3`, `pdfjs-dist` `6.5.438`, and Capacitor `9.2.0` (`org.wbfmh.dailyexpenses`, bundling `frontend/dist`).
 - **Backend**: Node.js + Express `5.3.0` serverless API (`backend/api/index.js` -> `backend/src/app.js`), PostgreSQL (Neon, `pg` with `Asia/Kolkata` timezone), AWS S3 / Cloudflare R2 object storage, `pdfkit` PDF generation, `nodemailer` email delivery, and worker-thread pools (`cpuWorkerPool`, `pdfWorkerPool`).
 - **Deployment & Automation**:
-  - Frontend hosted on Vercel (`frontend/vercel.json` rewrites `/api/*` to `https://daily-expenses-8pbr.vercel.app/api/*`).
+  - Frontend hosted on Vercel (`frontend/vercel.json` rewrites `/api/*` to `https://daily-expenses-neon.vercel.app/api/*`).
   - Backend hosted on Vercel (`backend/vercel.json` with 60s max function duration and daily cron `/api/scheduler/tick` at `30 18 * * *` UTC).
   - Android APK built via GitHub Actions (`.github/workflows/android-apk.yml`) on pushes to `master` affecting `frontend/**`.
   - Dependabot (`.github/dependabot.yml`) scoped to `/`, `/frontend`, and `/backend`.
