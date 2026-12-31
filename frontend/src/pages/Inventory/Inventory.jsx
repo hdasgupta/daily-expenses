@@ -306,11 +306,15 @@ export default function Inventory({ user }) {
 
 
   const { loadBalances, loadTransactions, loadInventory } = useInventoryLoaders({
-    activeTab, locationId, filterCategoryId, stockFilter, balanceSearch, stockSortBy, stockSortDir,
-    safeStockPage, effectiveStockPageSize, txnType, txnSearch, fromDate, toDate, txnDateFilter,
-    txnSortBy, txnSortDir, safeTxnPage, effectiveTxnPageSize, isOffline, setBalances, setStockTotal,
-    setLoadingBalances, setTransactions, setTxnTotal, setLoadingTxns, setCategories, setUnits,
-    setRecipeCategories, setRecipes, setAllBalances, setStockByItemId, setStockLocationCounts,
+    activeTab, categoryId, effectiveStockPageSize, effectiveTxnPageSize, locationId, prefsReady,
+    setActiveTab, setCategoryId, setLoading, setModalItems, setPrefsReady, setRows,
+    setServerItemStockLookup, setServerLocationCounts, setStockLocationTab, setStockOutSummary, setStockPageSize, setStockSortCol,
+    setStockSortDir, setStockStatusBaseCount, setStockTotal, setSummary, setTransactions, setTxnCategoryId,
+    setTxnCounts, setTxnError, setTxnLoading, setTxnLocationScope, setTxnPageSize, setTxnSortCol,
+    setTxnSortDir, setTxnTab, setTxnTotal, stockLocationTab, stockPage, stockPageSize,
+    stockSearch, stockSortCol, stockSortDir, txnCategoryId, txnDateFilter, txnForm,
+    txnLocationScope, txnPage, txnPageSize, txnSearch, txnSortCol, txnSortDir,
+    txnTab, user,
   });
   const recipeCategoryIdSet = useMemo(
     () => new Set(recipeCategories.filter((c) => c.is_recipe_category).map((c) => String(c.id))),
@@ -823,6 +827,44 @@ export default function Inventory({ user }) {
       : "All categories";
     return `Location: ${locName} · Category: ${catName}`;
   }, [stockLocationTab, locations, categoryId, categories]);
+
+  const filterCardProps = {
+    categoryId, filterCardRef, filtersCollapsed, globalLocation, inventoryCategories, locations,
+    setCategoryId, setFiltersCollapsed, setStockLocationTab, setStockPage, setTxnCategoryId, setTxnLocationScope,
+    setTxnPage, stockLocationTab,
+  };
+
+  const balancesSectionProps = {
+    activeTab, categoryId, effectiveStockPageSize, handleSectionTouchEnd, handleSectionTouchStart, loading,
+    locationId, openMovementModal, openOrderModal, pinningId, rows, safeStockPage,
+    setActiveTab, setPinningId, setReorderInput, setReorderModal, setRows, setStockPage,
+    setStockPageSize, setStockSearch, setStockSortCol, setStockSortDir, stockLocationTab, stockPageCount,
+    stockSearch, stockSortCol, stockSortDir, stockSwipeAnim, stockSwipeRef, stockTotal,
+    summary, visibleStockRows,
+  };
+
+  const transactionsSectionProps = {
+    deletingStockOutId, effectiveTxnPageSize, handleSectionTouchEnd, handleSectionTouchStart, isOffline, loadTransactions,
+    locationId, safeTxnPage, setDeleteStockOutTarget, setTxnDateFilter, setTxnPage, setTxnPageSize,
+    setTxnSearch, setTxnSortCol, setTxnSortDir, setTxnTab, stockOutSummary, triggerTxnDateSwipe,
+    txnContentRef, txnCounts, txnDateFilter, txnError, txnLoading, txnLocationScope,
+    txnPageCount, txnSearch, txnSortCol, txnSortDir, txnSwipeAnim, txnSwipeRef,
+    txnTab, txnTotal, visibleTxns,
+  };
+
+  const modalsProps = {
+    activeTxnType, catVisModalOpen, categories, categoryId, deleteStockOutTarget, globalLocation,
+    inventoryCategories, isOffline, isSelectedStockOutRecipeCategory, loadInventory, locationId, locations,
+    modalItems, orderDate, orderModal, orderQty, recipeCatModalOpen, recipeCategories,
+    recipesForSelectedMeal, refreshOfflineInventoryJobs, reorderInput, reorderModal, resolveUnitIdForItem, saveReorder,
+    savingCatId, savingOrder, savingRecipeCatId, savingReorder, savingTxn, savingVisItemId,
+    setCatVisModalOpen, setCategories, setCategoryId, setDeleteStockOutTarget, setDeletingStockOutId, setOrderDate,
+    setOrderModal, setOrderQty, setRecipeCatModalOpen, setRecipeCategories, setReorderInput, setReorderModal,
+    setSavingCatId, setSavingRecipeCatId, setSavingVisItemId, setStockOutMeal, setStockOutRecipe, setTxnForm,
+    setTxnModalOpen, setVisCat, setVisItems, setVisItemsLoading, stockByItemId, stockOutMeal,
+    stockOutMealOptions, stockOutRecipe, submitOrderToMarketingList, submitTransaction, transactions, txnForm,
+    txnModalOpen, units, visCat, visItems, visItemsLoading,
+  };
 
   return (
     <div className="inventory-page">

@@ -362,7 +362,7 @@ export default function PeriodicalDietCostDrilldown({ navigate, user }) {
             pagedRecipes={pagedRecipes}
             recipePage={recipePage}
             setRecipePage={setRecipePage}
-            recipePagination={recipePagination}
+            recipesPagination={recipesPagination}
             recipeSortOptions={recipeSortOptions}
             filteredAndSortedDays={filteredAndSortedDays}
             pagedDays={pagedDays}

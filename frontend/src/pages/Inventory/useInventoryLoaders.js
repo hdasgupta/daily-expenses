@@ -5,14 +5,21 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { api, showToast } from "../../lib/api";
+import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
+import { todayKolkata } from "../../utils/dates";
+import { INVENTORY_PREFS_PREFIX, readLocalInventoryPrefs } from "./inventoryHelpers";
 
 export function useInventoryLoaders(ctx) {
   const {
-    activeTab, locationId, filterCategoryId, stockFilter, balanceSearch, stockSortBy, stockSortDir,
-    safeStockPage, effectiveStockPageSize, txnType, txnSearch, fromDate, toDate, txnDateFilter,
-    txnSortBy, txnSortDir, safeTxnPage, effectiveTxnPageSize, isOffline, setBalances, setStockTotal,
-    setLoadingBalances, setTransactions, setTxnTotal, setLoadingTxns, setCategories, setUnits,
-    setRecipeCategories, setRecipes, setAllBalances, setStockByItemId, setStockLocationCounts,
+    activeTab, categoryId, effectiveStockPageSize, effectiveTxnPageSize, locationId, prefsReady,
+    setActiveTab, setCategoryId, setLoading, setModalItems, setPrefsReady, setRows,
+    setServerItemStockLookup, setServerLocationCounts, setStockLocationTab, setStockOutSummary, setStockPageSize, setStockSortCol,
+    setStockSortDir, setStockStatusBaseCount, setStockTotal, setSummary, setTransactions, setTxnCategoryId,
+    setTxnCounts, setTxnError, setTxnLoading, setTxnLocationScope, setTxnPageSize, setTxnSortCol,
+    setTxnSortDir, setTxnTab, setTxnTotal, stockLocationTab, stockPage, stockPageSize,
+    stockSearch, stockSortCol, stockSortDir, txnCategoryId, txnDateFilter, txnForm,
+    txnLocationScope, txnPage, txnPageSize, txnSearch, txnSortCol, txnSortDir,
+    txnTab, user,
   } = ctx;
   const balSeqRef = useRef(0);
   const txnSeqRef = useRef(0);

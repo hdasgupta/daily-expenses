@@ -18,11 +18,9 @@ import { SOURCE_LABELS, TXN_LABELS, formatInventoryAmount } from "./inventoryHel
 
 export function InventoryFilterCard(props) {
   const {
-    filterCardRef, filtersCollapsed, setFiltersCollapsed, activeTab, locations, locationId,
-    setLocationId, globalLocation, userChoseLocationRef, setAutoLocationHint, handleUseGps,
-    gpsDetecting, autoLocationHint, filterCategoryId, setFilterCategoryId, categories,
-    stockFilter, setStockFilter, balanceSearch, setBalanceSearch, txnType, setTxnType,
-    txnSearch, setTxnSearch, fromDate, setFromDate, toDate, setToDate, setBalancePage, setTxnPage,
+    categoryId, filterCardRef, filtersCollapsed, globalLocation, inventoryCategories, locations,
+    setCategoryId, setFiltersCollapsed, setStockLocationTab, setStockPage, setTxnCategoryId, setTxnLocationScope,
+    setTxnPage, stockLocationTab,
   } = props;
   return (
       <div className="card" ref={filterCardRef} style={{ marginBottom: 14 }}>

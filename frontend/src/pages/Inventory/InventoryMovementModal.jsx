@@ -18,11 +18,18 @@ import { Plus, RotateCcw, Trash2, X } from "lucide-react";
 import Modal from "../../components/Modal/Modal";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
+import { todayKolkata } from "../../utils/dates";
 import { formatInventoryAmount } from "./inventoryHelpers";
 
 
 
 export function InventoryMovementModal(props) {
+  const {
+    activeTxnType, categoryId, globalLocation, inventoryCategories, isOffline, isSelectedStockOutRecipeCategory,
+    locationId, locations, modalItems, recipesForSelectedMeal, resolveUnitIdForItem, savingTxn,
+    setStockOutMeal, setStockOutRecipe, setTxnForm, setTxnModalOpen, stockByItemId, stockOutMeal,
+    stockOutMealOptions, stockOutRecipe, submitTransaction, txnForm, txnModalOpen, units,
+  } = props;
 
   return (
       <Modal

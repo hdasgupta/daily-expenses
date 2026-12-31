@@ -13,10 +13,20 @@ import { Plus, RotateCcw, Trash2, X } from "lucide-react";
 import Modal from "../../components/Modal/Modal";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
+import { api, showToast } from "../../lib/api";
+import { triggerHaptic } from "../../lib/haptics";
+import { removeOfflineJobWithDependents } from "../../lib/offlineJobQueue";
+import { formatLongDateWithWeekday } from "../../utils/dates";
 import { formatInventoryAmount } from "./inventoryHelpers";
 
 
 export function InventoryConfirmModals(props) {
+  const {
+    categoryId, deleteStockOutTarget, loadInventory, orderDate, orderModal, orderQty,
+    recipeCatModalOpen, recipeCategories, refreshOfflineInventoryJobs, savingOrder, savingRecipeCatId, setDeleteStockOutTarget,
+    setDeletingStockOutId, setOrderDate, setOrderModal, setOrderQty, setRecipeCatModalOpen, setRecipeCategories,
+    setSavingRecipeCatId, submitOrderToMarketingList, transactions,
+  } = props;
   return (
     <>
       <Modal

@@ -28,11 +28,19 @@ import {
 } from "lucide-react";
 import Pagination from "../../components/Pagination/Pagination";
 import { formatLocationOptionLabel, recordLocationSelection } from "../../lib/locationTracker";
-import { formatDateKolkata } from "../../utils/dates";
+import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../../utils/dates";
 import { SOURCE_LABELS, TXN_LABELS, formatInventoryAmount } from "./inventoryHelpers";
 
 
 export function InventoryTransactionsSection(props) {
+  const {
+    deletingStockOutId, effectiveTxnPageSize, handleSectionTouchEnd, handleSectionTouchStart, isOffline, loadTransactions,
+    locationId, safeTxnPage, setDeleteStockOutTarget, setTxnDateFilter, setTxnPage, setTxnPageSize,
+    setTxnSearch, setTxnSortCol, setTxnSortDir, setTxnTab, stockOutSummary, triggerTxnDateSwipe,
+    txnContentRef, txnCounts, txnDateFilter, txnError, txnLoading, txnLocationScope,
+    txnPageCount, txnSearch, txnSortCol, txnSortDir, txnSwipeAnim, txnSwipeRef,
+    txnTab, txnTotal, visibleTxns,
+  } = props;
   return (
       <section
         className="card"

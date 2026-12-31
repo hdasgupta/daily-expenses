@@ -18,11 +18,18 @@ import { Plus, RotateCcw, Trash2, X } from "lucide-react";
 import Modal from "../../components/Modal/Modal";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
+import { api, showToast } from "../../lib/api";
 import { formatInventoryAmount } from "./inventoryHelpers";
 
 
 
 export function InventoryEditModals(props) {
+  const {
+    catVisModalOpen, categories, categoryId, loadInventory, reorderInput, reorderModal,
+    saveReorder, savingCatId, savingReorder, savingVisItemId, setCatVisModalOpen, setCategories,
+    setCategoryId, setReorderInput, setReorderModal, setSavingCatId, setSavingVisItemId, setVisCat,
+    setVisItems, setVisItemsLoading, visCat, visItems, visItemsLoading,
+  } = props;
 
   return (
     <>

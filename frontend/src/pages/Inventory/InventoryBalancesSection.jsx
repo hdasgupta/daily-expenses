@@ -31,11 +31,20 @@ import {
 } from "lucide-react";
 import Pagination from "../../components/Pagination/Pagination";
 import { formatLocationOptionLabel, recordLocationSelection } from "../../lib/locationTracker";
+import { api, showToast } from "../../lib/api";
 import { formatDateKolkata } from "../../utils/dates";
 import { SOURCE_LABELS, TXN_LABELS, formatInventoryAmount } from "./inventoryHelpers";
 
 
 export function InventoryBalancesSection(props) {
+  const {
+    activeTab, categoryId, effectiveStockPageSize, handleSectionTouchEnd, handleSectionTouchStart, loading,
+    locationId, openMovementModal, openOrderModal, pinningId, rows, safeStockPage,
+    setActiveTab, setPinningId, setReorderInput, setReorderModal, setRows, setStockPage,
+    setStockPageSize, setStockSearch, setStockSortCol, setStockSortDir, stockLocationTab, stockPageCount,
+    stockSearch, stockSortCol, stockSortDir, stockSwipeAnim, stockSwipeRef, stockTotal,
+    summary, visibleStockRows,
+  } = props;
   return (
       <section
         className="card"

@@ -15,7 +15,7 @@ export default function DrilldownTabsCard({
   pagedRecipes,
   recipePage,
   setRecipePage,
-  recipePagination,
+  recipesPagination,
   recipeSortOptions,
   filteredAndSortedDays,
   pagedDays,
