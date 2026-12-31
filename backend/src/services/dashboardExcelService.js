@@ -10,7 +10,11 @@ import {
   THIN_BORDER,
   buildPivotSummaryFallback,
   colIndexToLetter,
+  compareGroupValues,
   computeColWidth,
+  isDateGroup,
+  prettyGroupValue,
+  stableValueKey,
   isCurrencyColumn,
   resolveProofUrlMap,
   sanitizeSheetName,
@@ -476,7 +480,7 @@ export async function buildDashboardDetailXlsx({
   }
 
 
-  appendRawDataSheet({ workbook, rawRows, proofUrlMap });
+  appendRawDataSheet({ workbook, rawColumns, rawRows, proofUrlMap });
 
   const baseBuffer = await workbook.xlsx.writeBuffer();
   if (chartSpecsToInject.length > 0) {

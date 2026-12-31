@@ -12,6 +12,7 @@ import {
 import { notifyAdminFailure } from "./adminAlertService.js";
 import {
   FAILED_RETRY_COOLDOWN_MINUTES,
+  activeJobLocks,
   claimExecution,
   dueFor,
   executionJobName,
@@ -27,7 +28,6 @@ export { reconcileStaleScheduledReportRuns };
 
 let started = false;
 let activePollPromise = null;
-const activeJobLocks = new Set();
 
 async function runJob(jobId, key) {
   let execution = null;

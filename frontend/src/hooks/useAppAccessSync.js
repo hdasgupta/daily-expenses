@@ -9,6 +9,7 @@ import { isAuthenticatedRoute } from "../config/routes";
 import {
   PAGE_ACCESS_CHANGED_EVENT,
   getCachedPageAccessRules,
+  getCachedRoleApplicablePages,
   getCachedUserPageAccessRules,
   setCachedPageAccessRules,
   setCachedRoleApplicablePages,

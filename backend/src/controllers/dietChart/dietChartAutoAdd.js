@@ -6,6 +6,7 @@
 import { isOneWeekOldOrOlder } from "../../utils/dates.js";
 import { listHolidays } from "../../models/holidayModel.js";
 import { q } from "../../db/index.js";
+import { recordLocationGpsSelection } from "../marketingController.js";
 import {
   normalizeRecipeSnapshot,
   staticRecipes,

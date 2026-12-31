@@ -18,6 +18,7 @@ export function useStockCoverageMarketingModal({
   locations,
   marketingModal,
   setMarketingModal,
+  loadCoverage,
 }) {
   const [metaCategories, setMetaCategories] = useState([]);
   const [metaUnits, setMetaUnits] = useState([]);

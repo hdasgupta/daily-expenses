@@ -4,6 +4,7 @@
  */
 
 import { q } from "../../db/index.js";
+import { assertEditorCanModifyRecord } from "../../middleware/auth.js";
 import {
   ensureLocationGpsSchema,
   haversineDistanceKm,

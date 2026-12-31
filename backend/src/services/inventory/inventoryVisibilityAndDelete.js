@@ -4,7 +4,7 @@
  */
 
 import { pool, q } from "../../db/index.js";
-import { todayIso } from "../../utils/dates.js";
+import { dateMinusDays, todayIso } from "../../utils/dates.js";
 import { getIngredientMappingLookup } from "../ingredientMappingService.js";
 import {
   convertQty,

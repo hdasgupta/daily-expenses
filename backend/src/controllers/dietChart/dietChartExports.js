@@ -14,6 +14,7 @@ import {
   listDietChartStockOuts,
 } from "../../services/inventoryService.js";
 import { q } from "../../db/index.js";
+import { listHolidays } from "../../models/holidayModel.js";
 import { todayIso } from "../../utils/dates.js";
 import { normalizeRecipeSnapshot, staticRecipes, staticRecipesById } from "./recipeCatalog.js";
 import { MEAL_ORDER, getSundayToSaturdayBounds } from "./dietChartAutoAdd.js";

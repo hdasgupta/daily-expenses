@@ -4,6 +4,7 @@
  */
 
 import { q } from "../../db/index.js";
+import { assertEditorCanModifyRecord, assertEditorCanModifyRecords } from "../../middleware/auth.js";
 import {
   markRecipeYouTubeVideoUnmatching,
   searchRecipeOnYouTube,

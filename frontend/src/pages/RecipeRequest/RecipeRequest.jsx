@@ -473,6 +473,7 @@ export default function RecipeRequest({ user }) {
       />
 
       <RecipeRequestListAndModals
+        effectiveMinDate={effectiveMinDate}
         ackDietModalData={ackDietModalData}
         confirmDelete={confirmDelete}
         confirmReject={confirmReject}

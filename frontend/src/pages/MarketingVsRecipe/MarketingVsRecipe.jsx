@@ -256,8 +256,10 @@ export default function MarketingVsRecipe() {
         globalStockLookup,
         stockByNameLookup,
         locationId,
+        weekStart,
+        weekEnd,
       }),
-    [marketingItems, recipeCategoryIds, itemStockLookup, globalStockLookup, stockByNameLookup, locationId],
+    [marketingItems, recipeCategoryIds, itemStockLookup, globalStockLookup, stockByNameLookup, locationId, weekStart, weekEnd],
   );
 
   const sortedFilteredMarketingItems = useMemo(

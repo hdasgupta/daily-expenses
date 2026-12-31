@@ -13,6 +13,9 @@ import {
 } from "lucide-react";
 import { formatDateKolkata, shiftIsoDate, todayKolkata } from "../../utils/dates";
 
+const weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 export function formatDate(value) {
   if (!value) return "—";
 

@@ -114,6 +114,8 @@ export function buildPurchasedMarketingItems({
   globalStockLookup,
   stockByNameLookup,
   locationId,
+  weekStart,
+  weekEnd,
 }) {
     const byKey = new Map();
     const todayStr = todayKolkata();

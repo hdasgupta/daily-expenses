@@ -25,11 +25,16 @@ export function emitToast(type, message) {
   window.dispatchEvent(new CustomEvent("app:toast", { detail: { type, message } }));
 }
 
+let syncingState = false;
+export function setQueueSyncingState(value) {
+  syncingState = Boolean(value);
+}
+
 export function emitQueueChange(extra = {}) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
     new CustomEvent(OFFLINE_QUEUE_EVENT, {
-      detail: { syncing: isFlushing, ...extra },
+      detail: { syncing: syncingState, ...extra },
     }),
   );
 }

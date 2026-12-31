@@ -7,6 +7,7 @@
 import { q } from "../db/index.js";
 import { todayIso } from "../utils/dates.js";
 import {
+  cleanPositiveId,
   convertRecipeUnitQty,
   getSpecialMealMapping,
   saveSpecialMealMapping,
@@ -373,5 +374,5 @@ export async function getWeeklyRecipeCost({
   }
 
 
-  return buildPeriodCostSummary({ dayMap, cleanPeriod, specialMapping });
+  return buildPeriodCostSummary({ dayMap, cleanPeriod, specialMapping, cleanFrom });
 }

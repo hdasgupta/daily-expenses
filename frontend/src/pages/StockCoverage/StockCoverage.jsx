@@ -171,7 +171,9 @@ export default function StockCoverage() {
     locations,
     marketingModal,
     setMarketingModal,
+    loadCoverage: (...args) => loadCoverageRef.current?.(...args),
   });
+  const loadCoverageRef = useRef(null);
   const selectedLocationName = useMemo(() => {
     if (!locationId) return "All Locations";
     return locations.find((loc) => String(loc.id) === String(locationId))?.name || "All Locations";
@@ -196,6 +198,7 @@ export default function StockCoverage() {
       setLoading(false);
     }
   }, []);
+  loadCoverageRef.current = loadCoverage;
 
   useEffect(() => {
     void loadCoverage(startDate, locationId);
@@ -366,6 +369,8 @@ export default function StockCoverage() {
 
       <StockCoverageTableCard
         activeTab={activeTab}
+        locationId={locationId}
+        startDate={startDate}
         currentPage={currentPage}
         data={data}
         dayCols={dayCols}

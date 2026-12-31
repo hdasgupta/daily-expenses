@@ -5,7 +5,7 @@
 
 import { q } from "../../db/index.js";
 import { ensureExpenseLocationSchema } from "../../models/expenseModel.js";
-import { signedObjectUrl } from "../storageService.js";
+import { isStorageConfigured, signedObjectUrl } from "../storageService.js";
 import { getSurvivorMonthlyReport } from "../survivorMonthlyReportService.js";
 import { todayIso } from "../../utils/dates.js";
 

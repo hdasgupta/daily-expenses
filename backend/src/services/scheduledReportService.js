@@ -8,7 +8,7 @@ import { getDashboardDefinition, runDashboardReport } from "./dashboardReportSer
 import { sendReportEmail } from "./mailService.js";
 import { buildScheduledReportHtml } from "./emailReportHtmlService.js";
 import { signedObjectUrl } from "./storageService.js";
-import { nowIso } from "../utils/dates.js";
+import { nowIso, toIsoDateString } from "../utils/dates.js";
 import {
   formatScheduledFilterSummary,
   normalizeScheduledFilters,

@@ -6,6 +6,7 @@
 import { q } from "../../db/index.js";
 
 let migrationChecked = false;
+export const activeJobLocks = new Set();
 
 export const STALE_RUNNING_SECONDS = 35;
 export const FAILED_RETRY_COOLDOWN_MINUTES = 2;

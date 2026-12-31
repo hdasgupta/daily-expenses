@@ -19,6 +19,9 @@ import {
   scheduleOneTimeReportEmail,
 } from "./oneTimeReportEmail/oneTimeEmailCrud.js";
 
+let schedulerStarted = false;
+let schedulerTimer = null;
+
 export {
   ensureOneTimeReportEmailSchedulerSchema,
   listOneTimeReportEmailJobs,

@@ -3,9 +3,10 @@
  * @description Aggregates daily recipe cost rows into daily/weekly/monthly/yearly summary buckets.
  */
 
+import { todayIso } from "../../utils/dates.js";
 import { countDaysInclusive, getPeriodBounds } from "./recipeCostHelpers.js";
 
-export function buildPeriodCostSummary({ dayMap, cleanPeriod, specialMapping }) {
+export function buildPeriodCostSummary({ dayMap, cleanPeriod, specialMapping, cleanFrom = "" }) {
   // Group days into daily / weekly / monthly / yearly buckets
   const weekMap = new Map();
   for (const dayObj of dayMap.values()) {

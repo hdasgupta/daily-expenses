@@ -15,9 +15,11 @@ import {
   removeOfflineJob,
   replaceTempIdsInString,
   saveTempIdMap,
+  setQueueSyncingState,
 } from "./storage";
 
 let isFlushing = false;
+  setQueueSyncingState(false);
 let initialized = false;
 let resolvedBaseUrl = "/api";
 
@@ -51,6 +53,7 @@ export async function forceStopOfflineSync() {
   }
   activeSyncAbortController = null;
   isFlushing = false;
+  setQueueSyncingState(false);
 
   try {
     const jobs = await listOfflineJobs();
@@ -79,6 +82,7 @@ export async function forceStopOfflineJob(jobId) {
   }
   activeSyncAbortController = null;
   isFlushing = false;
+  setQueueSyncingState(false);
 
   try {
     const jobs = await listOfflineJobs();
@@ -107,6 +111,7 @@ export async function flushOfflineQueue() {
   if (!pending.length) return;
 
   isFlushing = true;
+  setQueueSyncingState(true);
   syncCancelRequested = false;
   let timedOut = false;
   activeSyncAbortController = new AbortController();
@@ -318,6 +323,7 @@ export async function flushOfflineQueue() {
       await saveTempIdMap(idMap);
     }
     isFlushing = false;
+  setQueueSyncingState(false);
     emitQueueChange({
       syncing: false,
       succeeded,

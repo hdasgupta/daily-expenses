@@ -35,7 +35,7 @@ const UNIT_FAMILY = {
   millilitres: { family: "volume", toBase: 1 },
 };
 
-function normalizeUnitName(name) {
+export function normalizeUnitName(name) {
   return String(name || "")
     .trim()
     .toLowerCase()

@@ -3,6 +3,7 @@
  * @description Field-level offline conflict diffing, job enqueueing, and retry/clear actions.
  */
 
+import { flushOfflineQueue } from "./syncEngine";
 import {
   buildJobLabel,
   emitQueueChange,

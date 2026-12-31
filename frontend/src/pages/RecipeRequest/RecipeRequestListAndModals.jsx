@@ -11,6 +11,7 @@ import RecipeRequestAckDietModal from "../../components/RecipeRequestAckDietModa
 import { formatDisplayDate, formatTimestamp, todayIsoKolkata } from "./recipeRequestHelpers";
 
 export default function RecipeRequestListAndModals({
+  effectiveMinDate,
   ackDietModalData,
   confirmDelete,
   confirmReject,

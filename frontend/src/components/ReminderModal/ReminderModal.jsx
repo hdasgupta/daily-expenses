@@ -36,6 +36,7 @@ import {
   formatQtyUnit,
   formatReadableDate,
   formatReadableDateWithWeekday,
+  getDailyReadKey,
   hasReadNoRecipeToday,
   hasReadSectionToday,
   hasSeenPinnedToday,

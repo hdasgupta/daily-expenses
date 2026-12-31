@@ -10,6 +10,8 @@ import { fmtQty, fmtShortDate } from "./stockCoverageHelpers";
 
 export default function StockCoverageTableCard({
   activeTab,
+  locationId,
+  startDate,
   currentPage,
   data,
   dayCols,

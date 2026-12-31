@@ -5,6 +5,9 @@
 
 import { q } from "../../db/index.js";
 import { getEquivalentItemIds } from "../itemEquivalenceService.js";
+import { normalizeUnitName } from "../priceTrendService.js";
+
+let prefTableReadyPromise = null;
 
 async function ensurePriceTrendPreferencesTable() {
   if (!prefTableReadyPromise) {

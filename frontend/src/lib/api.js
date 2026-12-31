@@ -5,6 +5,8 @@
  */
 
 import { reportClientError } from "./clientErrorReporter";
+
+const memoryQueueFallback = [];
 import {
   MAX_RESPONSE_CACHE_ENTRIES,
   cloneCachedData,

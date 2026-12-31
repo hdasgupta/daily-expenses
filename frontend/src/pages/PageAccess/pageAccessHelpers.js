@@ -3,6 +3,8 @@
  * @description Default role permissions, labels, and role fallback helper for Page Access.
  */
 
+import { normalizePermissions } from "../../lib/permissions";
+
 export const DEFAULT_ROLE_PERMS = {
   manager: [
     "add-expense",

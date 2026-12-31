@@ -11,7 +11,7 @@ import {
   toSafeCellValue,
 } from "./excelHelpers.js";
 
-export function appendRawDataSheet({ workbook, rawRows, proofUrlMap }) {
+export function appendRawDataSheet({ workbook, rawColumns = [], rawRows, proofUrlMap }) {
   // ---- Sheet 3: Raw Data (Dashboard Drilldown with clickable Proof Links) ----
   const rawSheet = workbook.addWorksheet(sanitizeSheetName("Raw Data"));
   rawSheet.views = [{ state: "frozen", ySplit: 1 }];
