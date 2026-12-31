@@ -4,6 +4,7 @@
  */
 
 import { getOfflineCache, setOfflineCache } from "../offlineCache";
+import { cloneCachedData } from "../apiCache";
 import { initOfflineSync } from "../offlineJobQueue";
 
 const BACKEND_API_BASE_URL = "https://daily-expenses-neon.vercel.app/api";
