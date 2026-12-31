@@ -115,6 +115,13 @@ CREATE TABLE IF NOT EXISTS public.report_selections (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE(user_id, name)
 );
+CREATE TABLE IF NOT EXISTS public.report_selection_shares (
+  selection_id BIGINT NOT NULL REFERENCES public.report_selections(id) ON DELETE CASCADE,
+  user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  shared_by_user_id BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (selection_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS public.pagination_settings (
   id BIGSERIAL PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,

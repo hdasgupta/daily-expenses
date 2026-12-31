@@ -43,6 +43,7 @@ export const ACTIVE_PUBLIC_TABLES = new Set([
   "recipe_requests",
   "recipe_youtube_exclusions",
   "report_selections",
+  "report_selection_shares",
   "report_user_preferences",
   "role_applicable_pages",
   "role_minimal_pages",
