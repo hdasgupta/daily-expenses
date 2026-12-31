@@ -6,7 +6,12 @@
 import { isOneWeekOldOrOlder } from "../../utils/dates.js";
 import { listHolidays } from "../../models/holidayModel.js";
 import { q } from "../../db/index.js";
-import { normalizeRecipeSnapshot, staticRecipes } from "./recipeCatalog.js";
+import {
+  normalizeRecipeSnapshot,
+  staticRecipes,
+  staticRecipesById,
+  staticRecipesByName,
+} from "./recipeCatalog.js";
 import { ONE_WEEK_DIET_CHART_LOCK_ERROR } from "./dietChartCrud.js";
 
 export const WEEKDAY_NAMES = [

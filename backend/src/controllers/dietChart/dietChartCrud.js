@@ -14,6 +14,7 @@ import {
 import { recordLocationGpsSelection } from "../marketingController.js";
 import {
   normalizeRecipeSnapshot,
+  staticRecipes,
   staticRecipesById,
   staticRecipesByName,
 } from "./recipeCatalog.js";
