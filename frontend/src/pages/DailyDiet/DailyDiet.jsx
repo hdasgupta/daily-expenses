@@ -223,6 +223,43 @@ function RecipeViewer({
   const closingClass = closing ? " is-closing" : "";
   const ratio =
     Number(activeEntry.servings || activeRecipe.servings || 2) / Number(activeRecipe.servings || 2);
+  const [recentDishDaysAgo, setRecentDishDaysAgo] = useState(() => new Map());
+  useEffect(() => {
+    if (!date || isOffline) {
+      setRecentDishDaysAgo(new Map());
+      return undefined;
+    }
+    let cancelled = false;
+    const dayOffsets = [-7, -6, -5, -4, -3, -2, -1];
+    const queries = dayOffsets.map((offset) => {
+      const iso = shiftIsoDate(date, offset);
+      const qs = new URLSearchParams({ date: iso });
+      if (locationId) qs.set("locationId", String(locationId));
+      return api(`/diet-chart?${qs.toString()}`, { silent: true })
+        .then((res) => ({ daysAgo: Math.abs(offset), rows: Array.isArray(res) ? res : [] }))
+        .catch(() => ({ daysAgo: Math.abs(offset), rows: [] }));
+    });
+    Promise.all(queries).then((results) => {
+      if (cancelled) return;
+      const map = new Map();
+      for (const { daysAgo, rows: dayRows } of results) {
+        for (const row of dayRows) {
+          const resolved = resolveEntryRecipe(row, recipesMap);
+          const key = String(resolved?.name || row?.recipeSnapshot?.name || "")
+            .trim()
+            .toLowerCase();
+          if (!key) continue;
+          const prev = map.get(key);
+          if (prev == null || daysAgo < prev) map.set(key, daysAgo);
+        }
+      }
+      setRecentDishDaysAgo(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [date, locationId, isOffline, recipesMap, reloadTick]);
+
   return (
     <div
       className={`diet-modal-backdrop${closingClass}`}
@@ -1417,7 +1454,6 @@ export default function DietChart({ user } = {}) {
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);
   const [swapTarget, setSwapTarget] = useState(null);
-  const [recentDishDaysAgo, setRecentDishDaysAgo] = useState(() => new Map());
   const [kitchenMode, setKitchenMode] = useState(() => {
     try {
       return localStorage.getItem("daily_diet_kitchen_mode_v1") === "1";
@@ -1461,42 +1497,6 @@ export default function DietChart({ user } = {}) {
   const dietMealsRef = useRef(null);
   const triggerDateSwipe = useSwipeTransition(date, dietMealsRef);
   const [reloadTick, setReloadTick] = useState(0);
-  useEffect(() => {
-    if (!date || isOffline) {
-      setRecentDishDaysAgo(new Map());
-      return undefined;
-    }
-    let cancelled = false;
-    const dayOffsets = [-7, -6, -5, -4, -3, -2, -1];
-    const queries = dayOffsets.map((offset) => {
-      const iso = shiftIsoDate(date, offset);
-      const qs = new URLSearchParams({ date: iso });
-      if (locationId) qs.set("locationId", String(locationId));
-      return api(`/diet-chart?${qs.toString()}`, { silent: true })
-        .then((res) => ({ daysAgo: Math.abs(offset), rows: Array.isArray(res) ? res : [] }))
-        .catch(() => ({ daysAgo: Math.abs(offset), rows: [] }));
-    });
-    Promise.all(queries).then((results) => {
-      if (cancelled) return;
-      const map = new Map();
-      for (const { daysAgo, rows: dayRows } of results) {
-        for (const row of dayRows) {
-          const resolved = resolveEntryRecipe(row, recipesMap);
-          const key = String(resolved?.name || row?.recipeSnapshot?.name || "")
-            .trim()
-            .toLowerCase();
-          if (!key) continue;
-          const prev = map.get(key);
-          if (prev == null || daysAgo < prev) map.set(key, daysAgo);
-        }
-      }
-      setRecentDishDaysAgo(map);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [date, locationId, isOffline, recipesMap, reloadTick]);
-
   const load = useCallback(() => setReloadTick((t) => t + 1), []);
 
   const loadDietChartStockOuts = useCallback(async () => {
