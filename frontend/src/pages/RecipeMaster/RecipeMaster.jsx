@@ -287,7 +287,35 @@ export default function RecipeMaster({ user }) {
     };
   }, [stockOutModalOpen, stockOutModalRecipe]);
 
-  const plannedStockOut = usePlannedStockOutModal({ isManagerOrAdmin, recipes, setPlannedByRecipe, setRecipes });
+  const {
+    plannedItemSelectRefs,
+    openPlannedStockOut,
+    copyableRecipeGroups,
+    copyPlannedFromRecipe,
+    prefillPlannedFromLastStockOut,
+    submitPlannedStockOut,
+    savePlannedStockOut,
+    openLastStockOut,
+    closeLastStockOut,
+  } = usePlannedStockOutModal({
+    copySourceRecipe, plannedCategories, plannedItemsByCat, plannedRecipe,
+    plannedRows, plannedUnits, recipes, setCopySourceRecipe,
+    setCopyingFromRecipe, setPlannedCategories, setPlannedError, setPlannedItemsByCat,
+    setPlannedLoading, setPlannedPrefillDate, setPlannedRecipe, setPlannedRows,
+    setPlannedSaving, setPlannedThresholdWarning, setPlannedUnits, setRecipes,
+    setStockOutModalData, setStockOutModalOpen, setStockOutModalRecipe,
+  });
+  const [currentCoords, setCurrentCoords] = useState(null);
+  const [marketingCategories, setMarketingCategories] = useState([]);
+  const [marketingLocations, setMarketingLocations] = useState([]);
+  const [marketingUnits, setMarketingUnits] = useState([]);
+  const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);
+  const [addIngredient, setAddIngredient] = usePersistedModalState("addIngredient", null);
+  const [addingToMarketing, setAddingToMarketing] = useState(false);
+  const [chartRecipe, setChartRecipe] = usePersistedModalState("chartRecipe", null);
+  const [addingToChart, setAddingToChart] = useState(false);
+  const [chartError, setChartError] = useState("");
+  const [locations, setLocations] = useState([]);
   const sentinelRef = useRef(null);
   const prefsHydratedRef = useRef(false);
   const hasVoiceSearchOnMountRef = useRef(Boolean(query));
@@ -1304,10 +1332,30 @@ export default function RecipeMaster({ user }) {
         stockStatusByItemName={stockStatusByItemName}
       />
       <RecipeMasterModals
-        stockOutModal={stockOutModal}
-        setStockOutModal={setStockOutModal}
-        lastStockOutModal={lastStockOutModal}
-        setLastStockOutModal={setLastStockOutModal}
+        copyPlannedFromRecipe={copyPlannedFromRecipe}
+        copySourceRecipe={copySourceRecipe}
+        copyableRecipeGroups={copyableRecipeGroups}
+        copyingFromRecipe={copyingFromRecipe}
+        plannedCategories={plannedCategories}
+        plannedError={plannedError}
+        plannedItemSelectRefs={plannedItemSelectRefs}
+        plannedItemsByCat={plannedItemsByCat}
+        plannedLoading={plannedLoading}
+        plannedPrefillDate={plannedPrefillDate}
+        plannedRecipe={plannedRecipe}
+        plannedRows={plannedRows}
+        plannedSaving={plannedSaving}
+        plannedThresholdWarning={plannedThresholdWarning}
+        plannedUnits={plannedUnits}
+        prefillPlannedFromLastStockOut={prefillPlannedFromLastStockOut}
+        savePlannedStockOut={savePlannedStockOut}
+        setCopySourceRecipe={setCopySourceRecipe}
+        setPlannedError={setPlannedError}
+        setPlannedRecipe={setPlannedRecipe}
+        setPlannedRows={setPlannedRows}
+        setPlannedThresholdWarning={setPlannedThresholdWarning}
+        stockStatusByItemId={stockStatusByItemId}
+        submitPlannedStockOut={submitPlannedStockOut}
       />
       <RecipeLastStockOutModal
         open={stockOutModalOpen}

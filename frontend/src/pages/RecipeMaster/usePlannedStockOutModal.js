@@ -3,11 +3,18 @@
  * @description Hook managing planned stock-out modal state, copy/prefill actions, and submission.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { api, showToast } from "../../lib/api";
 
 export function usePlannedStockOutModal(ctx) {
-  const { isManagerOrAdmin, recipes, setPlannedByRecipe, setRecipes } = ctx;
+  const {
+    copySourceRecipe, plannedCategories, plannedItemsByCat, plannedRecipe,
+    plannedRows, plannedUnits, recipes, setCopySourceRecipe,
+    setCopyingFromRecipe, setPlannedCategories, setPlannedError, setPlannedItemsByCat,
+    setPlannedLoading, setPlannedPrefillDate, setPlannedRecipe, setPlannedRows,
+    setPlannedSaving, setPlannedThresholdWarning, setPlannedUnits, setRecipes,
+    setStockOutModalData, setStockOutModalOpen, setStockOutModalRecipe,
+  } = ctx;
   const plannedItemSelectRefs = useRef({});
 
   const ensurePlannedCategoryItems = useCallback(
@@ -408,17 +415,6 @@ export function usePlannedStockOutModal(ctx) {
     setStockOutModalRecipe("");
     setStockOutModalData(null);
   };
-  const [currentCoords, setCurrentCoords] = useState(null);
-  const [marketingCategories, setMarketingCategories] = useState([]);
-  const [marketingLocations, setMarketingLocations] = useState([]);
-  const [marketingUnits, setMarketingUnits] = useState([]);
-  const [marketingHistoryRows, setMarketingHistoryRows] = useState([]);
-  const [addIngredient, setAddIngredient] = usePersistedModalState("addIngredient", null);
-  const [addingToMarketing, setAddingToMarketing] = useState(false);
-  const [chartRecipe, setChartRecipe] = usePersistedModalState("chartRecipe", null);
-  const [addingToChart, setAddingToChart] = useState(false);
-  const [chartError, setChartError] = useState("");
-  const [locations, setLocations] = useState([]);
 
   return { plannedItemSelectRefs, ensurePlannedCategoryItems, openPlannedStockOut, copyableRecipeGroups, copyPlannedFromRecipe, prefillPlannedFromLastStockOut, submitPlannedStockOut, savePlannedStockOut, openLastStockOut, closeLastStockOut };
 }

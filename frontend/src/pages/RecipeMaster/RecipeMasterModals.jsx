@@ -4,6 +4,7 @@
  */
 
 import React from "react";
+import { flushSync } from "react-dom";
 import {
   AlertTriangle,
   Copy,
@@ -14,11 +15,32 @@ import {
 } from "lucide-react";
 import Modal from "../../components/Modal/Modal";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
+import { formatDateKolkata } from "../../utils/dates";
 export function RecipeMasterModals({
-  stockOutModal,
-  setStockOutModal,
-  lastStockOutModal,
-  setLastStockOutModal,
+  copyPlannedFromRecipe,
+  copySourceRecipe,
+  copyableRecipeGroups,
+  copyingFromRecipe,
+  plannedCategories,
+  plannedError,
+  plannedItemSelectRefs,
+  plannedItemsByCat,
+  plannedLoading,
+  plannedPrefillDate,
+  plannedRecipe,
+  plannedRows,
+  plannedSaving,
+  plannedThresholdWarning,
+  plannedUnits,
+  prefillPlannedFromLastStockOut,
+  savePlannedStockOut,
+  setCopySourceRecipe,
+  setPlannedError,
+  setPlannedRecipe,
+  setPlannedRows,
+  setPlannedThresholdWarning,
+  stockStatusByItemId,
+  submitPlannedStockOut,
 }) {
   return (
     <>

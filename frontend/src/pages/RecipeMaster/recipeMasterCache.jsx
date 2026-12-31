@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import RecipeYouTubeVideo from "../../components/RecipeYouTubeVideo/RecipeYouTubeVideo";
 import { resolveIngredientStockStatus } from "../../lib/ingredientStockStatus";
+import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";
 import { formatDateKolkata } from "../../utils/dates";
 
 export const LOCAL_RECIPE_USAGE_KEY = "recipe-master-usage-counts-v1";
