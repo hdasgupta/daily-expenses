@@ -18,6 +18,7 @@ import {
   BookOpen,
   CalendarDays,
   Check,
+  ChefHat,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -50,6 +51,7 @@ import { resolveIngredientStockStatus } from "../../lib/recipeStockStatus";
 import { formatInventoryAmount } from "../../lib/inventoryFormat";
 import WhatsAppIcon from "../../components/WhatsAppIcon/WhatsAppIcon";
 import RecipeYouTubeVideo from "../../components/RecipeYouTubeVideo/RecipeYouTubeVideo";
+import KitchenModeView from "./KitchenModeView";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -1399,6 +1401,25 @@ export default function DietChart({ user } = {}) {
   const [resetting, setResetting] = useState(false);
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);
+  const [kitchenMode, setKitchenMode] = useState(() => {
+    try {
+      return localStorage.getItem("daily_diet_kitchen_mode_v1") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleKitchenMode = () => {
+    triggerHaptic("light");
+    setKitchenMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("daily_diet_kitchen_mode_v1", next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const [weeklyHtmlDownloading, setWeeklyHtmlDownloading] = useState(false);
   async function handleDownloadWeeklyHtml() {
     setWeeklyHtmlDownloading(true);
@@ -2780,6 +2801,23 @@ export default function DietChart({ user } = {}) {
         <div className="form-actions">
           <button
             type="button"
+            className={kitchenMode ? "diet-primary" : "diet-secondary"}
+            aria-pressed={kitchenMode}
+            onClick={toggleKitchenMode}
+            title={
+              kitchenMode
+                ? "Exit Kitchen Mode back to full Daily Diet view"
+                : "Switch to thumb-friendly Kitchen Mode checklist for quick actual stock-out updates"
+            }
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <ChefHat size={16} />
+            <span>{kitchenMode ? "Kitchen Mode On" : "Kitchen Mode"}</span>
+          </button>
+          {!kitchenMode && (
+            <>
+          <button
+            type="button"
             className="diet-primary"
             disabled={isSelectedDateLocked}
             title={isSelectedDateLocked ? "Locked: 1 week old or older" : "Add recipe"}
@@ -2829,6 +2867,8 @@ export default function DietChart({ user } = {}) {
           >
             <RotateCcw size={16} /> {resetting ? "Resetting…" : "Reset"}
           </button>
+            </>
+          )}
         </div>
       </div>
       <section ref={controlsCardRef} className="card" style={{ marginBottom: 12 }}>
@@ -2854,6 +2894,7 @@ export default function DietChart({ user } = {}) {
         </button>
         {!controlsCollapsed ? (
           <>
+            {!kitchenMode ? (
             <div
               className="diet-weekly-auto-bar"
               style={{
@@ -2923,6 +2964,7 @@ export default function DietChart({ user } = {}) {
                 </span>
               ) : null}
             </div>
+            ) : null}
             <div className="diet-date-bar" ref={dateBarRef}>
               <CalendarDays size={18} />
               <label htmlFor="diet-chart-date">Selected date</label>
@@ -3080,6 +3122,23 @@ export default function DietChart({ user } = {}) {
       <div ref={dietMealsRef}>
         {loading ? (
           <p>Loading diet chart…</p>
+        ) : kitchenMode ? (
+          <KitchenModeView
+            date={date}
+            locationId={locationId}
+            entries={entries}
+            recipesMap={recipesMap}
+            resolveEntryRecipe={resolveEntryRecipe}
+            dietChartStockOuts={dietChartStockOuts}
+            isSelectedDateLocked={isSelectedDateLocked}
+            isOffline={isOffline}
+            onStockOutSubmitted={async () => {
+              await Promise.all([
+                loadDietChartStockOuts(),
+                loadRecipesCatalogue(true, true),
+              ]);
+            }}
+          />
         ) : (
           <div className="diet-meals">
             {meals.map((m) => {
