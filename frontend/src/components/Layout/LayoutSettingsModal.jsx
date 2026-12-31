@@ -7,7 +7,10 @@ import React from "react";
 import { MapPin, Maximize2, Minimize2, PauseCircle, PlayCircle, Settings } from "lucide-react";
 import Modal from "../Modal/Modal";
 import { setHapticsEnabled as applyHapticsEnabled } from "../../hooks/useHapticsPreference";
-import { setGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
+import {
+  getUserRestrictedLocationIds,
+  setGlobalLocationFilter,
+} from "../../hooks/useGlobalLocationFilter";
 import { triggerHaptic } from "../../lib/haptics";
 import { BASE_THEME_GROUPS } from "./navConfig";
 
@@ -60,46 +63,48 @@ export default function LayoutSettingsModal({
           <div className="settings-row settings-theme-section">
             <div className="settings-row-info">
               <strong>Location Filter</strong>
-              <span>
-                Select a location to lock all pages to that location (disables page location
-                dropdowns, tabs, and GPS), or choose All.
-              </span>
+              <small className="settings-hint">
+                {getUserRestrictedLocationIds(user).length === 1
+                  ? "Your account is restricted to 1 location; it is selected by default."
+                  : "Select a location to lock all pages to that location (disables page location dropdowns/tabs and GPS)."}
+              </small>
             </div>
             <div className="settings-location-tabs" role="tablist" aria-label="Location Filter">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!globalLocation.isLocked}
-                className={`settings-location-tab${!globalLocation.isLocked ? " active" : ""}`}
-                onClick={() => {
-                  setGlobalLocationFilter({ id: "", name: "All" });
-                  triggerHaptic("light");
-                }}
-              >
-                <MapPin size={13} />
-                <span>All</span>
-              </button>
+              {getUserRestrictedLocationIds(user).length !== 1 && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!globalLocation.isLocked}
+                  className={`settings-location-tab${!globalLocation.isLocked ? " active" : ""}`}
+                  onClick={() => {
+                    setGlobalLocationFilter({ id: "", name: "All" });
+                  }}
+                >
+                  All
+                </button>
+              )}
               {settingsLocations.map((loc) => {
                 const locIdStr = String(loc.id);
                 const isSelected = globalLocation.isLocked && globalLocation.id === locIdStr;
+                const isSingleRestricted = getUserRestrictedLocationIds(user).length === 1;
                 return (
                   <button
-                    key={loc.id}
+                    key={locIdStr}
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
+                    disabled={isSingleRestricted}
                     className={`settings-location-tab${isSelected ? " active" : ""}`}
                     onClick={() => {
+                      if (isSingleRestricted) return;
                       setGlobalLocationFilter({ id: locIdStr, name: loc.name });
-                      triggerHaptic("light");
                     }}
                   >
-                    <MapPin size={13} />
-                    <span>{loc.name}</span>
+                    {loc.name}
                   </button>
                 );
               })}
-            </div>
+            </div>            </div>
           </div>
           <div className="settings-row settings-theme-section">
             <div className="settings-row-info">

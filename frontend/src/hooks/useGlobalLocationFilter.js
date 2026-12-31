@@ -83,3 +83,50 @@ export function useGlobalLocationFilter() {
 
   return filter;
 }
+
+function normalizeLocationIdList(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return [...new Set(raw.map((v) => String(v ?? "").trim()).filter(Boolean))];
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith("[")) {
+      try {
+        return normalizeLocationIdList(JSON.parse(trimmed));
+      } catch {
+        // fallback below
+      }
+    }
+    return [
+      ...new Set(
+        trimmed
+          .replace(/^\{|\}$/g, "")
+          .split(",")
+          .map((s) => s.replace(/^["']|["']$/g, "").trim())
+          .filter(Boolean),
+      ),
+    ];
+  }
+  return [];
+}
+
+export function getUserRestrictedLocationIds(user) {
+  if (!user || typeof user !== "object") return [];
+  const candidates = [
+    user.allowedLocationIds,
+    user.allowed_location_ids,
+    user.locationIds,
+    user.location_ids,
+    user.locations,
+  ];
+  for (const cand of candidates) {
+    const list = normalizeLocationIdList(cand);
+    if (list.length) return list;
+  }
+  const single = String(
+    user.locationId ?? user.location_id ?? user.assigned_location_id ?? "",
+  ).trim();
+  return single ? [single] : [];
+}

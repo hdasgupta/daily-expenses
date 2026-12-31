@@ -7,7 +7,11 @@ import { useEffect, useState } from "react";
 import { HOLIDAY_THEME_CHANGED_EVENT } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isHapticsEnabled, setHapticsEnabled as applyHapticsEnabled } from "../../hooks/useHapticsPreference";
-import { setGlobalLocationFilter, useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
+import {
+  getUserRestrictedLocationIds,
+  setGlobalLocationFilter,
+  useGlobalLocationFilter,
+} from "../../hooks/useGlobalLocationFilter";
 import { api } from "../../lib/api";
 import { isPaginationEnabled, setPaginationEnabled as applyPaginationEnabled } from "../../hooks/usePaginationPreference";
 import {
@@ -91,13 +95,42 @@ export function useLayoutPreferencesSync({
   useEffect(() => {
     if (!user) return undefined;
     let active = true;
+    const restrictedIds = getUserRestrictedLocationIds(user);
     api("/marketing-locations", { silent: true })
       .then((res) => {
-        if (!active) return;
-        const list = Array.isArray(res) ? res : [];
-        setSettingsLocations(list);
+        const allList = Array.isArray(res) ? res : [];
+        const allowedSet = new Set(restrictedIds.map(String));
+        const list =
+          allowedSet.size > 0
+            ? allList.filter((loc) => allowedSet.has(String(loc.id)))
+            : allList;
+        const effectiveList = list.length > 0 ? list : allList;
+        setSettingsLocations(effectiveList);
+
+        if (restrictedIds.length === 1) {
+          const singleId = String(restrictedIds[0]);
+          const matched =
+            effectiveList.find((loc) => String(loc.id) === singleId) ||
+            allList.find((loc) => String(loc.id) === singleId);
+          const singleName =
+            matched?.name ||
+            user?.locationName ||
+            user?.location_name ||
+            `Location #${singleId}`;
+          if (!globalLocation.isLocked || String(globalLocation.id) !== singleId) {
+            setGlobalLocationFilter({ id: singleId, name: singleName });
+          }
+          return;
+        }
+
         if (globalLocation.isLocked) {
-          const matched = list.find((loc) => String(loc.id) === String(globalLocation.id));
+          if (allowedSet.size > 0 && !allowedSet.has(String(globalLocation.id))) {
+            setGlobalLocationFilter({ id: "", name: "All" });
+            return;
+          }
+          const matched = effectiveList.find(
+            (loc) => String(loc.id) === String(globalLocation.id),
+          );
           if (matched && matched.name && matched.name !== globalLocation.name) {
             setGlobalLocationFilter({ id: String(matched.id), name: matched.name });
           }
