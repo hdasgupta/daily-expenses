@@ -239,3 +239,21 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+.prep-ahead-kind-pill.kind-yeast {
+  background: color-mix(in srgb, #9333ea 16%, var(--card));
+  color: #7e22ce;
+}
+
+.dark .prep-ahead-kind-pill.kind-yeast {
+  color: #d8b4fe;
+}
+
+.prep-ahead-kind-pill.kind-boil {
+  background: color-mix(in srgb, #ea580c 16%, var(--card));
+  color: #c2410c;
+}
+
+.dark .prep-ahead-kind-pill.kind-boil {
+  color: #fdba74;
+}

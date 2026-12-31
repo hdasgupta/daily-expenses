@@ -1,7 +1,8 @@
 /**
  * @file frontend/src/pages/DailyDiet/PrepAheadBanner.jsx
  * @description Slim collapsible strip at the bottom of Daily Diet that peeks at tomorrow's
- *              planned Breakfast/Lunch and flags ingredients needing overnight soak, thaw, or ferment prep.
+ *              planned Breakfast/Lunch and flags ingredients needing overnight soak, thaw,
+ *              ferment, yeast bloom, or boil prep (eggs, potatoes, root/hard vegetables).
  */
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -11,6 +12,7 @@ import {
   ChevronDown,
   ChevronRight,
   Droplets,
+  Flame,
   Moon,
   Snowflake,
   Sparkles,
@@ -29,21 +31,48 @@ const THAW_REGEX = /\b(frozen|thaw|defrost|ice[- ]?cream|frozen peas|frozen corn
 
 const FERMENT_REGEX = /\b(idli|dosa|uttapam|dhokla|appam|bhatura|jalebi|dahi vada|doi bora)\b/i;
 
-const STEP_PREP_REGEX = /\b(soak(?:ed|ing)?\s+overnight|overnight\s+soak|ferment|marinate\s+overnight|thaw|defrost)\b/i;
+const YEAST_FLOUR_REGEX =
+  /\b(yeast|active dry yeast|instant yeast|khameer|sourdough|pizza dough|naan dough|kulcha|pav|bread flour|maida|atta|flour)\b/i;
 
-function classifyIngredient(ingName, recipeText) {
+const BOIL_REGEX =
+  /\b(egg|eggs|dim|boiled egg|potato|potatoes|aloo|alu|beetroot|beet|yam|ol|kachu|taro|arbi|raw banana|kancha kola|corn|bhutta|sweet potato|shakarkandi|drumstick|sojne|carrot|cauliflower|gobhi|peas|matar)\b/i;
+
+const STEP_PREP_REGEX =
+  /\b(soak(?:ed|ing)?\s+overnight|overnight\s+soak|ferment|marinate\s+overnight|thaw|defrost|bloom yeast|activate yeast|proof yeast|boil(?:ed|ing)?\s+(?:eggs?|potatoes?|aloo|vegetables?|veggies?))\b/i;
+
+function classifyIngredient(ingName, recipeText, hasFlourInRecipe) {
   const name = String(ingName || "").trim();
   if (!name) return null;
   if (THAW_REGEX.test(name)) return { type: "thaw", label: "Thaw" };
+  if (/\b(yeast|khameer)\b/i.test(name)) {
+    return {
+      type: "yeast",
+      label: hasFlourInRecipe ? "Yeast + Flour Prep" : "Proof Yeast",
+    };
+  }
   if (SOAK_REGEX.test(name)) return { type: "soak", label: "Soak" };
   if (/\b(rice|chal|gobindobhog|basmati)\b/i.test(name) && FERMENT_REGEX.test(recipeText)) {
     return { type: "ferment", label: "Soak & Ferment" };
+  }
+  if (BOIL_REGEX.test(name)) {
+    const isEgg = /\b(egg|eggs|dim)\b/i.test(name);
+    return {
+      type: "boil",
+      label: isEgg ? "Boil Egg" : "Boil Veg",
+    };
   }
   return null;
 }
 
 function getStorageKey(tomorrowDate, locationId) {
   return `daily_diet_prep_ahead_done:${tomorrowDate}:${locationId || "all"}`;
+}
+
+function PrepKindIcon({ type }) {
+  if (type === "thaw") return <Snowflake size={11} />;
+  if (type === "ferment" || type === "yeast") return <Sparkles size={11} />;
+  if (type === "boil") return <Flame size={11} />;
+  return <Droplets size={11} />;
 }
 
 export default function PrepAheadBanner({
@@ -59,7 +88,6 @@ export default function PrepAheadBanner({
   const [tomorrowEntries, setTomorrowEntries] = useState([]);
   const [doneKeys, setDoneKeys] = useState(() => new Set());
 
-  // Load persisted checked prep items for (tomorrowDate, locationId)
   useEffect(() => {
     if (!tomorrowDate) {
       setDoneKeys(new Set());
@@ -74,7 +102,6 @@ export default function PrepAheadBanner({
     }
   }, [tomorrowDate, locationId]);
 
-  // Peek at tomorrow's Breakfast/Lunch silently
   useEffect(() => {
     if (!tomorrowDate || isOffline) {
       setTomorrowEntries([]);
@@ -97,7 +124,6 @@ export default function PrepAheadBanner({
     };
   }, [tomorrowDate, locationId, isOffline]);
 
-  // Extract and deduplicate flagged overnight prep items
   const prepItems = useMemo(() => {
     const byKey = new Map();
 
@@ -112,11 +138,21 @@ export default function PrepAheadBanner({
         .join(" ");
       const recipeText = `${recipeName} ${resolved?.category || ""} ${stepsText}`;
 
+      const ingNames = ingredients.map((ing) =>
+        typeof ing === "string" ? ing : String(ing?.name || ing?.ingredient || "").trim(),
+      );
+      const hasFlourInRecipe =
+        YEAST_FLOUR_REGEX.test(ingNames.join(" ")) || YEAST_FLOUR_REGEX.test(recipeText);
+      const hasYeastInRecipe = /\b(yeast|khameer)\b/i.test(
+        `${ingNames.join(" ")} ${recipeText}`,
+      );
+
       let matchedAnyIngredient = false;
       for (const ing of ingredients) {
-        const ingName = typeof ing === "string" ? ing : String(ing?.name || ing?.ingredient || "").trim();
+        const ingName =
+          typeof ing === "string" ? ing : String(ing?.name || ing?.ingredient || "").trim();
         if (!ingName) continue;
-        const kind = classifyIngredient(ingName, recipeText);
+        const kind = classifyIngredient(ingName, recipeText, hasFlourInRecipe);
         if (!kind) continue;
         matchedAnyIngredient = true;
 
@@ -141,11 +177,42 @@ export default function PrepAheadBanner({
         }
       }
 
-      // Fallback: if recipe title/steps explicitly require overnight ferment/soak/marinate
+      if (hasYeastInRecipe && hasFlourInRecipe && !matchedAnyIngredient) {
+        const key = `yeast:dough:${recipeName.toLowerCase()}`;
+        if (!byKey.has(key)) {
+          byKey.set(key, {
+            key,
+            name: `${recipeName} (Flour + Yeast)`,
+            type: "yeast",
+            typeLabel: "Yeast + Flour Prep",
+            dishes: [`${mealName}: ${recipeName}`],
+          });
+        }
+      }
+
       if (!matchedAnyIngredient && (FERMENT_REGEX.test(recipeName) || STEP_PREP_REGEX.test(stepsText))) {
         const isThaw = THAW_REGEX.test(stepsText);
-        const type = isThaw ? "thaw" : FERMENT_REGEX.test(recipeName) ? "ferment" : "soak";
-        const typeLabel = type === "thaw" ? "Thaw" : type === "ferment" ? "Ferment / Batter" : "Overnight Prep";
+        const isYeast = /\b(yeast|proof|bloom|activate)\b/i.test(stepsText);
+        const isBoil = /\bboil/i.test(stepsText);
+        const type = isThaw
+          ? "thaw"
+          : isYeast
+            ? "yeast"
+            : isBoil
+              ? "boil"
+              : FERMENT_REGEX.test(recipeName)
+                ? "ferment"
+                : "soak";
+        const typeLabel =
+          type === "thaw"
+            ? "Thaw"
+            : type === "yeast"
+              ? "Yeast + Flour Prep"
+              : type === "boil"
+                ? "Boil Prep"
+                : type === "ferment"
+                  ? "Ferment / Batter"
+                  : "Overnight Prep";
         const key = `${type}:recipe:${recipeName.toLowerCase()}`;
         if (!byKey.has(key)) {
           byKey.set(key, {
@@ -153,13 +220,13 @@ export default function PrepAheadBanner({
             name: recipeName,
             type,
             typeLabel,
-            dishes: [`${mealName} · Overnight prep noted in recipe`],
+            dishes: [`${mealName} · Prep noted in recipe`],
           });
         }
       }
     }
 
-    const order = { soak: 0, ferment: 1, thaw: 2 };
+    const order = { soak: 0, yeast: 1, ferment: 2, boil: 3, thaw: 4 };
     return Array.from(byKey.values()).sort(
       (a, b) => (order[a.type] ?? 9) - (order[b.type] ?? 9) || a.name.localeCompare(b.name),
     );
@@ -188,7 +255,7 @@ export default function PrepAheadBanner({
   return (
     <section
       className={`prep-ahead-strip${expanded ? " is-expanded" : ""}${allDone ? " is-all-done" : ""}`}
-      aria-label="Tomorrow's Soak and Thaw Prep"
+      aria-label="Tomorrow's Soak, Boil and Prep"
     >
       <button
         type="button"
@@ -204,7 +271,7 @@ export default function PrepAheadBanner({
             <Moon size={15} />
           </span>
           <div className="prep-ahead-title-block">
-            <strong>Tomorrow&apos;s Soak &amp; Thaw</strong>
+            <strong>Tomorrow&apos;s Soak, Boil &amp; Prep</strong>
             <span className="prep-ahead-sub">
               {formatDateKolkata(tomorrowDate)} · Breakfast &amp; Lunch
             </span>
@@ -242,13 +309,7 @@ export default function PrepAheadBanner({
                     <div className="prep-ahead-row-top">
                       <strong className="prep-ahead-ing-name">{item.name}</strong>
                       <span className={`prep-ahead-kind-pill kind-${item.type}`}>
-                        {item.type === "thaw" ? (
-                          <Snowflake size={11} />
-                        ) : item.type === "ferment" ? (
-                          <Sparkles size={11} />
-                        ) : (
-                          <Droplets size={11} />
-                        )}
+                        <PrepKindIcon type={item.type} />
                         <span>{item.typeLabel}</span>
                       </span>
                     </div>
