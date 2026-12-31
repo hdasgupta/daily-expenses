@@ -187,7 +187,7 @@ export default function ZeroWasteMenuModal({
           {preview?.weekStart && preview?.weekEnd ? (
             <>
               <CalendarDays size={14} style={{ verticalAlign: "-2px", marginRight: 5 }} />
-              <strong>{formatDateKolkata(preview.weekStart)}</strong> –{" "}
+              Future Dates: <strong>{formatDateKolkata(preview.weekStart)}</strong> –{" "}
               <strong>{formatDateKolkata(preview.weekEnd)}</strong>
               {locationName ? ` · ${locationName}` : ""}
             </>
@@ -220,8 +220,12 @@ export default function ZeroWasteMenuModal({
                 <strong style={{ fontSize: "1.05rem" }}>{summary.totalSuggested || 0}</strong>
               </div>
               <div className="card" style={{ padding: "8px 10px" }}>
-                <div className="muted" style={{ fontSize: "0.72rem" }}>Stock Items Used</div>
-                <strong style={{ fontSize: "1.05rem" }}>{summary.stockItemsUtilizedCount || 0}</strong>
+                <div className="muted" style={{ fontSize: "0.72rem" }}>Current Stock Used</div>
+                <strong style={{ fontSize: "1.05rem" }}>{summary.currentStockUtilizedCount || 0}</strong>
+              </div>
+              <div className="card" style={{ padding: "8px 10px" }}>
+                <div className="muted" style={{ fontSize: "0.72rem" }}>Planned Market Used</div>
+                <strong style={{ fontSize: "1.05rem" }}>{summary.plannedStockUtilizedCount || 0}</strong>
               </div>
               <div className="card" style={{ padding: "8px 10px" }}>
                 <div className="muted" style={{ fontSize: "0.72rem" }}>14-Day Repeats Avoided</div>
@@ -244,7 +248,7 @@ export default function ZeroWasteMenuModal({
                     className="badge"
                     style={{ fontSize: "0.74rem", padding: "2px 8px" }}
                   >
-                    {it.name} ({it.uses}×)
+                    {it.name} ({it.uses}×){it.source === "planned" ? " · Market" : it.source === "both" ? " · Stock+Market" : ""}
                   </span>
                 ))}
               </div>
@@ -368,7 +372,16 @@ export default function ZeroWasteMenuModal({
                                     ) : null}
                                     {Array.isArray(r.matchedItems) && r.matchedItems.length > 0 ? (
                                       <span>
-                                        Uses: {r.matchedItems.map((m) => m.itemName).join(", ")}
+                                        Uses:{" "}
+                                        {r.matchedItems
+                                          .map((m) =>
+                                            m.source === "planned"
+                                              ? `${m.itemName} (Planned)`
+                                              : m.source === "both"
+                                                ? `${m.itemName} (Stock+Planned)`
+                                                : m.itemName,
+                                          )
+                                          .join(", ")}
                                       </span>
                                     ) : null}
                                   </div>

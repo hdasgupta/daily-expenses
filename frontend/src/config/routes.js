@@ -85,7 +85,6 @@ import RecipeMaster from "../pages/RecipeMaster/RecipeMaster";
 import RecipeRequest from "../pages/RecipeRequest/RecipeRequest";
 import StockOutVariance from "../pages/StockOutVariance/StockOutVariance";
 import AuditPack from "../pages/AuditPack/AuditPack";
-import ApprovalQueue from "../pages/ApprovalQueue/ApprovalQueue";
 import Holidays from "../pages/Holidays/Holidays";
 import DatabaseBackup from "../pages/DatabaseBackup/DatabaseBackup";
 import Events from "../pages/Events/Events";
@@ -267,11 +266,6 @@ export const routes = {
     managerOrAdminOnly: true,
   },
   "/audit-pack": { component: AuditPack, permission: "report" },
-  "/approvals": {
-    component: ApprovalQueue,
-    permission: "add-expense",
-    managerOrAdminOnly: true,
-  },
   "/holidays": { component: Holidays, permission: "add-item", adminOnly: true },
   "/database-backup": { component: DatabaseBackup, permission: "add-user", adminOnly: true },
   "/activities": { component: Events, permission: "add-user", adminOnly: true },

@@ -7,7 +7,6 @@ import { useState } from "react";
 import { api, showToast } from "../../lib/api";
 import { removeOfflineJobWithDependents } from "../../lib/offlineJobQueue";
 import { triggerHaptic } from "../../lib/haptics";
-import { requireBiometricGate } from "../../lib/biometricGate";
 import { addDaysIso, todayIsoKolkata } from "./recipeRequestHelpers";
 
 export function useRecipeRequestActions({
@@ -123,24 +122,11 @@ export function useRecipeRequestActions({
   const confirmReject = async (e) => {
     if (e?.preventDefault) e.preventDefault();
     if (!rejectTarget?.id) return;
-    const bio = await requireBiometricGate({
-      title: "Reject Recipe Request",
-      subtitle: rejectTarget?.recipeName || "Authorize rejection",
-      description: "Authenticate to reject this recipe request and record it in the audit trail.",
-    });
-    if (!bio.allowed) {
-      showToast("error", bio.message || "Biometric sign-off cancelled.");
-      return;
-    }
     setRejecting(true);
     try {
       await api(`/recipe-requests/${rejectTarget.id}/reject`, {
         method: "PATCH",
-        body: JSON.stringify({
-          reason: rejectReason.trim(),
-          biometricVerified: !bio.bypassed,
-          biometricMethod: bio.bypassed ? `web_${bio.reason || "fallback"}` : "android_biometric",
-        }),
+        body: JSON.stringify({ reason: rejectReason.trim() }),
       });
       showToast("success", "Recipe request rejected.");
       setRejectTarget(null);
@@ -162,22 +148,7 @@ export function useRecipeRequestActions({
 
   const handleAcknowledge = async (id) => {
     try {
-      const bio = await requireBiometricGate({
-        title: "Approve Recipe Request",
-        subtitle: "Authorize recipe request sign-off",
-        description: "Authenticate to approve this recipe request and record it in the audit trail.",
-      });
-      if (!bio.allowed) {
-        showToast("error", bio.message || "Biometric sign-off cancelled.");
-        return;
-      }
-      const res = await api(`/recipe-requests/${id}/acknowledge`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          biometricVerified: !bio.bypassed,
-          biometricMethod: bio.bypassed ? `web_${bio.reason || "fallback"}` : "android_biometric",
-        }),
-      });
+      const res = await api(`/recipe-requests/${id}/acknowledge`, { method: "PATCH" });
       showToast("success", "Recipe request marked as acknowledged.");
       if (res?.request) {
         setAckDietModalData({
