@@ -186,7 +186,7 @@ export default function OfflineSyncBar() {
                       ? `Failed: ${job.lastError || "Unknown error"}`
                       : job.status === "syncing"
                         ? "Syncing…"
-                        : "Waiting for connection"}
+                        : job.lastError || "Waiting for connection"}
                   </span>
                 </div>
                 <div className="offline-sync-actions">

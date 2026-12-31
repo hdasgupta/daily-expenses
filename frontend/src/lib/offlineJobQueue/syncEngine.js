@@ -28,7 +28,7 @@ function extractCreatedId(parsed) {
   return candidate != null && candidate !== "" ? String(candidate) : null;
 }
 
-const SYNC_TIMEOUT_MS = 5000;
+const SYNC_TIMEOUT_MS = 20000;
 let activeSyncAbortController = null;
 let syncCancelRequested = false;
 
@@ -152,8 +152,9 @@ export async function flushOfflineQueue() {
       const token =
         typeof localStorage !== "undefined" ? String(localStorage.getItem("token") || "").trim() : "";
       if (!token) {
-        await putJob({ ...job, status: "pending" });
+        await putJob({ ...job, status: "pending", lastError: "Sign in required to sync" });
         pausedForAuth = true;
+        emitToast("error", "Offline sync paused: sign in to sync queued changes.");
         break;
       }
       const reqHeaders = { ...(job.headers || {}) };
@@ -289,7 +290,7 @@ export async function flushOfflineQueue() {
         const reason = syncCancelRequested
           ? "Sync cancelled by user"
           : timedOut
-            ? "Sync skipped after 5s timeout"
+            ? "Sync timed out after 20s"
             : err?.message || "Network unavailable";
         try {
           await putJob({
@@ -333,7 +334,7 @@ export async function flushOfflineQueue() {
   } else if (skippedForTimeout) {
     emitToast(
       "information",
-      "Offline sync took longer than 5 seconds and was skipped. Tap 'Sync now' to retry.",
+      "Offline sync timed out after 20 seconds. Tap 'Sync now' to retry.",
     );
   } else if (succeeded > 0 && failed === 0 && !pausedForOffline && !pausedForAuth) {
     emitToast("success", `Synced ${succeeded} offline change${succeeded === 1 ? "" : "s"}.`);
