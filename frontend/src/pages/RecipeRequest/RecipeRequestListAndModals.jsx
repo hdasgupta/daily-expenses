@@ -8,7 +8,7 @@ import { CheckCircle2, Clock, MapPin, Trash2, XCircle } from "lucide-react";
 import Modal from "../../components/Modal/Modal";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import RecipeRequestAckDietModal from "../../components/RecipeRequestAckDietModal/RecipeRequestAckDietModal";
-import { formatDisplayDate, formatTimestamp } from "./recipeRequestHelpers";
+import { formatDisplayDate, formatTimestamp, todayIsoKolkata } from "./recipeRequestHelpers";
 
 export default function RecipeRequestListAndModals({
   ackDietModalData,
