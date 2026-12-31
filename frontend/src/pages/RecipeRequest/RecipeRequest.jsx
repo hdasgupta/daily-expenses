@@ -453,6 +453,7 @@ export default function RecipeRequest({ user }) {
         locationId={locationId}
         locations={locations}
         notes={notes}
+        recipes={recipes}
         recipeSearch={recipeSearch}
         selectedRecipeId={selectedRecipeId}
         setDietTiming={setDietTiming}

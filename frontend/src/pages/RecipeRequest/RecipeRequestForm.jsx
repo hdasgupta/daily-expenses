@@ -28,6 +28,7 @@ export default function RecipeRequestForm({
   locationId,
   locations,
   notes,
+  recipes = [],
   recipeSearch,
   selectedRecipeId,
   setDietTiming,
