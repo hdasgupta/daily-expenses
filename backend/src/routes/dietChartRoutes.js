@@ -33,8 +33,6 @@ export function createDietChartRouter() {
   router.post("/diet-chart/auto-add", auth, dietChartController.autoAddDietChartRecipes);
   router.get("/diet-chart/week-status", auth, dietChartController.getDietChartWeekStatus);
   router.post("/diet-chart/auto-add-week", auth, dietChartController.autoAddWeeklyDietChartRecipes);
-  router.post("/diet-chart/zero-waste-preview", auth, dietChartController.previewZeroWasteWeeklyMenu);
-  router.post("/diet-chart/zero-waste-apply", auth, dietChartController.applyZeroWasteWeeklyMenu);
   router.post("/diet-chart/weekly-pdf", auth, dietChartController.exportWeeklyDietChartPdf);
   router.post("/diet-chart/weekly-html", auth, dietChartController.exportWeeklyDietChartHtml);
   router.post(
@@ -59,8 +57,6 @@ export function createDietChartRouter() {
   router.post("/food-chart/auto-add", auth, dietChartController.autoAddDietChartRecipes);
   router.get("/food-chart/week-status", auth, dietChartController.getDietChartWeekStatus);
   router.post("/food-chart/auto-add-week", auth, dietChartController.autoAddWeeklyDietChartRecipes);
-  router.post("/food-chart/zero-waste-preview", auth, dietChartController.previewZeroWasteWeeklyMenu);
-  router.post("/food-chart/zero-waste-apply", auth, dietChartController.applyZeroWasteWeeklyMenu);
   router.post("/food-chart/weekly-pdf", auth, dietChartController.exportWeeklyDietChartPdf);
   router.post("/food-chart/weekly-html", auth, dietChartController.exportWeeklyDietChartHtml);
   router.post(

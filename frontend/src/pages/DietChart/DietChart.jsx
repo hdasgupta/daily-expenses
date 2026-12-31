@@ -62,7 +62,6 @@ import {
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import AddIngredientToMarketingModal from "../../components/AddIngredientToMarketingModal/AddIngredientToMarketingModal";
 import RecipeLastStockOutModal from "../../components/RecipeLastStockOutModal/RecipeLastStockOutModal";
-import ZeroWasteMenuModal from "./ZeroWasteMenuModal";
 import Modal from "../../components/Modal/Modal";
 import {
   formatDateKolkata,
@@ -1400,7 +1399,6 @@ export default function DietChart({ user } = {}) {
   const [resetting, setResetting] = useState(false);
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);
-  const [zeroWasteOpen, setZeroWasteOpen] = useState(false);
   const [weeklyHtmlDownloading, setWeeklyHtmlDownloading] = useState(false);
   async function handleDownloadWeeklyHtml() {
     setWeeklyHtmlDownloading(true);
@@ -2895,21 +2893,6 @@ export default function DietChart({ user } = {}) {
                 <button
                   type="button"
                   className="diet-secondary"
-                  disabled={isOffline || loading}
-                  onClick={() => setZeroWasteOpen(true)}
-                  title={
-                    isOffline
-                      ? "Unavailable offline"
-                      : "Zero-Waste Auto-Menu Generator: maximize inventory stock, avoid 14-day repeats, and flag holiday festive meals"
-                  }
-                  style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                >
-                  <Sparkles size={15} />
-                  Zero-Waste Menu
-                </button>
-                <button
-                  type="button"
-                  className="diet-secondary"
                   disabled={isOffline || weekStatus.loading || loading || weeklyHtmlDownloading}
                   onClick={() => void handleDownloadWeeklyHtml()}
                   title={
@@ -4121,16 +4104,6 @@ export default function DietChart({ user } = {}) {
           ))}
         </ul>
       </Modal>
-      <ZeroWasteMenuModal
-        open={zeroWasteOpen}
-        onClose={() => setZeroWasteOpen(false)}
-        date={date}
-        locationId={locationId}
-        locationName={locations.find((l) => String(l.id) === String(locationId))?.name || ""}
-        onApplied={async () => {
-          await loadEntries();
-        }}
-      />
     </main>
   );
 }

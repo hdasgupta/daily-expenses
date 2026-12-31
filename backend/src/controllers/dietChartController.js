@@ -34,10 +34,6 @@ export {
   autoAddWeeklyDietChartRecipes,
 } from "./dietChart/dietChartAutoAdd.js";
 
-export {
-  previewZeroWasteWeeklyMenu,
-  applyZeroWasteWeeklyMenu,
-} from "./dietChart/zeroWasteAutoMenu.js";
 
 export {
   exportWeeklyDietChartPdf,
