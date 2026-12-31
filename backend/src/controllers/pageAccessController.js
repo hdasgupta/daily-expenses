@@ -20,6 +20,7 @@ const MANIPULATION_PAGES = new Set([
   "/report",
   "/survivor-monthly-report",
   "/audit-pack",
+  "/approval-queue",
   "/dashboard",
   "/price-trend",
   "/order-frequency",

@@ -1,6 +1,6 @@
 /**
  * @file backend/src/routes/approvalQueueRoutes.js
- * @description Express route definitions for Biometric-Protected Approval Queue & Audit Trail.
+ * @description Express routes for the Biometric-Protected Approval Queue.
  */
 
 import { Router } from "express";
@@ -9,13 +9,11 @@ import { auth, requireManagerOrAdmin } from "../middleware/auth.js";
 
 export function createApprovalQueueRouter() {
   const router = Router();
-
-  router.get("/approvals", auth, requireManagerOrAdmin, approvalQueueController.getApprovalQueue);
-  router.post("/approvals", auth, approvalQueueController.createApprovalQueueItem);
-  router.post("/approvals/:id/decide", auth, requireManagerOrAdmin, approvalQueueController.decideApprovalQueueItem);
-  router.put("/approvals/threshold", auth, requireManagerOrAdmin, approvalQueueController.updateApprovalThreshold);
-  router.get("/approvals/audit-log", auth, requireManagerOrAdmin, approvalQueueController.getApprovalAuditLog);
-  router.get("/approvals/audit-log/verify", auth, requireManagerOrAdmin, approvalQueueController.verifyAuditLogIntegrity);
-
+  router.get("/approvals/queue", auth, requireManagerOrAdmin, approvalQueueController.listQueue);
+  router.post("/approvals/queue", auth, approvalQueueController.enqueueItem);
+  router.post("/approvals/decide", auth, requireManagerOrAdmin, approvalQueueController.decideItem);
+  router.put("/approvals/threshold", auth, requireManagerOrAdmin, approvalQueueController.setThreshold);
+  router.get("/approvals/audit", auth, requireManagerOrAdmin, approvalQueueController.listAudit);
+  router.get("/approvals/verify-chain", auth, requireManagerOrAdmin, approvalQueueController.verifyChain);
   return router;
 }

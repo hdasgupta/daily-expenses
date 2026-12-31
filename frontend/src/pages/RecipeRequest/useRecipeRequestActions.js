@@ -7,6 +7,7 @@ import { useState } from "react";
 import { api, showToast } from "../../lib/api";
 import { removeOfflineJobWithDependents } from "../../lib/offlineJobQueue";
 import { triggerHaptic } from "../../lib/haptics";
+import { requireBiometricGate } from "../../lib/biometricGate";
 import { addDaysIso, todayIsoKolkata } from "./recipeRequestHelpers";
 
 export function useRecipeRequestActions({
@@ -122,6 +123,16 @@ export function useRecipeRequestActions({
   const confirmReject = async (e) => {
     if (e?.preventDefault) e.preventDefault();
     if (!rejectTarget?.id) return;
+    const gate = await requireBiometricGate({
+      title: "Reject Recipe Request",
+      subtitle: "Manager biometric sign-off required",
+      description: rejectTarget.recipe_name || "",
+      allowDeviceCredential: true,
+    });
+    if (!gate.allowed) {
+      showToast("error", gate.message || "Biometric sign-off cancelled.");
+      return;
+    }
     setRejecting(true);
     try {
       await api(`/recipe-requests/${rejectTarget.id}/reject`, {
@@ -147,6 +158,15 @@ export function useRecipeRequestActions({
   const [ackDietModalData, setAckDietModalData] = useState(null);
 
   const handleAcknowledge = async (id) => {
+    const gate = await requireBiometricGate({
+      title: "Approve Recipe Request",
+      subtitle: "Manager biometric sign-off required",
+      allowDeviceCredential: true,
+    });
+    if (!gate.allowed) {
+      showToast("error", gate.message || "Biometric sign-off cancelled.");
+      return;
+    }
     try {
       const res = await api(`/recipe-requests/${id}/acknowledge`, { method: "PATCH" });
       showToast("success", "Recipe request marked as acknowledged.");

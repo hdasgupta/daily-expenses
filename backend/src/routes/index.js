@@ -17,6 +17,7 @@ import { createDatabaseBackupRouter } from "./databaseBackupRoutes.js";
 import { createEventsRouter } from "./eventsRoutes.js";
 import { createRajaRouter } from "./rajaRoutes.js";
 import { createSyncRouter } from "./syncRoutes.js";
+import { createApprovalQueueRouter } from "./approvalQueueRoutes.js";
 import { createSwaggerRouter } from "./swaggerRoutes.js";
 
 export function createRouter(maxUploadBytes) {
@@ -39,6 +40,7 @@ export function createRouter(maxUploadBytes) {
   router.use(createEventsRouter());
   router.use(createRajaRouter());
   router.use(createSyncRouter());
+  router.use(createApprovalQueueRouter());
   router.use(createSwaggerRouter(router));
 
   return router;

@@ -1,212 +1,254 @@
 /**
  * @file frontend/src/pages/ApprovalQueue/ApprovalQueue.jsx
- * @description Biometric-Protected Approval Queue for Admin/Manager sign-offs on high-value expenses,
- *              bulk edits, and recipe requests with a tamper-evident SHA-256 audit log.
+ * @description Biometric-Protected Approval Queue for manager/admin sign-offs on
+ *              high-value expenses, bulk edits, and Recipe Requests.
  * @exports ApprovalQueue
  */
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  CheckCircle2,
+  Check,
   Fingerprint,
+  Plus,
   RefreshCw,
   ShieldCheck,
   SlidersHorizontal,
-  XCircle,
+  X,
 } from "lucide-react";
 import Modal from "../../components/Modal/Modal";
+import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import { api, showToast } from "../../lib/api";
 import { isNativeBiometricAvailable, requireBiometricGate } from "../../lib/biometricGate";
 import { money } from "../../lib/formatters";
-import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
-import { formatDateKolkata } from "../../utils/dates";
-import ApprovalAuditTrailSection from "./ApprovalAuditTrailSection";
+import ApprovalAuditTab from "./ApprovalAuditTab";
+import "./approvalQueue.css";
 
-const TYPE_OPTIONS = [
-  { key: "", label: "All Types" },
-  { key: "high_value_expense", label: "High-Value Expenses" },
-  { key: "bulk_edit", label: "Bulk Edits" },
-  { key: "recipe_request", label: "Recipe Requests" },
-];
-
-const TYPE_BADGE = {
-  high_value_expense: "High-Value Expense",
-  bulk_edit: "Bulk Edit",
-  recipe_request: "Recipe Request",
+const TYPE_LABELS = {
+  all: "All Pending",
+  high_value_expense: "High-Value Expenses",
+  recipe_request: "Recipe Requests",
+  bulk_edit: "Bulk Edits",
 };
+
+function makeNonce() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export default function ApprovalQueue() {
   const globalLocation = useGlobalLocationFilter();
-  const [activeTab, setActiveTab] = useState("pending"); // pending | decided | audit
-  const [typeFilter, setTypeFilter] = useState("");
+  const [activeTab, setActiveTab] = useState("queue");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [loading, setLoading] = useState(true);
-  const [items, setItems] = useState([]);
-  const [counts, setCounts] = useState({ total: 0, high_value_expense: 0, bulk_edit: 0, recipe_request: 0 });
-  const [threshold, setThreshold] = useState(5000);
-  const [thresholdInput, setThresholdInput] = useState("5000");
-  const [savingThreshold, setSavingThreshold] = useState(false);
-
+  const [queueData, setQueueData] = useState({
+    threshold: 2000,
+    counts: { total: 0, highValueExpenses: 0, recipeRequests: 0, bulkEdits: 0 },
+    items: [],
+  });
   const [auditRows, setAuditRows] = useState([]);
-  const [verification, setVerification] = useState(null);
-  const [verifying, setVerifying] = useState(false);
-  const [bioStatus, setBioStatus] = useState({ available: false, status: "web" });
-
-  const [decisionModal, setDecisionModal] = useState(null);
-  const [decisionNote, setDecisionNote] = useState("");
-  const [deciding, setDeciding] = useState(false);
+  const [bioInfo, setBioInfo] = useState({ available: false, status: "web" });
+  const [busyKey, setBusyKey] = useState("");
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [thresholdInput, setThresholdInput] = useState("2000");
+  const [savingThreshold, setSavingThreshold] = useState(false);
+  const [verifyingChain, setVerifyingChain] = useState(false);
+  const [chainResult, setChainResult] = useState(null);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [bulkTitle, setBulkTitle] = useState("");
+  const [bulkSummary, setBulkSummary] = useState("");
+  const [bulkAmount, setBulkAmount] = useState("");
 
   useEffect(() => {
-    void isNativeBiometricAvailable({ allowDeviceCredential: true }).then(setBioStatus);
+    void isNativeBiometricAvailable({ allowDeviceCredential: true }).then(setBioInfo);
   }, []);
 
-  const loadQueue = useCallback(async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const statusParam = activeTab === "decided" ? "all" : "pending";
-      const qs = new URLSearchParams({ status: statusParam });
-      if (typeFilter) qs.set("requestType", typeFilter);
+      const qs = new URLSearchParams();
       if (globalLocation.isLocked && globalLocation.id) {
         qs.set("locationId", globalLocation.id);
       }
-      const res = await api(`/approvals?${qs.toString()}`, { silent: true });
-      const rawItems = Array.isArray(res?.items) ? res.items : [];
-      const filteredItems =
-        activeTab === "decided" ? rawItems.filter((i) => i.status !== "pending") : rawItems;
-      setItems(filteredItems);
-      setCounts(res?.counts || { total: 0, high_value_expense: 0, bulk_edit: 0, recipe_request: 0 });
-      if (res?.threshold) {
-        setThreshold(Number(res.threshold));
-        setThresholdInput(String(res.threshold));
+      if (typeFilter !== "all") {
+        qs.set("type", typeFilter);
       }
+      const [qRes, aRes] = await Promise.all([
+        api(`/approvals/queue?${qs.toString()}`, { silent: true }),
+        api("/approvals/audit?limit=100", { silent: true }),
+      ]);
+      if (qRes) {
+        setQueueData(qRes);
+        setThresholdInput(String(qRes.threshold ?? 2000));
+      }
+      setAuditRows(Array.isArray(aRes?.rows) ? aRes.rows : []);
     } catch (err) {
       showToast("error", err?.message || "Unable to load approval queue.");
     } finally {
       setLoading(false);
     }
-  }, [activeTab, typeFilter, globalLocation.isLocked, globalLocation.id]);
-
-  const loadAudit = useCallback(async () => {
-    setLoading(true);
-    try {
-      const qs = new URLSearchParams({ limit: "120" });
-      if (typeFilter) qs.set("requestType", typeFilter);
-      const res = await api(`/approvals/audit-log?${qs.toString()}`, { silent: true });
-      setAuditRows(Array.isArray(res?.rows) ? res.rows : []);
-      setVerification(res?.verification || null);
-    } catch (err) {
-      showToast("error", err?.message || "Unable to load audit log.");
-    } finally {
-      setLoading(false);
-    }
-  }, [typeFilter]);
+  }, [globalLocation.isLocked, globalLocation.id, typeFilter]);
 
   useEffect(() => {
-    if (activeTab === "audit") {
-      void loadAudit();
-    } else {
-      void loadQueue();
-    }
-  }, [activeTab, loadQueue, loadAudit]);
+    void loadData();
+  }, [loadData]);
 
-  const handleVerifyChain = async () => {
-    setVerifying(true);
+  const executeDecision = async (item, decision, reason = "") => {
+    const verb = decision === "approve" ? "Approve" : "Reject";
+    const gate = await requireBiometricGate({
+      title: `${verb} ${TYPE_LABELS[item.entityType] || "Item"}`,
+      subtitle: "Manager biometric sign-off required",
+      description: `${item.title}${item.amount ? ` (${money(item.amount)})` : ""}`,
+      allowDeviceCredential: true,
+    });
+    if (!gate.allowed) {
+      showToast("error", gate.message || "Biometric sign-off cancelled.");
+      return false;
+    }
+
+    setBusyKey(item.queueKey);
     try {
-      const res = await api("/approvals/audit-log/verify", { silent: true });
-      setVerification(res || null);
-      if (res?.valid) {
-        showToast("success", `Audit chain verified: ${res.totalEntries} entries intact.`);
-      } else {
-        showToast("error", `Chain integrity failure detected at entry #${res?.brokenAtId}.`);
-      }
+      const res = await api("/approvals/decide", {
+        method: "POST",
+        body: JSON.stringify({
+          entityType: item.entityType,
+          entityId: item.entityId,
+          decision,
+          reason,
+          amount: item.amount || 0,
+          locationId: item.locationId || null,
+          title: item.title,
+          biometricVerified: !gate.bypassed,
+          biometricMethod: gate.bypassed ? "web_fallback" : "android_biometric_prompt",
+          biometricNonce: makeNonce(),
+        }),
+        loadingMessage: `${verb === "Approve" ? "Approving" : "Rejecting"} with audit seal…`,
+      });
+      const hashPreview = String(res?.auditEntry?.entry_hash || "").slice(0, 10);
+      showToast(
+        "success",
+        `${verb === "Approve" ? "Approved" : "Rejected"} & sealed (SHA-256: ${hashPreview}…).`,
+      );
+      await loadData();
+      return true;
     } catch (err) {
-      showToast("error", err?.message || "Failed to verify audit chain.");
+      showToast("error", err?.message || "Failed to record approval decision.");
+      return false;
     } finally {
-      setVerifying(false);
+      setBusyKey("");
     }
   };
 
   const handleSaveThreshold = async (e) => {
     e.preventDefault();
     const num = Number(thresholdInput);
-    if (!Number.isFinite(num) || num < 100) {
-      showToast("error", "High-value threshold must be at least ₹100.");
+    if (!Number.isFinite(num) || num < 0) {
+      showToast("error", "Enter a valid non-negative amount.");
+      return;
+    }
+    const gate = await requireBiometricGate({
+      title: "Update Approval Threshold",
+      subtitle: `Set high-value expense threshold to ${money(num)}`,
+      allowDeviceCredential: true,
+    });
+    if (!gate.allowed) {
+      showToast("error", gate.message || "Biometric sign-off cancelled.");
       return;
     }
     setSavingThreshold(true);
     try {
-      const res = await api("/approvals/threshold", {
+      await api("/approvals/threshold", {
         method: "PUT",
-        body: JSON.stringify({ threshold: num }),
+        body: JSON.stringify({
+          threshold: num,
+          biometricVerified: !gate.bypassed,
+          biometricMethod: gate.bypassed ? "web_fallback" : "android_biometric_prompt",
+          biometricNonce: makeNonce(),
+        }),
+        loadingMessage: "Updating threshold…",
       });
-      setThreshold(Number(res?.threshold || num));
-      showToast("success", `High-value expense threshold updated to ${money(res?.threshold || num)}.`);
-      void loadQueue();
+      showToast("success", `High-value expense threshold updated to ${money(num)}.`);
+      await loadData();
     } catch (err) {
-      showToast("error", err?.message || "Unable to update threshold.");
+      showToast("error", err?.message || "Failed to update threshold.");
     } finally {
       setSavingThreshold(false);
     }
   };
 
-  const executeDecision = async (item, decision, note = "") => {
-    if (!item || deciding) return;
-    const actionLabel = decision === "approved" ? "Approve" : "Reject";
-    const bio = await requireBiometricGate({
-      title: `${actionLabel} Sign-Off`,
-      subtitle: item.title || "Authorize approval decision",
-      description:
-        item.amount != null
-          ? `${actionLabel} ${money(item.amount)} and seal in the tamper-evident audit log.`
-          : `${actionLabel} request and seal in the tamper-evident audit log.`,
-    });
-
-    if (!bio.allowed) {
-      showToast("error", bio.message || "Biometric sign-off cancelled.");
-      return;
-    }
-
-    setDeciding(true);
+  const handleVerifyChain = async () => {
+    setVerifyingChain(true);
     try {
-      await api(`/approvals/${encodeURIComponent(item.id)}/decide`, {
+      const res = await api("/approvals/verify-chain", { silent: true });
+      setChainResult(res || null);
+      showToast(
+        res?.valid ? "success" : "error",
+        res?.valid
+          ? `Audit chain verified (${res.totalEntries} entries intact).`
+          : `Audit chain broken at entry #${res?.brokenAtId}.`,
+      );
+    } catch (err) {
+      showToast("error", err?.message || "Unable to verify audit chain.");
+    } finally {
+      setVerifyingChain(false);
+    }
+  };
+
+  const handleSubmitBulkRequest = async (e) => {
+    e.preventDefault();
+    if (!bulkTitle.trim()) return;
+    try {
+      await api("/approvals/queue", {
         method: "POST",
         body: JSON.stringify({
-          decision,
-          note: String(note || "").trim(),
-          biometricVerified: !bio.bypassed,
-          biometricMethod: bio.bypassed ? `web_${bio.reason || "fallback"}` : "android_biometric",
+          entityType: "bulk_edit",
+          title: bulkTitle.trim(),
+          summary: bulkSummary.trim(),
+          amount: Number(bulkAmount || 0) || 0,
+          locationId: globalLocation.isLocked ? globalLocation.id : null,
         }),
-        loadingMessage: `Recording ${actionLabel.toLowerCase()} sign-off…`,
+        loadingMessage: "Queuing approval request…",
       });
-      showToast(
-        "success",
-        `${actionLabel}d and recorded in tamper-evident audit log${!bio.bypassed ? " (Biometric Verified)" : ""}.`,
-      );
-      setDecisionModal(null);
-      setDecisionNote("");
-      await loadQueue();
+      setBulkModalOpen(false);
+      setBulkTitle("");
+      setBulkSummary("");
+      setBulkAmount("");
+      showToast("success", "Bulk edit request queued for biometric sign-off.");
+      await loadData();
     } catch (err) {
-      showToast("error", err?.message || "Failed to record approval decision.");
-    } finally {
-      setDeciding(false);
+      showToast("error", err?.message || "Failed to queue bulk edit request.");
     }
   };
 
   return (
-    <section style={{ display: "grid", gap: "14px" }}>
+    <div className="approval-queue-page">
       <div className="page-heading">
         <div>
           <h1>Biometric Approval Queue</h1>
           <p>
-            Authorize high-value expenses, bulk edits, and recipe requests with native biometric
-            sign-off and a SHA-256 tamper-evident audit trail.
+            Manager sign-offs for high-value expenses, bulk edits, and Recipe Requests with a
+            tamper-evident SHA-256 audit log.
           </p>
         </div>
         <div className="form-actions">
+          <span className={`approval-bio-pill ${bioInfo.available ? "is-verified" : ""}`}>
+            <Fingerprint size={14} />
+            {bioInfo.available ? "BiometricGate Active" : "Web Fallback Mode"}
+          </span>
           <button
             type="button"
             className="secondary"
-            onClick={() => (activeTab === "audit" ? void loadAudit() : void loadQueue())}
+            onClick={() => setBulkModalOpen(true)}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Plus size={15} />
+            Queue Bulk Edit
+          </button>
+          <button
+            type="button"
+            className="secondary"
             disabled={loading}
+            onClick={() => void loadData()}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
           >
             <RefreshCw size={15} className={loading ? "spin" : ""} />
             Refresh
@@ -214,227 +256,225 @@ export default function ApprovalQueue() {
         </div>
       </div>
 
-      <div
-        className="card"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-          padding: "10px 14px",
-        }}
-      >
-        <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "0.86rem" }}>
-          <Fingerprint
-            size={18}
-            style={{ color: bioStatus.available ? "#16a34a" : "var(--primary)" }}
-          />
-          <span>
-            <strong>BiometricGate:</strong>{" "}
-            {bioStatus.available
-              ? "Active (Android Fingerprint / Face / Device Lock)"
-              : "Web Fallback Mode (Native Android BiometricPrompt enforced on APK)"}
-          </span>
+      <div className="approval-kpi-grid">
+        <div className="card approval-kpi-card">
+          <span className="muted">Total Pending</span>
+          <strong>{queueData.counts?.total || 0}</strong>
         </div>
+        <div className="card approval-kpi-card">
+          <span className="muted">High-Value (&ge; {money(queueData.threshold || 0)})</span>
+          <strong>{queueData.counts?.highValueExpenses || 0}</strong>
+        </div>
+        <div className="card approval-kpi-card">
+          <span className="muted">Recipe Requests</span>
+          <strong>{queueData.counts?.recipeRequests || 0}</strong>
+        </div>
+        <div className="card approval-kpi-card">
+          <span className="muted">Bulk Edits</span>
+          <strong>{queueData.counts?.bulkEdits || 0}</strong>
+        </div>
+      </div>
 
-        <form
-          onSubmit={handleSaveThreshold}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}
+      <div className="approval-tabs-bar">
+        <button
+          type="button"
+          className={`approval-tab-btn${activeTab === "queue" ? " is-active" : ""}`}
+          onClick={() => setActiveTab("queue")}
         >
-          <SlidersHorizontal size={14} className="muted" />
-          <label style={{ fontSize: "0.8rem", display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <span>High-Value Threshold (₹):</span>
-            <input
-              type="number"
-              min="100"
-              step="100"
-              value={thresholdInput}
-              onChange={(e) => setThresholdInput(e.target.value)}
-              style={{ width: "92px", padding: "4px 8px" }}
-            />
-          </label>
-          <button type="submit" className="secondary" disabled={savingThreshold}>
-            {savingThreshold ? "Saving…" : "Save"}
-          </button>
-        </form>
+          <ShieldCheck size={15} />
+          Pending Queue ({queueData.counts?.total || 0})
+        </button>
+        <button
+          type="button"
+          className={`approval-tab-btn${activeTab === "audit" ? " is-active" : ""}`}
+          onClick={() => setActiveTab("audit")}
+        >
+          <Fingerprint size={15} />
+          Audit Log ({auditRows.length})
+        </button>
       </div>
 
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-          {[
-            { id: "pending", label: `Pending Queue (${activeTab === "pending" ? counts.total : "…"})` },
-            { id: "decided", label: "Signed History" },
-            { id: "audit", label: "Tamper-Evident Audit Log" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={activeTab === tab.id ? "primary" : "secondary"}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      {activeTab === "queue" ? (
+        <section className="card" style={{ display: "grid", gap: "12px" }}>
+          <div className="approval-toolbar">
+            <div className="approval-filter-pills">
+              {Object.entries(TYPE_LABELS).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`approval-pill-btn${typeFilter === key ? " is-active" : ""}`}
+                  onClick={() => setTypeFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <form onSubmit={handleSaveThreshold} className="approval-threshold-form">
+              <SlidersHorizontal size={14} className="muted" />
+              <span className="muted" style={{ fontSize: "0.78rem" }}>Threshold ₹</span>
+              <input
+                type="number"
+                min="0"
+                step="100"
+                value={thresholdInput}
+                onChange={(e) => setThresholdInput(e.target.value)}
+                style={{ width: "92px", padding: "4px 8px" }}
+              />
+              <button type="submit" className="secondary" disabled={savingThreshold}>
+                Save
+              </button>
+            </form>
+          </div>
 
-        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-          {TYPE_OPTIONS.map((opt) => (
-            <button
-              key={opt.key || "all"}
-              type="button"
-              className={typeFilter === opt.key ? "primary" : "secondary"}
-              style={{ padding: "5px 10px", fontSize: "0.78rem" }}
-              onClick={() => setTypeFilter(opt.key)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {activeTab === "audit" ? (
-        <ApprovalAuditTrailSection
-          auditRows={auditRows}
-          verification={verification}
-          loading={loading}
-          verifying={verifying}
-          onVerify={() => void handleVerifyChain()}
-        />
-      ) : loading && !items.length ? (
-        <div className="empty-card">Loading approval queue…</div>
-      ) : !items.length ? (
-        <div className="empty-card">
-          <ShieldCheck size={28} />
-          <span>
-            {activeTab === "pending"
-              ? `No pending approvals (expenses ≥ ${money(threshold)}, bulk edits, or recipe requests).`
-              : "No signed approval decisions recorded yet."}
-          </span>
-        </div>
+          {loading ? (
+            <div className="empty-card">Loading pending approvals…</div>
+          ) : !queueData.items?.length ? (
+            <div className="empty-card">No pending items requiring sign-off.</div>
+          ) : (
+            <div className="approval-list">
+              {queueData.items.map((item) => {
+                const isBusy = busyKey === item.queueKey;
+                return (
+                  <div key={item.queueKey} className="approval-item-card">
+                    <div className="approval-item-info">
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        <span className="approval-type-pill">
+                          {TYPE_LABELS[item.entityType] || item.entityType}
+                        </span>
+                        <strong>{item.title}</strong>
+                        {item.amount > 0 ? (
+                          <span className="approval-amount">{money(item.amount)}</span>
+                        ) : null}
+                      </div>
+                      <div className="muted" style={{ fontSize: "0.82rem", marginTop: "4px" }}>
+                        {item.locationName} · Requested by {item.requestedBy}
+                        {item.summary ? ` · ${item.summary}` : ""}
+                      </div>
+                    </div>
+                    <div className="approval-item-actions">
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={isBusy}
+                        onClick={() => void executeDecision(item, "approve")}
+                        style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}
+                      >
+                        <Fingerprint size={14} />
+                        <Check size={14} />
+                        {isBusy ? "Signing…" : "Approve"}
+                      </button>
+                      <button
+                        type="button"
+                        className="danger"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setRejectTarget(item);
+                          setRejectReason("");
+                        }}
+                        style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}
+                      >
+                        <X size={14} />
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       ) : (
-        <div style={{ display: "grid", gap: "10px" }}>
-          {items.map((item) => (
-            <article
-              key={item.id}
-              className="card"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "12px",
-                flexWrap: "wrap",
-                padding: "12px 14px",
-              }}
-            >
-              <div style={{ flex: "1 1 260px", minWidth: 0, display: "grid", gap: "4px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                  <span className="badge" style={{ fontSize: "0.74rem" }}>
-                    {TYPE_BADGE[item.requestType] || item.requestType}
-                  </span>
-                  {item.locationName ? (
-                    <span className="muted" style={{ fontSize: "0.76rem" }}>
-                      {item.locationName}
-                    </span>
-                  ) : null}
-                  {item.amount != null ? (
-                    <strong style={{ color: "var(--primary)", fontSize: "0.95rem" }}>
-                      {money(item.amount)}
-                    </strong>
-                  ) : null}
-                </div>
-                <strong style={{ fontSize: "0.96rem" }}>{item.title}</strong>
-                {item.summary ? (
-                  <div className="muted" style={{ fontSize: "0.82rem" }}>
-                    {item.summary}
-                  </div>
-                ) : null}
-                <div className="muted" style={{ fontSize: "0.76rem" }}>
-                  Requested by <strong>{item.requestedByName || "User"}</strong>
-                  {item.createdAt ? ` · ${formatDateKolkata(String(item.createdAt).slice(0, 10))}` : ""}
-                </div>
-                {item.status !== "pending" ? (
-                  <div style={{ fontSize: "0.78rem", display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "2px" }}>
-                    <strong style={{ color: item.status === "approved" ? "#16a34a" : "#dc2626" }}>
-                      {item.status === "approved" ? "Approved" : "Rejected"} by {item.decidedByName || "Manager"}
-                    </strong>
-                    {item.biometricVerified ? (
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", color: "#16a34a" }}>
-                        <Fingerprint size={12} /> Biometric Verified
-                      </span>
-                    ) : null}
-                    {item.decisionNote ? <span className="muted">“{item.decisionNote}”</span> : null}
-                  </div>
-                ) : null}
-              </div>
-
-              {item.status === "pending" ? (
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={deciding}
-                    onClick={() => void executeDecision(item, "approved")}
-                    style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                  >
-                    <Fingerprint size={15} />
-                    <CheckCircle2 size={14} />
-                    Approve
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary danger"
-                    disabled={deciding}
-                    onClick={() => {
-                      setDecisionModal({ item, decision: "rejected" });
-                      setDecisionNote("");
-                    }}
-                    style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                  >
-                    <XCircle size={14} />
-                    Reject
-                  </button>
-                </div>
-              ) : null}
-            </article>
-          ))}
-        </div>
+        <ApprovalAuditTab
+          auditRows={auditRows}
+          verifyingChain={verifyingChain}
+          chainResult={chainResult}
+          onVerifyChain={handleVerifyChain}
+        />
       )}
 
       <Modal
-        open={Boolean(decisionModal)}
-        title={`Reject — ${decisionModal?.item?.title || "Request"}`}
-        onClose={() => {
-          if (!deciding) setDecisionModal(null);
-        }}
+        open={Boolean(rejectTarget)}
+        title={`Reject — ${rejectTarget?.title || ""}`}
+        onClose={() => setRejectTarget(null)}
         footer={
           <>
-            <button type="button" className="secondary" disabled={deciding} onClick={() => setDecisionModal(null)}>
+            <button type="button" className="secondary" onClick={() => setRejectTarget(null)}>
               Cancel
             </button>
             <button
               type="button"
               className="danger"
-              disabled={deciding}
-              onClick={() => void executeDecision(decisionModal?.item, "rejected", decisionNote)}
-              style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+              disabled={!rejectTarget || Boolean(busyKey)}
+              onClick={async () => {
+                if (!rejectTarget) return;
+                const ok = await executeDecision(rejectTarget, "reject", rejectReason);
+                if (ok) setRejectTarget(null);
+              }}
             >
-              <Fingerprint size={14} />
-              {deciding ? "Signing…" : "Confirm Reject"}
+              Confirm Biometric Reject
             </button>
           </>
         }
       >
         <label style={{ display: "grid", gap: "6px" }}>
-          <span>Rejection reason (recorded in tamper-evident audit trail)</span>
+          <span>Rejection reason (recorded in SHA-256 audit log)</span>
           <textarea
             rows={3}
-            value={decisionNote}
-            onChange={(e) => setDecisionNote(e.target.value)}
-            placeholder="Optional note or reason for rejection…"
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="Optional reason for rejection…"
           />
         </label>
       </Modal>
-    </section>
+
+      <Modal
+        open={bulkModalOpen}
+        title="Queue Bulk Edit for Biometric Sign-Off"
+        onClose={() => setBulkModalOpen(false)}
+        footer={
+          <>
+            <button type="button" className="secondary" onClick={() => setBulkModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" form="bulk-approval-form" className="primary">
+              Queue Request
+            </button>
+          </>
+        }
+      >
+        <form id="bulk-approval-form" onSubmit={handleSubmitBulkRequest} style={{ display: "grid", gap: "10px" }}>
+          <label style={{ display: "grid", gap: "4px" }}>
+            <span>Title *</span>
+            <input
+              type="text"
+              required
+              value={bulkTitle}
+              onChange={(e) => setBulkTitle(e.target.value)}
+              placeholder="e.g., Bulk update December grocery category"
+            />
+          </label>
+          <label style={{ display: "grid", gap: "4px" }}>
+            <span>Affected Amount (₹, optional)</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={bulkAmount}
+              onChange={(e) => setBulkAmount(e.target.value)}
+              placeholder="0"
+            />
+          </label>
+          <label style={{ display: "grid", gap: "4px" }}>
+            <span>Summary / Details</span>
+            <textarea
+              rows={3}
+              value={bulkSummary}
+              onChange={(e) => setBulkSummary(e.target.value)}
+              placeholder="Describe the bulk edit scope…"
+            />
+          </label>
+        </form>
+      </Modal>
+    </div>
   );
 }

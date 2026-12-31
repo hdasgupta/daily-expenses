@@ -165,6 +165,15 @@ export const navItems = [
   },
   {
     group: "Manipulation",
+    subGroup: "Monthly & Audit",
+    path: "/approval-queue",
+    label: "Approval Queue",
+    icon: ShieldCheck,
+    permission: "report",
+    managerOrAdminOnly: true,
+  },
+  {
+    group: "Manipulation",
     path: "/dashboard",
     label: "Dashboard",
     icon: Gauge,

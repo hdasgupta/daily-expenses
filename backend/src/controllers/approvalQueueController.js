@@ -1,92 +1,76 @@
 /**
  * @file backend/src/controllers/approvalQueueController.js
- * @description Express controller for Biometric-Protected Approval Queue & Tamper-Evident Audit Trail.
+ * @description Express handlers for the Biometric-Protected Approval Queue and tamper-evident audit log.
  */
 
 import {
+  createApprovalQueueItem,
   decideApprovalItem,
+  getApprovalQueue,
   listApprovalAuditLog,
-  listApprovalQueue,
-  setApprovalThreshold,
-  submitApprovalItem,
+  updateHighValueThreshold,
   verifyApprovalAuditChain,
 } from "../services/approvalQueueService.js";
 
-export async function getApprovalQueue(req, res) {
-  try {
-    const data = await listApprovalQueue({
-      status: String(req.query?.status || "pending"),
-      requestType: String(req.query?.requestType || ""),
-      locationId: String(req.query?.locationId || ""),
-    });
-    return res.json(data);
-  } catch (err) {
-    return res.status(err.statusCode || 500).json({ error: err?.message || "Failed to load approval queue." });
-  }
+export async function listQueue(req, res) {
+  const locationId = req.query.locationId ? Number(req.query.locationId) : null;
+  const type = String(req.query.type || "all").trim();
+  const thresholdOverride = req.query.threshold !== undefined ? req.query.threshold : null;
+  const data = await getApprovalQueue({ locationId, type, thresholdOverride });
+  return res.json(data);
 }
 
-export async function createApprovalQueueItem(req, res) {
-  try {
-    const b = req.body || {};
-    const created = await submitApprovalItem({
-      requestType: b.requestType,
-      entityId: b.entityId,
-      title: b.title,
-      summary: b.summary,
-      amount: b.amount,
-      locationId: b.locationId,
-      payload: b.payload,
-      user: req.user,
-    });
-    return res.status(201).json({ item: created });
-  } catch (err) {
-    return res.status(err.statusCode || 500).json({ error: err?.message || "Failed to queue approval request." });
-  }
+export async function enqueueItem(req, res) {
+  const b = req.body || {};
+  const item = await createApprovalQueueItem({
+    entityType: b.entityType || "bulk_edit",
+    entityId: b.entityId || "",
+    title: b.title,
+    summary: b.summary || "",
+    amount: b.amount || 0,
+    locationId: b.locationId || null,
+    metadata: b.metadata || {},
+    user: req.user,
+  });
+  return res.status(201).json(item);
 }
 
-export async function decideApprovalQueueItem(req, res) {
-  try {
-    const b = req.body || {};
-    const result = await decideApprovalItem({
-      id: req.params.id,
-      decision: b.decision,
-      note: b.note,
-      biometricVerified: Boolean(b.biometricVerified),
-      biometricMethod: b.biometricMethod || "",
-      user: req.user,
-    });
-    return res.json(result);
-  } catch (err) {
-    return res.status(err.statusCode || 500).json({ error: err?.message || "Failed to process approval decision." });
-  }
+export async function decideItem(req, res) {
+  const b = req.body || {};
+  const result = await decideApprovalItem({
+    entityType: b.entityType,
+    entityId: b.entityId,
+    decision: b.decision,
+    reason: b.reason || "",
+    amount: b.amount || 0,
+    locationId: b.locationId || null,
+    title: b.title || "",
+    biometricVerified: Boolean(b.biometricVerified),
+    biometricMethod: b.biometricMethod || "web_fallback",
+    biometricNonce: b.biometricNonce || "",
+    user: req.user,
+  });
+  return res.json(result);
 }
 
-export async function updateApprovalThreshold(req, res) {
-  try {
-    const threshold = await setApprovalThreshold(req.body?.threshold);
-    return res.json({ threshold });
-  } catch (err) {
-    return res.status(err.statusCode || 500).json({ error: err?.message || "Failed to update threshold." });
-  }
+export async function setThreshold(req, res) {
+  const b = req.body || {};
+  const result = await updateHighValueThreshold({
+    threshold: b.threshold,
+    biometricVerified: Boolean(b.biometricVerified),
+    biometricMethod: b.biometricMethod || "web_fallback",
+    biometricNonce: b.biometricNonce || "",
+    user: req.user,
+  });
+  return res.json(result);
 }
 
-export async function getApprovalAuditLog(req, res) {
-  try {
-    const data = await listApprovalAuditLog({
-      limit: req.query?.limit,
-      requestType: String(req.query?.requestType || ""),
-    });
-    return res.json(data);
-  } catch (err) {
-    return res.status(err.statusCode || 500).json({ error: err?.message || "Failed to load audit log." });
-  }
+export async function listAudit(req, res) {
+  const rows = await listApprovalAuditLog({ limit: req.query.limit });
+  return res.json({ rows });
 }
 
-export async function verifyAuditLogIntegrity(_req, res) {
-  try {
-    const verification = await verifyApprovalAuditChain();
-    return res.json(verification);
-  } catch (err) {
-    return res.status(err.statusCode || 500).json({ error: err?.message || "Failed to verify audit chain." });
-  }
+export async function verifyChain(req, res) {
+  const status = await verifyApprovalAuditChain();
+  return res.json(status);
 }
