@@ -237,9 +237,10 @@ function RecipeViewer({
               <span
                 className="diet-usage-badge"
                 style={{
-                  background: "color-mix(in srgb, #d97706 16%, var(--card))",
-                  color: "#b45309",
-                  border: "1px solid color-mix(in srgb, #d97706 38%, var(--line))",
+                  background: "#fef3c7",
+                  color: "#78350f",
+                  border: "1px solid #d97706",
+                  fontWeight: 700,
                 }}
               >
                 Served {recentDaysAgo} {recentDaysAgo === 1 ? "day" : "days"} ago
@@ -3729,9 +3730,10 @@ export default function DietChart({ user } = {}) {
                                 <span
                                   className="diet-usage-badge"
                                   style={{
-                                    background: "color-mix(in srgb, #d97706 16%, var(--card))",
-                                    color: "#b45309",
-                                    border: "1px solid color-mix(in srgb, #d97706 38%, var(--line))",
+                                    background: "#fef3c7",
+                                    color: "#78350f",
+                                    border: "1px solid #d97706",
+                                    fontWeight: 700,
                                   }}
                                 >
                                   Served {daysAgo} {daysAgo === 1 ? "day" : "days"} ago
