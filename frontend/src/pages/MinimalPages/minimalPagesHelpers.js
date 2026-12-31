@@ -3,7 +3,7 @@
  * @description Role labels and page-access eligibility helpers for Minimal Pages.
  */
 
-import { isPageAllowedForRole, isPageEligibleForRole } from "../../lib/pageAccess";
+import { isPageAllowedForRole, isPageEligibleForRole, resolveRolePageOverride } from "../../lib/pageAccess";
 
 export const ROLE_LABELS = {
   admin: "Admin",
