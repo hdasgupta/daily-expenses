@@ -6,6 +6,7 @@
 import React from "react";
 import Modal from "../../components/Modal/Modal";
 import { formatInventoryAmount } from "../../lib/formatters";
+import { formatDayHeader } from "./mvrHelpers";
 
 export default function MvrRecipeStockModal({
   selectedRecipeModal,

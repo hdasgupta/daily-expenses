@@ -6,7 +6,7 @@
 import React from "react";
 import { ChevronRight, Filter, LocateFixed, Search } from "lucide-react";
 import { formatLocationOptionLabel } from "../../lib/locationTracker";
-import { PERIOD_OPTIONS } from "./stockOutVarianceHelpers";
+import { DEFAULT_THRESHOLD_PCT, PERIOD_OPTIONS } from "./stockOutVarianceHelpers";
 
 export default function StockOutVarianceFilters({
   autoLocationHint,

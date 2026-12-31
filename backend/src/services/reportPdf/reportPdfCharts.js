@@ -11,7 +11,7 @@ import {
   money,
   sortRows,
 } from "./reportPdfHelpers.js";
-import { drawSectionTitle, usableWidthFor } from "./reportPdfTables.js";
+import { drawSectionTitle, ensureSpace, usableWidthFor } from "./reportPdfTables.js";
 
 function drawChartAxes(doc, x, baseline, width, height) {
   doc

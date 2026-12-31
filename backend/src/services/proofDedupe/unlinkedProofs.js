@@ -5,7 +5,7 @@
 
 import { q } from "../../db/index.js";
 import { deleteObject, isStorageConfigured, listAllObjects } from "../storageService.js";
-import { parseExpenseIdFromProofKey } from "./pdfSignature.js";
+import { mapInBatches, parseExpenseIdFromProofKey } from "./pdfSignature.js";
 
 export async function findUnlinkedS3Pdfs() {
   if (!isStorageConfigured()) {

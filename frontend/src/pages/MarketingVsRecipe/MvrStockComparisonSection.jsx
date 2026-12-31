@@ -5,6 +5,7 @@
 
 import React from "react";
 import { ChevronRight, Utensils } from "lucide-react";
+import { formatBaseAmount } from "./mvrHelpers";
 
 export default function MvrStockComparisonSection({
   comparePanelCollapsed,

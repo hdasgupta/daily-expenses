@@ -15,7 +15,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { formatLocationOptionLabel } from "../../lib/locationTracker";
-import { shiftIsoDate } from "../../utils/dates";
+import { formatDateKolkata, shiftIsoDate } from "../../utils/dates";
 
 export default function MvrFilterCard({
   anchorDate,

@@ -5,6 +5,7 @@
 
 import {
   buildUiShareRows,
+  compareSortValues,
   displayValue,
   formatCell,
   formatDate,

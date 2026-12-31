@@ -11,6 +11,7 @@ import {
   getNextMarketingDate,
   getPrevMarketingDate,
 } from "../../lib/marketingSchedule";
+import { fmtLongDate, fmtQty } from "./stockCoverageHelpers";
 
 export default function StockCoverageMarketingModal({
   getWeekdaysForLocation,

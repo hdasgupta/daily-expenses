@@ -5,7 +5,7 @@
 
 import React from "react";
 import { ChevronRight } from "lucide-react";
-import { formatRs, formatSignedRs } from "./stockOutVarianceHelpers";
+import { DEFAULT_THRESHOLD_PCT, formatRs, formatSignedRs } from "./stockOutVarianceHelpers";
 
 export default function StockOutVarianceSummary({
   activePeriodLabel,

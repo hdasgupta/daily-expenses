@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { api, showToast } from "../../lib/api";
 import { extractCategories, extractRegions, filterRecipes, indexRecipes } from "../../lib/recipeSearch";
-import { RECIPES_CACHE_KEY, readLocalRecipeUsage } from "./recipeMasterCache";
+import { ING_META_CACHE_KEY, RECIPES_CACHE_KEY, readLocalRecipeUsage } from "./recipeMasterCache";
+import { fetchLocationsWithGps, isValidCoordinates } from "../../lib/locationTracker";
 
 export function useRecipeMasterFilters(ctx) {
   const loadRecipesData = useCallback(

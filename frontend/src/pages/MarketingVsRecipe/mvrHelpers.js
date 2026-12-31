@@ -3,6 +3,8 @@
  * @description Meal constants, week bounds, day header formatting, unit normalization, and marketing list aggregation.
  */
 
+import { todayKolkata } from "../../utils/dates";
+
 export const MEALS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
 
 export function getSundayToSaturdayBounds(isoDate) {

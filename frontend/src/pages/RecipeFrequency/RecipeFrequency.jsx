@@ -27,6 +27,15 @@ import {
 } from "./recipeFrequencyHelpers";
 import RecipeFrequencyResults from "./RecipeFrequencyResults";
 import { ChevronDown, ChevronRight, Filter, LocateFixed, RefreshCw, RotateCcw, Utensils } from "lucide-react";
+import { api } from "../../lib/api";
+import {
+  describeAutoMatchReason,
+  fetchLocationsWithGps,
+  formatLocationOptionLabel,
+  getCurrentGpsPosition,
+  isValidCoordinates,
+  pickBestLocation,
+} from "../../lib/locationTracker";
 
 export default function RecipeFrequency({ user }) {
   const initialCached = useMemo(() => readCachedPrefs(user?.id), [user?.id]);

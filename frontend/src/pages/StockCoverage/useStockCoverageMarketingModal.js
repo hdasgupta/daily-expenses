@@ -10,6 +10,7 @@ import {
   getNearestMarketingDate,
   normalizeMarketingWeekdays,
 } from "../../lib/marketingSchedule";
+import { fmtShortDate } from "./stockCoverageHelpers";
 
 export function useStockCoverageMarketingModal({
   startDate,

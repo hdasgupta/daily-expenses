@@ -6,6 +6,7 @@
 import {
   THIN_BORDER,
   computeColWidth,
+  isCurrencyColumn,
   sanitizeSheetName,
   toSafeCellValue,
 } from "./excelHelpers.js";

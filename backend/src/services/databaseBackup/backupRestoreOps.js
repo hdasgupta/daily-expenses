@@ -8,6 +8,8 @@ import { q, withTransaction } from "../../db/index.js";
 import { env } from "../../config/env.js";
 import { isStorageConfigured } from "../storageService.js";
 import {
+  BACKUP_FORMAT,
+  BACKUP_VERSION,
   FOUR_DIGIT_PIN_RE,
   PRESERVED_RBAC_TABLES,
   RESET_PIN_SETTING_KEY,

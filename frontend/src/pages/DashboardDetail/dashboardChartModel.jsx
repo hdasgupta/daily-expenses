@@ -8,9 +8,11 @@ import { money } from "../../lib/formatters.js";
 import {
   buildMergedCells,
   buildPivotSummary,
+  isDateGroup,
   openDrilldown,
   prettyValue,
   rowLabel,
+  stableValueKey,
 } from "./dashboardDetailHelpers";
 
 export function PivotChartTick({ x, y, payload, viewBox, chartData, groupBy }) {

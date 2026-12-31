@@ -6,7 +6,14 @@
 import { downloadApiPostBlob, showToast } from "../../lib/api";
 import { money } from "../../lib/formatters.js";
 import { shareOnWhatsApp } from "../../lib/whatsappShare";
-import { buildPivotSummary, prettyValue, rowLabel } from "./dashboardDetailHelpers";
+import {
+  buildPivotSummary,
+  compareGroupValues,
+  isDateGroup,
+  prettyValue,
+  rowLabel,
+  stableValueKey,
+} from "./dashboardDetailHelpers";
 
 export function useDashboardDetailActions({
   report,

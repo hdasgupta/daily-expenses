@@ -5,7 +5,7 @@
 
 import React from "react";
 import { money } from "../../lib/formatters.js";
-import { openDrilldown, prettyValue } from "./dashboardDetailHelpers";
+import { buildMergedCells, openDrilldown, prettyValue, rowLabel } from "./dashboardDetailHelpers";
 import { PivotSummaryTable } from "./dashboardChartModel";
 
 export default function DashboardDetailSummaryTable({

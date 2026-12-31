@@ -14,17 +14,15 @@ import { usePagination } from "../../hooks/usePagination";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useHolidaysList } from "../../hooks/useHolidayHighlights";
 import {
+  describeAutoMatchReason,
   fetchLocationsWithGps,
+  getCurrentGpsPosition,
   isValidCoordinates,
   pickBestLocation,
   recordLocationSelection,
 } from "../../lib/locationTracker";
-import { todayKolkata } from "../../utils/dates";
-import {
-  buildPurchasedMarketingItems,
-  filterAndSortMarketingItems,
-  getSundayToSaturdayBounds,
-} from "./mvrHelpers";
+import { formatDateKolkata, todayKolkata } from "../../utils/dates";
+import { MEALS, buildPurchasedMarketingItems, filterAndSortMarketingItems, getSundayToSaturdayBounds } from "./mvrHelpers";
 import { useMvrDataLoader } from "./useMvrDataLoader";
 import { buildStockVsPlannedComparison } from "./buildStockVsPlannedComparison";
 import { useMvrGesturesAndExport } from "./useMvrGesturesAndExport";
@@ -33,6 +31,7 @@ import MvrDietPlanSection from "./MvrDietPlanSection";
 import MvrMarketingItemsSection from "./MvrMarketingItemsSection";
 import MvrStockComparisonSection from "./MvrStockComparisonSection";
 import MvrRecipeStockModal from "./MvrRecipeStockModal";
+import { showToast } from "../../lib/api";
 
 export default function MarketingVsRecipe() {
   const [anchorDate, setAnchorDate] = useState(() => todayKolkata());

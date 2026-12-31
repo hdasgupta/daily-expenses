@@ -16,6 +16,7 @@ import {
   YAxis,
 } from "recharts";
 import { STACK_COLORS, formatAmount } from "./recipeFrequencyHelpers";
+import { formatDateKolkata } from "../../utils/dates";
 
 export default function RecipeFrequencyResults({
   data,
