@@ -5,6 +5,7 @@
 
 import { q } from "../db/index.js";
 import { doesLocationMatch, doesRequestMatchRecipe } from "../utils/recipeMatch.js";
+import { appendApprovalAuditLog } from "../services/approvalQueueService.js";
 import {
   VALID_DIET_TIMINGS,
   addDaysIso,
@@ -236,6 +237,19 @@ export async function acknowledgeRecipeRequest(req, res) {
       return res.status(404).json({ error: "Recipe request not found." });
     }
     const formatted = formatRow(updated.rows[0]);
+    void appendApprovalAuditLog({
+      requestType: "recipe_request",
+      action: "recipe_acknowledged",
+      user: req.user,
+      biometricVerified: Boolean(req.body?.biometricVerified),
+      biometricMethod: String(req.body?.biometricMethod || ""),
+      entityId: String(id),
+      details: {
+        recipeName: formatted.recipeName,
+        requestDate: formatted.requestDate,
+        dietTiming: formatted.dietTiming,
+      },
+    }).catch(() => {});
 
     // Check Diet Chart: (1) already added for requested slot, (2) scheduled within next 3 days (including today)
     const reqDate = String(formatted.requestDate || formatted.requestedDate || "").slice(0, 10);
@@ -362,7 +376,20 @@ export async function rejectRecipeRequest(req, res) {
     if (!updated.rows[0]) {
       return res.status(404).json({ error: "Recipe request not found." });
     }
-    return res.json({ request: formatRow(updated.rows[0]) });
+    const formattedRejected = formatRow(updated.rows[0]);
+    void appendApprovalAuditLog({
+      requestType: "recipe_request",
+      action: "recipe_rejected",
+      user: req.user,
+      biometricVerified: Boolean(req.body?.biometricVerified),
+      biometricMethod: String(req.body?.biometricMethod || ""),
+      entityId: String(id),
+      details: {
+        recipeName: formattedRejected.recipeName,
+        reason,
+      },
+    }).catch(() => {});
+    return res.json({ request: formattedRejected });
   } catch (err) {
     return res.status(500).json({ error: err?.message || "Failed to reject recipe request." });
   }
