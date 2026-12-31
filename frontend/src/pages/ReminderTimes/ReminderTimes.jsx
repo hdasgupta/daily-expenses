@@ -419,13 +419,14 @@ export default function ReminderTimes() {
       </section>
 
       <SavedSchedulesSection
-        loading={loading}
-        groupedSavedRows={groupedSavedRows}
-        saving={saving}
-        handleEditLocation={handleEditLocation}
-        setConfirmRemove={setConfirmRemove}
         confirmRemove={confirmRemove}
         confirmRemoveSchedule={confirmRemoveSchedule}
+        groupedSavedRows={groupedSavedRows}
+        handleLocationChange={handleLocationChange}
+        handleRemoveSchedule={handleRemoveSchedule}
+        loading={loading}
+        saving={saving}
+        setConfirmRemove={setConfirmRemove}
       />
     </main>
   );

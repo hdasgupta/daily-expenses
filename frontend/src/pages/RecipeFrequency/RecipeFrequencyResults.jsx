@@ -19,11 +19,10 @@ import { STACK_COLORS, formatAmount } from "./recipeFrequencyHelpers";
 import { formatDateKolkata } from "../../utils/dates";
 
 export default function RecipeFrequencyResults({
-  data,
-  summary,
   chartData,
-  recipeKeys,
-  recipeSummaryRows,
+  data,
+  recipes,
+  summary,
 }) {
   return (
         <>

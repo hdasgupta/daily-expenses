@@ -7,7 +7,11 @@ import React from "react";
 import { FileText } from "lucide-react";
 import { formatDateKolkata } from "../../utils/dates";
 
-export default function AuditPackPreview({ preview, summary, formatMoney }) {
+export default function AuditPackPreview({
+  money,
+  preview,
+  s,
+}) {
   return (
         <>
           <div

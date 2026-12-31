@@ -21,18 +21,20 @@ import {
 } from "../../lib/locationTracker";
 
 export default function LocationListSection({
-  total,
   currentCoords,
-  safePage,
-  setPage,
-  pagination,
-  swipeProps,
-  pagedRows,
+  edit,
+  formatDistanceLabel,
+  isProtectedForEditor,
   loading,
-  canManageLocations,
-  startEdit,
+  pagination,
+  pinRowToCurrentGps,
+  pinningId,
+  safePage,
   setDeleteTarget,
-  formatWeekdaySummary,
+  setPage,
+  swipeProps,
+  total,
+  visibleRows,
 }) {
   return (
       <section className="location-section" aria-labelledby="locations-heading">

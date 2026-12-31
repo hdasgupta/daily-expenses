@@ -482,10 +482,9 @@ export default function OrderFrequency({ user }) {
         <div className="empty-card">Calculating weekly order usage…</div>
       ) : data && chartData.length ? (
         <OrderFrequencyResults
+          chartData={chartData}
           data={data}
           summary={summary}
-          chartData={chartData}
-          primaryColor={primaryColor}
         />
       ) : (
         <div className="empty-card">

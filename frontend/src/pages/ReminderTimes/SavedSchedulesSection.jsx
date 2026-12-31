@@ -9,13 +9,14 @@ import Modal from "../../components/Modal/Modal";
 import { DEFAULT_TIMES, MEALS, REMINDER_LABELS, formatHm12h } from "./reminderTimesHelpers";
 
 export default function SavedSchedulesSection({
-  loading,
-  groupedSavedRows,
-  saving,
-  handleEditLocation,
-  setConfirmRemove,
   confirmRemove,
   confirmRemoveSchedule,
+  groupedSavedRows,
+  handleLocationChange,
+  handleRemoveSchedule,
+  loading,
+  saving,
+  setConfirmRemove,
 }) {
   return (
     <>

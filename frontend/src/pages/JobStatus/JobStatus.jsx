@@ -461,16 +461,19 @@ export default function JobStatus({ user, navigate }) {
       />
 
       <JobStatusModals
-        editingJob={editingJob}
-        setEditingJob={setEditingJob}
-        user={user}
-        load={load}
+        deleteBusy={deleteBusy}
         deletingJob={deletingJob}
-        setDeletingJob={setDeletingJob}
-        removeScheduledJob={removeScheduledJob}
         deletingOneTimeJob={deletingOneTimeJob}
-        setDeletingOneTimeJob={setDeletingOneTimeJob}
+        editBusy={editBusy}
+        editingJob={editingJob}
+        oneTimeDeleteBusy={oneTimeDeleteBusy}
+        removeJob={removeJob}
         removeOneTimeJob={removeOneTimeJob}
+        reportForJob={reportForJob}
+        saveEdit={saveEdit}
+        setDeletingJob={setDeletingJob}
+        setDeletingOneTimeJob={setDeletingOneTimeJob}
+        setEditingJob={setEditingJob}
       />
     </section>
   );

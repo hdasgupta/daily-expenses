@@ -421,26 +421,30 @@ export default function CategoriesItems() {
       )}
 
       <CategoriesItemsModals
+        categories={categories}
+        categoryId={categoryId}
         categoryModal={categoryModal}
-        setCategoryModal={setCategoryModal}
         categoryName={categoryName}
-        setCategoryName={setCategoryName}
         categoryShowInInventory={categoryShowInInventory}
-        setCategoryShowInInventory={setCategoryShowInInventory}
-        submitCategory={submitCategory}
-        itemModal={itemModal}
-        setItemModal={setItemModal}
-        itemName={itemName}
-        setItemName={setItemName}
-        itemShowInInventory={itemShowInInventory}
-        setItemShowInInventory={setItemShowInInventory}
-        submitItem={submitItem}
         deleteCategoryId={deleteCategoryId}
-        setDeleteCategoryId={setDeleteCategoryId}
-        removeCategory={removeCategory}
         deleteItemId={deleteItemId}
-        setDeleteItemId={setDeleteItemId}
+        itemCategoryId={itemCategoryId}
+        itemModal={itemModal}
+        itemName={itemName}
+        itemShowInInventory={itemShowInInventory}
+        removeCategory={removeCategory}
         removeItem={removeItem}
+        setCategoryModal={setCategoryModal}
+        setCategoryName={setCategoryName}
+        setCategoryShowInInventory={setCategoryShowInInventory}
+        setDeleteCategoryId={setDeleteCategoryId}
+        setDeleteItemId={setDeleteItemId}
+        setItemCategoryId={setItemCategoryId}
+        setItemModal={setItemModal}
+        setItemName={setItemName}
+        setItemShowInInventory={setItemShowInInventory}
+        submitCategory={submitCategory}
+        submitItem={submitItem}
       />
     </section>
   );

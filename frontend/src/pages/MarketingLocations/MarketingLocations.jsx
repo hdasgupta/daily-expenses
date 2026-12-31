@@ -370,18 +370,20 @@ export default function MarketingLocations({ user } = {}) {
       </form>
 
       <LocationListSection
-        total={total}
         currentCoords={currentCoords}
-        safePage={safePage}
-        setPage={setPage}
-        pagination={pagination}
-        swipeProps={swipeProps}
-        pagedRows={pagedRows}
+        edit={edit}
+        formatDistanceLabel={formatDistanceLabel}
+        isProtectedForEditor={isProtectedForEditor}
         loading={loading}
-        canManageLocations={canManageLocations}
-        startEdit={startEdit}
+        pagination={pagination}
+        pinRowToCurrentGps={pinRowToCurrentGps}
+        pinningId={pinningId}
+        safePage={safePage}
         setDeleteTarget={setDeleteTarget}
-        formatWeekdaySummary={formatWeekdaySummary}
+        setPage={setPage}
+        swipeProps={swipeProps}
+        total={total}
+        visibleRows={visibleRows}
       />
       <ConfirmDialog
         open={Boolean(deleteTarget)}

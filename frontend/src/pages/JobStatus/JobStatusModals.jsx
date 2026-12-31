@@ -9,16 +9,19 @@ import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import ScheduledReportForm from "../../components/ScheduledReportForm/ScheduledReportForm";
 
 export default function JobStatusModals({
-  editingJob,
-  setEditingJob,
-  user,
-  load,
+  deleteBusy,
   deletingJob,
-  setDeletingJob,
-  removeScheduledJob,
   deletingOneTimeJob,
-  setDeletingOneTimeJob,
+  editBusy,
+  editingJob,
+  oneTimeDeleteBusy,
+  removeJob,
   removeOneTimeJob,
+  reportForJob,
+  saveEdit,
+  setDeletingJob,
+  setDeletingOneTimeJob,
+  setEditingJob,
 }) {
   return (
     <>

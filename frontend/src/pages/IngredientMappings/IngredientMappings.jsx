@@ -377,19 +377,18 @@ export default function IngredientMappings() {
 
       <IngredientMappingModals
         catModalOpen={catModalOpen}
-        setCatModalOpen={setCatModalOpen}
         categories={categories}
+        filteredPickerItems={filteredPickerItems}
+        loadMappings={loadMappings}
+        pickerRow={pickerRow}
+        pickerSearch={pickerSearch}
         savingCatId={savingCatId}
-        handleToggleCategoryAccepted={handleToggleCategoryAccepted}
-        editRow={editRow}
-        setEditRow={setEditRow}
-        savingEdit={savingEdit}
-        handleSaveEdit={handleSaveEdit}
-        editItemId={editItemId}
-        setEditItemId={setEditItemId}
-        editSearch={editSearch}
-        setEditSearch={setEditSearch}
-        filteredItemsForEdit={filteredItemsForEdit}
+        setCatModalOpen={setCatModalOpen}
+        setCategories={setCategories}
+        setPickerRow={setPickerRow}
+        setPickerSearch={setPickerSearch}
+        setSavingCatId={setSavingCatId}
+        updateRowMapping={updateRowMapping}
       />
     </div>
   );

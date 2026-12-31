@@ -383,7 +383,11 @@ export default function AuditPack() {
           </p>
         </div>
       ) : preview ? (
-        <AuditPackPreview preview={preview} summary={summary} formatMoney={formatMoney} />
+        <AuditPackPreview
+          money={money}
+          preview={preview}
+          s={s}
+        />
       ) : null}
     </section>
   );

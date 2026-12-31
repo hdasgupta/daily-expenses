@@ -414,20 +414,23 @@ export default function MinimalPages() {
         </div>
 
         <MinimalPagesTables
-          loading={loading}
           activeTab={activeTab}
-          groupedPages={groupedPages}
-          paRules={paRules}
-          userPaRules={userPaRules}
           applicablePages={applicablePages}
+          clearUserOverrideForPage={clearUserOverrideForPage}
           draftRules={draftRules}
-          toggleRoleCell={toggleRoleCell}
-          selectedUserObj={selectedUserObj}
-          selectedUserId={selectedUserId}
           draftUserRules={draftUserRules}
-          toggleUserCell={toggleUserCell}
-          resetSelectedUserToRole={resetSelectedUserToRole}
+          getRoleEffective={getRoleEffective}
+          getUserEffective={getUserEffective}
+          groupedPages={groupedPages}
+          loading={loading}
+          paRules={paRules}
+          savedRules={savedRules}
           saving={saving}
+          selectedUser={selectedUser}
+          setAllForRole={setAllForRole}
+          toggleRolePage={toggleRolePage}
+          toggleUserPage={toggleUserPage}
+          userPaRules={userPaRules}
         />
       </section>
     </div>

@@ -477,19 +477,22 @@ export default function PageAccess() {
         </div>
 
         <PageAccessTables
-          loading={loading}
           activeTab={activeTab}
-          groupedPages={groupedPages}
           applicablePages={applicablePages}
+          clearUserCellOverride={clearUserCellOverride}
           draftRules={draftRules}
-          isEffectiveAllowed={isEffectiveAllowed}
-          toggleRoleCell={toggleRoleCell}
-          selectedUserObj={selectedUserObj}
-          selectedUserId={selectedUserId}
           draftUserRules={draftUserRules}
-          toggleUserCell={toggleUserCell}
-          resetSelectedUserToRole={resetSelectedUserToRole}
+          groupedPages={groupedPages}
+          hasUserOverride={hasUserOverride}
+          isEffectiveAllowed={isEffectiveAllowed}
+          isUserEffectiveAllowed={isUserEffectiveAllowed}
+          loading={loading}
+          savedRules={savedRules}
           saving={saving}
+          selectedUser={selectedUser}
+          setRoleAll={setRoleAll}
+          toggleCell={toggleCell}
+          toggleUserCell={toggleUserCell}
         />
       </section>
     </div>

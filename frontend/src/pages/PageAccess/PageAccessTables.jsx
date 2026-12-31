@@ -9,19 +9,22 @@ import { MANAGED_ROLES, isPageEligibleForRole } from "../../lib/pageAccess";
 import { ROLE_LABELS } from "./pageAccessHelpers";
 
 export default function PageAccessTables({
-  loading,
   activeTab,
-  groupedPages,
   applicablePages,
+  clearUserCellOverride,
   draftRules,
-  isEffectiveAllowed,
-  toggleRoleCell,
-  selectedUserObj,
-  selectedUserId,
   draftUserRules,
-  toggleUserCell,
-  resetSelectedUserToRole,
+  groupedPages,
+  hasUserOverride,
+  isEffectiveAllowed,
+  isUserEffectiveAllowed,
+  loading,
+  savedRules,
   saving,
+  selectedUser,
+  setRoleAll,
+  toggleCell,
+  toggleUserCell,
 }) {
   return (
     <>

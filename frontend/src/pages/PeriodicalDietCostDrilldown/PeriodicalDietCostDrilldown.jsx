@@ -357,22 +357,20 @@ export default function PeriodicalDietCostDrilldown({ navigate, user }) {
 
           <DrilldownTabsCard
             activeTab={activeTab}
-            setActiveTab={setActiveTab}
-            filteredAndSortedRecipes={filteredAndSortedRecipes}
-            pagedRecipes={pagedRecipes}
-            recipePage={recipePage}
-            setRecipePage={setRecipePage}
-            recipesPagination={recipesPagination}
-            recipeSortOptions={recipeSortOptions}
-            filteredAndSortedDays={filteredAndSortedDays}
-            pagedDays={pagedDays}
-            dailyPage={dailyPage}
-            setDailyPage={setDailyPage}
             dailyPagination={dailyPagination}
             dailySortOptions={dailySortOptions}
-            formatInr={formatInr}
-            recipeSwipeProps={recipeSwipeProps}
-            dailySwipeProps={dailySwipeProps}
+            filteredAndSortedDays={filteredAndSortedDays}
+            filteredAndSortedRecipes={filteredAndSortedRecipes}
+            recipesPagination={recipesPagination}
+            recipesSortOptions={recipesSortOptions}
+            safeDailyPage={safeDailyPage}
+            safeRecipesPage={safeRecipesPage}
+            setActiveTab={setActiveTab}
+            setDailyPage={setDailyPage}
+            setRecipesPage={setRecipesPage}
+            swipeProps={swipeProps}
+            visibleDays={visibleDays}
+            visibleRecipes={visibleRecipes}
           />
         </>
       ) : (

@@ -10,19 +10,18 @@ import { api } from "../../lib/api";
 
 export default function IngredientMappingModals({
   catModalOpen,
-  setCatModalOpen,
   categories,
+  filteredPickerItems,
+  loadMappings,
+  pickerRow,
+  pickerSearch,
   savingCatId,
-  handleToggleCategoryAccepted,
-  editRow,
-  setEditRow,
-  savingEdit,
-  handleSaveEdit,
-  editItemId,
-  setEditItemId,
-  editSearch,
-  setEditSearch,
-  filteredItemsForEdit,
+  setCatModalOpen,
+  setCategories,
+  setPickerRow,
+  setPickerSearch,
+  setSavingCatId,
+  updateRowMapping,
 }) {
   return (
     <>

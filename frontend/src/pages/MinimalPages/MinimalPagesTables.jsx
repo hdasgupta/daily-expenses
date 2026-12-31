@@ -13,20 +13,23 @@ import {
 } from "./minimalPagesHelpers";
 
 export default function MinimalPagesTables({
-  loading,
   activeTab,
-  groupedPages,
-  paRules,
-  userPaRules,
   applicablePages,
+  clearUserOverrideForPage,
   draftRules,
-  toggleRoleCell,
-  selectedUserObj,
-  selectedUserId,
   draftUserRules,
-  toggleUserCell,
-  resetSelectedUserToRole,
+  getRoleEffective,
+  getUserEffective,
+  groupedPages,
+  loading,
+  paRules,
+  savedRules,
   saving,
+  selectedUser,
+  setAllForRole,
+  toggleRolePage,
+  toggleUserPage,
+  userPaRules,
 }) {
   return (
     <>

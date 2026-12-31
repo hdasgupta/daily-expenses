@@ -482,11 +482,10 @@ export default function RecipeFrequency({ user }) {
         <div className="empty-card">Calculating 4-week recipe usage…</div>
       ) : data ? (
         <RecipeFrequencyResults
-          data={data}
-          summary={summary}
           chartData={chartData}
-          recipeKeys={recipeKeys}
-          recipeSummaryRows={recipeSummaryRows}
+          data={data}
+          recipes={recipes}
+          summary={summary}
         />
       ) : null}
     </div>

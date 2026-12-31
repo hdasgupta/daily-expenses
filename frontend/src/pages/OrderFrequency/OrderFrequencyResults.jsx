@@ -17,10 +17,9 @@ import {
 import { formatAmount } from "./orderFrequencyHelpers";
 
 export default function OrderFrequencyResults({
+  chartData,
   data,
   summary,
-  chartData,
-  primaryColor,
 }) {
   return (
         <>
