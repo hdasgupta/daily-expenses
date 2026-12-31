@@ -31,8 +31,8 @@ export async function readResetPinRow(client = { query: q }) {
   );
   return res.rows[0] || null;
 }
-const BACKUP_FORMAT = "daily-expenses-db-backup";
-const BACKUP_VERSION = 1;
+export const BACKUP_FORMAT = "daily-expenses-db-backup";
+export const BACKUP_VERSION = 1;
 const INSERT_BATCH_SIZE = 200;
 
 export function quoteIdent(name) {

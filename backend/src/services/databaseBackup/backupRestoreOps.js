@@ -5,6 +5,8 @@
 
 import bcrypt from "bcryptjs";
 import { q, withTransaction } from "../../db/index.js";
+import { env } from "../../config/env.js";
+import { isStorageConfigured } from "../storageService.js";
 import {
   FOUR_DIGIT_PIN_RE,
   PRESERVED_RBAC_TABLES,

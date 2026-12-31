@@ -3,6 +3,8 @@
  * @description HTML email template builders and recipient/attachment sanitizers.
  */
 
+import { env } from "../../config/env.js";
+
 export function escapeHtml(value) {
   return String(value || "")
     .replace(/&/g, "&amp;")
