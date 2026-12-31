@@ -8,61 +8,79 @@ import { q } from "../db/index.js";
 
 export const DEFAULT_HIGH_VALUE_THRESHOLD = 2000;
 export const THRESHOLD_SETTING_KEY = "approval_high_value_threshold";
-let schemaReady = false;
+let schemaReadyPromise = null;
+
+async function runSafeDdl(sql) {
+  try {
+    await q(sql);
+  } catch (err) {
+    // Ignore concurrent CREATE TABLE/INDEX IF NOT EXISTS races (pg_type_typname_nsp_index / duplicate_table)
+    if (err?.code === "23505" || err?.code === "42P07") {
+      return;
+    }
+    throw err;
+  }
+}
 
 export async function ensureApprovalQueueSchema() {
-  if (schemaReady) return;
-  await q(`
-    CREATE TABLE IF NOT EXISTS public.app_settings (
-      key VARCHAR(120) PRIMARY KEY,
-      value TEXT NOT NULL,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
-  await q(`
-    CREATE TABLE IF NOT EXISTS public.approval_queue_items (
-      id BIGSERIAL PRIMARY KEY,
-      entity_type VARCHAR(40) NOT NULL,
-      entity_id VARCHAR(120) NOT NULL DEFAULT '',
-      title VARCHAR(255) NOT NULL,
-      summary TEXT NOT NULL DEFAULT '',
-      amount NUMERIC(12,2) NOT NULL DEFAULT 0,
-      location_id BIGINT NULL,
-      requested_by_user_id BIGINT NULL,
-      requested_by_name VARCHAR(150) NOT NULL DEFAULT '',
-      status VARCHAR(30) NOT NULL DEFAULT 'pending',
-      metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      decided_at TIMESTAMPTZ NULL,
-      decided_by_user_id BIGINT NULL
-    )
-  `);
-  await q(`
-    CREATE TABLE IF NOT EXISTS public.approval_audit_log (
-      id BIGSERIAL PRIMARY KEY,
-      entity_type VARCHAR(40) NOT NULL,
-      entity_id VARCHAR(120) NOT NULL,
-      action VARCHAR(40) NOT NULL,
-      approver_user_id BIGINT NULL,
-      approver_name VARCHAR(150) NOT NULL DEFAULT '',
-      approver_role VARCHAR(40) NOT NULL DEFAULT '',
-      biometric_verified BOOLEAN NOT NULL DEFAULT FALSE,
-      biometric_method VARCHAR(60) NOT NULL DEFAULT 'web_fallback',
-      biometric_nonce VARCHAR(120) NOT NULL DEFAULT '',
-      reason TEXT NOT NULL DEFAULT '',
-      amount NUMERIC(12,2) NOT NULL DEFAULT 0,
-      location_id BIGINT NULL,
-      payload_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
-      prev_hash VARCHAR(64) NOT NULL,
-      entry_hash VARCHAR(64) NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `);
-  await q(`
-    CREATE INDEX IF NOT EXISTS idx_approval_audit_entity
-      ON public.approval_audit_log(entity_type, entity_id)
-  `);
-  schemaReady = true;
+  if (!schemaReadyPromise) {
+    schemaReadyPromise = (async () => {
+      await runSafeDdl(`
+        CREATE TABLE IF NOT EXISTS public.app_settings (
+          key VARCHAR(120) PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+      await runSafeDdl(`
+        CREATE TABLE IF NOT EXISTS public.approval_queue_items (
+          id BIGSERIAL PRIMARY KEY,
+          entity_type VARCHAR(40) NOT NULL,
+          entity_id VARCHAR(120) NOT NULL DEFAULT '',
+          title VARCHAR(255) NOT NULL,
+          summary TEXT NOT NULL DEFAULT '',
+          amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+          location_id BIGINT NULL,
+          requested_by_user_id BIGINT NULL,
+          requested_by_name VARCHAR(150) NOT NULL DEFAULT '',
+          status VARCHAR(30) NOT NULL DEFAULT 'pending',
+          metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          decided_at TIMESTAMPTZ NULL,
+          decided_by_user_id BIGINT NULL
+        )
+      `);
+      await runSafeDdl(`
+        CREATE TABLE IF NOT EXISTS public.approval_audit_log (
+          id BIGSERIAL PRIMARY KEY,
+          entity_type VARCHAR(40) NOT NULL,
+          entity_id VARCHAR(120) NOT NULL,
+          action VARCHAR(40) NOT NULL,
+          approver_user_id BIGINT NULL,
+          approver_name VARCHAR(150) NOT NULL DEFAULT '',
+          approver_role VARCHAR(40) NOT NULL DEFAULT '',
+          biometric_verified BOOLEAN NOT NULL DEFAULT FALSE,
+          biometric_method VARCHAR(60) NOT NULL DEFAULT 'web_fallback',
+          biometric_nonce VARCHAR(120) NOT NULL DEFAULT '',
+          reason TEXT NOT NULL DEFAULT '',
+          amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+          location_id BIGINT NULL,
+          payload_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+          prev_hash VARCHAR(64) NOT NULL,
+          entry_hash VARCHAR(64) NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+      await runSafeDdl(`
+        CREATE INDEX IF NOT EXISTS idx_approval_audit_entity
+          ON public.approval_audit_log(entity_type, entity_id)
+      `);
+    })().catch((err) => {
+      schemaReadyPromise = null;
+      throw err;
+    });
+  }
+  return schemaReadyPromise;
 }
 
 export function computeAuditHash({
