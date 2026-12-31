@@ -12,14 +12,23 @@ export default function DashboardDetailSummaryTable({
   activeFilters,
   filteredData,
   navigate,
+  onSelectRow,
   report,
 }) {
+  const handleSelectRow = (row) => {
+    if (!row) return;
+    if (typeof onSelectRow === "function") {
+      onSelectRow(row);
+      return;
+    }
+    openDrilldown(navigate, report.key, filteredData.groupBy, row, activeFilters);
+  };
   return (
           <div className="card dashboard-summary-table-card">
             <div className="card-title">
               <strong>Summarise report</strong>
 
-              <span>Grouped by {data.groupBy?.join(", ")} · sum of expenses</span>
+              <span>Grouped by {filteredData.groupBy?.join(", ")} · sum of expenses</span>
             </div>
 
             {filteredData.rows?.length ? (
@@ -30,6 +39,7 @@ export default function DashboardDetailSummaryTable({
                     report={report}
                     navigate={navigate}
                     activeFilters={activeFilters}
+                    onSelectRow={handleSelectRow}
                   />
                 ) : (
                   <table className="data-table dashboard-summary-table">
@@ -71,15 +81,7 @@ export default function DashboardDetailSummaryTable({
                               <button
                                 type="button"
                                 className="table-link-button"
-                                onClick={() =>
-                                  openDrilldown(
-                                    navigate,
-                                    report.key,
-                                    filteredData.groupBy,
-                                    row,
-                                    activeFilters,
-                                  )
-                                }
+                                onClick={() => handleSelectRow(row)}
                               >
                                 {money(row.total)}
                               </button>

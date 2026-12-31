@@ -161,7 +161,7 @@ export function DashboardChartTooltip({ active, payload, label, onSelectRow }) {
   );
 }
 
-export function PivotSummaryTable({ data, report, navigate, activeFilters }) {
+export function PivotSummaryTable({ data, report, navigate, activeFilters, onSelectRow }) {
   const pivot = buildPivotSummary(data.rows, data.groupBy);
 
   if (!pivot) return null;
@@ -223,13 +223,15 @@ export function PivotSummaryTable({ data, report, navigate, activeFilters }) {
                         type="button"
                         className="table-link-button"
                         onClick={() =>
-                          openDrilldown(
-                            navigate,
-                            report.key,
-                            data.groupBy,
-                            entry.row,
-                            activeFilters,
-                          )
+                          typeof onSelectRow === "function"
+                            ? onSelectRow(entry.row)
+                            : openDrilldown(
+                                navigate,
+                                report.key,
+                                data.groupBy,
+                                entry.row,
+                                activeFilters,
+                              )
                         }
                       >
                         {money(entry.total)}

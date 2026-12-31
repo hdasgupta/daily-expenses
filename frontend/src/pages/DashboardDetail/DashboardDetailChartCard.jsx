@@ -25,8 +25,17 @@ export default function DashboardDetailChartCard({
   chartModel,
   filteredData,
   navigate,
+  onSelectRow,
   report,
 }) {
+  const handleSelectRow = (row) => {
+    if (!row) return;
+    if (typeof onSelectRow === "function") {
+      onSelectRow(row);
+      return;
+    }
+    openDrilldown(navigate, report.key, filteredData.groupBy, row, activeFilters);
+  };
   return (
             <div className="card dashboard-detail-chart">
               <div className="card-title">
@@ -87,7 +96,7 @@ export default function DashboardDetailChartCard({
                                 <PivotChartTick
                                   {...props}
                                   chartData={chartData}
-                                  groupBy={data.groupBy}
+                                  groupBy={filteredData.groupBy}
                                 />
                               )
                             : {
@@ -103,15 +112,7 @@ export default function DashboardDetailChartCard({
                         wrapperStyle={{ pointerEvents: "auto", zIndex: 1000 }}
                         content={
                           <DashboardChartTooltip
-                            onSelectRow={(row) =>
-                              openDrilldown(
-                                navigate,
-                                report.key,
-                                filteredData.groupBy,
-                                row,
-                                activeFilters,
-                              )
-                            }
+                            onSelectRow={handleSelectRow}
                           />
                         }
                       />
@@ -144,13 +145,7 @@ export default function DashboardDetailChartCard({
                             const row =
                               entry?.payload?._groupRows?.[series.dataKey] || entry?.payload;
                             if (row) {
-                              openDrilldown(
-                                navigate,
-                                report.key,
-                                filteredData.groupBy,
-                                row,
-                                activeFilters,
-                              );
+                              handleSelectRow(row);
                             }
                           }}
                         >

@@ -21,17 +21,19 @@ import {
 import { api, showToast } from "../../lib/api";
 import WhatsAppIcon from "../../components/WhatsAppIcon/WhatsAppIcon";
 import Modal from "../../components/Modal/Modal";
+import ProofViewer from "../../components/ProofViewer/ProofViewer";
 import { readCachedDashboardFilters, readCachedDashboardPresets } from "../../lib/dashboardFilters";
 import ScheduledReportForm from "../../components/ScheduledReportForm/ScheduledReportForm";
 import { getDashboardReports } from "../Dashboard/Dashboard";
 import "../JobStatus/scheduledReports.css";
-import { asArray, filterDashboardData, readReportKey } from "./dashboardDetailHelpers";
+import { asArray, buildQuickDrilldownPayload, filterDashboardData, readReportKey } from "./dashboardDetailHelpers";
 import { buildChartModel } from "./dashboardChartModel";
 import { useDashboardDetailFilters } from "./useDashboardDetailFilters";
 import { useDashboardDetailActions } from "./useDashboardDetailActions";
 import DashboardDetailFilterBar from "./DashboardDetailFilterBar";
 import DashboardDetailChartCard from "./DashboardDetailChartCard";
 import DashboardDetailSummaryTable from "./DashboardDetailSummaryTable";
+import DashboardDrilldownDrawer from "./DashboardDrilldownDrawer";
 
 export default function DashboardDetail({ navigate, user }) {
   const reportKey = readReportKey();
@@ -41,6 +43,8 @@ export default function DashboardDetail({ navigate, user }) {
   const [data, setData] = useState(null);
 
   const [loading, setLoading] = useState(true);
+  const [drilldownDrawer, setDrilldownDrawer] = useState(null);
+  const [proofViewer, setProofViewer] = usePersistedModalState("dashboardProofViewer", null);
 
   const globalLocation = useGlobalLocationFilter();
   const [categories, setCategories] = useState([]);
@@ -129,7 +133,6 @@ export default function DashboardDetail({ navigate, user }) {
     load();
   }, [reportKey, effectiveLocationKey]);
 
-
   const {
     handleApplyPreset,
     handleSavePreset,
@@ -214,6 +217,17 @@ export default function DashboardDetail({ navigate, user }) {
   const [exportingExcel, setExportingExcel] = useState(false);
   const chartModel = useMemo(() => buildChartModel(filteredData), [filteredData]);
 
+  const handleQuickDrilldown = (row) => {
+    const payload = buildQuickDrilldownPayload(report, filteredData, row, activeFilters, globalLocation);
+    if (payload) setDrilldownDrawer(payload);
+  };
+
+  const handleOpenFullDrilldownPage = (drawerPayload) => {
+    if (!drawerPayload || typeof navigate !== "function") return;
+    const query = encodeURIComponent(JSON.stringify(drawerPayload.selection || {}));
+    setDrilldownDrawer(null);
+    navigate(`/dashboard/drilldown/${drawerPayload.reportKey}?selection=${query}`);
+  };
 
   const chartData = chartModel.data;
 
@@ -431,6 +445,7 @@ export default function DashboardDetail({ navigate, user }) {
               chartModel={chartModel}
               filteredData={filteredData}
               navigate={navigate}
+              onSelectRow={handleQuickDrilldown}
               report={report}
             />
           ) : (
@@ -441,10 +456,26 @@ export default function DashboardDetail({ navigate, user }) {
             activeFilters={activeFilters}
             filteredData={filteredData}
             navigate={navigate}
+            onSelectRow={handleQuickDrilldown}
             report={report}
           />
         </>
       ) : null}
+
+      <DashboardDrilldownDrawer
+        payload={drilldownDrawer}
+        onClose={() => setDrilldownDrawer(null)}
+        onOpenProof={(proof) => setProofViewer(proof)}
+        onOpenFullPage={handleOpenFullDrilldownPage}
+      />
+
+      <ProofViewer
+        expenseId={proofViewer?.expenseId || null}
+        url={proofViewer?.url || ""}
+        title={proofViewer?.title || "Expense proof"}
+        fileName={proofViewer?.fileName || "expense-proof.pdf"}
+        onClose={() => setProofViewer(null)}
+      />
 
       <Modal
         open={scheduleOpen}

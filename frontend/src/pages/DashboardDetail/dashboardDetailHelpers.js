@@ -312,32 +312,56 @@ export function readReportKey() {
 }
 
 
-export function openDrilldown(navigate, reportKey, groupBy, row, activeFilters = {}) {
+export function buildDrilldownSelection(groupBy, row, activeFilters = {}) {
   const selection = {};
 
-  for (const column of groupBy) {
-    selection[column] = row[column];
+  for (const column of groupBy || []) {
+    selection[column] = row?.[column];
   }
 
-  if (row.category_id != null) {
+  if (row?.category_id != null) {
     selection.category_id = row.category_id;
   } else if (Array.isArray(activeFilters.categories) && activeFilters.categories.length) {
     selection.categories = activeFilters.categories;
   }
 
-  if (row.survivor_id != null) {
+  if (row?.survivor_id != null) {
     selection.survivor_id = row.survivor_id;
   } else if (Array.isArray(activeFilters.survivors) && activeFilters.survivors.length) {
     selection.survivors = activeFilters.survivors;
   }
 
-  if (row.location_id != null) {
+  if (row?.location_id != null) {
     selection.location_id = row.location_id;
   } else if (Array.isArray(activeFilters.locations) && activeFilters.locations.length) {
     selection.locations = activeFilters.locations;
   }
 
-  const query = encodeURIComponent(JSON.stringify(selection));
+  return selection;
+}
 
+export function openDrilldown(navigate, reportKey, groupBy, row, activeFilters = {}) {
+  const selection = buildDrilldownSelection(groupBy, row, activeFilters);
+  const query = encodeURIComponent(JSON.stringify(selection));
   navigate(`/dashboard/drilldown/${reportKey}?selection=${query}`);
+}
+
+export function buildQuickDrilldownPayload(report, filteredData, row, activeFilters, globalLocation) {
+  if (!row || !filteredData || !report) return null;
+  const groupBy = Array.isArray(filteredData.groupBy) ? filteredData.groupBy : [];
+  const selection = buildDrilldownSelection(groupBy, row, activeFilters);
+  if (globalLocation?.isLocked) {
+    selection.locations = [globalLocation.id];
+  }
+  const groupChips = groupBy.map((col) => ({
+    label: col.charAt(0).toUpperCase() + col.slice(1),
+    value: prettyValue(row?.[col], col),
+  }));
+  return {
+    reportKey: report.key,
+    title: `${report.label} · Drill-Down`,
+    selection,
+    groupChips,
+    groupTotal: row?.total ?? 0,
+  };
 }
