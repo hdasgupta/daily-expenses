@@ -19,7 +19,7 @@ function formatMoney(value) {
 }
 
 function buildProofFileName(row) {
-  const date = String(row?.date || "").slice(0, 10) || "expense";
+  const date = String(row?.expense_date || row?.date || "").slice(0, 10) || "expense";
   const item = String(row?.item || "proof")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -66,7 +66,10 @@ export default function ReportDrilldownDrawer({
         setTotal(
           Number(
             res?.total ??
-              list.reduce((sum, r) => sum + Number(r?.amount ?? r?.total ?? 0), 0),
+              list.reduce(
+                (sum, r) => sum + Number(r?.expense_amount ?? r?.total_cost ?? r?.amount ?? r?.total ?? 0),
+                0,
+              ),
           ),
         );
       })
@@ -99,7 +102,7 @@ export default function ReportDrilldownDrawer({
       if (proofsOnly && !row?.proof_url) return false;
       if (!q) return true;
       const hay = [
-        row?.date,
+        row?.expense_date || row?.date,
         row?.category,
         row?.item,
         row?.location,
@@ -231,7 +234,8 @@ export default function ReportDrilldownDrawer({
               {filteredRows.map((row, idx) => {
                 const expId = row.expense_id || row.id || null;
                 const hasProof = Boolean(row.proof_url);
-                const amountVal = row.amount ?? row.total ?? 0;
+                const amountVal = row.expense_amount ?? row.total_cost ?? row.amount ?? row.total ?? 0;
+                const dateVal = row.expense_date || row.date || "";
                 const qtyText =
                   row.quantity != null && String(row.quantity).trim() !== ""
                     ? `${row.quantity}${row.unit ? ` ${row.unit}` : ""}`
@@ -245,7 +249,7 @@ export default function ReportDrilldownDrawer({
                       <div className="report-drilldown-item-main">
                         <strong>{row.item || row.category || "Expense"}</strong>
                         <span className="report-drilldown-item-meta">
-                          {row.date ? formatDateKolkata(row.date) : "—"}
+                          {dateVal ? formatDateKolkata(dateVal) : "—"}
                           {row.category && row.item ? ` · ${row.category}` : ""}
                           {row.location ? ` · ${row.location}` : ""}
                         </span>
