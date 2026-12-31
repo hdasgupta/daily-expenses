@@ -5,7 +5,6 @@
  */
 
 import ExcelJS from "exceljs";
-import { embedNativeBarChartIntoXlsx } from "./excelNativeChart.js";
 import { runDashboardReport } from "./dashboardReportService.js";
 import {
   THIN_BORDER,
