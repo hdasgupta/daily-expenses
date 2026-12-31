@@ -1461,8 +1461,6 @@ export default function DietChart({ user } = {}) {
   const dietMealsRef = useRef(null);
   const triggerDateSwipe = useSwipeTransition(date, dietMealsRef);
   const [reloadTick, setReloadTick] = useState(0);
-  const load = useCallback(() => setReloadTick((t) => t + 1), []);
-
   useEffect(() => {
     if (!date || isOffline) {
       setRecentDishDaysAgo(new Map());
@@ -1498,6 +1496,8 @@ export default function DietChart({ user } = {}) {
       cancelled = true;
     };
   }, [date, locationId, isOffline, recipesMap, reloadTick]);
+
+  const load = useCallback(() => setReloadTick((t) => t + 1), []);
 
   const loadDietChartStockOuts = useCallback(async () => {
     let serverList = [];
