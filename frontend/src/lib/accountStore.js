@@ -37,6 +37,11 @@ function normalizeAccount(account) {
     fullName: account.fullName || account.full_name || account.name || "",
     role: String(account.role || "").trim(),
     permissions: Array.isArray(account.permissions) ? account.permissions : [],
+    allowedLocationIds: Array.isArray(account.allowedLocationIds)
+      ? account.allowedLocationIds.map(String)
+      : Array.isArray(account.allowed_location_ids)
+        ? account.allowed_location_ids.map(String)
+        : [],
   };
 }
 
@@ -98,6 +103,11 @@ export function upsertAccount(user, token) {
     fullName: user?.fullName || user?.full_name || user?.name || "",
     role: user?.role || "",
     permissions: user?.permissions || [],
+    allowedLocationIds: Array.isArray(user?.allowedLocationIds)
+      ? user.allowedLocationIds.map(String)
+      : Array.isArray(user?.allowed_location_ids)
+        ? user.allowed_location_ids.map(String)
+        : [],
   });
 
   if (!account) {
@@ -142,6 +152,11 @@ export function updateAccount(user, token = null) {
     fullName: user?.fullName || user?.full_name || user?.name || existing?.fullName || "",
     role: user?.role || existing?.role || "",
     permissions: user?.permissions || existing?.permissions || [],
+    allowedLocationIds: Array.isArray(user?.allowedLocationIds)
+      ? user.allowedLocationIds.map(String)
+      : Array.isArray(user?.allowed_location_ids)
+        ? user.allowed_location_ids.map(String)
+        : existing?.allowedLocationIds || [],
   });
 
   if (!account) {
@@ -203,6 +218,11 @@ export function saveOfflineSessionSnapshot(user, token) {
         fullName: user.fullName || user.full_name || user.name || "",
         role: String(user.role || "").trim(),
         permissions: Array.isArray(user.permissions) ? user.permissions : [],
+        allowedLocationIds: Array.isArray(user.allowedLocationIds)
+          ? user.allowedLocationIds.map(String)
+          : Array.isArray(user.allowed_location_ids)
+            ? user.allowed_location_ids.map(String)
+            : [],
       },
       savedAt: Date.now(),
     };

@@ -35,7 +35,45 @@ export function getGlobalLocationFilter() {
   }
 }
 
-export function setGlobalLocationFilter(nextValue) {
+function getUserLocationStorageKey(userId) {
+  const clean = String(userId ?? "").trim();
+  return clean ? `${GLOBAL_LOCATION_STORAGE_KEY}:user:${clean}` : "";
+}
+
+export function getUserSavedLocationFilter(userId) {
+  if (typeof window === "undefined") {
+    return { id: "", name: "All", isLocked: false };
+  }
+  const key = getUserLocationStorageKey(userId);
+  if (!key) return { id: "", name: "All", isLocked: false };
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return { id: "", name: "All", isLocked: false };
+    return normalizeFilter(JSON.parse(raw));
+  } catch {
+    return { id: "", name: "All", isLocked: false };
+  }
+}
+
+export function setUserSavedLocationFilter(userId, nextValue) {
+  const normalized = normalizeFilter(nextValue);
+  if (typeof window !== "undefined") {
+    const key = getUserLocationStorageKey(userId);
+    if (key) {
+      try {
+        window.localStorage.setItem(
+          key,
+          JSON.stringify({ id: normalized.id, name: normalized.name }),
+        );
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }
+  return normalized;
+}
+
+export function setGlobalLocationFilter(nextValue, options = {}) {
   const normalized = normalizeFilter(nextValue);
   if (typeof window !== "undefined") {
     try {
@@ -45,6 +83,9 @@ export function setGlobalLocationFilter(nextValue) {
       );
     } catch {
       // ignore storage errors
+    }
+    if (options?.userId != null && String(options.userId).trim()) {
+      setUserSavedLocationFilter(options.userId, normalized);
     }
     try {
       window.dispatchEvent(

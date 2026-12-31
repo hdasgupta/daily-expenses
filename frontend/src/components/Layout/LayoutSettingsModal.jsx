@@ -77,7 +77,7 @@ export default function LayoutSettingsModal({
                   aria-selected={!globalLocation.isLocked}
                   className={`settings-location-tab${!globalLocation.isLocked ? " active" : ""}`}
                   onClick={() => {
-                    setGlobalLocationFilter({ id: "", name: "All" });
+                    setGlobalLocationFilter({ id: "", name: "All" }, { userId: user?.id });
                   }}
                 >
                   All
@@ -97,7 +97,7 @@ export default function LayoutSettingsModal({
                     className={`settings-location-tab${isSelected ? " active" : ""}`}
                     onClick={() => {
                       if (isSingleRestricted) return;
-                      setGlobalLocationFilter({ id: locIdStr, name: loc.name });
+                      setGlobalLocationFilter({ id: locIdStr, name: loc.name }, { userId: user?.id });
                     }}
                   >
                     {loc.name}

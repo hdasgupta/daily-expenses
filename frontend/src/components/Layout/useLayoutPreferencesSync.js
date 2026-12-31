@@ -3,12 +3,13 @@
  * @description Hook managing settings modal state, UI preferences (animations, Raja, auto-update, pagination, gestures, haptics, collapsibility, minimal pages), and global location options.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HOLIDAY_THEME_CHANGED_EVENT } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isHapticsEnabled, setHapticsEnabled as applyHapticsEnabled } from "../../hooks/useHapticsPreference";
 import {
   getUserRestrictedLocationIds,
+  getUserSavedLocationFilter,
   setGlobalLocationFilter,
   useGlobalLocationFilter,
 } from "../../hooks/useGlobalLocationFilter";
@@ -91,15 +92,43 @@ export function useLayoutPreferencesSync({
   }, [hapticsEnabled]);
   const globalLocation = useGlobalLocationFilter();
   const [settingsLocations, setSettingsLocations] = useState([]);
+  const lastLocationUserIdRef = useRef(null);
+  const restrictedIdsKey = getUserRestrictedLocationIds(user).join(",");
 
   useEffect(() => {
-    if (!user) return undefined;
+    if (!user?.id) return undefined;
     let active = true;
-    const restrictedIds = getUserRestrictedLocationIds(user);
+    const currentUserId = String(user.id);
+    const userSwitched =
+      lastLocationUserIdRef.current !== null && lastLocationUserIdRef.current !== currentUserId;
+    lastLocationUserIdRef.current = currentUserId;
+
+    const restrictedIds = restrictedIdsKey ? restrictedIdsKey.split(",") : [];
+    const allowedSet = new Set(restrictedIds.map(String));
+
+    // Immediately restore or enforce location on account switch before network resolves
+    if (restrictedIds.length === 1) {
+      const singleId = String(restrictedIds[0]);
+      if (!globalLocation.isLocked || String(globalLocation.id) !== singleId) {
+        setGlobalLocationFilter({
+          id: singleId,
+          name: user?.locationName || user?.location_name || `Location #${singleId}`,
+        });
+      }
+    } else if (userSwitched) {
+      const savedForUser = getUserSavedLocationFilter(currentUserId);
+      const validSaved =
+        savedForUser.isLocked &&
+        (allowedSet.size === 0 || allowedSet.has(String(savedForUser.id)))
+          ? savedForUser
+          : { id: "", name: "All" };
+      setGlobalLocationFilter(validSaved);
+    }
+
     api("/marketing-locations", { silent: true })
       .then((res) => {
+        if (!active) return;
         const allList = Array.isArray(res) ? res : [];
-        const allowedSet = new Set(restrictedIds.map(String));
         const list =
           allowedSet.size > 0
             ? allList.filter((loc) => allowedSet.has(String(loc.id)))
@@ -117,22 +146,26 @@ export function useLayoutPreferencesSync({
             user?.locationName ||
             user?.location_name ||
             `Location #${singleId}`;
-          if (!globalLocation.isLocked || String(globalLocation.id) !== singleId) {
-            setGlobalLocationFilter({ id: singleId, name: singleName });
-          }
+          setGlobalLocationFilter({ id: singleId, name: singleName });
           return;
         }
 
-        if (globalLocation.isLocked) {
-          if (allowedSet.size > 0 && !allowedSet.has(String(globalLocation.id))) {
-            setGlobalLocationFilter({ id: "", name: "All" });
+        const activeFilter = userSwitched
+          ? getUserSavedLocationFilter(currentUserId)
+          : globalLocation;
+        if (activeFilter.isLocked) {
+          if (allowedSet.size > 0 && !allowedSet.has(String(activeFilter.id))) {
+            setGlobalLocationFilter({ id: "", name: "All" }, { userId: currentUserId });
             return;
           }
           const matched = effectiveList.find(
-            (loc) => String(loc.id) === String(globalLocation.id),
+            (loc) => String(loc.id) === String(activeFilter.id),
           );
-          if (matched && matched.name && matched.name !== globalLocation.name) {
-            setGlobalLocationFilter({ id: String(matched.id), name: matched.name });
+          if (matched && matched.name && matched.name !== activeFilter.name) {
+            setGlobalLocationFilter(
+              { id: String(matched.id), name: matched.name },
+              { userId: currentUserId },
+            );
           }
         }
       })
@@ -140,7 +173,7 @@ export function useLayoutPreferencesSync({
     return () => {
       active = false;
     };
-  }, [user?.id, settingsOpen]);
+  }, [user?.id, restrictedIdsKey, settingsOpen]);
   const [collapsibleEnabled, setCollapsibleEnabled] = useState(() => {
     try {
       return window.localStorage.getItem("ui:collapsible_enabled") !== "false";
