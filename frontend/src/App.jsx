@@ -377,6 +377,19 @@ export default function App() {
         setPath(fallback);
       }
     }
+
+    // Refresh /auth/me silently so updated allowedLocationIds / role / permissions apply immediately without page refresh
+    if (typeof navigator === "undefined" || navigator.onLine !== false) {
+      api("/auth/me", { silent: true })
+        .then((freshUser) => {
+          if (!freshUser || getActiveAccountId() !== nextAccount.id) return;
+          updateAccount(freshUser, nextAccount.token);
+          setAccounts(getAccounts());
+          setRawMe(freshUser);
+          setUser(normalizeUser(freshUser));
+        })
+        .catch(() => {});
+    }
   };
 
   const addAccount = () => {
