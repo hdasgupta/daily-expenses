@@ -54,6 +54,7 @@ import Pagination from "../../components/Pagination/Pagination";
 import { useSwipePagination } from "../../hooks/useSwipePagination";
 import Modal from "../../components/Modal/Modal";
 import ProofViewer from "../../components/ProofViewer/ProofViewer";
+import ReportDrilldownDrawer from "./ReportDrilldownDrawer";
 import { formatDateKolkata, todayKolkata } from "../../utils/dates.js";
 import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 
@@ -676,6 +677,7 @@ export default function Reports({ user, navigate }) {
   const [showChart, setShowChart] = useState(true);
 
   const [proofViewer, setProofViewer] = usePersistedModalState("proofViewer", null);
+  const [drilldownDrawer, setDrilldownDrawer] = useState(null);
   const [marketingItemsModalRow, setMarketingItemsModalRow] = useState(null);
   const [commentModalRow, setCommentModalRow] = useState(null);
   const [shareModalRow, setShareModalRow] = useState(null);
@@ -876,22 +878,25 @@ export default function Reports({ user, navigate }) {
       filterChips.push({ label: "Survivors", value: names.join(", ") });
     }
 
+    const drawerPayload = {
+      config: activeConfig,
+      groupBy,
+      groupValues,
+      groupChips,
+      filterChips,
+      groupTotal: row?.total ?? 0,
+    };
+    setDrilldownDrawer(drawerPayload);
+  };
+
+  const handleOpenFullDrilldownPage = (drawerPayload) => {
+    if (!drawerPayload || typeof navigate !== "function") return;
     try {
-      sessionStorage.setItem(
-        REPORT_DRILLDOWN_PAYLOAD_KEY,
-        JSON.stringify({
-          config: activeConfig,
-          groupBy,
-          groupValues,
-          groupChips,
-          filterChips,
-          groupTotal: row?.total ?? 0,
-        }),
-      );
+      sessionStorage.setItem(REPORT_DRILLDOWN_PAYLOAD_KEY, JSON.stringify(drawerPayload));
       sessionStorage.setItem(
         REPORT_RETURN_STATE_KEY,
         JSON.stringify({
-          config: activeConfig,
+          config: drawerPayload.config || lastRunConfigRef.current || config,
           result,
           showChart,
           reportPage,
@@ -904,7 +909,7 @@ export default function Reports({ user, navigate }) {
     } catch {
       // ignore storage errors
     }
-
+    setDrilldownDrawer(null);
     navigate("/report/drilldown");
   };
 
@@ -2882,6 +2887,12 @@ export default function Reports({ user, navigate }) {
           : null}
       </Modal>
 
+      <ReportDrilldownDrawer
+        payload={drilldownDrawer}
+        onClose={() => setDrilldownDrawer(null)}
+        onOpenProof={(proof) => setProofViewer(proof)}
+        onOpenFullPage={handleOpenFullDrilldownPage}
+      />
       <ProofViewer
         expenseId={proofViewer?.expenseId || null}
         url={proofViewer?.url || ""}
