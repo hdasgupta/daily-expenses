@@ -195,7 +195,7 @@ export const FEATURE_KNOWLEDGE = [
   },
   {
     id: "recipe_master_list",
-    title: "Recipe Master & Recipe List",
+    title: "Recipe Master & Diet Chart",
     keywords: [
       "recipe master",
       "recipe list",

@@ -86,7 +86,7 @@ export const navItems = [
   {
     group: "Diet Chart",
     path: "/diet-chart",
-    label: "Diet Chart",
+    label: "Daily Diet",
     icon: Utensils,
     permission: "add-expense",
   },
@@ -108,7 +108,7 @@ export const navItems = [
   {
     group: "Diet Chart",
     path: "/diet-chart-excel",
-    label: "Recipe List",
+    label: "Diet Chart",
     icon: FileSpreadsheet,
     permission: "add-expense",
     managerOrAdminOnly: true,

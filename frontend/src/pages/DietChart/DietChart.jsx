@@ -2601,7 +2601,7 @@ export default function DietChart({ user } = {}) {
     const locName = locationId
       ? locations.find((l) => String(l.id) === String(locationId))?.name || "Selected location"
       : "All locations";
-    const lines = [`*Diet Chart — ${formatLongDateWithWeekday(date)}*`, `Location: ${locName}`, ""];
+    const lines = [`*Daily Diet — ${formatLongDateWithWeekday(date)}*`, `Location: ${locName}`, ""];
     for (const m of meals) {
       const mealEntries = entries.filter((e) => e.meal === m);
       if (!mealEntries.length) continue;
@@ -2776,7 +2776,7 @@ export default function DietChart({ user } = {}) {
     >
       <div className="page-heading">
         <div>
-          <h1>Diet Chart</h1>
+          <h1>Daily Diet</h1>
           <p>Plan meals independently for each date using your reusable recipe library.</p>
         </div>
         <div className="form-actions">
@@ -2927,7 +2927,7 @@ export default function DietChart({ user } = {}) {
                   className="diet-secondary whatsapp-share-btn"
                   disabled={loading || !entries.length}
                   onClick={handleShareMenuWhatsApp}
-                  title="Share today's Diet Chart menu on WhatsApp"
+                  title="Share today's Daily Diet menu on WhatsApp"
                 >
                   <WhatsAppIcon size={15} />
                   WhatsApp

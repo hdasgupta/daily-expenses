@@ -146,9 +146,9 @@ export const FAQ_ITEMS = [
   {
     id: "diet-2",
     category: "Diet & Recipes",
-    question: "What is the difference between Recipe Master, Recipe List, and Diet Chart?",
+    question: "What is the difference between Recipe Master, Diet Chart, and Daily Diet?",
     answer:
-      "• **Diet Chart** plans daily meals by location and date.\n• **Recipe Master** is the searchable catalog of all 1,862 recipes.\n• **Recipe List** (`/diet-chart-excel`) exports planned recipes for periods like *This Week*, *Next Week*, *This Month*, or *Last 30 Days* as Excel or HTML.",
+      "• **Daily Diet** plans daily meals by location and date.\n• **Recipe Master** is the searchable catalog of all 1,862 recipes.\n• **Diet Chart** (`/diet-chart-excel`) exports planned recipes for periods like *This Week*, *Next Week*, *This Month*, or *Last 30 Days* as Excel or HTML.",
   },
   {
     id: "diet-3",

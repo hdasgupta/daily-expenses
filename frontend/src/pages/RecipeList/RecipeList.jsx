@@ -392,10 +392,10 @@ export default function RecipeList() {
         <div>
           <h1 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <FileSpreadsheet size={22} />
-            Recipe List
+            Diet Chart
           </h1>
           <p>
-            Download an offline interactive HTML recipe list with clickable Recipe Details and
+            Download an offline interactive HTML diet chart with clickable Recipe Details and
             Actual/Planned Stock-Out popups.
           </p>
         </div>
