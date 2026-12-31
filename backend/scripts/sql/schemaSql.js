@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS public.expenses (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS last_opened_path TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS allowed_location_ids BIGINT[] DEFAULT ARRAY[]::BIGINT[];
 ALTER TABLE public.expenses ADD COLUMN IF NOT EXISTS location_id BIGINT;
 CREATE TABLE IF NOT EXISTS public.expense_shares (
   id BIGSERIAL PRIMARY KEY,

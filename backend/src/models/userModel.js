@@ -1,20 +1,40 @@
 /**
  * @file backend/src/models/userModel.js
  * @description Database data-access model for User Model.
- * @exports findUserWithPermissions, findByEmail, listUsers
+ * @exports ensureUserLocationColumn, findUserWithPermissions, findByEmail, listUsers
  */
 
 import { q } from "../db/index.js";
 import { userSql } from "../../scripts/sql/userSql.js";
+
+let locationColEnsured = false;
+export async function ensureUserLocationColumn() {
+  if (locationColEnsured) return;
+  try {
+    await q(
+      "ALTER TABLE public.users ADD COLUMN IF NOT EXISTS allowed_location_ids BIGINT[] DEFAULT ARRAY[]::BIGINT[]",
+    );
+    locationColEnsured = true;
+  } catch {
+    // Ignore if already exists or insufficient DDL privileges; queries will proceed.
+    locationColEnsured = true;
+  }
+}
+
 export async function findUserWithPermissions(id) {
+  await ensureUserLocationColumn();
   const result = await q(userSql.findById, [id]);
   return result.rows[0] || null;
 }
+
 export async function findByEmail(email) {
+  await ensureUserLocationColumn();
   const result = await q(userSql.findByEmail, [email]);
   return result.rows[0] || null;
 }
+
 export async function listUsers({ page, pageSize, search, sortColumn, sortDirection }) {
+  await ensureUserLocationColumn();
   const sortMap = {
     full_name: "u.full_name",
     email: "u.email",

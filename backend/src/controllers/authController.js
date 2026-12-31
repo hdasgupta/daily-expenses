@@ -37,6 +37,9 @@ export function meController(req, res) {
     email: req.user.email,
     role: req.user.role,
     permissions: req.user.permissions,
+    allowedLocationIds: Array.isArray(req.user.allowed_location_ids)
+      ? req.user.allowed_location_ids.map(String)
+      : [],
     lastOpenedPath: req.user.last_opened_path || null,
   });
 }

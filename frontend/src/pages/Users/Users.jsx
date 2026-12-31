@@ -7,7 +7,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
-import { ChevronDown, ChevronRight, Edit3, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Edit3, MapPin, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../../lib/api";
 import Pagination from "../../components/Pagination/Pagination";
 import PasswordField from "../../components/PasswordField/PasswordField";
@@ -23,6 +23,7 @@ const emptyForm = {
   password: "",
   confirmPassword: "",
   isDisabled: false,
+  allowedLocationIds: [],
 };
 
 export default function Users() {
@@ -38,6 +39,7 @@ export default function Users() {
     dataKey: rows,
   });
   const [roles, setRoles] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [formCollapsed, setFormCollapsed] = useCollapsibleState("add-user", false);
@@ -64,6 +66,9 @@ export default function Users() {
   useEffect(() => {
     api("/roles", { loadingMessage: "Loading roles…" })
       .then(setRoles)
+      .catch(() => {});
+    api("/marketing-locations", { silent: true })
+      .then((res) => setLocations(Array.isArray(res) ? res : []))
       .catch(() => {});
   }, []);
   useEffect(() => {
@@ -172,6 +177,45 @@ export default function Users() {
               confirmRequired={Boolean(form.password) || !editingId}
               label={editingId ? "New password (optional)" : "Password"}
             />
+            <div className="form-field-group" style={{ display: "grid", gap: 6 }}>
+              <span style={{ fontSize: "0.86rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                <MapPin size={14} /> Allowed Locations
+              </span>
+              <small style={{ color: "var(--muted)", fontSize: "0.76rem" }}>
+                Leave unrestricted for All locations. Selecting 1 location locks it by default in Settings.
+              </small>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                <button
+                  type="button"
+                  className={!form.allowedLocationIds?.length ? "primary" : "secondary"}
+                  style={{ padding: "5px 10px", fontSize: "0.78rem", minHeight: 32 }}
+                  onClick={() => setForm({ ...form, allowedLocationIds: [] })}
+                >
+                  All (Unrestricted)
+                </button>
+                {locations.map((loc) => {
+                  const idStr = String(loc.id);
+                  const selected = (form.allowedLocationIds || []).includes(idStr);
+                  return (
+                    <button
+                      key={idStr}
+                      type="button"
+                      className={selected ? "primary" : "secondary"}
+                      style={{ padding: "5px 10px", fontSize: "0.78rem", minHeight: 32 }}
+                      onClick={() => {
+                        const prev = form.allowedLocationIds || [];
+                        const next = selected
+                          ? prev.filter((x) => x !== idStr)
+                          : [...prev, idStr];
+                        setForm({ ...form, allowedLocationIds: next });
+                      }}
+                    >
+                      {loc.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <label className="check-row">
               <input
                 type="checkbox"
@@ -219,6 +263,16 @@ export default function Users() {
               <span>
                 {row.email} · {row.role} {row.is_disabled ? "· Disabled" : ""}
               </span>
+              {Array.isArray(row.allowed_location_ids) && row.allowed_location_ids.length > 0 ? (
+                <span style={{ fontSize: "0.76rem", color: "var(--primary)", fontWeight: 600 }}>
+                  Locations:{" "}
+                  {row.allowed_location_ids
+                    .map((lid) => locations.find((l) => String(l.id) === String(lid))?.name || `#${lid}`)
+                    .join(", ")}
+                </span>
+              ) : (
+                <span style={{ fontSize: "0.74rem", color: "var(--muted)" }}>Locations: All</span>
+              )}
             </div>
             <div className="row-actions">
               <button
@@ -233,6 +287,9 @@ export default function Users() {
                     password: "",
                     confirmPassword: "",
                     isDisabled: row.is_disabled,
+                    allowedLocationIds: Array.isArray(row.allowed_location_ids)
+                      ? row.allowed_location_ids.map(String)
+                      : [],
                   });
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}

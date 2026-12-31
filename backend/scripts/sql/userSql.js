@@ -13,6 +13,7 @@ export const userSql = {
       u.password_hash,
       u.is_disabled,
       u.last_opened_path,
+      COALESCE(u.allowed_location_ids, ARRAY[]::BIGINT[]) AS allowed_location_ids,
       r.name AS role,
       COALESCE(
         ARRAY_AGG(p.code ORDER BY p.code)
@@ -38,6 +39,7 @@ export const userSql = {
       u.password_hash,
       u.is_disabled,
       u.last_opened_path,
+      COALESCE(u.allowed_location_ids, ARRAY[]::BIGINT[]) AS allowed_location_ids,
       r.name AS role,
       COALESCE(
         ARRAY_AGG(p.code ORDER BY p.code)
@@ -72,6 +74,7 @@ export const userSql = {
       u.email,
       r.name AS role,
       u.is_disabled,
+      COALESCE(u.allowed_location_ids, ARRAY[]::BIGINT[]) AS allowed_location_ids,
       u.created_at
     FROM public.users u
     JOIN public.roles r
@@ -89,22 +92,24 @@ export const userSql = {
       full_name,
       email,
       password_hash,
-      role_id
+      role_id,
+      allowed_location_ids
     )
     SELECT
       $1,
       $2,
       $3,
-      id
+      id,
+      COALESCE($5::bigint[], ARRAY[]::bigint[])
     FROM public.roles
     WHERE name = $4
-    RETURNING id, full_name, email, role_id
+    RETURNING id, full_name, email, role_id, allowed_location_ids
   `,
 
   roleByName: "SELECT id FROM public.roles WHERE name=$1",
 
   update:
-    "UPDATE public.users SET full_name=$1,email=$2,role_id=$3,is_disabled=$4,updated_at=now() WHERE id=$5",
+    "UPDATE public.users SET full_name=$1,email=$2,role_id=$3,is_disabled=$4,allowed_location_ids=COALESCE($5::bigint[], ARRAY[]::bigint[]),updated_at=now() WHERE id=$6",
 
   updatePassword: "UPDATE public.users SET password_hash=$1,updated_at=now() WHERE id=$2",
 

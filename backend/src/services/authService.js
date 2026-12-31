@@ -26,6 +26,9 @@ export async function login(email, password) {
       email: user.email,
       role: user.role,
       permissions: user.permissions,
+      allowedLocationIds: Array.isArray(user.allowed_location_ids)
+        ? user.allowed_location_ids.map(String)
+        : [],
     },
   };
 }
