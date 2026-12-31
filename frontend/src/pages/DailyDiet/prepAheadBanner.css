@@ -1,0 +1,241 @@
+.prep-ahead-strip {
+  margin-top: 14px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, #6366f1 38%, var(--line));
+  background: color-mix(in srgb, #6366f1 8%, var(--card));
+  overflow: hidden;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.prep-ahead-strip.is-all-done {
+  border-color: color-mix(in srgb, #16a34a 42%, var(--line));
+  background: color-mix(in srgb, #16a34a 8%, var(--card));
+}
+
+.prep-ahead-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.prep-ahead-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.prep-ahead-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, #6366f1 18%, var(--card));
+  color: #4f46e5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dark .prep-ahead-icon {
+  color: #a5b4fc;
+}
+
+.prep-ahead-strip.is-all-done .prep-ahead-icon {
+  background: color-mix(in srgb, #16a34a 18%, var(--card));
+  color: #15803d;
+}
+
+.dark .prep-ahead-strip.is-all-done .prep-ahead-icon {
+  color: #86efac;
+}
+
+.prep-ahead-title-block {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.prep-ahead-title-block strong {
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+
+.prep-ahead-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.prep-ahead-toggle-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.prep-ahead-count-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #6366f1 16%, var(--card));
+  color: #4338ca;
+  border: 1px solid color-mix(in srgb, #6366f1 35%, var(--line));
+}
+
+.dark .prep-ahead-count-pill {
+  color: #c7d2fe;
+}
+
+.prep-ahead-count-pill.is-done {
+  background: color-mix(in srgb, #16a34a 16%, var(--card));
+  color: #15803d;
+  border-color: color-mix(in srgb, #16a34a 40%, var(--line));
+}
+
+.dark .prep-ahead-count-pill.is-done {
+  color: #86efac;
+}
+
+.prep-ahead-body {
+  padding: 0 12px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.prep-ahead-list {
+  display: grid;
+  gap: 6px;
+}
+
+.prep-ahead-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: opacity 0.14s ease, border-color 0.14s ease;
+}
+
+.prep-ahead-row.is-done {
+  opacity: 0.65;
+}
+
+.prep-ahead-check {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 6px;
+  border: 1.5px solid var(--line);
+  background: var(--soft);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.prep-ahead-check.is-done {
+  border-color: #16a34a;
+  background: #16a34a;
+}
+
+.prep-ahead-row-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.prep-ahead-row-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.prep-ahead-ing-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.prep-ahead-row.is-done .prep-ahead-ing-name {
+  text-decoration: line-through;
+}
+
+.prep-ahead-kind-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 700;
+}
+
+.prep-ahead-kind-pill.kind-soak {
+  background: color-mix(in srgb, #0284c7 15%, var(--card));
+  color: #0369a1;
+}
+
+.dark .prep-ahead-kind-pill.kind-soak {
+  color: #7dd3fc;
+}
+
+.prep-ahead-kind-pill.kind-thaw {
+  background: color-mix(in srgb, #0891b2 15%, var(--card));
+  color: #0e7490;
+}
+
+.dark .prep-ahead-kind-pill.kind-thaw {
+  color: #67e8f9;
+}
+
+.prep-ahead-kind-pill.kind-ferment {
+  background: color-mix(in srgb, #d97706 16%, var(--card));
+  color: #b45309;
+}
+
+.dark .prep-ahead-kind-pill.kind-ferment {
+  color: #fcd34d;
+}
+
+.prep-ahead-dishes {
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.prep-ahead-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.prep-ahead-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}

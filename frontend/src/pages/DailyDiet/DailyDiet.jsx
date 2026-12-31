@@ -53,6 +53,7 @@ import { formatInventoryAmount } from "../../lib/inventoryFormat";
 import WhatsAppIcon from "../../components/WhatsAppIcon/WhatsAppIcon";
 import RecipeYouTubeVideo from "../../components/RecipeYouTubeVideo/RecipeYouTubeVideo";
 import KitchenModeView from "./KitchenModeView";
+import PrepAheadBanner from "./PrepAheadBanner";
 import {
   describeAutoMatchReason,
   fetchLocationsWithGps,
@@ -3497,6 +3498,16 @@ export default function DietChart({ user } = {}) {
             })}
           </div>
         )}
+        <PrepAheadBanner
+          date={date}
+          locationId={locationId}
+          recipesMap={recipesMap}
+          resolveEntryRecipe={resolveEntryRecipe}
+          isOffline={isOffline}
+          onJumpToTomorrow={(nextIso) =>
+            triggerDateSwipe("next", () => setDate(nextIso))
+          }
+        />
       </div>
       {addingPresence.mounted && (
         <div
