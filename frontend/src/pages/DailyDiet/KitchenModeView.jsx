@@ -6,6 +6,7 @@
 import React from "react";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   Check,
   CheckCircle2,
   ChefHat,
@@ -19,7 +20,7 @@ import { KITCHEN_MEALS, cleanNum, useKitchenModeData } from "./useKitchenModeDat
 import "./kitchenMode.css";
 
 export default function KitchenModeView(props) {
-  const { isSelectedDateLocked, isOffline } = props;
+  const { isSelectedDateLocked, isOffline, isProtectedForEditor, onReplaceRecipe } = props;
   const {
     prefillMode,
     setPrefillMode,
@@ -143,15 +144,31 @@ export default function KitchenModeView(props) {
                             </span>
                           )}
                         </div>
-                        {!isSelectedDateLocked && pendingInBlock.length > 0 ? (
-                          <button
-                            type="button"
-                            className="kitchen-mode-select-all-btn"
-                            onClick={() => toggleAllForRecipe(block)}
-                          >
-                            {allBlockChecked ? "Uncheck All" : "Check All"}
-                          </button>
-                        ) : null}
+                        <div className="kitchen-mode-recipe-actions">
+                          {!isSelectedDateLocked &&
+                          block.loggedCount === 0 &&
+                          typeof onReplaceRecipe === "function" &&
+                          !(typeof isProtectedForEditor === "function" && isProtectedForEditor(block.entry)) ? (
+                            <button
+                              type="button"
+                              className="kitchen-mode-replace-btn"
+                              title={`Replace ${block.recipeName}`}
+                              aria-label={`Replace ${block.recipeName}`}
+                              onClick={() => onReplaceRecipe(block.entry, block.resolved)}
+                            >
+                              <ArrowLeftRight size={15} />
+                            </button>
+                          ) : null}
+                          {!isSelectedDateLocked && pendingInBlock.length > 0 ? (
+                            <button
+                              type="button"
+                              className="kitchen-mode-select-all-btn"
+                              onClick={() => toggleAllForRecipe(block)}
+                            >
+                              {allBlockChecked ? "Uncheck All" : "Check All"}
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
 
                       {!block.rows.length ? (

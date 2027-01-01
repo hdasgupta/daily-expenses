@@ -3277,6 +3277,8 @@ export default function DietChart({ user } = {}) {
             dietChartStockOuts={dietChartStockOuts}
             isSelectedDateLocked={isSelectedDateLocked}
             isOffline={isOffline}
+            isProtectedForEditor={isProtectedForEditor}
+            onReplaceRecipe={openSwapPicker}
             onStockOutSubmitted={async () => {
               await Promise.all([
                 loadDietChartStockOuts(),

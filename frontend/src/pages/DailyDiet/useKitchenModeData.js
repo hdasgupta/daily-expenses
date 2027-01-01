@@ -56,6 +56,8 @@ export function useKitchenModeData({
         if (!recipeName) continue;
         out.push({
           entryId: String(entry.id),
+          entry,
+          resolved,
           meal: m,
           recipeName,
           servings: Number(entry.servings || resolved?.servings || 2),

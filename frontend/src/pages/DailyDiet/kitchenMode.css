@@ -403,3 +403,29 @@
   padding: 0 16px;
   font-weight: 700;
 }
+
+.kitchen-mode-recipe-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.kitchen-mode-replace-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.kitchen-mode-replace-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
