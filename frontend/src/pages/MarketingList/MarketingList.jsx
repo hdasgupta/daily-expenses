@@ -1489,9 +1489,10 @@ export default function MarketingList({ user, navigate }) {
   const paginationEnabled = usePaginationEnabled();
   const [marketModePref, setMarketModePref] = useState(() => {
     try {
-      return localStorage.getItem("marketing_list_market_mode_v1") === "1";
+      const saved = localStorage.getItem("marketing_list_market_mode_v1");
+      return saved === null ? true : saved === "1";
     } catch {
-      return false;
+      return true;
     }
   });
   const marketMode = isTodaySelected && marketModePref;
