@@ -2435,7 +2435,7 @@ export default function MarketingList({ user, navigate }) {
 
   const canSelectMarketingItems = true;
 
-  const canShowSelectionControls = pendingFilteredRows.length > 0;
+  const canShowSelectionControls = !marketMode && pendingFilteredRows.length > 0;
 
   const selectionControls = (position) =>
     canShowSelectionControls ? (
