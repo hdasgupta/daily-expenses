@@ -1,8 +1,12 @@
 /**
  * @file frontend/scripts/detect-affected-roles.mjs
- * @description Computes the minimal list of Android APK flavors affected by a git diff (or manual workflow_dispatch input).
+ * @description Computes the minimal list of Android APK flavors affected by a git diff
+ *              (including role-wise dependency changes in role-dependencies.json / package.json)
+ *              or manual workflow_dispatch input.
  */
 
+import fs from "node:fs";
+import path from "node:path";
 import { execSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -18,6 +22,7 @@ const ROLE_META = {
 };
 
 const PAGE_ROLE_MAP = {
+  RequestRecipe: ["universal", "guest"],
   RecipeRequest: ["universal", "guest"],
   MarketingList: ["universal", "admin", "manager", "editor"],
   Expense: ["universal", "admin", "manager", "editor"],
@@ -29,34 +34,97 @@ const PAGE_ROLE_MAP = {
   AuditPack: ["universal", "admin", "manager", "reviewer"],
   SurvivorMonthlyReport: ["universal", "admin", "manager", "reviewer"],
   PriceTrend: ["universal", "admin", "manager", "reviewer"],
-  OrderFrequency: ["universal", "admin", "manager", "reviewer"],
-  RecipeFrequency: ["universal", "admin", "manager", "reviewer"],
+  OrderUsage: ["universal", "admin", "manager", "reviewer"],
+  IngredientUsage: ["universal", "admin", "manager", "reviewer"],
+  DietCost: ["universal", "admin", "manager", "reviewer"],
   PeriodicalDietCost: ["universal", "admin", "manager", "reviewer"],
-  MarketingVsRecipe: ["universal", "admin", "manager", "reviewer"],
-  StockOutVariance: ["universal", "admin", "manager", "reviewer"],
+  PeriodicalDietCostDrilldown: ["universal", "admin", "manager", "reviewer"],
+  DietAndStock: ["universal", "admin", "manager", "reviewer"],
+  PlannedVsActual: ["universal", "admin", "manager", "reviewer"],
+  StockCoverage: ["universal", "admin", "manager", "reviewer"],
+  SevenDayStockCoverage: ["universal", "admin", "manager", "reviewer"],
   Inventory: ["universal", "admin", "manager"],
+  DailyDiet: ["universal", "admin", "manager"],
   DietChart: ["universal", "admin", "manager"],
   RecipeMaster: ["universal", "admin", "manager"],
-  RecipeList: ["universal", "admin", "manager"],
-  AddItem: ["universal", "admin", "manager"],
-  AddUnit: ["universal", "admin", "manager"],
-  AddSurvivor: ["universal", "admin", "manager"],
+  CategoriesItems: ["universal", "admin", "manager"],
+  Units: ["universal", "admin", "manager"],
+  Survivors: ["universal", "admin", "manager"],
   MarketingLocations: ["universal", "admin", "manager"],
+  Activities: ["universal", "admin", "manager"],
   JobStatus: ["universal", "admin", "manager"],
+  ApprovalQueue: ["universal", "admin", "manager"],
   Roles: ["universal", "admin"],
   PageAccess: ["universal", "admin"],
+  MinimalPages: ["universal", "admin"],
   BulkUpload: ["universal", "admin"],
-  BulkUploadCategoriesItems: ["universal", "admin"],
-  BulkUploadExpenses: ["universal", "admin"],
   Holidays: ["universal", "admin"],
   IngredientMappings: ["universal", "admin"],
   SimilarItems: ["universal", "admin"],
-  StockOutReminderTimes: ["universal", "admin"],
-  DatabaseBackup: ["universal", "admin"],
-  AddUser: ["universal", "admin"],
+  ReminderTimes: ["universal", "admin"],
+  BackupAndRestore: ["universal", "admin"],
+  Users: ["universal", "admin"],
   Faq: ALL_ROLES,
   Login: ALL_ROLES,
 };
+
+function loadRoleDependencies() {
+  try {
+    const p = path.resolve(process.cwd(), "frontend/config/role-dependencies.json");
+    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, "utf8"));
+  } catch {
+    // fallback below
+  }
+  return null;
+}
+
+function resolveRolesForChangedPackages(changedPkgs = []) {
+  const cfg = loadRoleDependencies();
+  if (!cfg || !changedPkgs.length) return ALL_ROLES;
+  const sharedSet = new Set([
+    ...(cfg.shared?.npm || []),
+    ...(cfg.shared?.capacitorPlugins || []),
+  ]);
+  const affected = new Set();
+  for (const pkg of changedPkgs) {
+    if (sharedSet.has(pkg)) return ALL_ROLES;
+    let matchedAny = false;
+    for (const [role, entry] of Object.entries(cfg.roles || {})) {
+      const list = [...(entry.npm || []), ...(entry.capacitorPlugins || [])];
+      if (list.includes(pkg)) {
+        affected.add(role);
+        matchedAny = true;
+      }
+    }
+    if (!matchedAny) return ALL_ROLES;
+  }
+  return ALL_ROLES.filter((r) => affected.has(r));
+}
+
+function getDiffChangedPackages(filePath) {
+  const before = String(process.env.GITHUB_BEFORE || "").trim();
+  const sha = String(process.env.GITHUB_SHA || "HEAD").trim();
+  const zeroSha = "0000000000000000000000000000000000000000";
+  const range = before && before !== zeroSha ? `${before}..${sha}` : "HEAD~1..HEAD";
+  try {
+    const diff = execSync(`git diff -U0 ${range} -- "${filePath}"`, {
+      cwd: process.env.GITHUB_WORKSPACE || process.cwd(),
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    const pkgs = new Set();
+    for (const line of diff.split(/\r?\n/)) {
+      if (!/^[+-]\s*"/.test(line) || line.startsWith("+++") || line.startsWith("---")) continue;
+      const m = line.match(/"(@?[a-z0-9._-]+(?:\/[a-z0-9._-]+)?)"\s*:/i);
+      if (m && !["dependencies", "devDependencies", "scripts", "shared", "roles", "npm", "capacitorPlugins"].includes(m[1])) {
+        pkgs.add(m[1]);
+      }
+    }
+    return [...pkgs];
+  } catch {
+    return [];
+  }
+}
 
 function isIgnoredFile(file) {
   return /\.(md|txt)$/i.test(file) || /(^|\/)\.gitignore$/i.test(file);
@@ -87,6 +155,14 @@ export function resolveRolesForFiles(files = []) {
       continue;
     }
 
+    // Role-wise dependency files: map changed packages to affected roles
+    if (file === "frontend/package.json" || file === "frontend/package-lock.json" || file === "frontend/config/role-dependencies.json") {
+      const changedPkgs = getDiffChangedPackages(file);
+      const depRoles = resolveRolesForChangedPackages(changedPkgs);
+      for (const r of depRoles) affected.add(r);
+      continue;
+    }
+
     // RoleLogoBadge is only rendered in the 5 role-specific apps (universal has no badge)
     if (file.startsWith("frontend/src/components/RoleLogoBadge/")) {
       for (const r of ["admin", "manager", "editor", "guest", "reviewer"]) affected.add(r);
@@ -103,9 +179,19 @@ export function resolveRolesForFiles(files = []) {
       }
     }
 
-    // ProofViewer / gpayPdfMatcher are excluded from guest & reviewer
-    if (file.startsWith("frontend/src/components/ProofViewer/") || file === "frontend/src/lib/gpayPdfMatcher.js") {
+    // ProofViewer / gpayPdfMatcher / proofScanner are excluded from guest & reviewer
+    if (
+      file.startsWith("frontend/src/components/ProofViewer/") ||
+      file === "frontend/src/lib/gpayPdfMatcher.js" ||
+      file === "frontend/src/lib/proofScanner.js"
+    ) {
       for (const r of ["universal", "admin", "manager", "editor"]) affected.add(r);
+      continue;
+    }
+
+    // BiometricGate is used by admin & manager (+ universal)
+    if (file === "frontend/src/lib/biometricGate.js") {
+      for (const r of ["universal", "admin", "manager"]) affected.add(r);
       continue;
     }
 

@@ -1,34 +1,45 @@
 /**
  * @file frontend/scripts/prune-role-bundle.mjs
- * @description Safely removes unused heavy vendor chunks, worker assets, and unallowed lazy page chunks from dist/ for role-specific Android APK builds.
+ * @description Safely removes unused heavy vendor chunks, worker assets, and unallowed lazy page chunks
+ *              from dist/ for role-specific Android APK builds using frontend/config/role-dependencies.json.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 
-const ROLE = String(process.env.VITE_APP_ROLE || "")
+const ROLE = String(process.env.VITE_APP_ROLE || "universal")
   .trim()
-  .toLowerCase();
+  .toLowerCase() || "universal";
 
-const ROLE_PRUNE_PATTERNS = {
-  // Guest only uses Request Recipe and filtered FAQ (no PDF viewer, no GPay matcher, no charts, no admin/entry pages).
+const roleDepsPath = path.resolve(process.cwd(), "config", "role-dependencies.json");
+const roleDeps = fs.existsSync(roleDepsPath) ? JSON.parse(fs.readFileSync(roleDepsPath, "utf8")) : null;
+const allowedNpm = new Set([
+  ...(roleDeps?.shared?.npm || []),
+  ...(roleDeps?.roles?.[ROLE]?.npm || []),
+]);
+
+const ROLE_PAGE_PRUNE_PATTERNS = {
   guest: [
-    /^pdf.worker/i,
-    /^pdf\.worker/i,
-    /^vendor-recharts-/i,
-    /^(AuditPack|Dashboard|DashboardDetail|DashboardDrilldown|DietChart|Expense|Inventory|MarketingList|MarketingVsRecipe|OrderFrequency|PageAccess|PeriodicalDietCost|PriceTrend|RecipeFrequency|RecipeList|RecipeMaster|ReportDrilldown|Reports|StockOutVariance|SurvivorMonthlyReport)-.*\.(js|css|map)$/i,
+    /^(Activities|ApprovalQueue|AuditPack|BackupAndRestore|BulkUpload|CategoriesItems|DailyDiet|Dashboard|DashboardDetail|DashboardDrilldown|DietAndStock|DietChart|DietCost|Expense|Holidays|IngredientMappings|IngredientUsage|Inventory|JobStatus|MarketingList|MarketingLocations|MinimalPages|OrderUsage|PageAccess|PeriodicalDietCost|PeriodicalDietCostDrilldown|PlannedVsActual|PriceTrend|RecipeMaster|ReminderTimes|ReportDrilldown|Reports|Roles|SevenDayStockCoverage|SimilarItems|StockCoverage|SurvivorMonthlyReport|Survivors|Units|Users)-.*\.(js|css|map)$/i,
   ],
-  // Reviewer uses Manipulation pages (some use Recharts) and filtered FAQ, but no PDF viewer/GPay matcher or Guest Request Recipe page.
   reviewer: [
-    /^pdf.worker/i,
-    /^pdf\.worker/i,
-    /^(AuditPack|Expense|Inventory|MarketingList|PageAccess|RecipeRequest)-.*\.(js|css|map)$/i,
+    /^(Activities|ApprovalQueue|BackupAndRestore|BulkUpload|CategoriesItems|DailyDiet|DietChart|Expense|Holidays|IngredientMappings|Inventory|JobStatus|MarketingList|MarketingLocations|MinimalPages|PageAccess|RecipeMaster|ReminderTimes|RequestRecipe|Roles|SimilarItems|Survivors|Units|Users)-.*\.(js|css|map)$/i,
+  ],
+  editor: [
+    /^(ApprovalQueue|AuditPack|BackupAndRestore|BulkUpload|Holidays|IngredientMappings|MinimalPages|PageAccess|ReminderTimes|RequestRecipe|Roles|SimilarItems|Users)-.*\.(js|css|map)$/i,
   ],
 };
 
-const patterns = ROLE_PRUNE_PATTERNS[ROLE];
-if (!patterns) {
-  console.log(`[prune-role-bundle] Role "${ROLE || "universal"}" keeps all vendor libraries and pages.`);
+const patterns = [...(ROLE_PAGE_PRUNE_PATTERNS[ROLE] || [])];
+if (roleDeps && !allowedNpm.has("pdfjs-dist")) {
+  patterns.push(/^pdf\.worker/i, /^vendor-pdf/i);
+}
+if (roleDeps && !allowedNpm.has("recharts")) {
+  patterns.push(/^vendor-recharts-/i);
+}
+
+if (!patterns.length) {
+  console.log(`[prune-role-bundle] Role "${ROLE}" keeps all vendor libraries and pages.`);
   process.exit(0);
 }
 
@@ -42,7 +53,6 @@ if (!fs.existsSync(assetsDir)) {
 const indexHtmlPath = path.join(distDir, "index.html");
 const indexHtml = fs.existsSync(indexHtmlPath) ? fs.readFileSync(indexHtmlPath, "utf8") : "";
 
-// Gather all static imports from entry chunks (index-*.js) so we never break module loading at startup.
 const entryFiles = fs
   .readdirSync(assetsDir, { withFileTypes: true })
   .filter((e) => e.isFile() && /^index-.*\.js$/i.test(e.name))
@@ -56,10 +66,8 @@ const removedNames = [];
 
 for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true })) {
   if (!entry.isFile()) continue;
-  const shouldCandidateRemove = patterns.some((re) => re.test(entry.name));
-  if (!shouldCandidateRemove) continue;
+  if (!patterns.some((re) => re.test(entry.name))) continue;
 
-  // Never remove a chunk statically imported by the entry bundle or referenced by <script> in index.html.
   const isStaticImportInEntry =
     entrySource.includes(`./${entry.name}`) || entrySource.includes(`/assets/${entry.name}`);
   const isScriptInHtml = new RegExp(`<script[^>]+${entry.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(indexHtml);
@@ -78,15 +86,11 @@ for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true })) {
   console.log(`[prune-role-bundle] Removed ${entry.name} (${(size / 1024).toFixed(1)} KB)`);
 }
 
-// Strip any <link rel="modulepreload"> or stylesheet links in dist/index.html that point to removed files.
 if (removedNames.length > 0 && indexHtml) {
   let updatedHtml = indexHtml;
   for (const name of removedNames) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    updatedHtml = updatedHtml.replace(
-      new RegExp(`\\s*<link[^>]+${escaped}[^>]*>`, "gi"),
-      "",
-    );
+    updatedHtml = updatedHtml.replace(new RegExp(`\\s*<link[^>]+${escaped}[^>]*>`, "gi"), "");
   }
   if (updatedHtml !== indexHtml) {
     fs.writeFileSync(indexHtmlPath, updatedHtml, "utf8");

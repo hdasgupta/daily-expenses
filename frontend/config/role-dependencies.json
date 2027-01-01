@@ -1,0 +1,67 @@
+{
+  "shared": {
+    "npm": [
+      "react",
+      "react-dom",
+      "lucide-react",
+      "@formkit/auto-animate",
+      "@capacitor/core"
+    ],
+    "capacitorPlugins": []
+  },
+  "roles": {
+    "universal": {
+      "npm": [
+        "pdfjs-dist",
+        "recharts"
+      ],
+      "capacitorPlugins": [
+        "@capacitor/filesystem",
+        "@capacitor/share"
+      ]
+    },
+    "admin": {
+      "npm": [
+        "pdfjs-dist",
+        "recharts"
+      ],
+      "capacitorPlugins": [
+        "@capacitor/filesystem",
+        "@capacitor/share"
+      ]
+    },
+    "manager": {
+      "npm": [
+        "pdfjs-dist",
+        "recharts"
+      ],
+      "capacitorPlugins": [
+        "@capacitor/filesystem",
+        "@capacitor/share"
+      ]
+    },
+    "editor": {
+      "npm": [
+        "pdfjs-dist",
+        "recharts"
+      ],
+      "capacitorPlugins": [
+        "@capacitor/filesystem",
+        "@capacitor/share"
+      ]
+    },
+    "reviewer": {
+      "npm": [
+        "recharts"
+      ],
+      "capacitorPlugins": [
+        "@capacitor/filesystem",
+        "@capacitor/share"
+      ]
+    },
+    "guest": {
+      "npm": [],
+      "capacitorPlugins": []
+    }
+  }
+}
