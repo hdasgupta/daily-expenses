@@ -18,18 +18,45 @@ export function signUser(user) {
   return jwt.sign({ id: user.id }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
 }
 
+function extractBearerToken(headerValue) {
+  const raw = String(headerValue || "").trim();
+  if (!/^Bearer\s+/i.test(raw)) return "";
+
+  let token = raw.replace(/^Bearer\s+/i, "").trim();
+  token = token.replace(/^['"`]+|['"`]+$/g, "").trim();
+  if (/^Bearer\s+/i.test(token)) {
+    token = token
+      .replace(/^Bearer\s+/i, "")
+      .trim()
+      .replace(/^['"`]+|['"`]+$/g, "")
+      .trim();
+  }
+  return token;
+}
+
 export async function auth(req, res, next) {
+  const token = extractBearerToken(req.headers.authorization);
+
+  if (!token) {
+    return res.status(401).json({
+      error: "Authentication required",
+    });
+  }
+
+  let decoded;
   try {
-    const header = req.headers.authorization || "";
+    decoded = jwt.verify(token, env.jwtSecret);
+  } catch (error) {
+    const message =
+      error?.name === "TokenExpiredError"
+        ? "Token has expired. Please log in again."
+        : "Invalid or expired token";
+    return res.status(401).json({
+      error: message,
+    });
+  }
 
-    if (!header.startsWith("Bearer ")) {
-      return res.status(401).json({
-        error: "Authentication required",
-      });
-    }
-
-    const decoded = jwt.verify(header.slice(7), env.jwtSecret);
-
+  try {
     const user = await findUserWithPermissions(decoded.id);
 
     if (!user || user.is_disabled) {
@@ -39,11 +66,9 @@ export async function auth(req, res, next) {
     }
 
     req.user = user;
-    next();
+    return next();
   } catch (error) {
-    res.status(401).json({
-      error: "Invalid or expired token",
-    });
+    return next(error);
   }
 }
 

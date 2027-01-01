@@ -274,6 +274,8 @@ export function buildOpenApiSpec(router, { serverUrl = "/api" } = {}) {
           type: "http",
           scheme: "bearer",
           bearerFormat: "JWT",
+          description:
+            "Paste the raw JWT token from POST /auth/login (no quotes or 'Bearer ' prefix required).",
         },
       },
     },

@@ -15,9 +15,12 @@ export async function ensureUserLocationColumn() {
       "ALTER TABLE public.users ADD COLUMN IF NOT EXISTS allowed_location_ids BIGINT[] DEFAULT ARRAY[]::BIGINT[]",
     );
     locationColEnsured = true;
-  } catch {
-    // Ignore if already exists or insufficient DDL privileges; queries will proceed.
-    locationColEnsured = true;
+  } catch (err) {
+    // Only cache as ensured when column already exists or DDL permission is denied; retry on transient DB errors.
+    const code = String(err?.code || "");
+    if (code === "42701" || code === "42501") {
+      locationColEnsured = true;
+    }
   }
 }
 
