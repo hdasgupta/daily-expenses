@@ -18,6 +18,7 @@ import { listHolidays } from "../../models/holidayModel.js";
 import { todayIso } from "../../utils/dates.js";
 import { normalizeRecipeSnapshot, staticRecipes, staticRecipesById } from "./recipeCatalog.js";
 import { MEAL_ORDER, getSundayToSaturdayBounds } from "./dietChartAutoAdd.js";
+import { appendOutsideFoodEntries } from "./outsideFoodHelper.js";
 
 export async function exportWeeklyDietChartPdf(req, res) {
   const b = req.body || {};
@@ -405,6 +406,8 @@ async function buildDietChartPeriodHtml({ startDate, endDate, locationId = "" })
       }),
     );
   }
+
+  await appendOutsideFoodEntries(enrichedEntries, { startDate: rawStart, endDate: rawEnd, locationId });
 
   const locationName = locRes.rows?.[0]?.name || "";
   const html = buildDietChartRecipeHtml({

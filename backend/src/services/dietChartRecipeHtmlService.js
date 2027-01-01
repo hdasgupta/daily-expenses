@@ -110,19 +110,22 @@ export function buildDietChartRecipeHtml({
       });
     }
     const rawRecipe = entry?.recipe && typeof entry.recipe === "object" ? entry.recipe : {};
+    const isOutsideFood = Boolean(entry?.isOutsideFood || rawRecipe?.isOutsideFood);
     const name = String(rawRecipe.name || "Recipe").trim() || "Recipe";
     const key = name.toLowerCase();
     const recordId = `r-${seq++}`;
     const mealKey = meal.toLowerCase();
-    const stockOut =
-      actualStockOutByEntryKey[`${iso}|${mealKey}|${key}`] ||
-      actualStockOutByEntryKey[`${iso}||${key}`] ||
-      plannedStockOutByRecipeKey[key] ||
-      stockOutByRecipeKey[key] ||
-      null;
+    const stockOut = isOutsideFood
+      ? null
+      : actualStockOutByEntryKey[`${iso}|${mealKey}|${key}`] ||
+        actualStockOutByEntryKey[`${iso}||${key}`] ||
+        plannedStockOutByRecipeKey[key] ||
+        stockOutByRecipeKey[key] ||
+        null;
     recipesById[recordId] = {
       id: rawRecipe.id != null ? String(rawRecipe.id) : recordId,
       name,
+      isOutsideFood,
       category: rawRecipe.category || "",
       region: rawRecipe.region || "",
       prepMinutes: Number(rawRecipe.prepMinutes || 0),
@@ -140,6 +143,7 @@ export function buildDietChartRecipeHtml({
     grouped.get(iso)[meal].push({
       recordId,
       name,
+      isOutsideFood,
       stockOutSource: stockOut?.source || "",
     });
     mealTotals[meal] += 1;

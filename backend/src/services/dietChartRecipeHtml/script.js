@@ -234,14 +234,18 @@ export const DIET_CHART_RECIPE_SCRIPT = `
               var item = block.rows[ri][ci];
               html += '<td style="background:' + rowBg + ';">';
               if (item) {
-                html += '<button type="button" class="recipe-btn" data-rid="' + esc(item.recordId) + '">';
-                html += '<span>' + esc(item.name) + '</span>';
-                if (item.stockOutSource === "actual") {
-                  html += '<span class="so-pill so-actual" data-so-rid="' + esc(item.recordId) + '">Actual</span>';
-                } else if (item.stockOutSource === "planned") {
-                  html += '<span class="so-pill so-planned" data-so-rid="' + esc(item.recordId) + '">Planned</span>';
+                if (item.isOutsideFood) {
+                  html += '<span class="outside-food-label" style="font-weight:500;">' + esc(item.name) + '</span>';
+                } else {
+                  html += '<button type="button" class="recipe-btn" data-rid="' + esc(item.recordId) + '">';
+                  html += '<span>' + esc(item.name) + '</span>';
+                  if (item.stockOutSource === "actual") {
+                    html += '<span class="so-pill so-actual" data-so-rid="' + esc(item.recordId) + '">Actual</span>';
+                  } else if (item.stockOutSource === "planned") {
+                    html += '<span class="so-pill so-planned" data-so-rid="' + esc(item.recordId) + '">Planned</span>';
+                  }
+                  html += '</button>';
                 }
-                html += '</button>';
               } else {
                 html += '<span class="empty-cell">—</span>';
               }
@@ -261,7 +265,7 @@ export const DIET_CHART_RECIPE_SCRIPT = `
 
       function openRecipeModal(recordId) {
         var rec = recipesById[recordId];
-        if (!rec) return;
+        if (!rec || rec.isOutsideFood) return;
         currentRecipe = rec;
         document.getElementById("rmTitle").textContent = rec.name;
 
