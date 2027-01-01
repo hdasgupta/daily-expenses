@@ -68,32 +68,6 @@ android {
         }
     }
 
-    sourceSets {
-        universal {
-            java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
-            kotlin.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
-        }
-        admin {
-            java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
-            kotlin.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
-        }
-        manager {
-            java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
-            kotlin.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
-        }
-        editor {
-            java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricDisabled/java']
-            kotlin.srcDirs += ['src/mlkitEnabled/java', 'src/biometricDisabled/java']
-        }
-        guest {
-            java.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java']
-            kotlin.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java']
-        }
-        reviewer {
-            java.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java']
-            kotlin.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java']
-        }
-    }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
@@ -183,9 +157,9 @@ dependencies {
     editorImplementation "com.google.mlkit:text-recognition:16.0.1"
 
     // AndroidX BiometricPrompt (only for approval/backup roles)
-    universalImplementation "androidx.biometric:biometric:1.2.0-alpha05"
-    adminImplementation "androidx.biometric:biometric:1.2.0-alpha05"
-    managerImplementation "androidx.biometric:biometric:1.2.0-alpha05"
+    universalImplementation "androidx.biometric:biometric:1.1.0"
+    adminImplementation "androidx.biometric:biometric:1.1.0"
+    managerImplementation "androidx.biometric:biometric:1.1.0"
 
     implementation project(':capacitor-android')
 

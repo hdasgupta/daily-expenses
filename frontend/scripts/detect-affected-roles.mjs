@@ -148,28 +148,10 @@ export function resolveRolesForFiles(files = []) {
 
     matchedFiles.push(file);
 
-    // Per-flavor Android resources: affect only that single role
-    const flavorMatch = file.match(/^frontend\/android\/app\/src\/(admin|manager|editor|guest|reviewer)\//);
+    // Per-flavor Android resources & Kotlin plugins: affect only that single role
+    const flavorMatch = file.match(/^frontend\/android\/app\/src\/(universal|admin|manager|editor|guest|reviewer)\//);
     if (flavorMatch) {
       affected.add(flavorMatch[1]);
-      continue;
-    }
-
-    // Flavor-scoped native plugins (ML Kit OCR & BiometricPrompt)
-    if (file.startsWith("frontend/android/app/src/mlkitEnabled/")) {
-      for (const r of ["universal", "admin", "manager", "editor"]) affected.add(r);
-      continue;
-    }
-    if (file.startsWith("frontend/android/app/src/mlkitDisabled/")) {
-      for (const r of ["guest", "reviewer"]) affected.add(r);
-      continue;
-    }
-    if (file.startsWith("frontend/android/app/src/biometricEnabled/")) {
-      for (const r of ["universal", "admin", "manager"]) affected.add(r);
-      continue;
-    }
-    if (file.startsWith("frontend/android/app/src/biometricDisabled/")) {
-      for (const r of ["editor", "guest", "reviewer"]) affected.add(r);
       continue;
     }
 
