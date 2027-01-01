@@ -188,7 +188,7 @@ export async function listDietChart(req, res) {
                 m.purchase_date::text AS date,
                 m.location_id AS "locationId",
                 m.item_id AS "itemId",
-                COALESCE(NULLIF(TRIM(i.name), ''), 'Outside Food') AS "itemName"
+                COALESCE(NULLIF(TRIM(m.item_name), ''), NULLIF(TRIM(i.name), ''), 'Outside Food') AS "itemName"
            FROM public.marketing_list_items m
            LEFT JOIN public.items i ON i.id = m.item_id
           WHERE COALESCE(m.is_deleted, FALSE) = FALSE
