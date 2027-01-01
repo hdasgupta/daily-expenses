@@ -263,10 +263,6 @@ export default function MarketModeView({
             const key = String(row.id);
             const checked = selectedSet.has(key);
             const locked = isRowLocked(row) || !canSelect || isProtectedForEditor(row);
-            const qtyLabel =
-              row.quantity !== null && row.quantity !== undefined && String(row.quantity).trim() !== ""
-                ? `${row.quantity}${row.unit_name ? ` ${row.unit_name}` : ""}`
-                : row.unit_name || "";
 
             return (
               <div
@@ -292,12 +288,11 @@ export default function MarketModeView({
                   <div className="market-mode-item-title">
                     {row.item_name || "Unnamed item"}
                   </div>
-                  <div className="market-mode-item-meta">
-                    {qtyLabel ? <span className="market-mode-qty-pill">{qtyLabel}</span> : null}
-                    {row.category_name ? (
+                  {row.category_name ? (
+                    <div className="market-mode-item-meta">
                       <span className="market-mode-cat-label">{row.category_name}</span>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div
@@ -331,49 +326,51 @@ export default function MarketModeView({
                     ) : null}
                   </div>
 
-                  <div className="market-mode-price-wrap">
-                    <span className="market-mode-rupee" aria-hidden="true">₹</span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="0.01"
-                      placeholder="Price"
-                      aria-label={`Actual price for ${row.item_name || "item"}`}
-                      disabled={locked || savingId === key}
-                      value={priceDrafts[key] ?? ""}
-                      onChange={(e) =>
-                        setPriceDrafts((prev) => ({ ...prev, [key]: e.target.value }))
-                      }
-                      onBlur={() => void commitInlinePrice(row)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.currentTarget.blur();
+                  <div className="market-mode-price-row">
+                    <div className="market-mode-price-wrap">
+                      <span className="market-mode-rupee" aria-hidden="true">₹</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="0.01"
+                        placeholder="Price"
+                        aria-label={`Actual price for ${row.item_name || "item"}`}
+                        disabled={locked || savingId === key}
+                        value={priceDrafts[key] ?? ""}
+                        onChange={(e) =>
+                          setPriceDrafts((prev) => ({ ...prev, [key]: e.target.value }))
                         }
-                      }}
-                    />
-                    {savedFlashId === key ? (
-                      <span className="market-mode-saved-dot" title="Saved">
-                        <Check size={12} />
-                      </span>
-                    ) : null}
-                  </div>
+                        onBlur={() => void commitInlinePrice(row)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.currentTarget.blur();
+                          }
+                        }}
+                      />
+                      {savedFlashId === key ? (
+                        <span className="market-mode-saved-dot" title="Saved">
+                          <Check size={12} />
+                        </span>
+                      ) : null}
+                    </div>
 
-                  {typeof onRemoveItem === "function" && (
-                    <button
-                      type="button"
-                      className="market-mode-remove-btn"
-                      aria-label={`Remove ${row.item_name || "item"}`}
-                      title={locked ? "Locked" : "Remove item"}
-                      disabled={locked}
-                      onClick={() => {
-                        triggerHaptic("light");
-                        onRemoveItem(row);
-                      }}
-                    >
-                      <Trash2 size={17} />
-                    </button>
-                  )}
+                    {typeof onRemoveItem === "function" && (
+                      <button
+                        type="button"
+                        className="market-mode-remove-btn"
+                        aria-label={`Remove ${row.item_name || "item"}`}
+                        title={locked ? "Locked" : "Remove item"}
+                        disabled={locked}
+                        onClick={() => {
+                          triggerHaptic("light");
+                          onRemoveItem(row);
+                        }}
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );

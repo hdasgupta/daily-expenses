@@ -94,7 +94,7 @@
 }
 
 .market-mode-item-title {
-  font-size: 0.96rem;
+  font-size: 1.08rem;
   font-weight: 700;
   line-height: 1.25;
   color: var(--text);
@@ -129,14 +129,15 @@
 
 .market-mode-price-wrap {
   position: relative;
-  flex: 0 0 98px;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   border: 1.5px solid var(--line);
   border-radius: 10px;
   background: var(--soft);
   padding: 0 6px;
-  height: 44px;
+  height: 40px;
 }
 
 .market-mode-price-wrap:focus-within {
@@ -279,22 +280,24 @@
 
 .market-mode-controls {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 6px;
-  flex-shrink: 0;
+  flex: 0 0 152px;
+  max-width: 152px;
 }
 
 .market-mode-qty-wrap {
   position: relative;
-  flex: 0 0 84px;
+  width: 100%;
   display: flex;
   align-items: center;
   border: 1.5px solid var(--line);
   border-radius: 10px;
   background: var(--soft);
-  padding: 0 6px;
-  height: 44px;
-  gap: 3px;
+  padding: 0 8px;
+  height: 40px;
+  gap: 4px;
 }
 
 .market-mode-qty-wrap:focus-within {
@@ -309,25 +312,32 @@
   background: transparent !important;
   box-shadow: none !important;
   padding: 0 !important;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--text);
   text-align: right;
 }
 
 .market-mode-unit {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
-  max-width: 34px;
+  max-width: 44px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.market-mode-price-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
 .market-mode-remove-btn {
-  width: 42px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 10px;
   border: 1.5px solid color-mix(in srgb, #dc2626 35%, var(--line));
   background: color-mix(in srgb, #dc2626 10%, var(--card));
@@ -342,19 +352,4 @@
 .market-mode-remove-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-@media (max-width: 520px) {
-  .market-mode-row {
-    flex-wrap: wrap;
-  }
-  .market-mode-controls {
-    width: 100%;
-    padding-left: 56px;
-    justify-content: flex-end;
-  }
-  .market-mode-qty-wrap,
-  .market-mode-price-wrap {
-    flex: 1 1 0;
-  }
 }
