@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@capacitor/core": "^9.2.1",
-    "@capacitor/filesystem": "^9.2.1",
-    "@capacitor/share": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
     "@formkit/auto-animate": "^0.11.0",
     "@vitejs/plugin-react": "^6.4.0",
     "lucide-react": "^1.96.0",
