@@ -6,7 +6,7 @@
  * @exports ExpenseQuickEditMode
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw, Save, Search } from "lucide-react";
 import { api, showToast } from "../../lib/api";
 import { triggerHaptic } from "../../lib/haptics";
@@ -44,6 +44,7 @@ export function ExpenseQuickEditMode({
   const [drafts, setDrafts] = useState({});
   const [reviewOpen, setReviewOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const unitRatesRef = useRef({});
 
   const storageKey = getQuickEditDraftKey(date, locationId, categoryId);
 
@@ -104,6 +105,31 @@ export function ExpenseQuickEditMode({
     setDrafts((prev) => {
       const base = prev[idKey] || getOriginalDraft(row);
       const nextDraft = { ...base, [field]: value };
+
+      if (field === "totalCost") {
+        const nextPrice = Number(value);
+        const curQty = Number(base.quantity !== "" ? base.quantity : row.quantity);
+        if (Number.isFinite(nextPrice) && nextPrice > 0 && Number.isFinite(curQty) && curQty > 0) {
+          unitRatesRef.current[idKey] = nextPrice / curQty;
+        }
+      } else if (field === "quantity") {
+        const nextQty = Number(value);
+        if (Number.isFinite(nextQty) && nextQty > 0) {
+          let rate = unitRatesRef.current[idKey];
+          if (!(rate > 0)) {
+            const origQty = Number(row.quantity);
+            const origCost = Number(row.total_cost);
+            if (Number.isFinite(origQty) && origQty > 0 && Number.isFinite(origCost) && origCost > 0) {
+              rate = origCost / origQty;
+              unitRatesRef.current[idKey] = rate;
+            }
+          }
+          if (rate > 0) {
+            nextDraft.totalCost = String(round2(rate * nextQty));
+          }
+        }
+      }
+
       const nextAll = { ...prev };
       if (hasQuickEditChanges(row, nextDraft)) nextAll[idKey] = nextDraft;
       else delete nextAll[idKey];
@@ -128,6 +154,7 @@ export function ExpenseQuickEditMode({
 
   const resetRow = (row) => {
     triggerHaptic("light");
+    delete unitRatesRef.current[String(row.id)];
     setDrafts((prev) => {
       const next = { ...prev };
       delete next[String(row.id)];
@@ -138,6 +165,7 @@ export function ExpenseQuickEditMode({
 
   const discardAll = () => {
     triggerHaptic("light");
+    unitRatesRef.current = {};
     setDrafts({});
     persistDrafts({});
   };
