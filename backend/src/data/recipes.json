@@ -9411,6 +9411,65 @@
     "notes": "Crisp outside and flaky-juicy inside — a festive favorite across Bengal, Bihar, and North India."
   },
   {
+    "id": "static-2148",
+    "name": "Banana Cinnamon French Toast (Caramelized Mashed Banana & Egg-Soaked Sweet Bread)",
+    "category": "Breakfast",
+    "region": "Fusion",
+    "prepMinutes": 5,
+    "cookMinutes": 8,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Bread Slices",
+        "quantity": "4",
+        "unit": "slices"
+      },
+      {
+        "name": "Ripe Banana",
+        "quantity": "1",
+        "unit": "pc"
+      },
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Milk",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cinnamon Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Sugar or Honey",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Mash banana into custard",
+        "text": "Mash ripe banana smoothly with a fork in a shallow bowl. Whisk in eggs, milk, cinnamon powder, and sugar until well blended.",
+        "minutes": 3
+      },
+      {
+        "section": "Toast until caramelized",
+        "text": "Dip bread slices to coat evenly and pan-fry in butter over medium-low heat for 3 minutes per side until golden and caramelized. Serve warm.",
+        "minutes": 6
+      }
+    ],
+    "notes": "Naturally sweet and filling; uses only a fork and stovetop pan with no blender needed."
+  },
+  {
     "id": "static-1671",
     "name": "Banana Custard Pudding (Layered Vanilla Custard, Sliced Bananas & Marie Biscuit Pudding)",
     "category": "Sweets",
@@ -18347,6 +18406,70 @@
     "notes": "Classic South Indian tea-time mixture made manually with a perforated ladle and sev press."
   },
   {
+    "id": "static-2146",
+    "name": "Bombay Toast / Indian Sweet Masala French Toast (Cardamom, Fennel & Sugar Egg-Dipped Toast)",
+    "category": "Breakfast",
+    "region": "Indian",
+    "prepMinutes": 5,
+    "cookMinutes": 7,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Bread Slices",
+        "quantity": "4",
+        "unit": "slices"
+      },
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Milk",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sugar or Jaggery Powder",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Cardamom Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Fennel Seeds (Saunf)",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Ghee or Butter",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Whisk spiced sweet mix",
+        "text": "Beat eggs with milk, sugar or jaggery powder, cardamom powder, and crushed fennel seeds until frothy.",
+        "minutes": 2
+      },
+      {
+        "section": "Dip and toast on tawa",
+        "text": "Coat each bread slice evenly in the mixture and place on a ghee-greased tawa over medium-low heat.",
+        "minutes": 3
+      },
+      {
+        "section": "Golden fry both sides",
+        "text": "Toast 2–3 minutes per side until crisp and aromatic. Serve hot on its own or with chai.",
+        "minutes": 2
+      }
+    ],
+    "notes": "South Indian and Mumbai cafe-style Bombay Toast; fennel and cardamom give a signature sweet aroma."
+  },
+  {
     "id": "static-0712",
     "name": "Bombay Toast Sandwich",
     "category": "Sandwich",
@@ -20904,6 +21027,85 @@
       }
     ],
     "notes": "Instant crispy vada without soaking or grinding urad dal."
+  },
+  {
+    "id": "static-2139",
+    "name": "Bread Omelette / Street-Style Masala Bread Omelette (Spiced Onion, Green Chilli & Coriander Egg-Coated Bread)",
+    "category": "Breakfast",
+    "region": "Indian",
+    "prepMinutes": 5,
+    "cookMinutes": 6,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bread Slices",
+        "quantity": "2",
+        "unit": "slices"
+      },
+      {
+        "name": "Onion",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "1",
+        "unit": "pc"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Chaat Masala",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Butter or Oil",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Whisk masala egg mix",
+        "text": "Beat eggs in a bowl with finely chopped onion, green chilli, coriander leaves, turmeric, black pepper, and salt until frothy.",
+        "minutes": 2
+      },
+      {
+        "section": "Cook omelette with bread",
+        "text": "Heat butter or oil on a flat tawa over medium heat. Pour in the egg mixture, immediately dip both sides of the bread slices lightly into the wet egg, and lay them side by side on the omelette.",
+        "minutes": 3
+      },
+      {
+        "section": "Flip, fold, and serve",
+        "text": "Once the bottom sets golden, flip carefully, fold the overhanging egg edges over the bread, sprinkle chaat masala, press gently for 1 minute, fold into a sandwich, and serve hot.",
+        "minutes": 2
+      }
+    ],
+    "notes": "Classic Indian roadside breakfast; serve hot with tomato ketchup or green chutney."
   },
   {
     "id": "static-1912",
@@ -24915,6 +25117,80 @@
     "notes": "Starter recipe: adjust seasoning and quantities to taste."
   },
   {
+    "id": "static-2142",
+    "name": "Cheese Bread Omelette (Tawa-Toasted Masala Bread Omelette with Melted Cheese)",
+    "category": "Breakfast",
+    "region": "Fusion",
+    "prepMinutes": 5,
+    "cookMinutes": 7,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bread Slices",
+        "quantity": "2",
+        "unit": "slices"
+      },
+      {
+        "name": "Cheese Slice or Grated Cheese",
+        "quantity": "1",
+        "unit": "slice"
+      },
+      {
+        "name": "Onion",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tomato",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "1",
+        "unit": "pc"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Beat egg mixture",
+        "text": "Whisk eggs with finely chopped onion, tomato, green chilli, black pepper, and salt.",
+        "minutes": 2
+      },
+      {
+        "section": "Cook bread omelette",
+        "text": "Melt butter on a tawa over medium heat, pour in the egg mix, dip both bread slices lightly, and place them on the setting omelette. Flip once the underside is golden.",
+        "minutes": 3
+      },
+      {
+        "section": "Melt cheese and fold",
+        "text": "Place the cheese slice or grated cheese over one bread slice, fold the omelette edges in, close into a sandwich, cover for 1 minute on low heat until melted, and serve hot.",
+        "minutes": 2
+      }
+    ],
+    "notes": "Covering the tawa briefly melts the cheese evenly without drying out the egg."
+  },
+  {
     "id": "static-1185",
     "name": "Cheese Chilli Garlic Paratha",
     "category": "Bread",
@@ -25514,6 +25790,75 @@
       }
     ],
     "notes": "Starter recipe: adjust seasoning and quantities to taste."
+  },
+  {
+    "id": "static-2150",
+    "name": "Cheesy Garlic French Toast (Savory Herbed Garlic, Egg & Melted Cheese Pan Toast)",
+    "category": "Breakfast",
+    "region": "Fusion",
+    "prepMinutes": 5,
+    "cookMinutes": 7,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Bread Slices",
+        "quantity": "4",
+        "unit": "slices"
+      },
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Milk",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Garlic",
+        "quantity": "2",
+        "unit": "cloves"
+      },
+      {
+        "name": "Grated Cheese",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Whisk garlic egg mix",
+        "text": "Finely grate garlic and whisk with eggs, milk, chopped coriander, black pepper, and salt in a shallow dish.",
+        "minutes": 2
+      },
+      {
+        "section": "Toast and top with cheese",
+        "text": "Dip bread slices in the egg mix and cook on a buttered tawa over medium-low heat for 2 minutes. Flip, sprinkle grated cheese on top, cover for 1–2 minutes until melted and crisp underneath, and serve hot.",
+        "minutes": 5
+      }
+    ],
+    "notes": "Savory cafe-style toast ready on a regular stovetop tawa in under 12 minutes."
   },
   {
     "id": "static-1025",
@@ -32081,6 +32426,80 @@
       }
     ],
     "notes": "A beloved Kolkata street fusion combining Tangra-style dry Chilli Chicken with a flaky Kathi Roll."
+  },
+  {
+    "id": "static-2144",
+    "name": "Chilli Garlic Bread Omelette (Spicy Crushed Garlic, Green Chilli & Black Pepper Bread Omelette)",
+    "category": "Breakfast",
+    "region": "Indian",
+    "prepMinutes": 5,
+    "cookMinutes": 6,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bread Slices",
+        "quantity": "2",
+        "unit": "slices"
+      },
+      {
+        "name": "Garlic",
+        "quantity": "3",
+        "unit": "cloves"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Red Chilli Flakes",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Saute garlic on tawa",
+        "text": "Finely grate or chop garlic. Melt butter on a tawa over low heat and saute garlic with chilli flakes for 30 seconds until aromatic.",
+        "minutes": 1
+      },
+      {
+        "section": "Add egg mix and bread",
+        "text": "Beat eggs with chopped onion, green chilli, black pepper, and salt. Pour directly over the garlicky butter, place bread slices on top, and cook 2–3 minutes until set.",
+        "minutes": 3
+      },
+      {
+        "section": "Flip and crisp",
+        "text": "Flip, fold the egg edges inward, press until golden crisp, and serve hot.",
+        "minutes": 2
+      }
+    ],
+    "notes": "Grating the garlic with a handheld grater infuses the butter quickly without burning."
   },
   {
     "id": "static-1916",
@@ -39350,6 +39769,75 @@
     "notes": "The pure essence of Neapolitan cuisine; the slow infusion of garlic without browning preserves its sweet, fragrant aroma."
   },
   {
+    "id": "static-2145",
+    "name": "Classic Sweet French Toast (Golden Cinnamon-Vanilla Milk & Egg Soaked Bread)",
+    "category": "Breakfast",
+    "region": "Continental",
+    "prepMinutes": 5,
+    "cookMinutes": 8,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Bread Slices",
+        "quantity": "4",
+        "unit": "slices"
+      },
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Milk",
+        "quantity": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Cinnamon Powder",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Vanilla Essence",
+        "quantity": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Honey or Maple Syrup",
+        "quantity": "1",
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "section": "Make cinnamon custard",
+        "text": "Whisk eggs, milk, sugar, cinnamon powder, and vanilla essence in a wide shallow bowl until smooth.",
+        "minutes": 2
+      },
+      {
+        "section": "Dip bread slices",
+        "text": "Dip each bread slice into the custard for 8–10 seconds per side so it absorbs flavor without falling apart.",
+        "minutes": 2
+      },
+      {
+        "section": "Pan-sear in butter",
+        "text": "Melt butter in a pan or tawa over medium-low heat. Cook soaked slices 2–3 minutes per side until puffed and golden brown. Serve warm drizzled with honey.",
+        "minutes": 5
+      }
+    ],
+    "notes": "Day-old or slightly firm bread slices hold the custard best without turning soggy."
+  },
+  {
     "id": "static-1997",
     "name": "Classic Vanilla Sponge Cake (Eggless Cooker Sponge Cake)",
     "category": "Cake",
@@ -44948,6 +45436,75 @@
     "notes": "Starter recipe: adjust spice, liquid and cooking time to suit the ingredient and your taste."
   },
   {
+    "id": "static-2140",
+    "name": "Dim Pauruti / Bengali Dim Toast (Kolkata-Style Savory Spiced Egg-Soaked Fried Bread)",
+    "category": "Breakfast",
+    "region": "Bengali",
+    "prepMinutes": 5,
+    "cookMinutes": 6,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Bread Slices",
+        "quantity": "4",
+        "unit": "slices"
+      },
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Onion",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "1",
+        "unit": "pc"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Mustard Oil or Butter",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prepare Bengali egg batter",
+        "text": "Whisk eggs with finely chopped onion, green chilli, coriander leaves, freshly crushed black pepper, and salt in a wide shallow plate.",
+        "minutes": 2
+      },
+      {
+        "section": "Dip and pan-fry on tawa",
+        "text": "Heat mustard oil or butter on a tawa over medium-low heat. Dip each bread slice briefly on both sides in the spiced egg mix, spooning a little onion-chilli on top, and place on the hot tawa.",
+        "minutes": 3
+      },
+      {
+        "section": "Crisp both sides",
+        "text": "Cook 2 minutes per side until golden brown and crisp at the edges. Serve hot with tea and sliced onion.",
+        "minutes": 2
+      }
+    ],
+    "notes": "Traditional Kolkata tea-stall Dim Pauruti; avoid over-soaking soft bread so it stays crisp outside."
+  },
+  {
     "id": "static-2065",
     "name": "Dimer Devil / Egg Chop (Kolkata-Style Spiced Potato & Boiled Egg Half-Shell Croquettes)",
     "category": "Snacks",
@@ -45905,6 +46462,80 @@
       }
     ],
     "notes": "Starter recipe: adjust spice, liquid and cooking time to suit the ingredient and your taste."
+  },
+  {
+    "id": "static-2143",
+    "name": "Double Egg Bread Omelette (Hearty Street-Style Two-Egg Masala Bread Fold)",
+    "category": "Breakfast",
+    "region": "Indian",
+    "prepMinutes": 5,
+    "cookMinutes": 7,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Egg",
+        "quantity": "3",
+        "unit": "pcs"
+      },
+      {
+        "name": "Bread Slices",
+        "quantity": "2",
+        "unit": "slices"
+      },
+      {
+        "name": "Onion",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "1",
+        "unit": "pc"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Garam Masala",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Butter or Oil",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Toast bread lightly",
+        "text": "Lightly toast the bread slices on a buttered tawa for 1 minute so they stay crisp inside the thick omelette; set aside.",
+        "minutes": 2
+      },
+      {
+        "section": "Pour thick spiced omelette",
+        "text": "Whisk eggs with onion, green chilli, coriander, red chilli powder, garam masala, and salt. Pour onto the oiled tawa on medium-low heat and place toasted bread slices on top while still soft.",
+        "minutes": 3
+      },
+      {
+        "section": "Flip and fold",
+        "text": "Flip carefully when the base is golden, fold the sides over the bread, press lightly for 1–2 minutes until cooked through, halve diagonally, and serve hot.",
+        "minutes": 2
+      }
+    ],
+    "notes": "Pre-toasting the bread keeps the center crisp even with a thicker multi-egg omelette."
   },
   {
     "id": "static-2043",
@@ -51611,6 +52242,65 @@
       }
     ],
     "notes": "Starter recipe: adjust seasoning and quantities to taste."
+  },
+  {
+    "id": "static-2149",
+    "name": "Egg-in-a-Hole Toast / Bullseye Bread Toast (Crisp Buttered Bread with Soft Egg Fried in the Center)",
+    "category": "Breakfast",
+    "region": "Continental",
+    "prepMinutes": 3,
+    "cookMinutes": 5,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Bread Slices",
+        "quantity": "2",
+        "unit": "slices"
+      },
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Butter",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Black Pepper Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Flakes",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Cut center hole",
+        "text": "Use a small steel katori or glass rim to cut a round hole in the center of each bread slice; keep the cutouts for toasting alongside.",
+        "minutes": 1
+      },
+      {
+        "section": "Fry egg inside bread",
+        "text": "Melt butter on a tawa over medium-low heat, place bread slices and cutouts down, crack one egg gently into each hole, and season with salt, pepper, and chilli flakes.",
+        "minutes": 3
+      },
+      {
+        "section": "Set yolk to taste",
+        "text": "Cover the tawa for 2 minutes for a soft runny yolk, or flip carefully for 30 seconds for a fully set egg. Serve hot with the toasted bread cutouts.",
+        "minutes": 2
+      }
+    ],
+    "notes": "Zero waste—the toasted round bread cutouts are perfect for dipping into the yolk."
   },
   {
     "id": "static-2002",
@@ -89939,6 +90629,70 @@
     "notes": "Classic Bengali sweet boondi enjoyed with luchis, mudhi (puffed rice), or as Puja bhog."
   },
   {
+    "id": "static-2141",
+    "name": "Mishti Dim Pauruti (Bengali Sweet Cardamom, Milk & Sugar Egg-Soaked French Toast)",
+    "category": "Breakfast",
+    "region": "Bengali",
+    "prepMinutes": 5,
+    "cookMinutes": 6,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Bread Slices",
+        "quantity": "4",
+        "unit": "slices"
+      },
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Milk",
+        "quantity": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Sugar",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Cardamom Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Ghee or Butter",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "1 pinch",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Whisk sweet cardamom custard",
+        "text": "Beat eggs, milk, sugar, cardamom powder, and a pinch of salt in a shallow dish until the sugar dissolves completely.",
+        "minutes": 2
+      },
+      {
+        "section": "Soak and toast in ghee",
+        "text": "Heat ghee or butter on a tawa over medium-low heat. Dip each bread slice in the egg-milk mixture for 5–8 seconds per side and lay on the tawa.",
+        "minutes": 3
+      },
+      {
+        "section": "Caramelize golden and serve",
+        "text": "Cook 2–3 minutes per side until lightly caramelized and golden brown. Serve warm with hot milk tea.",
+        "minutes": 2
+      }
+    ],
+    "notes": "Beloved Bengali sweet tiffin; cooking on medium-low heat prevents the sugar from scorching before the egg sets."
+  },
+  {
     "id": "static-0835",
     "name": "Mishti Doi",
     "category": "Sweets",
@@ -126146,6 +126900,85 @@
       }
     ],
     "notes": "Use potable water and fresh ingredients. Refrigerate dairy-based drinks promptly; sweeten to taste."
+  },
+  {
+    "id": "static-2147",
+    "name": "Savory Masala French Toast (Spiced Onion, Tomato, Coriander & Turmeric Egg-Dipped Bread)",
+    "category": "Breakfast",
+    "region": "Indian",
+    "prepMinutes": 6,
+    "cookMinutes": 7,
+    "servings": 2,
+    "ingredients": [
+      {
+        "name": "Bread Slices",
+        "quantity": "4",
+        "unit": "slices"
+      },
+      {
+        "name": "Egg",
+        "quantity": "2",
+        "unit": "pcs"
+      },
+      {
+        "name": "Milk",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Onion",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Tomato",
+        "quantity": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Green Chilli",
+        "quantity": "1",
+        "unit": "pc"
+      },
+      {
+        "name": "Coriander Leaves",
+        "quantity": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Turmeric Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Red Chilli Powder",
+        "quantity": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "Butter or Oil",
+        "quantity": "1.5",
+        "unit": "tbsp"
+      },
+      {
+        "name": "Salt",
+        "quantity": "to taste",
+        "unit": ""
+      }
+    ],
+    "steps": [
+      {
+        "section": "Prepare savory egg custard",
+        "text": "Whisk eggs, milk, finely chopped onion, tomato, green chilli, coriander, turmeric, red chilli powder, and salt in a shallow plate.",
+        "minutes": 3
+      },
+      {
+        "section": "Coat and cook on tawa",
+        "text": "Dip bread slices on both sides, spooning extra onion-tomato onto the top face. Cook on a greased tawa over medium-low heat for 2–3 minutes per side until cooked through and golden.",
+        "minutes": 5
+      }
+    ],
+    "notes": "Adding 2 tbsp milk makes the savory egg coating softer and fluffier than plain egg."
   },
   {
     "id": "static-1447",
