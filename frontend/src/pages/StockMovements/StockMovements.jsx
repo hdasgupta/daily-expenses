@@ -10,7 +10,7 @@ import { Activity, Filter, MapPin, RefreshCw, Tags } from "lucide-react";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
-import { usePaginationPreference } from "../../hooks/usePaginationPreference";
+import { ALL_ITEMS_PAGE_SIZE, usePaginationEnabled } from "../../hooks/usePaginationPreference";
 import { useSwipePagination } from "../../hooks/useSwipePagination";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
 import { api } from "../../lib/api";
@@ -23,8 +23,6 @@ import { InventoryTransactionsSection } from "../Inventory/InventoryTransactions
 import { formatInventoryAmount } from "../Inventory/inventoryHelpers";
 import "../Inventory/inventory.css";
 
-const ALL_ITEMS_PAGE_SIZE = 10000;
-
 function showToast(type, message, opts = undefined) {
   window.dispatchEvent(new CustomEvent("app:toast", { detail: { type, message, ...opts } }));
 }
@@ -32,7 +30,7 @@ function showToast(type, message, opts = undefined) {
 export default function StockMovements({ user } = {}) {
   const globalLocation = useGlobalLocationFilter();
   const isOffline = useOfflineStatus();
-  const { paginationEnabled } = usePaginationPreference();
+  const paginationEnabled = usePaginationEnabled();
 
   const [locations, setLocations] = useState([]);
   const [categories, setCategories] = useState([]);
