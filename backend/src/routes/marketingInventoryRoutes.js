@@ -32,7 +32,6 @@ export function createMarketingInventoryRouter() {
   router.get(
     "/inventory",
     auth,
-    requireManagerOrAdmin,
     permit("add-expense"),
     inventoryController.listBalances,
   );
@@ -46,7 +45,6 @@ export function createMarketingInventoryRouter() {
   router.get(
     "/inventory/transactions",
     auth,
-    requireManagerOrAdmin,
     permit("add-expense"),
     inventoryController.listTransactions,
   );
@@ -60,14 +58,12 @@ export function createMarketingInventoryRouter() {
   router.delete(
     "/inventory/transactions/:id",
     auth,
-    requireManagerOrAdmin,
     permit("add-expense"),
     inventoryController.deleteStockOut,
   );
   router.post(
     "/inventory/transactions/:id/restore",
     auth,
-    requireManagerOrAdmin,
     permit("add-expense"),
     inventoryController.restoreStockOut,
   );

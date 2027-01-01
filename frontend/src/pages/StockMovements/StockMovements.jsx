@@ -15,7 +15,7 @@ import { useSwipePagination } from "../../hooks/useSwipePagination";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
 import { api } from "../../lib/api";
 import { triggerHaptic } from "../../lib/haptics";
-import { formatLocationOptionLabel, recordLocationSelection } from "../../lib/locationTracker";
+import { fetchLocationsWithGps, formatLocationOptionLabel, recordLocationSelection } from "../../lib/locationTracker";
 import { getOfflineCache, setOfflineCache } from "../../lib/offlineCache";
 import { listOfflineJobs, removeOfflineJobWithDependents } from "../../lib/offlineJobQueue";
 import { todayKolkata } from "../../utils/dates";
@@ -102,11 +102,12 @@ export default function StockMovements({ user } = {}) {
   useEffect(() => {
     let active = true;
     Promise.all([
-      api("/meta/locations", { silent: true }).catch(() => []),
+      fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => ({ locations: [] })),
       api("/meta/categories", { silent: true }).catch(() => []),
-    ]).then(([locs, cats]) => {
+    ]).then(([locBundle, cats]) => {
       if (!active) return;
-      setLocations(Array.isArray(locs) ? locs : []);
+      const locs = Array.isArray(locBundle?.locations) ? locBundle.locations : [];
+      setLocations(locs);
       setCategories(Array.isArray(cats) ? cats : []);
     });
     return () => {
