@@ -202,9 +202,9 @@ export default function StockOutReminderModal({
                     <AlertTriangle size={15} />
                   </span>
                   <div>
-                    <h3>Low Stock</h3>
+                    <h3>Stock Shortfall</h3>
                     <p>
-                      Needs restock
+                      7-Day Stock Coverage
                       {stockOutReminder.pinnedLowStockReminder?.reminderTimeLabel
                         ? ` · From ${stockOutReminder.pinnedLowStockReminder.reminderTimeLabel}`
                         : ""}
@@ -219,7 +219,7 @@ export default function StockOutReminderModal({
                       className="sorm-open-btn is-stock"
                       onClick={() => {
                         dismiss();
-                        navigate("/inventory");
+                        navigate("/seven-day-stock-coverage");
                       }}
                     >
                       Open
@@ -228,31 +228,29 @@ export default function StockOutReminderModal({
                 </div>
               </header>
               <div className="sorm-list">
-                {pinnedLowStockItems.map((item, idx) => {
-                  const isOut = item.status === "out_of_stock";
-                  return (
-                    <div className="sorm-item-row" key={item.id || `${item.itemName}-${idx}`}>
-                      <div className="sorm-item-main">
-                        <span className="sorm-item-name">{item.itemName}</span>
-                        <span className="sorm-item-sub">
-                          On hand: {formatQtyUnit(item.quantityOnHand, item.unitName) || "0"}
-                          {item.reorderLevel > 0
-                            ? ` · Reorder at ${formatQtyUnit(item.reorderLevel, item.unitName)}`
-                            : ""}
-                        </span>
-                      </div>
-                      <span className={`sorm-status-pill ${isOut ? "is-out" : "is-low"}`}>
-                        {isOut ? "Out" : "Low"}
+                {pinnedLowStockItems.map((item, idx) => (
+                  <div className="sorm-item-row" key={item.id || `${item.itemName}-${idx}`}>
+                    <div className="sorm-item-main">
+                      <span className="sorm-item-name">{item.itemName}</span>
+                      <span className="sorm-item-sub">
+                        On hand: {formatQtyUnit(item.quantityOnHand, item.unitName) || "0"}
+                        {item.shortfallQty > 0
+                          ? ` · Shortfall: ${formatQtyUnit(item.shortfallQty, item.shortfallUnit || item.unitName)}`
+                          : ""}
+                        {item.firstShortfallDate
+                          ? ` · From ${formatReadableDate(item.firstShortfallDate)}`
+                          : ""}
                       </span>
                     </div>
-                  );
-                })}
+                    <span className="sorm-status-pill is-out">Shortfall</span>
+                  </div>
+                ))}
               </div>
               <div className="sorm-section-footer">
                 <button
                   type="button"
                   className="sorm-read-btn is-stock"
-                  aria-label="Mark Pinned Low & Out of Stock as read"
+                  aria-label="Mark Stock Coverage Shortfall as read"
                   onClick={() => markSectionRead("pinned")}
                 >
                   <Check size={14} />

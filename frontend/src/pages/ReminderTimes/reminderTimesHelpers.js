@@ -18,7 +18,7 @@ export const REMINDER_LABELS = {
   "Evening Snacks": "Evening Snacks Stock Out",
   Dinner: "Dinner Stock Out",
   "Marketing List": "Marketing List (Unpurchased)",
-  "Pinned Low Stock": "Pinned Low & Out of Stock",
+  "Pinned Low Stock": "Stock Coverage Shortfall",
   "No Recipes": "No Recipes (Next 7 Days)",
 };
 export const DEFAULT_TIMES = {

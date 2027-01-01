@@ -4,6 +4,7 @@
  */
 
 import { q } from "../../db/index.js";
+import { getDietChartStockCoverage } from "./dietChartStockCoverage.js";
 import { todayIso } from "../../utils/dates.js";
 import { ensureInventorySchema } from "./inventoryUnitsAndSchema.js";
 
@@ -302,33 +303,12 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
         )
       : Promise.resolve({ rows: [] }),
     pinnedDue
-      ? q(
-          `SELECT b.id,
-                  b.item_id AS "itemId",
-                  i.name AS "itemName",
-                  c.name AS "categoryName",
-                  b.quantity_on_hand::float8 AS "quantityOnHand",
-                  b.reorder_level::float8 AS "reorderLevel",
-                  u.name AS "unitName"
-             FROM public.inventory_balances b
-             JOIN public.items i ON i.id = b.item_id
-             JOIN public.categories c ON c.id = i.category_id
-             LEFT JOIN public.units u ON u.id = b.unit_id
-            WHERE COALESCE(b.is_pinned, false) = true
-              AND COALESCE(c.show_in_inventory, true) = true
-              AND COALESCE(i.show_in_inventory, true) = true
-              AND ($1 = '' OR b.location_id = NULLIF($1, '')::bigint OR b.location_id IS NULL)
-              AND (
-                b.quantity_on_hand <= 0
-                OR (b.reorder_level > 0 AND b.quantity_on_hand <= b.reorder_level)
-              )
-            ORDER BY
-              CASE WHEN b.quantity_on_hand <= 0 THEN 0 ELSE 1 END ASC,
-              LOWER(i.name) ASC,
-              b.id ASC`,
-          [cleanLoc],
-        )
-      : Promise.resolve({ rows: [] }),
+      ? getDietChartStockCoverage({
+          startDate: todayStr,
+          days: 7,
+          locationId: cleanLoc,
+        }).catch(() => ({ items: [] }))
+      : Promise.resolve({ items: [] }),
     noRecipeDue
       ? q(
           `SELECT DISTINCT chart_date::text AS date
@@ -417,20 +397,28 @@ export async function getTodayStockOutReminder({ locationId = "" } = {}) {
         }
       : null;
 
-  const pinnedLowStockItems = (pinnedRes.rows || [])
+  const pinnedLowStockItems = (pinnedRes?.items || [])
+    .filter((r) => r?.overallStatus === "shortfall")
     .map((r) => {
-      const qty = Number(r.quantityOnHand || 0);
-      const reorder = Number(r.reorderLevel || 0);
-      const status = qty <= 0 ? "out_of_stock" : "low_stock";
+      const onHandVal = Number(r.initialStock?.value || 0);
+      const onHandUnit = String(r.initialStock?.unit || r.baseLabel || "").trim();
+      const finalVal = Number(r.finalBalance?.value || 0);
+      const shortfallVal = Math.max(0, Math.round(Math.abs(finalVal) * 1000) / 1000);
+      const shortfallUnit = String(r.finalBalance?.unit || r.baseLabel || "").trim();
+      const plannedVal = Number(r.totalPlanned?.value || 0);
+      const plannedUnit = String(r.totalPlanned?.unit || r.baseLabel || "").trim();
       return {
-        id: r.id,
+        id: r.key || r.itemId,
         itemId: r.itemId,
         itemName: String(r.itemName || "").trim(),
-        categoryName: String(r.categoryName || "").trim(),
-        quantityOnHand: Math.round(qty * 1000) / 1000,
-        reorderLevel: Math.round(reorder * 1000) / 1000,
-        unitName: String(r.unitName || "").trim(),
-        status,
+        quantityOnHand: Math.round(onHandVal * 1000) / 1000,
+        unitName: onHandUnit,
+        shortfallQty: shortfallVal,
+        shortfallUnit,
+        plannedQty: Math.round(plannedVal * 1000) / 1000,
+        plannedUnit,
+        firstShortfallDate: r.firstShortfallDate || null,
+        status: "shortfall",
       };
     })
     .filter((r) => r.itemName);

@@ -301,7 +301,7 @@ export default function ReminderTimes() {
           <h1>Reminder Times</h1>
           <p className="muted">
             Configure location-wise popup reminder times (IST) for Diet Chart stock-outs,
-            unpurchased Marketing List items, pinned low/out-of-stock Inventory items, and days with
+            unpurchased Marketing List items, Stock Coverage shortfall items, and days with
             no planned Diet Chart recipes (next 7 days).
           </p>
         </div>

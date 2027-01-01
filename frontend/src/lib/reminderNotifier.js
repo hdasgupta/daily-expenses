@@ -55,7 +55,7 @@ export function buildReminderTitle(reminder) {
       : "Reminders";
   }
   if (hasMarketingPending) return "Marketing Pending";
-  if (hasPinnedLowStock) return "Low Stock Alert";
+  if (hasPinnedLowStock) return "Stock Shortfall Alert";
   if (hasNoRecipe) return "No Recipes";
   return "Stock Out Pending";
 }
@@ -99,15 +99,11 @@ export function buildReminderNotification(reminder) {
   }
 
   if (pinnedLowStockItems.length > 0) {
-    const outCount = pinnedLowStockItems.filter((it) => it?.status === "out_of_stock").length;
     if (pinnedLowStockItems.length === 1) {
       const only = pinnedLowStockItems[0];
-      const statusLabel = only?.status === "out_of_stock" ? "Out" : "Low";
-      parts.push(`Stock: ${String(only?.itemName || "Item").trim()} (${statusLabel})`);
-    } else if (outCount > 0) {
-      parts.push(`Low stock: ${pinnedLowStockItems.length} items (${outCount} out)`);
+      parts.push(`Shortfall: ${String(only?.itemName || "Item").trim()}`);
     } else {
-      parts.push(`Low stock: ${pinnedLowStockItems.length} items`);
+      parts.push(`Stock shortfall: ${pinnedLowStockItems.length} items`);
     }
   }
 
