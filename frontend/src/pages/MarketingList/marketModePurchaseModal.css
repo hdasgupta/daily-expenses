@@ -1,12 +1,15 @@
 .mm-purchase-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1200;
-  background: rgba(15, 23, 42, 0.62);
+  z-index: 1300;
+  background: rgba(5, 24, 38, 0.38);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 12px;
+  animation: modalBackdropIn 190ms ease-out both;
 }
 
 @media (min-width: 640px) {
@@ -19,14 +22,19 @@
   width: 100%;
   max-width: 480px;
   max-height: 90dvh;
-  background: var(--surface);
+  background: var(--aero-surface, var(--card, #ffffff));
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
   color: var(--text);
-  border: 1px solid var(--line);
+  border: 1px solid var(--aero-border, var(--line));
   border-radius: 18px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    inset 0 1px 0 var(--aero-highlight, rgba(255, 255, 255, 0.5)),
+    0 30px 80px rgba(5, 26, 41, 0.28);
+  animation: modalPopUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mm-purchase-head {
@@ -35,7 +43,11 @@
   justify-content: space-between;
   gap: 10px;
   padding: 14px 16px;
-  border-bottom: 1px solid var(--line);
+  background: var(--aero-header-sheen, var(--aero-surface, var(--card, #ffffff)));
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--aero-highlight, rgba(255, 255, 255, 0.5));
+  border-bottom: 1px solid var(--aero-border, var(--line));
 }
 
 .mm-purchase-head h3 {
@@ -202,8 +214,10 @@
   grid-template-columns: 1fr 1.6fr;
   gap: 10px;
   padding: 12px 16px;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
+  border-top: 1px solid var(--aero-border, var(--line));
+  background: color-mix(in srgb, var(--aero-surface, var(--card, #ffffff)) 75%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
 }
 
 .mm-purchase-reset-btn,
