@@ -9,6 +9,7 @@ import { env, loadEnv } from "./config/env.js";
 import { initDb, pool } from "./db/index.js";
 import { closeMongoClient } from "./db/mongo.js";
 import { seedRecipesToMongoOnce } from "./services/mongoRecipeSeedService.js";
+import { refreshMongoRecipeCache } from "./services/mongoRecipeStore.js";
 import { cleanupUnusedTables } from "./db/cleanupUnusedTables.js";
 import { seedApplication } from "./services/bootstrapService.js";
 import { createRouter } from "./routes/index.js";
@@ -274,6 +275,24 @@ async function start() {
           event: "mongodb_recipe_seed_failed",
           message: mongoError?.message || String(mongoError),
           stack: mongoError?.stack,
+        }),
+      );
+    }
+
+    try {
+      const mongoCacheResult = await refreshMongoRecipeCache({ force: true });
+      console.log(
+        JSON.stringify({
+          event: "mongodb_recipe_cache_loaded",
+          ...mongoCacheResult,
+        }),
+      );
+    } catch (mongoCacheError) {
+      console.error(
+        JSON.stringify({
+          event: "mongodb_recipe_cache_failed",
+          message: mongoCacheError?.message || String(mongoCacheError),
+          stack: mongoCacheError?.stack,
         }),
       );
     }

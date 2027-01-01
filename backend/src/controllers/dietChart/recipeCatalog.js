@@ -3,24 +3,29 @@
  * @description Static recipe catalog loading, snapshot normalization, unit conversion, feedback schema, and listRecipes.
  */
 
-import { readFileSync } from "node:fs";
 import { q } from "../../db/index.js";
 import { todayIso } from "../../utils/dates.js";
+import {
+  STATIC_RECIPES_VERSION,
+  ensureMongoRecipesLoaded,
+  getStaticRecipesVersion,
+  refreshMongoRecipeCache,
+  staticRecipes,
+  staticRecipesById,
+  staticRecipesByName,
+  staticRecipesLowerNames,
+} from "../../services/mongoRecipeStore.js";
 
-// The recipe catalogue is version-controlled project data. Update recipes.json and redeploy to change it.
-export const staticRecipes = JSON.parse(
-  readFileSync(new URL("../../data/recipes.json", import.meta.url), "utf8"),
-);
-export const staticRecipesById = new Map(staticRecipes.map((r) => [String(r.id), r]));
-export const staticRecipesLowerNames = staticRecipes.map((r) =>
-  String(r.name || "")
-    .trim()
-    .toLowerCase(),
-);
-export const staticRecipesByName = new Map(
-  staticRecipes.map((r, idx) => [staticRecipesLowerNames[idx], r]),
-);
-export const STATIC_RECIPES_VERSION = `${staticRecipes.length}-${staticRecipes[staticRecipes.length - 1]?.id || "0"}`;
+export {
+  STATIC_RECIPES_VERSION,
+  ensureMongoRecipesLoaded,
+  getStaticRecipesVersion,
+  refreshMongoRecipeCache,
+  staticRecipes,
+  staticRecipesById,
+  staticRecipesByName,
+  staticRecipesLowerNames,
+};
 
 export function normalizeRecipeSnapshot(snapshot, recipeId = null) {
   let parsed = snapshot;

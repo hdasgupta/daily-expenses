@@ -4,24 +4,15 @@
  * @exports sendDailyPlannedRecipeEmailToAdmins
  */
 
-import { readFileSync } from "node:fs";
 import { q } from "../db/index.js";
 import { sendDailyPlannedRecipeEmail } from "./mailService.js";
+import {
+  ensureMongoRecipesLoaded,
+  staticRecipesById,
+  staticRecipesByName,
+} from "./mongoRecipeStore.js";
 
 const MEALS = ["Breakfast", "Lunch", "Evening Snacks", "Dinner"];
-
-const staticRecipes = JSON.parse(
-  readFileSync(new URL("../data/recipes.json", import.meta.url), "utf8"),
-);
-const staticRecipesById = new Map(staticRecipes.map((r) => [String(r.id), r]));
-const staticRecipesByName = new Map(
-  staticRecipes.map((r) => [
-    String(r.name || "")
-      .trim()
-      .toLowerCase(),
-    r,
-  ]),
-);
 
 function normalizeRecipeSnapshot(snapshot, recipeId = null) {
   let parsed = snapshot;
@@ -66,6 +57,7 @@ function dateLabel(value) {
 }
 
 export async function sendDailyPlannedRecipeEmailToAdmins(planDate) {
+  await ensureMongoRecipesLoaded().catch(() => {});
   const admins = await q(
     `SELECT u.id, u.full_name, u.email
        FROM public.users u

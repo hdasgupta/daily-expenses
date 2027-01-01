@@ -140,7 +140,16 @@ async function runRecipeSeed() {
   );
 
   try {
-    const rawJson = await readFile(new URL("../data/recipes.json", import.meta.url), "utf8");
+    let rawJson;
+    try {
+      rawJson = await readFile(new URL("../data/recipes.json", import.meta.url), "utf8");
+    } catch (readErr) {
+      if (readErr?.code === "ENOENT") {
+        completedInProcess = true;
+        return { skipped: true, reason: "recipes_json_obsolete" };
+      }
+      throw readErr;
+    }
     const recipes = JSON.parse(rawJson);
     if (!Array.isArray(recipes)) {
       throw new Error("recipes.json must contain a JSON array");

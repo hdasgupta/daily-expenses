@@ -3,51 +3,13 @@
  * @description Recipe ingredients catalog loading, fuzzy token matching, and missing-mapping sync.
  */
 
-import { readFileSync } from "node:fs";
 import { q } from "../../db/index.js";
+import {
+  UNIQUE_INGREDIENTS,
+  UNIQUE_INGREDIENTS_BY_KEY,
+} from "../mongoRecipeStore.js";
 
-const staticRecipes = JSON.parse(
-  readFileSync(new URL("../../data/recipes.json", import.meta.url), "utf8"),
-);
-
-function buildUniqueIngredientsCatalog() {
-  const byKey = new Map();
-  for (const recipe of staticRecipes) {
-    const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
-    const seenInRecipe = new Set();
-    for (const ing of ingredients) {
-      const rawName = String(ing?.name || "").trim();
-      if (!rawName) continue;
-      const key = rawName.toLowerCase().replace(/\s+/g, " ");
-      if (!byKey.has(key)) {
-        byKey.set(key, {
-          ingredientKey: key,
-          ingredientName: rawName,
-          recipeCount: 0,
-          units: new Set(),
-        });
-      }
-      const entry = byKey.get(key);
-      if (!seenInRecipe.has(key)) {
-        entry.recipeCount += 1;
-        seenInRecipe.add(key);
-      }
-      const unit = String(ing?.unit || "").trim();
-      if (unit) entry.units.add(unit);
-    }
-  }
-  return Array.from(byKey.values()).map((entry) => ({
-    ingredientKey: entry.ingredientKey,
-    ingredientName: entry.ingredientName,
-    recipeCount: entry.recipeCount,
-    units: Array.from(entry.units).slice(0, 5),
-  }));
-}
-
-export const UNIQUE_INGREDIENTS = buildUniqueIngredientsCatalog();
-export const UNIQUE_INGREDIENTS_BY_KEY = new Map(
-  UNIQUE_INGREDIENTS.map((item) => [item.ingredientKey, item]),
-);
+export { UNIQUE_INGREDIENTS, UNIQUE_INGREDIENTS_BY_KEY };
 
 let schemaPromise = null;
 
