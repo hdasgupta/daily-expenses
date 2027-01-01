@@ -31,10 +31,10 @@ function resolveShares(totalCost, shares) {
   let customSum = 0;
   const autoShares = [];
   for (const s of shares) {
-    if (s.shareType === "custom") {
+    if (s.shareType === "fixed") {
       const amt = Number(s.amount || 0);
       if (!Number.isFinite(amt) || amt <= 0) {
-        return { values: {}, valid: false, reason: "Enter a valid custom amount for each custom share." };
+        return { values: {}, valid: false, reason: "Enter a valid fixed amount for each fixed share." };
       }
       values[s.survivorId] = Number(amt.toFixed(2));
       customSum += amt;
@@ -48,13 +48,13 @@ function resolveShares(totalCost, shares) {
       return {
         values,
         valid: false,
-        reason: `Custom shares (₹${customSum.toFixed(2)}) must equal Total Price (₹${total.toFixed(2)}).`,
+        reason: `Fixed shares (₹${customSum.toFixed(2)}) must equal Total Price (₹${total.toFixed(2)}).`,
       };
     }
     return { values, valid: true, reason: "" };
   }
   if (remaining <= 0) {
-    return { values, valid: false, reason: "Custom shares exceed or equal the total price." };
+    return { values, valid: false, reason: "Fixed shares exceed or equal the total price." };
   }
   const each = Number((remaining / autoShares.length).toFixed(2));
   let distributed = 0;
@@ -167,6 +167,7 @@ export default function MarketModePurchaseModal({
     setProofFile(file || null);
     setScanFeedback("");
     if (!file) return;
+    setExpenseType("online");
     const seq = ++scanSeqRef.current;
     setScanningProof(true);
     try {
@@ -309,7 +310,7 @@ export default function MarketModePurchaseModal({
               key={proofInputKey}
               ref={proofInputRef}
               type="file"
-              className="mm-purchase-file-input"
+              className="expense-proof-file-input"
               accept="application/pdf,image/png,image/jpeg"
               disabled={submitting}
               onChange={(e) => void handleProofChange(e.target.files?.[0] || null)}
@@ -343,7 +344,7 @@ export default function MarketModePurchaseModal({
             <div className="mm-purchase-segmented" role="group" aria-label="Payment Mode">
               <button
                 type="button"
-                className={expenseType === "cash" ? "is-active" : ""}
+                className={expenseType === "cash" ? "primary is-active" : "secondary"}
                 aria-pressed={expenseType === "cash"}
                 disabled={submitting}
                 onClick={() => {
@@ -355,7 +356,7 @@ export default function MarketModePurchaseModal({
               </button>
               <button
                 type="button"
-                className={expenseType === "online" ? "is-active" : ""}
+                className={expenseType === "online" ? "primary is-active" : "secondary"}
                 aria-pressed={expenseType === "online"}
                 disabled={submitting}
                 onClick={() => {
@@ -395,7 +396,7 @@ export default function MarketModePurchaseModal({
                     >
                       {survivors.map((s) => (
                         <option key={s.id} value={String(s.id)}>
-                          {s.name}
+                          {s.full_name || s.name || `Survivor #${s.id}`}
                         </option>
                       ))}
                     </select>
@@ -403,29 +404,34 @@ export default function MarketModePurchaseModal({
                       className="mm-purchase-select is-type"
                       value={share.shareType}
                       disabled={submitting}
-                      onChange={(e) => updateShare(idx, "shareType", e.target.value)}
+                      onChange={(e) => {
+                        const nextType = e.target.value;
+                        updateShare(idx, "shareType", nextType);
+                        if (nextType !== "fixed") updateShare(idx, "amount", "");
+                      }}
                     >
+                      <option value="fixed">Fixed</option>
+                      <option value="average">Average</option>
                       <option value="remaining">Remaining</option>
-                      {shares.length > 1 ? <option value="average">Average</option> : null}
-                      <option value="custom">Custom</option>
                     </select>
-                    {share.shareType === "custom" ? (
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        min="0.01"
-                        className="mm-purchase-share-amt"
-                        placeholder="₹"
-                        value={share.amount}
-                        disabled={submitting}
-                        onChange={(e) => updateShare(idx, "amount", e.target.value)}
-                      />
-                    ) : (
-                      <span className="mm-purchase-share-preview">
-                        {computed != null ? `₹${computed.toFixed(2)}` : "—"}
-                      </span>
-                    )}
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      min={share.shareType === "fixed" ? "0.01" : "0"}
+                      required={share.shareType === "fixed"}
+                      className="mm-purchase-share-amt"
+                      placeholder={share.shareType === "fixed" ? "₹" : "Auto"}
+                      value={
+                        share.shareType === "fixed"
+                          ? share.amount
+                          : computed != null
+                            ? computed.toFixed(2)
+                            : ""
+                      }
+                      disabled={submitting || share.shareType !== "fixed"}
+                      onChange={(e) => updateShare(idx, "amount", e.target.value)}
+                    />
                     {shares.length > 1 ? (
                       <button
                         type="button"

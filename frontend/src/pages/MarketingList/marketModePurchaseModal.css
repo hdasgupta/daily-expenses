@@ -139,10 +139,16 @@
   cursor: pointer;
 }
 
-.mm-purchase-segmented button.is-active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #ffffff;
+.mm-purchase-sheet .mm-purchase-segmented button.is-active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep, var(--primary))) !important;
+  border-color: var(--primary) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.mm-purchase-share-amt:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .mm-purchase-shares-head {
