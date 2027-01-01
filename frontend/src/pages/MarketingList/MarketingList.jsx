@@ -1487,27 +1487,15 @@ export default function MarketingList({ user, navigate }) {
     [filteredRows],
   );
   const paginationEnabled = usePaginationEnabled();
-  const [marketModePref, setMarketModePref] = useState(() => {
-    try {
-      const saved = localStorage.getItem("marketing_list_market_mode_v1");
-      return saved === null ? true : saved === "1";
-    } catch {
-      return true;
-    }
-  });
-  const marketMode = isTodaySelected && marketModePref;
+  const [marketModeOverride, setMarketModeOverride] = useState(null);
+  useEffect(() => {
+    setMarketModeOverride(null);
+  }, [form.purchaseDate]);
+  const marketMode = isTodaySelected && (marketModeOverride !== null ? marketModeOverride : true);
   const toggleMarketMode = () => {
     if (!isTodaySelected) return;
     triggerHaptic("light");
-    setMarketModePref((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("marketing_list_market_mode_v1", next ? "1" : "0");
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
+    setMarketModeOverride(!marketMode);
   };
 
   const handleMarketModeSavePrice = async (row, nextPrice) => {
