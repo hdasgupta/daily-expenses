@@ -30,7 +30,7 @@ export default function SavedSchedulesSection({
         ) : groupedSavedRows.length === 0 ? (
           <p className="muted">
             No custom location schedules saved yet. Defaults apply (Breakfast &amp; Lunch at 11:00
-            AM; Evening Snacks, Dinner, Marketing List, Pinned Low Stock &amp; No Recipes at 9:00
+            AM; Evening Snacks, Dinner, Marketing List, Stock Coverage Shortfall &amp; No Recipes at 9:00
             PM).
           </p>
         ) : (

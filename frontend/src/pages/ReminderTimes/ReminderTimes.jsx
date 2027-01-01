@@ -34,7 +34,8 @@ export default function ReminderTimes() {
     if (!globalLocation.isLocked) return;
     setAutoLocationHint("Locked by Settings location filter");
     setSelectedLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
-  }, [globalLocation.isLocked, globalLocation.id]);
+    applyLocationToForm(globalLocation.id, savedSchedules);
+  }, [globalLocation.isLocked, globalLocation.id, savedSchedules, applyLocationToForm]);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
@@ -94,8 +95,9 @@ export default function ReminderTimes() {
         setCurrentCoords(gpsBundle.coords);
       }
 
-      const initialLoc =
-        gpsBundle?.bestLocation?.id != null
+      const initialLoc = globalLocation.isLocked
+        ? String(globalLocation.id)
+        : gpsBundle?.bestLocation?.id != null
           ? String(gpsBundle.bestLocation.id)
           : locs[0]?.id != null
             ? String(locs[0].id)
@@ -104,12 +106,14 @@ export default function ReminderTimes() {
       if (!userChoseLocationRef.current && initialLoc) {
         setSelectedLocationId(initialLoc);
         applyLocationToForm(initialLoc, schedules);
-        if (gpsBundle?.bestLocation) {
+        if (globalLocation.isLocked) {
+          setAutoLocationHint("Locked by Settings location filter");
+        } else if (gpsBundle?.bestLocation) {
           setAutoLocationHint(describeAutoMatchReason(gpsBundle.bestLocation));
         }
       }
 
-      if (!userChoseLocationRef.current) {
+      if (!userChoseLocationRef.current && !globalLocation.isLocked) {
         getCurrentGpsPosition({ timeout: 6000 })
           .then(async (liveCoords) => {
             if (!isValidCoordinates(liveCoords) || userChoseLocationRef.current) return;
@@ -135,7 +139,7 @@ export default function ReminderTimes() {
     } finally {
       setLoading(false);
     }
-  }, [applyLocationToForm]);
+  }, [applyLocationToForm, globalLocation.isLocked, globalLocation.id]);
 
   useEffect(() => {
     void loadData();
@@ -277,10 +281,12 @@ export default function ReminderTimes() {
   const locationIdSet = useMemo(() => new Set(locations.map((l) => String(l.id))), [locations]);
 
   const groupedSavedRows = useMemo(() => {
+    const lockedId = globalLocation.isLocked ? String(globalLocation.id) : "";
     const groups = new Map();
     for (const s of savedSchedules) {
       if (s.locationId == null) continue;
       const key = String(s.locationId);
+      if (lockedId && key !== lockedId) continue;
       if (locationIdSet.size > 0 && !locationIdSet.has(key)) continue;
       if (!groups.has(key)) groups.set(key, {});
       groups.get(key)[s.meal] = s;
@@ -292,7 +298,7 @@ export default function ReminderTimes() {
       list.push({ locKey, locName, byMeal });
     }
     return list;
-  }, [savedSchedules, locations, locationIdSet]);
+  }, [savedSchedules, locations, locationIdSet, globalLocation.isLocked, globalLocation.id]);
 
   return (
     <main className="page-container">
