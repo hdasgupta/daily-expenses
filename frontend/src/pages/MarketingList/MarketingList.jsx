@@ -3382,37 +3382,39 @@ export default function MarketingList({ user, navigate }) {
               Loading marketing list…
             </div>
           ) : marketMode && filteredRows.length > 0 ? (
-            <MarketModeView
-              rows={filteredRows}
-              allRows={rows}
-              units={units}
-              selectedIds={selectedIds}
-              canSelect={canSelectMarketingItems}
-              isRowLocked={(row) => isOneWeekOldOrOlder(row.purchase_date)}
-              isProtectedForEditor={isProtectedForEditor}
-              getEffectiveCost={getEffectiveRowApproximateCost}
-              onToggleSelect={toggleOne}
-              onSaveInlinePrice={handleMarketModeSavePrice}
-              onSaveInlineQuantity={handleMarketModeSaveQuantity}
-              onRemoveItem={(row) => setPendingRemoval(row)}
-              onCheckout={handleMarketModeCheckout}
-            />
-            <MarketModePurchaseModal
-              open={Boolean(marketPurchaseRows?.length)}
-              targetRows={marketPurchaseRows || []}
-              allRows={rows}
-              units={units}
-              defaultLocationId={form.locationId}
-              defaultPurchaseDate={form.purchaseDate}
-              getEffectiveCost={getEffectiveRowApproximateCost}
-              onClose={() => setMarketPurchaseRows(null)}
-              onSuccess={(count, totalPaid) => {
-                setMarketPurchaseRows(null);
-                setSelectedIds([]);
-                showToast(`Logged ₹${Number(totalPaid).toFixed(2)} for ${count} purchased item${count > 1 ? "s" : ""}.`);
-                void load();
-              }}
-            />
+            <>
+              <MarketModeView
+                rows={filteredRows}
+                allRows={rows}
+                units={units}
+                selectedIds={selectedIds}
+                canSelect={canSelectMarketingItems}
+                isRowLocked={(row) => isOneWeekOldOrOlder(row.purchase_date)}
+                isProtectedForEditor={isProtectedForEditor}
+                getEffectiveCost={getEffectiveRowApproximateCost}
+                onToggleSelect={toggleOne}
+                onSaveInlinePrice={handleMarketModeSavePrice}
+                onSaveInlineQuantity={handleMarketModeSaveQuantity}
+                onRemoveItem={(row) => setPendingRemoval(row)}
+                onCheckout={handleMarketModeCheckout}
+              />
+              <MarketModePurchaseModal
+                open={Boolean(marketPurchaseRows?.length)}
+                targetRows={marketPurchaseRows || []}
+                allRows={rows}
+                units={units}
+                defaultLocationId={form.locationId}
+                defaultPurchaseDate={form.purchaseDate}
+                getEffectiveCost={getEffectiveRowApproximateCost}
+                onClose={() => setMarketPurchaseRows(null)}
+                onSuccess={(count, totalPaid) => {
+                  setMarketPurchaseRows(null);
+                  setSelectedIds([]);
+                  showToast(`Logged ₹${Number(totalPaid).toFixed(2)} for ${count} purchased item${count > 1 ? "s" : ""}.`);
+                  void load();
+                }}
+              />
+            </>
           ) : (effectiveGroupByCategory ? filteredRows.length > 0 : visibleRows.length > 0) ? (
             (() => {
               const renderMarketingCard = (row) => {
