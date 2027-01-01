@@ -5,6 +5,9 @@
  * @exports buildOpenApiSpec
  */
 
+import { DYNAMIC_OPTION_SOURCES, REQUEST_BODY_SCHEMAS } from "./openapiEnumsAndSources.js";
+import { buildPathParamSpec, getRouteQueryParams } from "./openapiParamsCatalog.js";
+
 const TAG_RULES = [
   { prefix: "/health", tag: "Health & Scheduler" },
   { prefix: "/scheduler", tag: "Health & Scheduler" },
@@ -137,12 +140,7 @@ function extractPathParams(openApiPath) {
   const re = /\{([A-Za-z0-9_]+)\}/g;
   let match;
   while ((match = re.exec(openApiPath)) !== null) {
-    params.push({
-      name: match[1],
-      in: "path",
-      required: true,
-      schema: { type: "string" },
-    });
+    params.push(buildPathParamSpec(match[1], openApiPath));
   }
   return params;
 }
@@ -192,7 +190,10 @@ export function buildOpenApiSpec(router, { serverUrl = "/api" } = {}) {
       },
     };
 
-    const params = extractPathParams(openApiPath);
+    const params = [
+      ...extractPathParams(openApiPath),
+      ...getRouteQueryParams(route.method, openApiPath),
+    ];
     if (params.length > 0) {
       op.parameters = params;
     }
@@ -203,6 +204,8 @@ export function buildOpenApiSpec(router, { serverUrl = "/api" } = {}) {
 
     if (REQUEST_BODY_OVERRIDES[key]) {
       op.requestBody = REQUEST_BODY_OVERRIDES[key];
+    } else if (REQUEST_BODY_SCHEMAS[key]) {
+      op.requestBody = REQUEST_BODY_SCHEMAS[key];
     } else if (["post", "put", "patch"].includes(route.method)) {
       op.requestBody = {
         content: {
@@ -279,6 +282,7 @@ export function buildOpenApiSpec(router, { serverUrl = "/api" } = {}) {
         },
       },
     },
+    "x-dynamic-option-sources": DYNAMIC_OPTION_SOURCES,
     paths,
   };
 }

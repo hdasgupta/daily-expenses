@@ -8,6 +8,7 @@ import { Router } from "express";
 import { buildOpenApiSpec } from "../config/openapiSpec.js";
 import { SWAGGER_STYLES_PART_1 } from "./swagger/swaggerStylesPart1.js";
 import { SWAGGER_STYLES_PART_2 } from "./swagger/swaggerStylesPart2.js";
+import { SWAGGER_DYNAMIC_OPTIONS_SCRIPT } from "./swagger/swaggerDynamicOptionsScript.js";
 
 function renderSwaggerHtml() {
   return `<!doctype html>
@@ -40,6 +41,7 @@ ${SWAGGER_STYLES_PART_2}
       </div>
       <div class="api-topbar-actions">
         <span class="api-pill is-accent" id="auth-status-pill" style="display:none"></span>
+        <button type="button" class="api-pill" id="refresh-options-btn" style="display:none" title="Reload dynamic dropdown options from API">Refresh Options</button>
         <span class="api-pill is-accent" id="endpoint-count">Loading endpoints…</span>
         <a class="api-pill" href="/api/openapi.json" target="_blank" rel="noopener">OpenAPI JSON</a>
         <button type="button" class="api-pill" id="theme-toggle" aria-label="Toggle theme">
@@ -66,18 +68,6 @@ ${SWAGGER_STYLES_PART_2}
           applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
         });
 
-        fetch("/api/openapi.json")
-          .then(function (r) { return r.json(); })
-          .then(function (spec) {
-            var count = 0;
-            Object.keys(spec.paths || {}).forEach(function (p) {
-              count += Object.keys(spec.paths[p] || {}).length;
-            });
-            var el = document.getElementById("endpoint-count");
-            if (el) el.textContent = count + " endpoints";
-          })
-          .catch(function () {});
-
         var authPill = document.getElementById("auth-status-pill");
         function setAuthPill(text) {
           if (!authPill) return;
@@ -99,6 +89,33 @@ ${SWAGGER_STYLES_PART_2}
           return t;
         }
 
+${SWAGGER_DYNAMIC_OPTIONS_SCRIPT}
+
+        var refreshBtnEl = document.getElementById("refresh-options-btn");
+        if (refreshBtnEl) {
+          refreshBtnEl.addEventListener("click", function () {
+            loadDynamicDropdowns(true);
+          });
+        }
+
+        fetch("/api/openapi.json")
+          .then(function (r) { return r.json(); })
+          .then(function (spec) {
+            baseSpec = spec;
+            paramSourceIndex = buildParamSourceIndex(spec);
+            var count = 0;
+            Object.keys(spec.paths || {}).forEach(function (p) {
+              count += Object.keys(spec.paths[p] || {}).length;
+            });
+            var el = document.getElementById("endpoint-count");
+            if (el) el.textContent = count + " endpoints";
+            if (getActiveSwaggerToken()) {
+              setAuthPill("Authorized");
+              loadDynamicDropdowns(false);
+            }
+          })
+          .catch(function () {});
+
         window.ui = SwaggerUIBundle({
           url: "/api/openapi.json",
           dom_id: "#swagger-ui",
@@ -110,6 +127,12 @@ ${SWAGGER_STYLES_PART_2}
           docExpansion: "none",
           defaultModelsExpandDepth: 1,
           presets: [SwaggerUIBundle.presets.apis],
+          onComplete: function () {
+            if (getActiveSwaggerToken()) {
+              setAuthPill("Authorized");
+              loadDynamicDropdowns(false);
+            }
+          },
           requestInterceptor: function (req) {
             try {
               if (req && req.headers) {
@@ -146,6 +169,7 @@ ${SWAGGER_STYLES_PART_2}
                   window.ui.preauthorizeApiKey("bearerAuth", token);
                   var role = body && body.user && body.user.role ? String(body.user.role) : "";
                   setAuthPill(role ? "Authorized (" + role + ")" : "Authorized");
+                  loadDynamicDropdowns(true);
                 }
               }
             } catch (_) {}
