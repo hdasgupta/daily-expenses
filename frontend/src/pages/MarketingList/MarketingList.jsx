@@ -1487,16 +1487,18 @@ export default function MarketingList({ user, navigate }) {
     [filteredRows],
   );
   const paginationEnabled = usePaginationEnabled();
-  const [marketMode, setMarketMode] = useState(() => {
+  const [marketModePref, setMarketModePref] = useState(() => {
     try {
       return localStorage.getItem("marketing_list_market_mode_v1") === "1";
     } catch {
       return false;
     }
   });
+  const marketMode = isTodaySelected && marketModePref;
   const toggleMarketMode = () => {
+    if (!isTodaySelected) return;
     triggerHaptic("light");
-    setMarketMode((prev) => {
+    setMarketModePref((prev) => {
       const next = !prev;
       try {
         localStorage.setItem("marketing_list_market_mode_v1", next ? "1" : "0");
@@ -3294,20 +3296,22 @@ export default function MarketingList({ user, navigate }) {
                 </div>
               </div>
             )}
-            <button
-              type="button"
-              className={`${marketMode ? "primary is-active" : "secondary"} marketing-aisle-toggle-btn`}
-              aria-pressed={marketMode}
-              onClick={toggleMarketMode}
-              title={
-                marketMode
-                  ? "Exit Market Mode back to full list view"
-                  : "Switch to thumb-friendly Market Mode with large checkboxes, quick price entry, and live basket total"
-              }
-            >
-              <ShoppingCart size={15} />
-              <span>{marketMode ? "Market Mode On" : "Market Mode"}</span>
-            </button>
+            {isTodaySelected && (
+              <button
+                type="button"
+                className={`${marketMode ? "primary is-active" : "secondary"} marketing-aisle-toggle-btn`}
+                aria-pressed={marketMode}
+                onClick={toggleMarketMode}
+                title={
+                  marketMode
+                    ? "Exit Market Mode back to full list view"
+                    : "Switch to thumb-friendly Market Mode with large checkboxes, quick price entry, and live basket total"
+                }
+              >
+                <ShoppingCart size={15} />
+                <span>{marketMode ? "Market Mode On" : "Market Mode"}</span>
+              </button>
+            )}
             {!marketMode && (
             <button
               type="button"
