@@ -4,23 +4,46 @@
  */
 
 import React from "react";
-import { ChevronRight, Folder, FolderOpen, KeyRound } from "lucide-react";
+import { ChevronRight, Folder, FolderOpen, KeyRound, Maximize2, Minimize2 } from "lucide-react";
 
 export default function LayoutDrawer({
+  canToggleMinimalPages = false,
   collapsedGroups,
   collapsibleEnabled,
   drawerRef,
   groupedNavigation,
+  isMinimalPagesActive = false,
   isNavItemActive,
   navigate,
   open,
+  setMinimalPages,
   setOpen,
   showNoOfflinePagesState,
   toggleGroup,
 }) {
   return (
       <aside ref={drawerRef} className={`navigation-drawer ${open ? "open" : ""}`}>
-        <div className="drawer-title">Navigation</div>
+        <div className="drawer-title">
+          <span>Navigation</span>
+          {canToggleMinimalPages && typeof setMinimalPages === "function" ? (
+            <button
+              type="button"
+              className={`drawer-minimal-toggle${isMinimalPagesActive ? " is-active" : ""}`}
+              title={
+                isMinimalPagesActive
+                  ? "Showing minimal pages — click to show all pages"
+                  : "Showing all pages — click to show minimal pages"
+              }
+              aria-label={
+                isMinimalPagesActive ? "Show all pages" : "Show minimal pages"
+              }
+              aria-pressed={isMinimalPagesActive}
+              onClick={() => setMinimalPages(!isMinimalPagesActive)}
+            >
+              {isMinimalPagesActive ? <Maximize2 size={14} /> : <Minimize2 size={14} />}
+            </button>
+          ) : null}
+        </div>
 
         <div className="drawer-tree-root">
           {showNoOfflinePagesState ? (

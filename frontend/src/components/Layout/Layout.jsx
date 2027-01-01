@@ -393,13 +393,16 @@ export default function Layout({
       {open ? <div className="drawer-backdrop" onClick={() => setOpen(false)} /> : null}
 
       <LayoutDrawer
+        canToggleMinimalPages={Boolean(user?.id)}
         collapsedGroups={collapsedGroups}
         collapsibleEnabled={collapsibleEnabled}
         drawerRef={drawerRef}
         groupedNavigation={groupedNavigation}
+        isMinimalPagesActive={isMinimalPagesActive}
         isNavItemActive={isNavItemActive}
         navigate={navigate}
         open={open}
+        setMinimalPages={setMinimalPages}
         setOpen={setOpen}
         showNoOfflinePagesState={showNoOfflinePagesState}
         toggleGroup={toggleGroup}
