@@ -68,6 +68,15 @@ android {
         }
     }
 
+    sourceSets {
+        universal { java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java'] }
+        admin     { java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java'] }
+        manager   { java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java'] }
+        editor    { java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricDisabled/java'] }
+        guest     { java.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java'] }
+        reviewer  { java.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java'] }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
@@ -149,11 +158,16 @@ dependencies {
     implementation "androidx.room:room-runtime:$roomVersion"
     ksp "androidx.room:room-compiler:$roomVersion"
 
-    // Google ML Kit On-Device Text Recognition (100% offline native OCR)
-    implementation "com.google.mlkit:text-recognition:16.0.1"
+    // Google ML Kit On-Device Text Recognition (only for expense-entry roles)
+    universalImplementation "com.google.mlkit:text-recognition:16.0.1"
+    adminImplementation "com.google.mlkit:text-recognition:16.0.1"
+    managerImplementation "com.google.mlkit:text-recognition:16.0.1"
+    editorImplementation "com.google.mlkit:text-recognition:16.0.1"
 
-    // AndroidX BiometricPrompt (fingerprint / face / device credential gate)
-    implementation "androidx.biometric:biometric:1.1.0"
+    // AndroidX BiometricPrompt (only for approval/backup roles)
+    universalImplementation "androidx.biometric:biometric:1.1.0"
+    adminImplementation "androidx.biometric:biometric:1.1.0"
+    managerImplementation "androidx.biometric:biometric:1.1.0"
 
     implementation project(':capacitor-android')
 

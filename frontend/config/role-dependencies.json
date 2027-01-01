@@ -7,7 +7,11 @@
       "@formkit/auto-animate",
       "@capacitor/core"
     ],
-    "capacitorPlugins": []
+    "capacitorPlugins": [],
+    "android": [
+      "androidx.credentials:credentials",
+      "androidx.room:room-runtime"
+    ]
   },
   "roles": {
     "universal": {
@@ -18,6 +22,10 @@
       "capacitorPlugins": [
         "@capacitor/filesystem",
         "@capacitor/share"
+      ],
+      "android": [
+        "com.google.mlkit:text-recognition",
+        "androidx.biometric:biometric"
       ]
     },
     "admin": {
@@ -28,6 +36,10 @@
       "capacitorPlugins": [
         "@capacitor/filesystem",
         "@capacitor/share"
+      ],
+      "android": [
+        "com.google.mlkit:text-recognition",
+        "androidx.biometric:biometric"
       ]
     },
     "manager": {
@@ -38,6 +50,10 @@
       "capacitorPlugins": [
         "@capacitor/filesystem",
         "@capacitor/share"
+      ],
+      "android": [
+        "com.google.mlkit:text-recognition",
+        "androidx.biometric:biometric"
       ]
     },
     "editor": {
@@ -48,6 +64,9 @@
       "capacitorPlugins": [
         "@capacitor/filesystem",
         "@capacitor/share"
+      ],
+      "android": [
+        "com.google.mlkit:text-recognition"
       ]
     },
     "reviewer": {
@@ -57,11 +76,13 @@
       "capacitorPlugins": [
         "@capacitor/filesystem",
         "@capacitor/share"
-      ]
+      ],
+      "android": []
     },
     "guest": {
       "npm": [],
-      "capacitorPlugins": []
+      "capacitorPlugins": [],
+      "android": []
     }
   }
 }
