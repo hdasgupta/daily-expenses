@@ -106,7 +106,13 @@ export function PivotChartTick({ x, y, payload, viewBox, chartData, groupBy }) {
 }
 
 
-export function DashboardChartTooltip({ active, payload, label, onSelectRow }) {
+export function DashboardChartTooltip({
+  active,
+  payload,
+  label,
+  onSelectRow,
+  onOpenFullDrilldown,
+}) {
   if (!active || !Array.isArray(payload) || !payload.length) return null;
 
   const items = payload.filter((entry) => Number(entry?.value || 0) > 0);
@@ -128,6 +134,20 @@ export function DashboardChartTooltip({ active, payload, label, onSelectRow }) {
       };
     if (row && typeof onSelectRow === "function") {
       onSelectRow(row);
+    }
+  };
+
+  const triggerHeaderDrilldown = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const bucketRow = items.length === 1 ? resolveRow(items[0]) : items[0]?.payload;
+    const targetRow = bucketRow || resolveRow(items[0]) || { chartLabel: label };
+    if (typeof onOpenFullDrilldown === "function") {
+      onOpenFullDrilldown(targetRow);
+    } else if (typeof onSelectRow === "function") {
+      onSelectRow(targetRow);
     }
   };
 
@@ -154,8 +174,8 @@ export function DashboardChartTooltip({ active, payload, label, onSelectRow }) {
           onMouseDown={stopRechartsTouch}
           onPointerDown={stopRechartsTouch}
           onTouchStart={stopRechartsTouch}
-          onTouchEnd={(e) => triggerDrilldown(items[0], e)}
-          onClick={(e) => triggerDrilldown(items[0], e)}
+          onTouchEnd={triggerHeaderDrilldown}
+          onClick={triggerHeaderDrilldown}
         >
           Click to drill down
         </button>

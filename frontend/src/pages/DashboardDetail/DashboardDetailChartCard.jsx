@@ -36,6 +36,11 @@ export default function DashboardDetailChartCard({
     }
     openDrilldown(navigate, report.key, filteredData.groupBy, row, activeFilters);
   };
+
+  const handleOpenFullDrilldown = (row) => {
+    if (!row) return;
+    openDrilldown(navigate, report.key, filteredData.groupBy, row, activeFilters);
+  };
   return (
             <div className="card dashboard-detail-chart">
               <div className="card-title">
@@ -113,6 +118,7 @@ export default function DashboardDetailChartCard({
                         content={
                           <DashboardChartTooltip
                             onSelectRow={handleSelectRow}
+                            onOpenFullDrilldown={handleOpenFullDrilldown}
                           />
                         }
                       />
