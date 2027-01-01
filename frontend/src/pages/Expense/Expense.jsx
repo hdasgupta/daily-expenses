@@ -394,6 +394,8 @@ export default function Expense({ user } = {}) {
   const [scanningProof, setScanningProof] = useState(false);
   const [scanFeedback, setScanFeedback] = useState("");
   const proofInputRef = useRef(null);
+  const proofUploadRef = useRef(null);
+  const scrolledToProofRef = useRef(false);
   const modalProofInputRef = useRef(null);
   const scanSeqRef = useRef(0);
   const [stickyHeaderOffset, setStickyHeaderOffset] = useState(64);
@@ -424,11 +426,25 @@ export default function Expense({ user } = {}) {
         (Array.isArray(prefill?.marketingItemIds) && prefill.marketingItemIds.length)
       ) {
         setFormCollapsed(false);
+        setQuickEditMode(false);
       }
     } catch {
       // Ignore invalid prefill
     }
   }, [setFormCollapsed]);
+
+  useEffect(() => {
+    if (!hasLinkedMarketingList || formCollapsed || quickEditMode) return;
+    if (scrolledToProofRef.current) return;
+    scrolledToProofRef.current = true;
+    const timer = window.setTimeout(() => {
+      const target = proofUploadRef.current || proofInputRef.current;
+      if (target && typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [hasLinkedMarketingList, formCollapsed, quickEditMode]);
   const dateFieldRef = useRef(null);
   const formCardRef = useRef(null);
   const touchSwipeRef = useRef({ x: 0, y: 0, t: 0, ignore: true });
@@ -2481,7 +2497,7 @@ export default function Expense({ user } = {}) {
                   </select>
                 </label>
 
-                <label>
+                <label ref={proofUploadRef}>
                   Attach proof (optional — choosing a Google Pay / UPI screenshot auto-fills Total
                   cost & Online mode)
                   <input
