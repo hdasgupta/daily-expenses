@@ -82,6 +82,7 @@ export function buildDietAndStockHtml({
       const entries = Array.isArray(dayMeals[meal]) ? dayMeals[meal] : [];
       meals[meal] = entries.map((entry) => ({
         name: String(entry?.recipe?.name || entry?.recipe_name || "Untitled Recipe"),
+        isOutsideFood: Boolean(entry?.isOutsideFood || entry?.recipe?.isOutsideFood),
       }));
     }
     return {

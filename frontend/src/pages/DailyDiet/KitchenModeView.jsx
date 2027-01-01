@@ -143,6 +143,7 @@ export default function KitchenModeView(props) {
                         <div className="kitchen-mode-recipe-head">
                           <div className="kitchen-mode-recipe-title-wrap">
                             <strong>{block.recipeName}</strong>
+                            <span className="outside-food-badge">Outside Food</span>
                           </div>
                         </div>
                       </article>

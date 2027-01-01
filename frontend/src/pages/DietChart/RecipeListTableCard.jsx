@@ -243,7 +243,20 @@ export default function RecipeListTableCard({
                           }}
                         >
                           {recipeItem ? recipeItem.isOutsideFood ? (
-                            <span style={{ fontWeight: 500 }}>{recipeItem.name}</span>
+                            <span
+                              style={{
+                                fontWeight: 500,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                flexWrap: "wrap",
+                                gap: "4px",
+                              }}
+                            >
+                              <span>{recipeItem.name}</span>
+                              <span className="outside-food-badge" style={{ marginLeft: 0 }}>
+                                Outside Food
+                              </span>
+                            </span>
                           ) : (
                             <button
                               type="button"

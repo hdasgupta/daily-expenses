@@ -98,6 +98,16 @@ export const DIET_AND_STOCK_STYLES = `
       border-radius: 8px; background: var(--primary-soft); color: var(--text);
       font-size: 0.78rem; font-weight: 600;
     }
+    .outside-food-badge {
+      display: inline-block; margin-left: 5px; padding: 1px 6px;
+      border-radius: 999px; font-size: 0.66rem; font-weight: 700;
+      background: rgba(245, 158, 11, 0.18); color: #b45309;
+      border: 1px solid rgba(217, 119, 6, 0.35); vertical-align: middle;
+    }
+    [data-theme="dark"] .outside-food-badge {
+      background: rgba(245, 158, 11, 0.24); color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
     .muted { color: var(--muted); }
     .tooltip {
       position: fixed; pointer-events: none; z-index: 999; display: none;
@@ -340,7 +350,7 @@ export const DIET_AND_STOCK_SCRIPT = `
         const mealCells = MEALS.map(function (m) {
           const list = d.meals[m] || [];
           if (!list.length) return '<td class="muted">—</td>';
-          return '<td>' + list.map(function (e) { return '<span class="chip">' + esc(e.name) + '</span>'; }).join("") + '</td>';
+          return '<td>' + list.map(function (e) { return '<span class="chip">' + esc(e.name) + (e.isOutsideFood ? '<span class="outside-food-badge">Outside Food</span>' : '') + '</span>'; }).join("") + '</td>';
         }).join("");
         return '<tr><td><strong>' + esc(d.label) + '</strong></td>' + mealCells + '</tr>';
       }).join("");

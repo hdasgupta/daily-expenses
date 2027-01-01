@@ -227,6 +227,26 @@ export const DIET_CHART_RECIPE_STYLES = `
       letter-spacing: 0.01em;
     }
     .so-actual { background: var(--badge-actual-bg); color: var(--badge-actual-text); }
+    .outside-food-badge {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 5px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      vertical-align: middle;
+      white-space: nowrap;
+      background: rgba(245, 158, 11, 0.16);
+      color: #b45309;
+      border: 1px solid rgba(217, 119, 6, 0.35);
+    }
+    html.dark .outside-food-badge {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
     .so-planned { background: var(--badge-planned-bg); color: var(--badge-planned-text); }
     .empty-cell { color: var(--muted); }
     tfoot td {

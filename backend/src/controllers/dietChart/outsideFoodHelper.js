@@ -47,7 +47,7 @@ export async function appendOutsideFoodEntries(rows, { startDate, endDate, locat
 
     for (const m of mliRes.rows || []) {
       const mealsForItem = mealByItemId.get(String(m.itemId || "")) || [];
-      const label = `${String(m.itemName || "Outside Food").trim()} (Outside Food)`;
+      const label = String(m.itemName || "Outside Food").trim();
       for (const mealName of mealsForItem) {
         rows.push({
           id: `outside_food_${m.id}_${mealName.toLowerCase().replace(/\s+/g, "_")}`,

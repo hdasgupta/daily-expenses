@@ -135,6 +135,7 @@ export default function MvrDietPlanSection({
                                               title="Outside Food"
                                             >
                                               {entry?.recipe?.name || "Outside Food"}
+                                              <span className="outside-food-badge">Outside Food</span>
                                             </span>
                                           );
                                         }

@@ -3402,7 +3402,10 @@ export default function DietChart({ user } = {}) {
                           return (
                             <article className="diet-recipe-row" key={entry.id}>
                               <div className="diet-recipe-main">
-                                <strong>{resolved.name}</strong>
+                                <strong>
+                                  {resolved.name}
+                                  <span className="outside-food-badge">Outside Food</span>
+                                </strong>
                               </div>
                             </article>
                           );

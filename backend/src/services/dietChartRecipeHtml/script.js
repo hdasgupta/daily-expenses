@@ -235,7 +235,7 @@ export const DIET_CHART_RECIPE_SCRIPT = `
               html += '<td style="background:' + rowBg + ';">';
               if (item) {
                 if (item.isOutsideFood) {
-                  html += '<span class="outside-food-label" style="font-weight:500;">' + esc(item.name) + '</span>';
+                  html += '<span class="outside-food-label" style="font-weight:500;">' + esc(item.name) + '<span class="outside-food-badge">Outside Food</span></span>';
                 } else {
                   html += '<button type="button" class="recipe-btn" data-rid="' + esc(item.recordId) + '">';
                   html += '<span>' + esc(item.name) + '</span>';
