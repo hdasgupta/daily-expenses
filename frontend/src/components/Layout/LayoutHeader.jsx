@@ -89,6 +89,12 @@ export default function LayoutHeader({
                         account.email ||
                         "User",
                     ).trim();
+                    const accountRole = String(
+                      account.role || account.user?.role || "",
+                    ).trim();
+                    const accountLabel = accountRole
+                      ? `${accountName} (${accountRole})`
+                      : accountName;
 
                     const isActive = account.id === activeAccountId;
 
@@ -107,7 +113,7 @@ export default function LayoutHeader({
                           {accountName.charAt(0).toUpperCase() || "U"}
                         </span>
                         <span className="account-menu-details">
-                          <strong>{accountName}</strong>
+                          <strong>{accountLabel}</strong>
                           <small>{account.email}</small>
                         </span>
                         {isActive ? <span className="account-check">✓</span> : null}
