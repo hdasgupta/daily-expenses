@@ -94,7 +94,7 @@ export default function Inventory({ user }) {
     globalLocation.isLocked ? globalLocation.id : initialPrefs?.stockLocationTab || "",
   );
   const [activeTab, setActiveTab] = useState(initialPrefs?.stockTab || "low_stock");
-  const [auditMode, setAuditMode] = useState(false);
+  const [auditMode, setAuditMode] = useState(true);
   const [filtersCollapsed, setFiltersCollapsed] = useCollapsibleState("inventory-filters", false);
   const filterCardRef = useRef(null);
   const { stickyHeaderOffset, showFloatingBanner } = useStickyFilterBanner(filterCardRef, [
