@@ -179,6 +179,7 @@ export function useKitchenModeData({
         rows,
         allLogged: rows.length > 0 && rows.every((r) => r.isRegistered),
         loggedCount: rows.filter((r) => r.isRegistered).length,
+        hasAnyStockOut: registeredForEntry.length > 0,
       });
     }
     return out;

@@ -14,13 +14,14 @@ import {
   PackageMinus,
   Plus,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { formatInventoryAmount } from "../../lib/inventoryFormat";
 import { KITCHEN_MEALS, cleanNum, useKitchenModeData } from "./useKitchenModeData";
 import "./kitchenMode.css";
 
 export default function KitchenModeView(props) {
-  const { isSelectedDateLocked, isOffline, isProtectedForEditor, onReplaceRecipe, onAddRecipe } = props;
+  const { isSelectedDateLocked, isOffline, isProtectedForEditor, onReplaceRecipe, onRemoveRecipe, onAddRecipe } = props;
   const {
     prefillMode,
     setPrefillMode,
@@ -157,18 +158,33 @@ export default function KitchenModeView(props) {
                         </div>
                         <div className="kitchen-mode-recipe-actions">
                           {!isSelectedDateLocked &&
+                          !block.hasAnyStockOut &&
                           block.loggedCount === 0 &&
-                          typeof onReplaceRecipe === "function" &&
                           !(typeof isProtectedForEditor === "function" && isProtectedForEditor(block.entry)) ? (
-                            <button
-                              type="button"
-                              className="kitchen-mode-replace-btn"
-                              title={`Replace ${block.recipeName}`}
-                              aria-label={`Replace ${block.recipeName}`}
-                              onClick={() => onReplaceRecipe(block.entry, block.resolved)}
-                            >
-                              <ArrowLeftRight size={15} />
-                            </button>
+                            <>
+                              {typeof onReplaceRecipe === "function" ? (
+                                <button
+                                  type="button"
+                                  className="kitchen-mode-replace-btn"
+                                  title={`Replace ${block.recipeName}`}
+                                  aria-label={`Replace ${block.recipeName}`}
+                                  onClick={() => onReplaceRecipe(block.entry, block.resolved)}
+                                >
+                                  <ArrowLeftRight size={15} />
+                                </button>
+                              ) : null}
+                              {typeof onRemoveRecipe === "function" ? (
+                                <button
+                                  type="button"
+                                  className="kitchen-mode-remove-btn"
+                                  title={`Remove ${block.recipeName}`}
+                                  aria-label={`Remove ${block.recipeName}`}
+                                  onClick={() => onRemoveRecipe(block.entry)}
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              ) : null}
+                            </>
                           ) : null}
                           {!isSelectedDateLocked && pendingInBlock.length > 0 ? (
                             <button

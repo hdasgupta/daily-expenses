@@ -3279,6 +3279,7 @@ export default function DietChart({ user } = {}) {
             isOffline={isOffline}
             isProtectedForEditor={isProtectedForEditor}
             onReplaceRecipe={openSwapPicker}
+            onRemoveRecipe={remove}
             onAddRecipe={(targetMeal) => {
               if (isSelectedDateLocked) return;
               setSwapTarget(null);

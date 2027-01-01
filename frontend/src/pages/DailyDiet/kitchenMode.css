@@ -462,3 +462,23 @@
   color: var(--muted);
   font-size: 0.8rem;
 }
+
+.kitchen-mode-remove-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, #dc2626 35%, var(--line));
+  background: color-mix(in srgb, #dc2626 10%, var(--card));
+  color: #ef4444;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.kitchen-mode-remove-btn:hover {
+  border-color: #ef4444;
+  background: #ef4444;
+  color: #fff;
+}
