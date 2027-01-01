@@ -20,7 +20,7 @@ import { KITCHEN_MEALS, cleanNum, useKitchenModeData } from "./useKitchenModeDat
 import "./kitchenMode.css";
 
 export default function KitchenModeView(props) {
-  const { isSelectedDateLocked, isOffline, isProtectedForEditor, onReplaceRecipe } = props;
+  const { isSelectedDateLocked, isOffline, isProtectedForEditor, onReplaceRecipe, onAddRecipe } = props;
   const {
     prefillMode,
     setPrefillMode,
@@ -105,24 +105,35 @@ export default function KitchenModeView(props) {
 
       {loading && !Object.keys(recipeIngredientsMap).length ? (
         <div className="kitchen-mode-empty">Loading mapped ingredients and stock balances…</div>
-      ) : !plannedEntries.length ? (
-        <div className="kitchen-mode-empty">
-          <ChefHat size={26} />
-          <strong>No meals planned for this date.</strong>
-        </div>
       ) : (
         <div className="kitchen-mode-meals-list">
           {visibleMeals.map((m) => {
             const blocks = Array.from(checklistByEntry.values()).filter((b) => b.meal === m);
-            if (!blocks.length) return null;
             return (
               <section key={m} className="kitchen-mode-meal-section">
                 <header className="kitchen-mode-meal-header">
                   <h2>{m}</h2>
-                  <span>
-                    {blocks.length} {blocks.length === 1 ? "dish" : "dishes"}
-                  </span>
+                  <div className="kitchen-mode-meal-header-right">
+                    <span>
+                      {blocks.length} {blocks.length === 1 ? "dish" : "dishes"}
+                    </span>
+                    {!isSelectedDateLocked && typeof onAddRecipe === "function" ? (
+                      <button
+                        type="button"
+                        className="kitchen-mode-add-btn"
+                        title={`Add recipe to ${m}`}
+                        aria-label={`Add recipe to ${m}`}
+                        onClick={() => onAddRecipe(m)}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    ) : null}
+                  </div>
                 </header>
+
+                {!blocks.length ? (
+                  <div className="kitchen-mode-meal-empty">No recipe planned for {m}.</div>
+                ) : null}
 
                 {blocks.map((block) => {
                   const pendingInBlock = block.rows.filter((r) => !r.isRegistered);

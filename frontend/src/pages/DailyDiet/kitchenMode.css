@@ -429,3 +429,36 @@
   border-color: var(--primary);
   color: var(--primary);
 }
+
+.kitchen-mode-meal-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kitchen-mode-add-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, var(--card));
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.kitchen-mode-add-btn:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+.kitchen-mode-meal-empty {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 0.8rem;
+}

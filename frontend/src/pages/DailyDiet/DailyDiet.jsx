@@ -3279,6 +3279,15 @@ export default function DietChart({ user } = {}) {
             isOffline={isOffline}
             isProtectedForEditor={isProtectedForEditor}
             onReplaceRecipe={openSwapPicker}
+            onAddRecipe={(targetMeal) => {
+              if (isSelectedDateLocked) return;
+              setSwapTarget(null);
+              setMeal(targetMeal);
+              setPickerLimit(INITIAL_PICKER_LIMIT);
+              setPickerCategory("All");
+              setQuery("");
+              setAdding(true);
+            }}
             onStockOutSubmitted={async () => {
               await Promise.all([
                 loadDietChartStockOuts(),
