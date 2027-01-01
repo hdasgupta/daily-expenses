@@ -1,21 +1,22 @@
 /**
  * @file backend/src/services/mongoRecipeSeedService.js
- * @description One-time boot migration that transfers all recipes from backend/src/data/recipes.json
- *              into MongoDB as individual documents, tracked in the app_migrations collection.
+ * @description Hash-based boot migration that syncs backend/src/data/recipes.json into MongoDB
+ *              whenever the file content hash changes. If recipes.json is unchanged, MongoDB is untouched.
  * @exports RECIPE_SEED_MIGRATION_ID, seedRecipesToMongoOnce
  */
 
+import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { env } from "../config/env.js";
 import { getMongoDb, resolveMongoConnection } from "../db/mongo.js";
 
-export const RECIPE_SEED_MIGRATION_ID = "seed_recipes_from_json_v1";
+export const RECIPE_SEED_MIGRATION_ID = "sync_recipes_from_json";
 const MIGRATIONS_COLLECTION = "app_migrations";
 const BATCH_SIZE = 250;
 const STALE_LOCK_MS = 2 * 60 * 1000;
 
 let inFlightSeedPromise = null;
-let completedInProcess = false;
+let lastCheckedHashInProcess = null;
 
 async function ensureRecipeIndexes(collection) {
   await Promise.all([
@@ -30,7 +31,6 @@ async function ensureRecipeIndexes(collection) {
       { name: "recipes_text_search_idx" },
     );
   } catch (error) {
-    // Non-fatal if a different text index already exists on the collection.
     console.warn(
       JSON.stringify({
         event: "mongodb_recipe_text_index_warning",
@@ -40,19 +40,19 @@ async function ensureRecipeIndexes(collection) {
   }
 }
 
-async function claimMigrationLock(migrations, collectionName) {
+async function claimMigrationLock(migrations, collectionName, contentHash) {
   const now = new Date();
   const existing = await migrations.findOne({ _id: RECIPE_SEED_MIGRATION_ID });
 
-  if (existing?.status === "completed") {
+  if (existing?.status === "completed" && existing.contentHash === contentHash) {
     return {
       claimed: false,
       result: {
         skipped: true,
-        reason: "already_completed",
+        reason: "unchanged_hash",
+        contentHash,
         collectionName: existing.collectionName || collectionName,
         sourceCount: existing.sourceCount ?? null,
-        upsertedCount: existing.upsertedCount ?? 0,
         totalInCollection: existing.totalInCollection ?? null,
         completedAt: existing.completedAt || null,
       },
@@ -64,6 +64,7 @@ async function claimMigrationLock(migrations, collectionName) {
       await migrations.insertOne({
         _id: RECIPE_SEED_MIGRATION_ID,
         status: "in_progress",
+        contentHash,
         collectionName,
         startedAt: now,
         updatedAt: now,
@@ -93,6 +94,7 @@ async function claimMigrationLock(migrations, collectionName) {
     {
       $set: {
         status: "in_progress",
+        pendingContentHash: contentHash,
         collectionName,
         startedAt: now,
         updatedAt: now,
@@ -108,10 +110,25 @@ async function claimMigrationLock(migrations, collectionName) {
   return { claimed: true };
 }
 
-async function runRecipeSeed() {
+async function runRecipeSync() {
   const connectionMeta = resolveMongoConnection(env);
   if (!connectionMeta) {
     return { skipped: true, reason: "not_configured" };
+  }
+
+  let rawJson;
+  try {
+    rawJson = await readFile(new URL("../data/recipes.json", import.meta.url), "utf8");
+  } catch (readErr) {
+    if (readErr?.code === "ENOENT") {
+      return { skipped: true, reason: "recipes_json_missing" };
+    }
+    throw readErr;
+  }
+
+  const contentHash = crypto.createHash("sha256").update(rawJson).digest("hex");
+  if (lastCheckedHashInProcess === contentHash) {
+    return { skipped: true, reason: "unchanged_in_process", contentHash };
   }
 
   const db = await getMongoDb();
@@ -121,35 +138,26 @@ async function runRecipeSeed() {
 
   const collectionName = env.mongodbRecipesCollection || "recipes";
   const migrations = db.collection(MIGRATIONS_COLLECTION);
-  const lock = await claimMigrationLock(migrations, collectionName);
+  const lock = await claimMigrationLock(migrations, collectionName, contentHash);
 
   if (!lock.claimed) {
-    if (lock.result?.reason === "already_completed") {
-      completedInProcess = true;
+    if (lock.result?.reason === "unchanged_hash") {
+      lastCheckedHashInProcess = contentHash;
     }
     return { dbName: connectionMeta.dbName, ...lock.result };
   }
 
   console.log(
     JSON.stringify({
-      event: "mongodb_recipe_seed_started",
+      event: "mongodb_recipe_sync_started",
       dbName: connectionMeta.dbName,
       host: connectionMeta.host,
       collectionName,
+      contentHash: contentHash.slice(0, 12),
     }),
   );
 
   try {
-    let rawJson;
-    try {
-      rawJson = await readFile(new URL("../data/recipes.json", import.meta.url), "utf8");
-    } catch (readErr) {
-      if (readErr?.code === "ENOENT") {
-        completedInProcess = true;
-        return { skipped: true, reason: "recipes_json_obsolete" };
-      }
-      throw readErr;
-    }
     const recipes = JSON.parse(rawJson);
     if (!Array.isArray(recipes)) {
       throw new Error("recipes.json must contain a JSON array");
@@ -160,6 +168,7 @@ async function runRecipeSeed() {
 
     const now = new Date();
     let upsertedCount = 0;
+    let modifiedCount = 0;
     let skippedInvalid = 0;
 
     for (let offset = 0; offset < recipes.length; offset += BATCH_SIZE) {
@@ -181,15 +190,16 @@ async function runRecipeSeed() {
           updateOne: {
             filter: { _id: recipeId },
             update: {
-              $setOnInsert: {
+              $set: {
                 ...recipe,
-                _id: recipeId,
                 id: recipeId,
                 name: recipeName,
                 nameLower: recipeName.toLowerCase(),
                 source: "recipes.json",
-                createdAt: now,
                 updatedAt: now,
+              },
+              $setOnInsert: {
+                createdAt: now,
               },
             },
             upsert: true,
@@ -200,11 +210,17 @@ async function runRecipeSeed() {
       if (ops.length > 0) {
         const writeResult = await collection.bulkWrite(ops, { ordered: false });
         upsertedCount += Number(writeResult?.upsertedCount || 0);
+        modifiedCount += Number(writeResult?.modifiedCount || 0);
       }
 
       await migrations.updateOne(
         { _id: RECIPE_SEED_MIGRATION_ID },
-        { $set: { updatedAt: new Date(), processedCount: Math.min(offset + BATCH_SIZE, recipes.length) } },
+        {
+          $set: {
+            updatedAt: new Date(),
+            processedCount: Math.min(offset + BATCH_SIZE, recipes.length),
+          },
+        },
       );
     }
 
@@ -216,26 +232,30 @@ async function runRecipeSeed() {
       {
         $set: {
           status: "completed",
+          contentHash,
           collectionName,
           sourceCount: recipes.length,
           upsertedCount,
+          modifiedCount,
           skippedCount: skippedInvalid,
           totalInCollection,
           completedAt,
           updatedAt: completedAt,
         },
-        $unset: { error: "" },
+        $unset: { error: "", pendingContentHash: "" },
       },
     );
 
-    completedInProcess = true;
+    lastCheckedHashInProcess = contentHash;
     return {
       skipped: false,
       status: "completed",
       dbName: connectionMeta.dbName,
       collectionName,
+      contentHash: contentHash.slice(0, 12),
       sourceCount: recipes.length,
       upsertedCount,
+      modifiedCount,
       skippedCount: skippedInvalid,
       totalInCollection,
       completedAt: completedAt.toISOString(),
@@ -258,14 +278,11 @@ async function runRecipeSeed() {
 }
 
 export async function seedRecipesToMongoOnce() {
-  if (completedInProcess) {
-    return { skipped: true, reason: "already_completed_in_process" };
-  }
   if (inFlightSeedPromise) {
     return inFlightSeedPromise;
   }
 
-  inFlightSeedPromise = runRecipeSeed().finally(() => {
+  inFlightSeedPromise = runRecipeSync().finally(() => {
     inFlightSeedPromise = null;
   });
 
