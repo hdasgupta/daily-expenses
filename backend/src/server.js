@@ -9,6 +9,7 @@ import { env, loadEnv } from "./config/env.js";
 import { initDb, pool } from "./db/index.js";
 import { closeMongoClient } from "./db/mongo.js";
 import { seedRecipesToMongoOnce } from "./services/mongoRecipeSeedService.js";
+import { dedupeRecipesInMongo } from "./services/mongoRecipeDedupeService.js";
 import { refreshMongoRecipeCache } from "./services/mongoRecipeStore.js";
 import { cleanupUnusedTables } from "./db/cleanupUnusedTables.js";
 import { seedApplication } from "./services/bootstrapService.js";
@@ -261,8 +262,10 @@ async function start() {
 
     console.log("Backend startup: application seeded");
 
+    let mongoSeedDidWrite = false;
     try {
       const mongoSeedResult = await seedRecipesToMongoOnce();
+      mongoSeedDidWrite = Boolean(mongoSeedResult && mongoSeedResult.skipped === false);
       console.log(
         JSON.stringify({
           event: "mongodb_recipe_seed_result",
@@ -275,6 +278,24 @@ async function start() {
           event: "mongodb_recipe_seed_failed",
           message: mongoError?.message || String(mongoError),
           stack: mongoError?.stack,
+        }),
+      );
+    }
+
+    try {
+      const mongoDedupeResult = await dedupeRecipesInMongo({ force: mongoSeedDidWrite });
+      console.log(
+        JSON.stringify({
+          event: "mongodb_recipe_dedupe_result",
+          ...mongoDedupeResult,
+        }),
+      );
+    } catch (mongoDedupeError) {
+      console.error(
+        JSON.stringify({
+          event: "mongodb_recipe_dedupe_failed",
+          message: mongoDedupeError?.message || String(mongoDedupeError),
+          stack: mongoDedupeError?.stack,
         }),
       );
     }
