@@ -282,7 +282,7 @@ export default function App() {
 
     const route = routeForPath(target);
 
-    if (!isRouteAllowed(route, permissions, user?.role, path, pageAccessRules, user?.id, userPageAccessRules)) {
+    if (!isRouteAllowed(route, permissions, user?.role, target, pageAccessRules, user?.id, userPageAccessRules)) {
       return;
     }
 
