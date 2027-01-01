@@ -233,7 +233,8 @@ html.dark {
   top: 0;
   z-index: 40;
 }
-.site-header:has(.account-menu) {
+.site-header:has(.account-menu),
+.site-header:has(.location-menu) {
   z-index: 70;
 }
 .site-header {
