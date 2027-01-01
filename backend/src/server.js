@@ -7,6 +7,8 @@ import express from "express";
 import cors from "cors";
 import { env, loadEnv } from "./config/env.js";
 import { initDb, pool } from "./db/index.js";
+import { closeMongoClient } from "./db/mongo.js";
+import { seedRecipesToMongoOnce } from "./services/mongoRecipeSeedService.js";
 import { cleanupUnusedTables } from "./db/cleanupUnusedTables.js";
 import { seedApplication } from "./services/bootstrapService.js";
 import { createRouter } from "./routes/index.js";
@@ -192,6 +194,12 @@ async function shutdown(signal) {
     console.error("Database pool shutdown error", error);
   }
 
+  try {
+    await closeMongoClient();
+  } catch (error) {
+    console.error("MongoDB shutdown error", error);
+  }
+
   console.log(
     JSON.stringify({
       event: "shutdown_completed",
@@ -251,6 +259,24 @@ async function start() {
     await seedApplication();
 
     console.log("Backend startup: application seeded");
+
+    try {
+      const mongoSeedResult = await seedRecipesToMongoOnce();
+      console.log(
+        JSON.stringify({
+          event: "mongodb_recipe_seed_result",
+          ...mongoSeedResult,
+        }),
+      );
+    } catch (mongoError) {
+      console.error(
+        JSON.stringify({
+          event: "mongodb_recipe_seed_failed",
+          message: mongoError?.message || String(mongoError),
+          stack: mongoError?.stack,
+        }),
+      );
+    }
 
     await Promise.all([
       reconcileStaleScheduledReportRuns(),
