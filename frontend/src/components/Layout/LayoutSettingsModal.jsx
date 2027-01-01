@@ -71,58 +71,62 @@ export default function LayoutSettingsModal({
               </small>
             </div>
             <div className="settings-location-tabs" role="tablist" aria-label="Location Filter">
-              {getUserRestrictedLocationIds(user).length !== 1 && (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!globalLocation.isLocked}
-                  className={`settings-location-tab${!globalLocation.isLocked ? " active" : ""}`}
-                  onClick={() => {
-                    const nextLoc = setGlobalLocationFilter({ id: "", name: "All" }, { userId: user?.id });
-                    if (user?.id) {
-                      api("/auth/ui-preferences", {
-                        method: "PUT",
-                        body: JSON.stringify({
-                          preferences: { globalLocationFilter: { id: nextLoc.id, name: nextLoc.name } },
-                        }),
-                        silent: true,
-                      }).catch(() => {});
-                    }
-                  }}
-                >
-                  All
-                </button>
-              )}
-              {settingsLocations.map((loc) => {
-                const locIdStr = String(loc.id);
-                const isSelected = globalLocation.isLocked && globalLocation.id === locIdStr;
-                const isSingleRestricted = getUserRestrictedLocationIds(user).length === 1;
+              {(() => {
+                const restrictedIds = getUserRestrictedLocationIds(user);
+                const allowedSet = new Set(restrictedIds.map(String));
+                const isSingleRestricted = restrictedIds.length === 1;
+                const saveLocationChoice = (id, name) => {
+                  const nextLoc = setGlobalLocationFilter({ id, name }, { userId: user?.id });
+                  if (user?.id) {
+                    api("/me/ui-preferences", {
+                      method: "PUT",
+                      body: JSON.stringify({
+                        preferences: { globalLocationFilter: { id: nextLoc.id, name: nextLoc.name } },
+                      }),
+                      silent: true,
+                    }).catch(() => {});
+                  }
+                };
                 return (
-                  <button
-                    key={locIdStr}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    disabled={isSingleRestricted}
-                    className={`settings-location-tab${isSelected ? " active" : ""}`}
-                    onClick={() => {
-                      if (isSingleRestricted) return;
-                      const nextLoc = setGlobalLocationFilter({ id: locIdStr, name: loc.name }, { userId: user?.id });
-                      if (user?.id) {
-                        api("/auth/ui-preferences", {
-                          method: "PUT",
-                          body: JSON.stringify({
-                            preferences: { globalLocationFilter: { id: nextLoc.id, name: nextLoc.name } },
-                          }),
-                          silent: true,
-                        }).catch(() => {});
-                      }
-                    }}
-                  >
-                    {loc.name}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={!globalLocation.isLocked}
+                      disabled={isSingleRestricted}
+                      className={`settings-location-tab${!globalLocation.isLocked ? " active" : ""}`}
+                      onClick={() => {
+                        if (isSingleRestricted) return;
+                        saveLocationChoice("", "All");
+                      }}
+                    >
+                      All
+                    </button>
+                    {settingsLocations.map((loc) => {
+                      const locIdStr = String(loc.id);
+                      const isAllowed = allowedSet.size === 0 || allowedSet.has(locIdStr);
+                      const isSelected = globalLocation.isLocked && globalLocation.id === locIdStr;
+                      const isDisabled = isSingleRestricted ? !isSelected : !isAllowed;
+                      return (
+                        <button
+                          key={locIdStr}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          disabled={isDisabled}
+                          className={`settings-location-tab${isSelected ? " active" : ""}`}
+                          onClick={() => {
+                            if (isSingleRestricted || !isAllowed) return;
+                            saveLocationChoice(locIdStr, loc.name);
+                          }}
+                        >
+                          {loc.name}
+                        </button>
+                      );
+                    })}
+                  </>
                 );
-              })}
+              })()}
             </div>
           </div>
           <div className="settings-row settings-theme-section">

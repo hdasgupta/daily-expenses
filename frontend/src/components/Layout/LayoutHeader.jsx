@@ -126,7 +126,12 @@ export default function LayoutHeader({
                     <span>All</span>
                     {!globalLocation.isLocked ? <span className="location-menu-check">✓</span> : null}
                   </button>
-                  {settingsLocations.map((loc) => {
+                  {settingsLocations
+                    .filter((loc) => {
+                      const restricted = getUserRestrictedLocationIds(user);
+                      return restricted.length === 0 || restricted.includes(String(loc.id));
+                    })
+                    .map((loc) => {
                     const locIdStr = String(loc.id);
                     const isSelected = globalLocation.isLocked && globalLocation.id === locIdStr;
                     return (

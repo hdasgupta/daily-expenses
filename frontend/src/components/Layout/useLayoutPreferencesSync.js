@@ -135,7 +135,7 @@ export function useLayoutPreferencesSync({
       api("/marketing-locations", { silent: true }).catch(() => []),
       restrictedIds.length === 1
         ? Promise.resolve(null)
-        : api("/auth/ui-preferences", { silent: true }).catch(() => null),
+        : api("/me/ui-preferences", { silent: true }).catch(() => null),
     ])
       .then(([res, uiPrefRes]) => {
         if (!active) return;
@@ -145,7 +145,7 @@ export function useLayoutPreferencesSync({
             ? allList.filter((loc) => allowedSet.has(String(loc.id)))
             : allList;
         const effectiveList = list.length > 0 ? list : allList;
-        setSettingsLocations(effectiveList);
+        setSettingsLocations(allList);
 
         if (restrictedIds.length === 1) {
           const singleId = String(restrictedIds[0]);
