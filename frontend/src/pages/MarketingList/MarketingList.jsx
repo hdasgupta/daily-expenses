@@ -1530,6 +1530,32 @@ export default function MarketingList({ user, navigate }) {
     );
   };
 
+  const handleMarketModeSaveQuantity = async (row, nextQty) => {
+    const qtyStr = formatQuantityInputValue(nextQty);
+    await api(`/marketing-list/${row.id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        categoryId: String(row.category_id || ""),
+        itemId: String(row.item_id || ""),
+        itemName: row.item_name || "",
+        quantity: qtyStr,
+        unitId: String(row.unit_id || ""),
+        approximateCost:
+          row.approximate_cost !== null && row.approximate_cost !== undefined && String(row.approximate_cost).trim() !== ""
+            ? String(row.approximate_cost)
+            : "",
+        purchaseDate: String(row.purchase_date || "").slice(0, 10),
+        locationId: String(row.location_id || ""),
+      }),
+      silent: true,
+    });
+    setRows((prev) =>
+      prev.map((r) =>
+        String(r.id) === String(row.id) ? { ...r, quantity: Number(qtyStr) } : r,
+      ),
+    );
+  };
+
   const handleMarketModeCheckout = (checkedRows, multiCategory) => {
     if (multiCategory) {
       showToast("error", "Select items from one category at a time to log expense.");
@@ -3368,6 +3394,8 @@ export default function MarketingList({ user, navigate }) {
               getEffectiveCost={getEffectiveRowApproximateCost}
               onToggleSelect={toggleOne}
               onSaveInlinePrice={handleMarketModeSavePrice}
+              onSaveInlineQuantity={handleMarketModeSaveQuantity}
+              onRemoveItem={(row) => setPendingRemoval(row)}
               onCheckout={handleMarketModeCheckout}
             />
           ) : (effectiveGroupByCategory ? filteredRows.length > 0 : visibleRows.length > 0) ? (

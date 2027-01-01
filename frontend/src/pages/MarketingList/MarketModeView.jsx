@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   ShoppingCart,
+  Trash2,
   Wallet,
 } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
@@ -33,9 +34,12 @@ export default function MarketModeView({
   getEffectiveCost,
   onToggleSelect,
   onSaveInlinePrice,
+  onSaveInlineQuantity,
+  onRemoveItem,
   onCheckout,
 }) {
   const [priceDrafts, setPriceDrafts] = useState({});
+  const [qtyDrafts, setQtyDrafts] = useState({});
   const [savingId, setSavingId] = useState("");
   const [savedFlashId, setSavedFlashId] = useState("");
   const [activeCat, setActiveCat] = useState("all");
@@ -59,6 +63,17 @@ export default function MarketModeView({
         if (next[key] === undefined) {
           const eff = getEffectiveCost(row, allRows, units);
           next[key] = eff !== null && eff > 0 ? String(Number(eff.toFixed(2))) : "";
+        }
+      }
+      return next;
+    });
+    setQtyDrafts((prev) => {
+      const next = { ...prev };
+      for (const row of pendingRows) {
+        const key = String(row.id);
+        if (next[key] === undefined) {
+          const q = row.quantity;
+          next[key] = q !== null && q !== undefined && String(q).trim() !== "" ? String(q) : "";
         }
       }
       return next;
@@ -141,6 +156,25 @@ export default function MarketModeView({
     }
   };
 
+  const commitInlineQuantity = async (row) => {
+    if (typeof onSaveInlineQuantity !== "function") return;
+    const key = String(row.id);
+    const parsed = parseCostNum(qtyDrafts[key]);
+    const saved = parseCostNum(row.quantity);
+    if (parsed <= 0 || Math.abs(parsed - saved) < 0.0005) return;
+
+    setSavingId(key);
+    try {
+      await onSaveInlineQuantity(row, parsed);
+      setSavedFlashId(key);
+      setTimeout(() => {
+        setSavedFlashId((cur) => (cur === key ? "" : cur));
+      }, 1400);
+    } finally {
+      setSavingId("");
+    }
+  };
+
   const handleTapToggle = (row, disabled) => {
     if (disabled) return;
     triggerHaptic("light");
@@ -153,12 +187,29 @@ export default function MarketModeView({
     const updatedMap = new Map();
     for (const row of basketStats.checkedRows) {
       const key = String(row.id);
+      let currentRow = row;
+      const parsedQty = parseCostNum(qtyDrafts[key]);
+      const savedQty = parseCostNum(currentRow.quantity);
+      if (
+        typeof onSaveInlineQuantity === "function" &&
+        parsedQty > 0 &&
+        Math.abs(parsedQty - savedQty) >= 0.0005
+      ) {
+        try {
+          await onSaveInlineQuantity(currentRow, parsedQty);
+          currentRow = { ...currentRow, quantity: parsedQty };
+          updatedMap.set(key, currentRow);
+        } catch {
+          // Proceed even if inline qty save fails
+        }
+      }
       const parsed = parseCostNum(priceDrafts[key]);
-      const saved = parseCostNum(row.approximate_cost);
+      const saved = parseCostNum(currentRow.approximate_cost);
       if (parsed > 0 && Math.abs(parsed - saved) >= 0.005) {
         try {
-          await onSaveInlinePrice(row, parsed);
-          updatedMap.set(key, { ...row, approximate_cost: parsed });
+          await onSaveInlinePrice(currentRow, parsed);
+          currentRow = { ...currentRow, approximate_cost: parsed };
+          updatedMap.set(key, currentRow);
         } catch {
           // Proceed even if inline save fails; buySelected validation handles it
         }
@@ -250,34 +301,79 @@ export default function MarketModeView({
                 </div>
 
                 <div
-                  className="market-mode-price-wrap"
+                  className="market-mode-controls"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <span className="market-mode-rupee" aria-hidden="true">₹</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="0.01"
-                    placeholder="Price"
-                    aria-label={`Actual price for ${row.item_name || "item"}`}
-                    disabled={locked || savingId === key}
-                    value={priceDrafts[key] ?? ""}
-                    onChange={(e) =>
-                      setPriceDrafts((prev) => ({ ...prev, [key]: e.target.value }))
-                    }
-                    onBlur={() => void commitInlinePrice(row)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.currentTarget.blur();
+                  <div className="market-mode-qty-wrap">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="any"
+                      placeholder="Qty"
+                      aria-label={`Quantity for ${row.item_name || "item"}`}
+                      disabled={locked || savingId === key}
+                      value={qtyDrafts[key] ?? ""}
+                      onChange={(e) =>
+                        setQtyDrafts((prev) => ({ ...prev, [key]: e.target.value }))
                       }
-                    }}
-                  />
-                  {savedFlashId === key ? (
-                    <span className="market-mode-saved-dot" title="Saved">
-                      <Check size={12} />
-                    </span>
-                  ) : null}
+                      onBlur={() => void commitInlineQuantity(row)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.currentTarget.blur();
+                        }
+                      }}
+                    />
+                    {row.unit_name ? (
+                      <span className="market-mode-unit" aria-hidden="true">
+                        {row.unit_name}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="market-mode-price-wrap">
+                    <span className="market-mode-rupee" aria-hidden="true">₹</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.01"
+                      placeholder="Price"
+                      aria-label={`Actual price for ${row.item_name || "item"}`}
+                      disabled={locked || savingId === key}
+                      value={priceDrafts[key] ?? ""}
+                      onChange={(e) =>
+                        setPriceDrafts((prev) => ({ ...prev, [key]: e.target.value }))
+                      }
+                      onBlur={() => void commitInlinePrice(row)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.currentTarget.blur();
+                        }
+                      }}
+                    />
+                    {savedFlashId === key ? (
+                      <span className="market-mode-saved-dot" title="Saved">
+                        <Check size={12} />
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {typeof onRemoveItem === "function" && (
+                    <button
+                      type="button"
+                      className="market-mode-remove-btn"
+                      aria-label={`Remove ${row.item_name || "item"}`}
+                      title={locked ? "Locked" : "Remove item"}
+                      disabled={locked}
+                      onClick={() => {
+                        triggerHaptic("light");
+                        onRemoveItem(row);
+                      }}
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  )}
                 </div>
               </div>
             );
