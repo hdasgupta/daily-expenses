@@ -54,6 +54,7 @@ export const OFFLINE_ALLOWED_PATHS = new Set([
   "/marketing-list",
   "/add-expense",
   "/inventory",
+  "/stock-movements",
   "/diet-chart",
   "/food-chart",
   "/recipe-master",
@@ -209,6 +210,14 @@ export const navItems = [
     label: "Diet Cost",
     icon: IndianRupee,
     permission: "dashboard",
+  },
+  {
+    group: "Manipulation",
+    path: "/stock-movements",
+    label: "Stock Movements",
+    icon: Activity,
+    permission: "add-expense",
+    managerOrAdminOnly: true,
   },
   {
     group: "Job",

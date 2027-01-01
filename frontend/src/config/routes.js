@@ -51,6 +51,7 @@ function lazyWithRetry(importer) {
 
 import Expense from "../pages/Expense/Expense";
 import Inventory from "../pages/Inventory/Inventory";
+const StockMovements = lazyWithRetry(() => import("../pages/StockMovements/StockMovements"));
 import Survivors from "../pages/Survivors/Survivors";
 import CategoriesItems from "../pages/CategoriesItems/CategoriesItems";
 import IngredientMappings from "../pages/IngredientMappings/IngredientMappings";
@@ -98,6 +99,11 @@ export const routes = {
   },
   "/inventory": {
     component: Inventory,
+    permission: "add-expense",
+    managerOrAdminOnly: true,
+  },
+  "/stock-movements": {
+    component: StockMovements,
     permission: "add-expense",
     managerOrAdminOnly: true,
   },

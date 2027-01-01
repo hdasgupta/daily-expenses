@@ -117,6 +117,12 @@ export function isPageEligibleForRole(pagePath, role, applicableByRole = null) {
       ? applicableByRole
       : getCachedRoleApplicablePages();
   if (Array.isArray(activeApplicable?.[roleLower])) {
+    if (cleanPath === "/stock-movements") {
+      return (
+        activeApplicable[roleLower].includes("/stock-movements") ||
+        activeApplicable[roleLower].includes("/inventory")
+      );
+    }
     return activeApplicable[roleLower].includes(cleanPath);
   }
 
@@ -268,6 +274,13 @@ export function resolveRolePageOverride(pagePath, role, rules, userId = null, us
     if (userMap && Object.prototype.hasOwnProperty.call(userMap, cleanPath)) {
       return Boolean(userMap[cleanPath]);
     }
+    if (
+      cleanPath === "/stock-movements" &&
+      userMap &&
+      Object.prototype.hasOwnProperty.call(userMap, "/inventory")
+    ) {
+      return Boolean(userMap["/inventory"]);
+    }
   }
 
   if (!MANAGED_ROLES.includes(roleLower)) return null;
@@ -276,6 +289,12 @@ export function resolveRolePageOverride(pagePath, role, rules, userId = null, us
   if (!map || typeof map !== "object") return null;
   if (Object.prototype.hasOwnProperty.call(map, cleanPath)) {
     return Boolean(map[cleanPath]);
+  }
+  if (
+    cleanPath === "/stock-movements" &&
+    Object.prototype.hasOwnProperty.call(map, "/inventory")
+  ) {
+    return Boolean(map["/inventory"]);
   }
   return null;
 }

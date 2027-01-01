@@ -75,6 +75,12 @@ function isPageEligibleForRole(pagePath, role, applicableByRole = null) {
     typeof applicableByRole === "object" &&
     Array.isArray(applicableByRole[roleLower])
   ) {
+    if (cleanPath === "/stock-movements") {
+      return (
+        applicableByRole[roleLower].includes("/stock-movements") ||
+        applicableByRole[roleLower].includes("/inventory")
+      );
+    }
     return applicableByRole[roleLower].includes(cleanPath);
   }
 

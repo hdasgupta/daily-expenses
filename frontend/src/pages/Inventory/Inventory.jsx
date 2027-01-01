@@ -967,10 +967,7 @@ export default function Inventory({ user }) {
           }}
         />
       ) : (
-        <>
-          <InventoryBalancesSection {...balancesSectionProps} />
-          <InventoryTransactionsSection {...transactionsSectionProps} />
-        </>
+        <InventoryBalancesSection {...balancesSectionProps} />
       )}
       <InventoryMovementModal {...modalsProps} />
       <InventoryEditModals {...modalsProps} />
