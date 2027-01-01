@@ -1,7 +1,7 @@
 /**
  * @file frontend/src/hooks/useCollapsiblePreference.js
  * @description Custom React hook for Use Collapsible Preference.
- * @exports useCollapsibleState, useCollapsibleMap, getCollapsiblePref, setCollapsiblePref
+ * @exports useCollapsibleState, useCollapsibleMap, useGlobalCollapsibility, getCollapsiblePref, setCollapsiblePref
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -87,7 +87,7 @@ export function isCollapsibilityEnabled() {
   return !document.documentElement.classList.contains("no-collapsible");
 }
 
-function useGlobalCollapsibility() {
+export function useGlobalCollapsibility() {
   const [enabled, setEnabled] = useState(isCollapsibilityEnabled);
   useEffect(() => {
     const sync = () => setEnabled(isCollapsibilityEnabled());

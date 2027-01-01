@@ -58,7 +58,7 @@ import Modal from "../../components/Modal/Modal";
 import Pagination from "../../components/Pagination/Pagination";
 import ProofViewer from "../../components/ProofViewer/ProofViewer";
 import { usePagination } from "../../hooks/usePagination";
-import { useCollapsibleState } from "../../hooks/useCollapsiblePreference";
+import { useCollapsibleState, useGlobalCollapsibility } from "../../hooks/useCollapsiblePreference";
 import { useSwipePagination } from "../../hooks/useSwipePagination";
 import { useSwipeTransition } from "../../hooks/useSwipeTransition";
 import {
@@ -1555,6 +1555,7 @@ export default function MarketingList({ user, navigate }) {
     }
   });
   const effectiveGroupByCategory = !paginationEnabled && groupByCategory;
+  const collapsibleEnabled = useGlobalCollapsibility();
   const [collapsedAisles, setCollapsedAisles] = useState({});
 
   const toggleGroupByCategory = () => {
@@ -1571,6 +1572,7 @@ export default function MarketingList({ user, navigate }) {
   };
 
   const toggleAisleCollapse = (aisleKey) => {
+    if (!collapsibleEnabled) return;
     setCollapsedAisles((prev) => ({ ...prev, [aisleKey]: !prev[aisleKey] }));
   };
 
@@ -1621,6 +1623,7 @@ export default function MarketingList({ user, navigate }) {
   };
 
   const setAllAislesCollapsed = (collapsed) => {
+    if (!collapsibleEnabled) return;
     const next = {};
     for (const grp of pendingAisleGroups) {
       next[grp.key] = collapsed;
@@ -3624,18 +3627,20 @@ export default function MarketingList({ user, navigate }) {
                         {pendingFilteredRows.length}{" "}
                         {pendingFilteredRows.length === 1 ? "pending item" : "pending items"}
                       </span>
-                      <button
-                        type="button"
-                        className="secondary marketing-aisle-collapse-all-btn"
-                        onClick={() => setAllAislesCollapsed(anyExpanded)}
-                      >
-                        {anyExpanded ? "Collapse all categories" : "Expand all categories"}
-                      </button>
+                      {collapsibleEnabled && (
+                        <button
+                          type="button"
+                          className="secondary marketing-aisle-collapse-all-btn"
+                          onClick={() => setAllAislesCollapsed(anyExpanded)}
+                        >
+                          {anyExpanded ? "Collapse all categories" : "Expand all categories"}
+                        </button>
+                      )}
                     </div>
                   )}
 
                   {pendingAisleGroups.map((group) => {
-                    const isCollapsed = Boolean(collapsedAisles[group.key]);
+                    const isCollapsed = collapsibleEnabled && Boolean(collapsedAisles[group.key]);
                     const allAisleSelected =
                       group.selectableIds.length > 0 &&
                       group.selectableIds.every((id) => selectedIds.includes(id));
@@ -3651,9 +3656,11 @@ export default function MarketingList({ user, navigate }) {
                             aria-expanded={!isCollapsed}
                             onClick={() => toggleAisleCollapse(group.key)}
                           >
-                            <span className="marketing-aisle-chevron" aria-hidden="true">
-                              {isCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
-                            </span>
+                            {collapsibleEnabled && (
+                              <span className="marketing-aisle-chevron" aria-hidden="true">
+                                {isCollapsed ? <ChevronRight size={17} /> : <ChevronDown size={17} />}
+                              </span>
+                            )}
                             <span className="marketing-aisle-title">{group.categoryName}</span>
                             <span className="marketing-aisle-count">
                               {group.items.length} {group.items.length === 1 ? "item" : "items"}
@@ -3704,22 +3711,24 @@ export default function MarketingList({ user, navigate }) {
 
                   {nonPendingFilteredRows.length > 0 && (
                     <section
-                      className={`marketing-aisle-group is-purchased-group${collapsedAisles.__purchased__ ? " is-collapsed" : ""}`}
+                      className={`marketing-aisle-group is-purchased-group${collapsibleEnabled && collapsedAisles.__purchased__ ? " is-collapsed" : ""}`}
                     >
                       <header className="marketing-aisle-header">
                         <button
                           type="button"
                           className="marketing-aisle-toggle"
-                          aria-expanded={!collapsedAisles.__purchased__}
+                          aria-expanded={!(collapsibleEnabled && collapsedAisles.__purchased__)}
                           onClick={() => toggleAisleCollapse("__purchased__")}
                         >
-                          <span className="marketing-aisle-chevron" aria-hidden="true">
-                            {collapsedAisles.__purchased__ ? (
-                              <ChevronRight size={17} />
-                            ) : (
-                              <ChevronDown size={17} />
-                            )}
-                          </span>
+                          {collapsibleEnabled && (
+                            <span className="marketing-aisle-chevron" aria-hidden="true">
+                              {collapsedAisles.__purchased__ ? (
+                                <ChevronRight size={17} />
+                              ) : (
+                                <ChevronDown size={17} />
+                              )}
+                            </span>
+                          )}
                           <span className="marketing-aisle-title">Purchased &amp; Completed</span>
                           <span className="marketing-aisle-count">
                             {nonPendingFilteredRows.length}{" "}
@@ -3733,7 +3742,7 @@ export default function MarketingList({ user, navigate }) {
                           </span>
                         </div>
                       </header>
-                      {!collapsedAisles.__purchased__ && (
+                      {!(collapsibleEnabled && collapsedAisles.__purchased__) && (
                         <div className="marketing-item-grid marketing-aisle-grid">
                           {nonPendingFilteredRows.map(renderMarketingCard)}
                         </div>
