@@ -1419,22 +1419,17 @@ export default function DietChart({ user } = {}) {
   const [autoAdding, setAutoAdding] = useState(false);
   const [weeklyAutoAdding, setWeeklyAutoAdding] = useState(false);
   const [swapTarget, setSwapTarget] = useState(null);
-  const [kitchenModePref, setKitchenModePref] = useState(() => {
-    try {
-      return localStorage.getItem("daily_diet_kitchen_mode_v1") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [kitchenModeOverride, setKitchenModeOverride] = useState(null);
   const kitchenModeEligibility = useMemo(() => {
     const todayIso = todayKolkata();
     const targetIso = String(date || todayIso).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(targetIso)) {
-      return { eligible: true, reason: "" };
+      return { eligible: true, isToday: true, reason: "" };
     }
     if (targetIso > todayIso) {
       return {
         eligible: false,
+        isToday: false,
         reason: "Kitchen Mode is not available for future dates.",
       };
     }
@@ -1442,27 +1437,25 @@ export default function DietChart({ user } = {}) {
     if (targetIso <= minAllowedIso) {
       return {
         eligible: false,
+        isToday: false,
         reason: "Kitchen Mode is not available for dates 7 or more days in the past.",
       };
     }
-    return { eligible: true, reason: "" };
+    return { eligible: true, isToday: targetIso === todayIso, reason: "" };
   }, [date]);
-  const kitchenMode = kitchenModePref && kitchenModeEligibility.eligible;
+  useEffect(() => {
+    setKitchenModeOverride(null);
+  }, [date]);
+  const kitchenMode =
+    kitchenModeEligibility.eligible &&
+    (kitchenModeOverride !== null ? kitchenModeOverride : kitchenModeEligibility.isToday);
   const toggleKitchenMode = () => {
     if (!kitchenModeEligibility.eligible) {
       showToast("info", kitchenModeEligibility.reason);
       return;
     }
     triggerHaptic("light");
-    setKitchenModePref((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("daily_diet_kitchen_mode_v1", next ? "1" : "0");
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
+    setKitchenModeOverride(!kitchenMode);
   };
   const [weeklyHtmlDownloading, setWeeklyHtmlDownloading] = useState(false);
   async function handleDownloadWeeklyHtml() {
