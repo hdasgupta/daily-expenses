@@ -23,6 +23,19 @@ import { InventoryTransactionsSection } from "../Inventory/InventoryTransactions
 import { formatInventoryAmount } from "../Inventory/inventoryHelpers";
 import "../Inventory/inventory.css";
 
+const VALID_TXN_TABS = new Set(["stock_in", "stock_out", "adjustment"]);
+const TXN_TAB_STORAGE_PREFIX = "daily-expenses:stock-movements-tab:";
+
+function readStoredTxnTab(userId) {
+  try {
+    const val = window.localStorage.getItem(`${TXN_TAB_STORAGE_PREFIX}${userId || "anon"}`);
+    if (val && VALID_TXN_TABS.has(val)) return val;
+  } catch {
+    // ignore storage errors
+  }
+  return "stock_in";
+}
+
 function showToast(type, message, opts = undefined) {
   window.dispatchEvent(new CustomEvent("app:toast", { detail: { type, message, ...opts } }));
 }
@@ -39,7 +52,20 @@ export default function StockMovements({ user } = {}) {
     globalLocation.isLocked ? globalLocation.id : "all",
   );
   const [txnCategoryId, setTxnCategoryId] = useState("");
-  const [txnTab, setTxnTab] = useState("stock_in");
+  const [txnTab, setTxnTab] = useState(() => readStoredTxnTab(user?.id));
+
+  useEffect(() => {
+    setTxnTab(readStoredTxnTab(user?.id));
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!VALID_TXN_TABS.has(txnTab)) return;
+    try {
+      window.localStorage.setItem(`${TXN_TAB_STORAGE_PREFIX}${user?.id || "anon"}`, txnTab);
+    } catch {
+      // ignore storage errors
+    }
+  }, [txnTab, user?.id]);
   const [txnDateFilter, setTxnDateFilter] = useState(() => todayKolkata());
   const [txnPage, setTxnPage] = useState(1);
   const [txnPageSize, setTxnPageSize] = useState(10);
