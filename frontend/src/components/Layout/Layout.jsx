@@ -243,7 +243,12 @@ export default function Layout({
     if (!isMinimalPagesActive && !isOffline) return;
     if (showNoOfflinePagesState || navigationItems.length === 0) return;
     const allowedPaths = new Set(navigationItems.map((it) => it.path));
-    if (path && !allowedPaths.has(path)) {
+    const isMinimalSubRouteAllowed =
+      !isOffline &&
+      ((path.startsWith("/dashboard/") && allowedPaths.has("/dashboard")) ||
+        ((path === "/report/drilldown" || path.startsWith("/report/drilldown/")) &&
+          allowedPaths.has("/report")));
+    if (path && !allowedPaths.has(path) && !isMinimalSubRouteAllowed) {
       navigate?.(navigationItems[0].path);
     }
   }, [isMinimalPagesActive, isOffline, path, showNoOfflinePagesState, navigationItems.length]);

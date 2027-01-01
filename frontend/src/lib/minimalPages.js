@@ -138,8 +138,13 @@ export function isPageVisibleInMinimalView(
   userId = null,
   userMinimalRules = null,
 ) {
-  const cleanPath = String(pagePath || "").trim();
-  if (!cleanPath.startsWith("/")) return false;
+  const rawPath = String(pagePath || "").trim();
+  if (!rawPath.startsWith("/")) return false;
+  const cleanPath = rawPath.startsWith("/dashboard/")
+    ? "/dashboard"
+    : rawPath === "/report/drilldown" || rawPath.startsWith("/report/drilldown/")
+      ? "/report"
+      : rawPath;
   const roleLower = String(role || "")
     .trim()
     .toLowerCase();
