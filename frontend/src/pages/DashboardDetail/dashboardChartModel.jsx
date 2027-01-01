@@ -114,35 +114,64 @@ export function DashboardChartTooltip({ active, payload, label, onSelectRow }) {
 
   const resolveRow = (entry) => entry?.payload?._groupRows?.[entry?.dataKey] || entry?.payload;
 
-  const handleCardClick = () => {
-    if (items.length === 1) {
-      const row = resolveRow(items[0]);
-      if (row) onSelectRow(row);
+  const triggerDrilldown = (entry, e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
     }
+    const targetEntry = entry || items[0];
+    const row =
+      resolveRow(targetEntry) || {
+        chartLabel: label,
+        category: targetEntry?.name,
+        value: targetEntry?.value,
+      };
+    if (row && typeof onSelectRow === "function") {
+      onSelectRow(row);
+    }
+  };
+
+  const stopRechartsTouch = (e) => {
+    e.stopPropagation();
   };
 
   return (
     <div
       className={`dashboard-chart-tooltip-card${items.length === 1 ? " is-single" : ""}`}
-      onClick={handleCardClick}
-      onMouseDown={(e) => e.stopPropagation()}
+      onMouseDown={stopRechartsTouch}
+      onPointerDown={stopRechartsTouch}
+      onTouchStart={stopRechartsTouch}
+      onTouchEnd={stopRechartsTouch}
+      onClick={(e) => {
+        if (items.length === 1) triggerDrilldown(items[0], e);
+      }}
     >
       <div className="dashboard-chart-tooltip-head">
         <strong>{label}</strong>
-        <small>Click to drill down</small>
+        <button
+          type="button"
+          className="text-link dashboard-chart-tooltip-link"
+          onMouseDown={stopRechartsTouch}
+          onPointerDown={stopRechartsTouch}
+          onTouchStart={stopRechartsTouch}
+          onTouchEnd={(e) => triggerDrilldown(items[0], e)}
+          onClick={(e) => triggerDrilldown(items[0], e)}
+        >
+          Click to drill down
+        </button>
       </div>
       <div className="dashboard-chart-tooltip-list">
         {items.map((entry, idx) => {
-          const row = resolveRow(entry);
           return (
             <button
               key={`${entry.dataKey || entry.name || idx}`}
               type="button"
               className="dashboard-chart-tooltip-item"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (row) onSelectRow(row);
-              }}
+              onMouseDown={stopRechartsTouch}
+              onPointerDown={stopRechartsTouch}
+              onTouchStart={stopRechartsTouch}
+              onTouchEnd={(e) => triggerDrilldown(entry, e)}
+              onClick={(e) => triggerDrilldown(entry, e)}
             >
               <span
                 className="dashboard-chart-tooltip-dot"

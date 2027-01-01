@@ -222,4 +222,10 @@ table:not(:has(tbody td[rowspan], tbody th[rowspan], tbody td[colspan], tbody th
 .dashboard-detail-chart .recharts-tooltip-wrapper {
   z-index: 1000 !important;
   pointer-events: auto !important;
+  touch-action: manipulation;
+}
+.dashboard-detail-chart .dashboard-chart-tooltip-card,
+.dashboard-detail-chart .dashboard-chart-tooltip-item {
+  pointer-events: auto;
+  touch-action: manipulation;
 }

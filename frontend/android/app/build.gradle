@@ -69,12 +69,30 @@ android {
     }
 
     sourceSets {
-        universal { java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java'] }
-        admin     { java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java'] }
-        manager   { java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java'] }
-        editor    { java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricDisabled/java'] }
-        guest     { java.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java'] }
-        reviewer  { java.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java'] }
+        universal {
+            java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
+            kotlin.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
+        }
+        admin {
+            java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
+            kotlin.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
+        }
+        manager {
+            java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
+            kotlin.srcDirs += ['src/mlkitEnabled/java', 'src/biometricEnabled/java']
+        }
+        editor {
+            java.srcDirs += ['src/mlkitEnabled/java', 'src/biometricDisabled/java']
+            kotlin.srcDirs += ['src/mlkitEnabled/java', 'src/biometricDisabled/java']
+        }
+        guest {
+            java.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java']
+            kotlin.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java']
+        }
+        reviewer {
+            java.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java']
+            kotlin.srcDirs += ['src/mlkitDisabled/java', 'src/biometricDisabled/java']
+        }
     }
 
     compileOptions {
