@@ -39,6 +39,7 @@ ${SWAGGER_STYLES_PART_2}
         </div>
       </div>
       <div class="api-topbar-actions">
+        <span class="api-pill is-accent" id="auth-status-pill" style="display:none"></span>
         <span class="api-pill is-accent" id="endpoint-count">Loading endpoints…</span>
         <a class="api-pill" href="/api/openapi.json" target="_blank" rel="noopener">OpenAPI JSON</a>
         <button type="button" class="api-pill" id="theme-toggle" aria-label="Toggle theme">
@@ -77,6 +78,27 @@ ${SWAGGER_STYLES_PART_2}
           })
           .catch(function () {});
 
+        var authPill = document.getElementById("auth-status-pill");
+        function setAuthPill(text) {
+          if (!authPill) return;
+          if (text) {
+            authPill.textContent = text;
+            authPill.style.display = "inline-flex";
+          } else {
+            authPill.textContent = "";
+            authPill.style.display = "none";
+          }
+        }
+
+        function cleanJwtToken(raw) {
+          var t = String(raw || "").trim();
+          t = t.replace(/^['"]+|['"]+$/g, "").trim();
+          if (/^Bearer\\s+/i.test(t)) {
+            t = t.replace(/^Bearer\\s+/i, "").trim().replace(/^['"]+|['"]+$/g, "").trim();
+          }
+          return t;
+        }
+
         window.ui = SwaggerUIBundle({
           url: "/api/openapi.json",
           dom_id: "#swagger-ui",
@@ -88,6 +110,47 @@ ${SWAGGER_STYLES_PART_2}
           docExpansion: "none",
           defaultModelsExpandDepth: 1,
           presets: [SwaggerUIBundle.presets.apis],
+          requestInterceptor: function (req) {
+            try {
+              if (req && req.headers) {
+                var headerKey = req.headers.Authorization
+                  ? "Authorization"
+                  : req.headers.authorization
+                    ? "authorization"
+                    : "";
+                if (headerKey) {
+                  var cleaned = cleanJwtToken(req.headers[headerKey]);
+                  if (cleaned) {
+                    req.headers[headerKey] = "Bearer " + cleaned;
+                  }
+                }
+              }
+            } catch (_) {}
+            return req;
+          },
+          responseInterceptor: function (res) {
+            try {
+              var url = String((res && res.url) || "");
+              var status = Number((res && res.status) || 0);
+              if (status === 401 && url.indexOf("/auth/login") === -1) {
+                setAuthPill("");
+                return res;
+              }
+              if (status >= 200 && status < 300 && /\\/auth\\/login(\\?|$)/.test(url)) {
+                var body = res.body;
+                if ((!body || typeof body !== "object") && typeof res.text === "string") {
+                  body = JSON.parse(res.text);
+                }
+                var token = cleanJwtToken(body && body.token);
+                if (token && window.ui && typeof window.ui.preauthorizeApiKey === "function") {
+                  window.ui.preauthorizeApiKey("bearerAuth", token);
+                  var role = body && body.user && body.user.role ? String(body.user.role) : "";
+                  setAuthPill(role ? "Authorized (" + role + ")" : "Authorized");
+                }
+              }
+            } catch (_) {}
+            return res;
+          },
         });
       })();
     </script>
