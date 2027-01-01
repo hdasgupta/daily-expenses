@@ -287,7 +287,7 @@ export default function RecipeList() {
         });
       }
       const name = String(entry?.recipe?.name || "Recipe").trim() || "Recipe";
-      grouped.get(iso)[meal].push({ name, recipe: entry?.recipe || null, date: iso, meal });
+      grouped.get(iso)[meal].push({ name, recipe: entry?.recipe || null, date: iso, meal, isOutsideFood: Boolean(entry?.isOutsideFood || entry?.recipe?.isOutsideFood) });
       totals[meal] += 1;
       count += 1;
     }

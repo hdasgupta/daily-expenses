@@ -137,6 +137,17 @@ export default function KitchenModeView(props) {
                 ) : null}
 
                 {blocks.map((block) => {
+                  if (block.entry?.isOutsideFood || block.entry?.recipe?.isOutsideFood) {
+                    return (
+                      <article key={block.entryId} className="kitchen-mode-recipe-card">
+                        <div className="kitchen-mode-recipe-head">
+                          <div className="kitchen-mode-recipe-title-wrap">
+                            <strong>{block.recipeName}</strong>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  }
                   const pendingInBlock = block.rows.filter((r) => !r.isRegistered);
                   const allBlockChecked =
                     pendingInBlock.length > 0 &&

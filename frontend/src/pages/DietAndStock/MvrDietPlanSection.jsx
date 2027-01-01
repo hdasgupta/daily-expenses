@@ -127,6 +127,17 @@ export default function MvrDietPlanSection({
                                   ) : (
                                     <div className="mvr-compact-recipes">
                                       {entries.map((entry) => {
+                                        if (entry?.isOutsideFood || entry?.recipe?.isOutsideFood) {
+                                          return (
+                                            <span
+                                              key={entry.id}
+                                              className="mvr-compact-recipe-chip is-stock-grey"
+                                              title="Outside Food"
+                                            >
+                                              {entry?.recipe?.name || "Outside Food"}
+                                            </span>
+                                          );
+                                        }
                                         const proj = stockProjectionByEntryId[String(entry.id)];
                                         if (proj?.alreadyDeducted || proj?.status === "stock_out") {
                                           return (

@@ -242,7 +242,9 @@ export default function RecipeListTableCard({
                             verticalAlign: "middle",
                           }}
                         >
-                          {recipeItem ? (
+                          {recipeItem ? recipeItem.isOutsideFood ? (
+                            <span style={{ fontWeight: 500 }}>{recipeItem.name}</span>
+                          ) : (
                             <button
                               type="button"
                               onClick={() => void openRecipeDetail(recipeItem)}

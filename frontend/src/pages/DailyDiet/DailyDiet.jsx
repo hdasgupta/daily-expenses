@@ -3395,6 +3395,18 @@ export default function DietChart({ user } = {}) {
                           resolved.name,
                           entry.meal || m,
                         );
+                        const isOutsideFood = Boolean(
+                          entry?.isOutsideFood || entry?.recipe?.isOutsideFood,
+                        );
+                        if (isOutsideFood) {
+                          return (
+                            <article className="diet-recipe-row" key={entry.id}>
+                              <div className="diet-recipe-main">
+                                <strong>{resolved.name}</strong>
+                              </div>
+                            </article>
+                          );
+                        }
                         return (
                           <article className="diet-recipe-row" key={entry.id}>
                             <div className="diet-recipe-main">
