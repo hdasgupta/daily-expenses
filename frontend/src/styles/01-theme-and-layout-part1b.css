@@ -285,3 +285,63 @@ html.dark .outside-food-badge {
   color: #fcd34d;
   border-color: rgba(251, 191, 36, 0.45);
 }
+
+.location-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.location-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 170px;
+  max-width: 240px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.location-menu-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #64748b);
+  padding: 4px 8px 6px;
+}
+.location-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text, inherit);
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.location-menu-item:hover {
+  background: var(--soft, rgba(148, 163, 184, 0.14));
+}
+.location-menu-item.active {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+.location-menu-check {
+  font-weight: 700;
+  flex-shrink: 0;
+}

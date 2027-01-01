@@ -3,11 +3,16 @@
  * @description Compact top site header with menu toggle, page title, version/location badges, and account switcher.
  */
 
-import React from "react";
-import { ChevronDown, Download, LogOut, Plus, Settings } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ChevronDown, Download, LogOut, MapPin, Plus, Settings } from "lucide-react";
+import { api } from "../../lib/api";
 import { APP_VERSION } from "../../lib/appVersion";
 import { APP_ROLE_LABEL } from "../../lib/appRole";
 import { MAX_ACCOUNTS } from "../../lib/accountStore";
+import {
+  getUserRestrictedLocationIds,
+  setGlobalLocationFilter,
+} from "../../hooks/useGlobalLocationFilter";
 import RoleLogoBadge from "../RoleLogoBadge/RoleLogoBadge";
 import { triggerManualUpdateCheck } from "../AppUpdatePrompt/AppUpdatePrompt";
 
@@ -20,6 +25,7 @@ export default function LayoutHeader({
   currentPageName,
   fullName,
   globalLocation,
+  settingsLocations = [],
   headerRef,
   isOffline,
   logoSrc,
@@ -34,6 +40,42 @@ export default function LayoutHeader({
   switchAccount,
   user,
 }) {
+  const [locationMenuOpen, setLocationMenuOpen] = useState(false);
+  const locationMenuRef = useRef(null);
+  const isSingleRestricted = getUserRestrictedLocationIds(user).length === 1;
+
+  useEffect(() => {
+    if (!locationMenuOpen) return;
+    const onPointerDown = (event) => {
+      if (locationMenuRef.current && !locationMenuRef.current.contains(event.target)) {
+        setLocationMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setLocationMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown, { passive: true });
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [locationMenuOpen]);
+
+  const handleSelectLocation = (id, name) => {
+    const nextLoc = setGlobalLocationFilter({ id, name }, { userId: user?.id });
+    setLocationMenuOpen(false);
+    api("/me/ui-preferences", {
+      method: "PUT",
+      silent: true,
+      body: JSON.stringify({
+        preferences: { globalLocationFilter: { id: nextLoc.id, name: nextLoc.name } },
+      }),
+    }).catch(() => {});
+  };
+
   return (
       <header ref={headerRef} className="site-header">
         <div className="top-header">
@@ -46,25 +88,74 @@ export default function LayoutHeader({
             >
               v{APP_VERSION}
             </button>
-            <button
-              type="button"
-              className={`app-version-badge app-version-button app-location-badge${globalLocation.isLocked ? " is-locked" : ""}`}
-              onClick={() => setSettingsOpen(true)}
-              title={
-                globalLocation.isLocked
-                  ? `Location locked to ${globalLocation.name} · Click to change in Settings`
-                  : "Location filter: All · Click to change in Settings"
-              }
-            >
-              <span>{globalLocation.isLocked ? globalLocation.name : "All"}</span>
-            </button>
+            <div className="location-switcher" ref={locationMenuRef}>
+              <button
+                type="button"
+                className={`app-version-badge app-version-button app-location-badge${globalLocation.isLocked ? " is-locked" : ""}`}
+                onClick={() => {
+                  if (isSingleRestricted) return;
+                  setAccountMenuOpen(false);
+                  setLocationMenuOpen((v) => !v);
+                }}
+                aria-expanded={locationMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Change location"
+                title={
+                  isSingleRestricted
+                    ? `Location locked to ${globalLocation.name} (restricted to 1 location)`
+                    : globalLocation.isLocked
+                      ? `Location: ${globalLocation.name} · Click to switch location`
+                      : "Location: All · Click to switch location"
+                }
+              >
+                <MapPin size={11} style={{ flexShrink: 0 }} />
+                <span>{globalLocation.isLocked ? globalLocation.name : "All"}</span>
+                {!isSingleRestricted ? <ChevronDown size={11} style={{ flexShrink: 0 }} /> : null}
+              </button>
+
+              {locationMenuOpen && !isSingleRestricted ? (
+                <div className="location-menu" role="menu" aria-label="Select location">
+                  <div className="location-menu-title">Location</div>
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={!globalLocation.isLocked}
+                    className={`location-menu-item${!globalLocation.isLocked ? " active" : ""}`}
+                    onClick={() => handleSelectLocation("", "All")}
+                  >
+                    <span>All</span>
+                    {!globalLocation.isLocked ? <span className="location-menu-check">✓</span> : null}
+                  </button>
+                  {settingsLocations.map((loc) => {
+                    const locIdStr = String(loc.id);
+                    const isSelected = globalLocation.isLocked && globalLocation.id === locIdStr;
+                    return (
+                      <button
+                        key={locIdStr}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                        className={`location-menu-item${isSelected ? " active" : ""}`}
+                        onClick={() => handleSelectLocation(locIdStr, loc.name)}
+                      >
+                        <span>{loc.name}</span>
+                        {isSelected ? <span className="location-menu-check">✓</span> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
           </div>
           <div className="user-header">
             <div className="account-switcher">
               <button
                 className="account-switcher-button"
                 type="button"
-                onClick={() => setAccountMenuOpen((value) => !value)}
+                onClick={() => {
+                  setLocationMenuOpen(false);
+                  setAccountMenuOpen((value) => !value);
+                }}
                 aria-expanded={accountMenuOpen}
                 aria-label="Switch account"
               >

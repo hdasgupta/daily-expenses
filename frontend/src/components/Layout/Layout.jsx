@@ -365,6 +365,7 @@ export default function Layout({
         currentPageName={currentPageName}
         fullName={fullName}
         globalLocation={globalLocation}
+        settingsLocations={settingsLocations}
         headerRef={headerRef}
         isOffline={isOffline}
         logoSrc={logoSrc}
