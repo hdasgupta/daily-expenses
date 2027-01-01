@@ -116,9 +116,7 @@ export default function MarketModePurchaseModal({
     const isSingle = (targetRows || []).length === 1;
     return {
       initialTotalCost: sum > 0 ? sum.toFixed(2) : "",
-      autoComment: `${isSingle ? "Marketing list item" : "Marketing list items"}:
-${lines.join("
-")}`,
+      autoComment: `${isSingle ? "Marketing list item" : "Marketing list items"}:\n${lines.join("\n")}`,
     };
   }, [targetRows, allRows, units, getEffectiveCost]);
   const buildDefaultShares = (list) => (Array.isArray(list) && list.length ? [{ survivorId: String(list[0].id), shareType: "remaining", amount: "" }] : []);
