@@ -11,6 +11,7 @@ import { useHolidayTheme } from "../../hooks/useHolidayTheme";
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 import "./marketing.css";
 import MarketModeView from "./MarketModeView";
+import MarketModePurchaseModal from "./MarketModePurchaseModal";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
@@ -1558,21 +1559,15 @@ export default function MarketingList({ user, navigate }) {
     );
   };
 
+  const [marketPurchaseRows, setMarketPurchaseRows] = useState(null);
+
   const handleMarketModeCheckout = (checkedRows, multiCategory) => {
     if (multiCategory) {
       showToast("error", "Select items from one category at a time to log expense.");
       return;
     }
-    const hasMissing = checkedRows.some((r) => {
-      const q = Number(r.quantity);
-      const cost = getEffectiveRowApproximateCost(r, rows, units);
-      return !Number.isFinite(q) || q <= 0 || !String(r.unit_id || "").trim() || !cost || cost <= 0;
-    });
-    if (hasMissing) {
-      buySelected();
-      return;
-    }
-    proceedToPurchase(checkedRows);
+    if (!Array.isArray(checkedRows) || checkedRows.length === 0) return;
+    setMarketPurchaseRows(checkedRows);
   };
 
   const [groupByCategory, setGroupByCategory] = useState(() => {
@@ -3401,6 +3396,22 @@ export default function MarketingList({ user, navigate }) {
               onSaveInlineQuantity={handleMarketModeSaveQuantity}
               onRemoveItem={(row) => setPendingRemoval(row)}
               onCheckout={handleMarketModeCheckout}
+            />
+            <MarketModePurchaseModal
+              open={Boolean(marketPurchaseRows?.length)}
+              targetRows={marketPurchaseRows || []}
+              allRows={rows}
+              units={units}
+              defaultLocationId={form.locationId}
+              defaultPurchaseDate={form.purchaseDate}
+              getEffectiveCost={getEffectiveRowApproximateCost}
+              onClose={() => setMarketPurchaseRows(null)}
+              onSuccess={(count, totalPaid) => {
+                setMarketPurchaseRows(null);
+                setSelectedIds([]);
+                showToast(`Logged ₹${Number(totalPaid).toFixed(2)} for ${count} purchased item${count > 1 ? "s" : ""}.`);
+                void load();
+              }}
             />
           ) : (effectiveGroupByCategory ? filteredRows.length > 0 : visibleRows.length > 0) ? (
             (() => {
