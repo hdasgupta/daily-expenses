@@ -283,8 +283,8 @@
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
-  flex: 0 0 152px;
-  max-width: 152px;
+  flex: 0 0 168px;
+  max-width: 168px;
 }
 
 .market-mode-qty-wrap {
@@ -297,7 +297,7 @@
   background: var(--soft);
   padding: 0 8px;
   height: 40px;
-  gap: 4px;
+  gap: 5px;
 }
 
 .market-mode-qty-wrap:focus-within {
@@ -306,8 +306,9 @@
 }
 
 .market-mode-qty-wrap input {
+  flex: 1 1 auto;
   width: 100%;
-  min-width: 0;
+  min-width: 36px;
   border: none !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -319,13 +320,11 @@
 }
 
 .market-mode-unit {
+  flex-shrink: 0;
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
-  max-width: 44px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .market-mode-price-row {
