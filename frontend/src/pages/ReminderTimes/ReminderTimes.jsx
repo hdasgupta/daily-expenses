@@ -30,12 +30,6 @@ export default function ReminderTimes() {
   const [selectedLocationId, setSelectedLocationId] = useState(() =>
     globalLocation.isLocked ? globalLocation.id : "",
   );
-  useEffect(() => {
-    if (!globalLocation.isLocked) return;
-    setAutoLocationHint("Locked by Settings location filter");
-    setSelectedLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
-    applyLocationToForm(globalLocation.id, savedSchedules);
-  }, [globalLocation.isLocked, globalLocation.id, savedSchedules, applyLocationToForm]);
   const [currentCoords, setCurrentCoords] = useState(null);
   const [autoLocationHint, setAutoLocationHint] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
@@ -73,6 +67,13 @@ export default function ReminderTimes() {
     }
     setRowsByMeal(next);
   }, []);
+
+  useEffect(() => {
+    if (!globalLocation.isLocked) return;
+    setAutoLocationHint("Locked by Settings location filter");
+    setSelectedLocationId((prev) => (prev === globalLocation.id ? prev : globalLocation.id));
+    applyLocationToForm(globalLocation.id, savedSchedules);
+  }, [globalLocation.isLocked, globalLocation.id, savedSchedules, applyLocationToForm]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
