@@ -1533,8 +1533,16 @@ export default function MarketingList({ user, navigate }) {
     );
   };
 
-  const handleMarketModeSaveQuantity = async (row, nextQty) => {
+  const handleMarketModeSaveQuantity = async (row, nextQty, nextPrice = null) => {
     const qtyStr = formatQuantityInputValue(nextQty);
+    const hasNextPrice = Number.isFinite(Number(nextPrice)) && Number(nextPrice) > 0;
+    const priceStr = hasNextPrice
+      ? Number(nextPrice).toFixed(2)
+      : row.approximate_cost !== null &&
+          row.approximate_cost !== undefined &&
+          String(row.approximate_cost).trim() !== ""
+        ? String(row.approximate_cost)
+        : "";
     await api(`/marketing-list/${row.id}`, {
       method: "PUT",
       body: JSON.stringify({
@@ -1543,10 +1551,7 @@ export default function MarketingList({ user, navigate }) {
         itemName: row.item_name || "",
         quantity: qtyStr,
         unitId: String(row.unit_id || ""),
-        approximateCost:
-          row.approximate_cost !== null && row.approximate_cost !== undefined && String(row.approximate_cost).trim() !== ""
-            ? String(row.approximate_cost)
-            : "",
+        approximateCost: priceStr,
         purchaseDate: String(row.purchase_date || "").slice(0, 10),
         locationId: String(row.location_id || ""),
       }),
@@ -1554,7 +1559,13 @@ export default function MarketingList({ user, navigate }) {
     });
     setRows((prev) =>
       prev.map((r) =>
-        String(r.id) === String(row.id) ? { ...r, quantity: Number(qtyStr) } : r,
+        String(r.id) === String(row.id)
+          ? {
+              ...r,
+              quantity: Number(qtyStr),
+              ...(hasNextPrice ? { approximate_cost: Number(priceStr) } : {}),
+            }
+          : r,
       ),
     );
   };

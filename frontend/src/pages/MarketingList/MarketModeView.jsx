@@ -4,7 +4,7 @@
  *              quick inline actual-price entry, category quick-pills, and a sticky live basket total bar.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   CheckCircle2,
@@ -40,6 +40,7 @@ export default function MarketModeView({
 }) {
   const [priceDrafts, setPriceDrafts] = useState({});
   const [qtyDrafts, setQtyDrafts] = useState({});
+  const unitRatesRef = useRef({});
   const [savingId, setSavingId] = useState("");
   const [savedFlashId, setSavedFlashId] = useState("");
   const [activeCat, setActiveCat] = useState("all");
@@ -74,6 +75,13 @@ export default function MarketModeView({
         if (next[key] === undefined) {
           const q = row.quantity;
           next[key] = q !== null && q !== undefined && String(q).trim() !== "" ? String(q) : "";
+        }
+        if (unitRatesRef.current[key] === undefined) {
+          const baseQty = parseCostNum(row.quantity);
+          const basePrice = parseCostNum(getEffectiveCost(row, allRows, units));
+          if (baseQty > 0 && basePrice > 0) {
+            unitRatesRef.current[key] = basePrice / baseQty;
+          }
         }
       }
       return next;
@@ -156,6 +164,37 @@ export default function MarketModeView({
     }
   };
 
+  const handleQuantityChange = (row, rawVal) => {
+    const key = String(row.id);
+    setQtyDrafts((prev) => ({ ...prev, [key]: rawVal }));
+    const nextQty = parseCostNum(rawVal);
+    if (nextQty <= 0) return;
+
+    let rate = unitRatesRef.current[key];
+    if (!(rate > 0)) {
+      const baseQty = parseCostNum(row.quantity);
+      const basePrice = parseCostNum(getEffectiveCost(row, allRows, units));
+      if (baseQty > 0 && basePrice > 0) {
+        rate = basePrice / baseQty;
+        unitRatesRef.current[key] = rate;
+      }
+    }
+    if (rate > 0) {
+      const scaledPrice = Number((rate * nextQty).toFixed(2));
+      setPriceDrafts((prev) => ({ ...prev, [key]: String(scaledPrice) }));
+    }
+  };
+
+  const handlePriceChange = (row, rawVal) => {
+    const key = String(row.id);
+    setPriceDrafts((prev) => ({ ...prev, [key]: rawVal }));
+    const nextPrice = parseCostNum(rawVal);
+    const curQty = parseCostNum(qtyDrafts[key] ?? row.quantity);
+    if (nextPrice > 0 && curQty > 0) {
+      unitRatesRef.current[key] = nextPrice / curQty;
+    }
+  };
+
   const commitInlineQuantity = async (row) => {
     if (typeof onSaveInlineQuantity !== "function") return;
     const key = String(row.id);
@@ -163,9 +202,10 @@ export default function MarketModeView({
     const saved = parseCostNum(row.quantity);
     if (parsed <= 0 || Math.abs(parsed - saved) < 0.0005) return;
 
+    const nextPrice = parseCostNum(priceDrafts[key]);
     setSavingId(key);
     try {
-      await onSaveInlineQuantity(row, parsed);
+      await onSaveInlineQuantity(row, parsed, nextPrice > 0 ? nextPrice : null);
       setSavedFlashId(key);
       setTimeout(() => {
         setSavedFlashId((cur) => (cur === key ? "" : cur));
@@ -309,9 +349,7 @@ export default function MarketModeView({
                       aria-label={`Quantity for ${row.item_name || "item"}`}
                       disabled={locked || savingId === key}
                       value={qtyDrafts[key] ?? ""}
-                      onChange={(e) =>
-                        setQtyDrafts((prev) => ({ ...prev, [key]: e.target.value }))
-                      }
+                      onChange={(e) => handleQuantityChange(row, e.target.value)}
                       onBlur={() => void commitInlineQuantity(row)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -338,9 +376,7 @@ export default function MarketModeView({
                         aria-label={`Actual price for ${row.item_name || "item"}`}
                         disabled={locked || savingId === key}
                         value={priceDrafts[key] ?? ""}
-                        onChange={(e) =>
-                          setPriceDrafts((prev) => ({ ...prev, [key]: e.target.value }))
-                        }
+                        onChange={(e) => handlePriceChange(row, e.target.value)}
                         onBlur={() => void commitInlinePrice(row)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
