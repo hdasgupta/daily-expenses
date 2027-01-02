@@ -42,9 +42,15 @@ export function useKitchenModeData({
   const [stockByItemId, setStockByItemId] = useState({});
   const [inventoryItems, setInventoryItems] = useState([]);
   const [customItemsByEntry, setCustomItemsByEntry] = useState({});
+  const [optimisticStockOuts, setOptimisticStockOuts] = useState([]);
   const [recipeIngredientsMap, setRecipeIngredientsMap] = useState({});
   const [checkedKeys, setCheckedKeys] = useState(() => new Set());
   const [qtyDrafts, setQtyDrafts] = useState({});
+
+  useEffect(() => {
+    setOptimisticStockOuts([]);
+    setCustomItemsByEntry({});
+  }, [date, locationId]);
 
   const plannedEntries = useMemo(() => {
     const out = [];
@@ -154,7 +160,8 @@ export function useKitchenModeData({
 
       const recLower = pe.recipeName.toLowerCase();
       const mealLower = pe.meal.toLowerCase();
-      const registeredForEntry = (dietChartStockOuts || []).filter(
+      const allStockOuts = [...(dietChartStockOuts || []), ...optimisticStockOuts];
+      const registeredForEntry = allStockOuts.filter(
         (s) =>
           String(s.recipeName || "").trim().toLowerCase() === recLower &&
           (!s.foodTiming || String(s.foodTiming).trim().toLowerCase() === mealLower),
@@ -170,6 +177,14 @@ export function useKitchenModeData({
         : [];
       const combinedSource = [
         ...preferred.map((raw) => ({ ...raw, _isCustom: false })),
+        ...registeredForEntry.map((reg) => ({
+          itemId: reg.itemId,
+          itemName: reg.itemName || stockByItemId[String(reg.itemId)]?.itemName || "Item",
+          unitId: reg.unitId || stockByItemId[String(reg.itemId)]?.unitId || "",
+          unitName: reg.unitName || stockByItemId[String(reg.itemId)]?.unitName || "",
+          quantity: reg.quantity,
+          _isCustom: false,
+        })),
         ...customList.map((raw) => ({ ...raw, _isCustom: true })),
       ];
       for (const raw of combinedSource) {
@@ -203,7 +218,7 @@ export function useKitchenModeData({
       });
     }
     return out;
-  }, [plannedEntries, recipeIngredientsMap, prefillMode, dietChartStockOuts, customItemsByEntry]);
+  }, [plannedEntries, recipeIngredientsMap, prefillMode, dietChartStockOuts, optimisticStockOuts, customItemsByEntry, stockByItemId]);
 
   useEffect(() => {
     setQtyDrafts((prev) => {
@@ -392,11 +407,22 @@ export function useKitchenModeData({
         });
         totalPosted += g.items.length;
       }
-      triggerHaptic("success");
-      showToast(`Posted actual stock-out for ${totalPosted} ingredient${totalPosted === 1 ? "" : "s"}.`, "success");
+      const postedOptimistic = checkedStats.selected.map((item) => ({
+        recipeName: item.recipeName,
+        foodTiming: item.meal,
+        itemId: item.itemId,
+        itemName: item.itemName,
+        unitId: item.unitId || "",
+        unitName: item.unitName || "",
+        quantity: item.qty,
+      }));
+      setOptimisticStockOuts((prev) => [...prev, ...postedOptimistic]);
       setCheckedKeys(new Set());
       setCustomItemsByEntry({});
+      triggerHaptic("success");
+      showToast(`Posted actual stock-out for ${totalPosted} ingredient${totalPosted === 1 ? "" : "s"}.`, "success");
       if (typeof onStockOutSubmitted === "function") await onStockOutSubmitted();
+      setOptimisticStockOuts([]);
       await loadKitchenData();
     } catch (err) {
       showToast(err?.message || "Failed to post stock-out.", "error");
