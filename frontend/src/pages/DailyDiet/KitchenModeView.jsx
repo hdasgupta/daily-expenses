@@ -3,7 +3,7 @@
  * @description Thumb-friendly "Kitchen Mode" checklist for Daily Diet actual stock-out updates.
  */
 
-import React from "react";
+import React, { useState } from "react";
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -12,12 +12,15 @@ import {
   ChefHat,
   Minus,
   PackageMinus,
+  PackagePlus,
   Plus,
   RefreshCw,
   Trash2,
+  X,
 } from "lucide-react";
 import { formatInventoryAmount } from "../../lib/inventoryFormat";
 import { KITCHEN_MEALS, cleanNum, useKitchenModeData } from "./useKitchenModeData";
+import KitchenAddStockItemSheet from "./KitchenAddStockItemSheet";
 import "./kitchenMode.css";
 
 export default function KitchenModeView(props) {
@@ -30,6 +33,9 @@ export default function KitchenModeView(props) {
     loading,
     submitting,
     stockByItemId,
+    inventoryItems,
+    addStockItemToRecipe,
+    removeCustomStockItem,
     recipeIngredientsMap,
     plannedEntries,
     checklistByEntry,
@@ -46,6 +52,8 @@ export default function KitchenModeView(props) {
     handlePostStockOut,
   } = useKitchenModeData(props);
 
+  const [addItemEntryId, setAddItemEntryId] = useState(null);
+  const addItemBlock = addItemEntryId ? checklistByEntry.get(addItemEntryId) || null : null;
   const visibleMeals = activeMealFilter === "all" ? KITCHEN_MEALS : [activeMealFilter];
 
   return (
@@ -263,7 +271,23 @@ export default function KitchenModeView(props) {
                                 </button>
 
                                 <div className="kitchen-mode-ing-body" onClick={() => toggleCheck(r.rowKey)}>
-                                  <div className="kitchen-mode-ing-name">{r.itemName}</div>
+                                  <div className="kitchen-mode-ing-name">
+                                    <span>{r.itemName}</span>
+                                    {r.isCustomAdded ? (
+                                      <button
+                                        type="button"
+                                        className="kitchen-mode-custom-remove-btn"
+                                        aria-label={`Remove ${r.itemName}`}
+                                        title={`Remove ${r.itemName}`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          removeCustomStockItem(block.entryId, r.itemId);
+                                        }}
+                                      >
+                                        <X size={13} />
+                                      </button>
+                                    ) : null}
+                                  </div>
                                   <div className="kitchen-mode-ing-meta">
                                     {avail ? (
                                       <span className={`kitchen-mode-stock-pill${isOverStock ? " is-warn" : ""}`}>
@@ -314,6 +338,16 @@ export default function KitchenModeView(props) {
                           })}
                         </div>
                       )}
+                      {!isSelectedDateLocked ? (
+                        <button
+                          type="button"
+                          className="kitchen-mode-add-item-btn"
+                          onClick={() => setAddItemEntryId(block.entryId)}
+                        >
+                          <PackagePlus size={15} />
+                          <span>Add Stock Item</span>
+                        </button>
+                      ) : null}
                     </article>
                   );
                 })}
@@ -352,6 +386,13 @@ export default function KitchenModeView(props) {
           <span>{submitting ? "Posting…" : `Post Stock-Out (${checkedStats.selected.length})`}</span>
         </button>
       </div>
+
+      <KitchenAddStockItemSheet
+        block={addItemBlock}
+        inventoryItems={inventoryItems}
+        onAdd={addStockItemToRecipe}
+        onClose={() => setAddItemEntryId(null)}
+      />
     </div>
   );
 }

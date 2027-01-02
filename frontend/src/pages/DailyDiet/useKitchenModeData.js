@@ -40,6 +40,8 @@ export function useKitchenModeData({
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [stockByItemId, setStockByItemId] = useState({});
+  const [inventoryItems, setInventoryItems] = useState([]);
+  const [customItemsByEntry, setCustomItemsByEntry] = useState({});
   const [recipeIngredientsMap, setRecipeIngredientsMap] = useState({});
   const [checkedKeys, setCheckedKeys] = useState(() => new Set());
   const [qtyDrafts, setQtyDrafts] = useState({});
@@ -80,7 +82,7 @@ export function useKitchenModeData({
     }
     setLoading(true);
     try {
-      const balQs = new URLSearchParams();
+      const balQs = new URLSearchParams({ page: "1", pageSize: "1000" });
       if (locationId) balQs.set("locationId", locationId);
       const [balRes, ...recipeResults] = await Promise.all([
         api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
@@ -107,6 +109,9 @@ export function useKitchenModeData({
         const qty = Number(r.quantity_on_hand || 0);
         if (!nextStock[idKey]) {
           nextStock[idKey] = {
+            itemId: idKey,
+            itemName: String(r.item_name || "Item").trim(),
+            categoryName: String(r.category_name || "").trim(),
             qty,
             unitId: r.unit_id ? String(r.unit_id) : "",
             unitName: String(r.unit_name || ""),
@@ -116,6 +121,13 @@ export function useKitchenModeData({
         }
       }
       setStockByItemId(nextStock);
+      const sortedItems = Object.values(nextStock).sort((a, b) => {
+        const aIn = a.qty > 0 ? 0 : 1;
+        const bIn = b.qty > 0 ? 0 : 1;
+        if (aIn !== bIn) return aIn - bIn;
+        return a.itemName.localeCompare(b.itemName);
+      });
+      setInventoryItems(sortedItems);
 
       const nextMap = {};
       for (const rr of recipeResults) {
@@ -153,7 +165,14 @@ export function useKitchenModeData({
 
       const seenIds = new Set();
       const rows = [];
-      for (const raw of preferred) {
+      const customList = Array.isArray(customItemsByEntry[pe.entryId])
+        ? customItemsByEntry[pe.entryId]
+        : [];
+      const combinedSource = [
+        ...preferred.map((raw) => ({ ...raw, _isCustom: false })),
+        ...customList.map((raw) => ({ ...raw, _isCustom: true })),
+      ];
+      for (const raw of combinedSource) {
         const itemId = String(raw.itemId || raw.item_id || "").trim();
         if (!itemId || seenIds.has(itemId)) continue;
         seenIds.add(itemId);
@@ -168,7 +187,8 @@ export function useKitchenModeData({
           itemName: String(raw.itemName || raw.item_name || "Item").trim(),
           unitId: String(raw.unitId || raw.unit_id || "").trim(),
           unitName,
-          defaultQty: cleanNum(raw.quantity ?? raw.qty),
+          defaultQty: cleanNum(raw.quantity ?? raw.qty ?? raw.defaultQty),
+          isCustomAdded: Boolean(raw._isCustom),
           isRegistered: registeredItemIds.has(itemId),
           registeredQty: regEntry ? cleanNum(regEntry.quantity) : 0,
           registeredUnit: regEntry?.unitName || unitName,
@@ -183,18 +203,78 @@ export function useKitchenModeData({
       });
     }
     return out;
-  }, [plannedEntries, recipeIngredientsMap, prefillMode, dietChartStockOuts]);
+  }, [plannedEntries, recipeIngredientsMap, prefillMode, dietChartStockOuts, customItemsByEntry]);
 
   useEffect(() => {
-    const nextDrafts = {};
-    for (const block of checklistByEntry.values()) {
-      for (const r of block.rows) {
-        nextDrafts[r.rowKey] = r.defaultQty > 0 ? String(roundQty(r.defaultQty)) : "";
+    setQtyDrafts((prev) => {
+      const nextDrafts = {};
+      for (const block of checklistByEntry.values()) {
+        for (const r of block.rows) {
+          if (Object.prototype.hasOwnProperty.call(prev, r.rowKey)) {
+            nextDrafts[r.rowKey] = prev[r.rowKey];
+          } else {
+            nextDrafts[r.rowKey] = r.defaultQty > 0 ? String(roundQty(r.defaultQty)) : "";
+          }
+        }
       }
-    }
-    setQtyDrafts(nextDrafts);
-    setCheckedKeys(new Set());
+      return nextDrafts;
+    });
   }, [checklistByEntry]);
+
+  const addStockItemToRecipe = useCallback(
+    (entryId, stockItem) => {
+      if (isSelectedDateLocked || !entryId || !stockItem?.itemId) return;
+      const itemId = String(stockItem.itemId);
+      const rowKey = `${entryId}|${itemId}`;
+      const baseStep = stepSizeFor(0, stockItem.unitName);
+      const suggestedQty =
+        stockItem.qty > 0 ? roundQty(Math.min(stockItem.qty, baseStep)) : baseStep;
+      triggerHaptic("light");
+      setCustomItemsByEntry((prev) => {
+        const list = Array.isArray(prev[entryId]) ? prev[entryId] : [];
+        if (list.some((x) => String(x.itemId) === itemId)) return prev;
+        return {
+          ...prev,
+          [entryId]: [
+            ...list,
+            {
+              itemId,
+              itemName: stockItem.itemName,
+              unitId: stockItem.unitId || "",
+              unitName: stockItem.unitName || "",
+              defaultQty: suggestedQty,
+            },
+          ],
+        };
+      });
+      setQtyDrafts((prev) => ({
+        ...prev,
+        [rowKey]: prev[rowKey] || (suggestedQty > 0 ? String(suggestedQty) : "1"),
+      }));
+      setCheckedKeys((prev) => {
+        const next = new Set(prev);
+        next.add(rowKey);
+        return next;
+      });
+    },
+    [isSelectedDateLocked],
+  );
+
+  const removeCustomStockItem = useCallback((entryId, itemId) => {
+    const idStr = String(itemId);
+    const rowKey = `${entryId}|${idStr}`;
+    triggerHaptic("light");
+    setCustomItemsByEntry((prev) => {
+      const list = Array.isArray(prev[entryId]) ? prev[entryId] : [];
+      const filtered = list.filter((x) => String(x.itemId) !== idStr);
+      return { ...prev, [entryId]: filtered };
+    });
+    setCheckedKeys((prev) => {
+      const next = new Set(prev);
+      next.delete(rowKey);
+      return next;
+    });
+  }, []);
 
   const mealProgress = useMemo(
     () =>
@@ -315,6 +395,7 @@ export function useKitchenModeData({
       triggerHaptic("success");
       showToast(`Posted actual stock-out for ${totalPosted} ingredient${totalPosted === 1 ? "" : "s"}.`, "success");
       setCheckedKeys(new Set());
+      setCustomItemsByEntry({});
       if (typeof onStockOutSubmitted === "function") await onStockOutSubmitted();
       await loadKitchenData();
     } catch (err) {
@@ -332,6 +413,9 @@ export function useKitchenModeData({
     loading,
     submitting,
     stockByItemId,
+    inventoryItems,
+    addStockItemToRecipe,
+    removeCustomStockItem,
     recipeIngredientsMap,
     plannedEntries,
     checklistByEntry,
