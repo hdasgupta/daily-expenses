@@ -89,12 +89,12 @@ const liteAliases = IS_LITE_BUILD
       { find: /^@formkit\/auto-animate(\/react)?$/, replacement: path.resolve(process.cwd(), "src/lite/autoAnimateShim.js") },
       { find: "recharts", replacement: path.resolve(process.cwd(), "src/lite/rechartsShim.jsx") },
       { find: /^pdfjs-dist(\/.*)?$/, replacement: path.resolve(process.cwd(), "src/lite/pdfjsShim.js") },
-      { find: /LayoutSettingsModal$/, replacement: path.resolve(process.cwd(), "src/lite/EmptySettingsModal.jsx") },
-      { find: /useSectionReveal$/, replacement: path.resolve(process.cwd(), "src/lite/useSectionRevealShim.js") },
-      { find: /useAnimatedPresence$/, replacement: path.resolve(process.cwd(), "src/lite/useAnimatedPresenceShim.js") },
-      { find: /useSwipePagination$/, replacement: path.resolve(process.cwd(), "src/lite/useSwipePaginationShim.js") },
-      { find: /useSwipeTransition$/, replacement: path.resolve(process.cwd(), "src/lite/useSwipeTransitionShim.js") },
-      { find: /proofScanner\/ocrEngine$/, replacement: path.resolve(process.cwd(), "src/lite/ocrEngineShim.js") },
+      { find: /^.*\/LayoutSettingsModal(\.jsx)?$/, replacement: path.resolve(process.cwd(), "src/lite/EmptySettingsModal.jsx") },
+      { find: /^.*\/useSectionReveal(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useSectionRevealShim.js") },
+      { find: /^.*\/useAnimatedPresence(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useAnimatedPresenceShim.js") },
+      { find: /^.*\/useSwipePagination(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useSwipePaginationShim.js") },
+      { find: /^.*\/useSwipeTransition(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useSwipeTransitionShim.js") },
+      { find: /^.*\/ocrEngine(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/ocrEngineShim.js") },
     ]
   : [];
 
