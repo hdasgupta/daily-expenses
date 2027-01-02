@@ -1,7 +1,8 @@
 /**
  * @file frontend/src/pages/MarketingList/MarketModeBottomBar.jsx
  * @description Sticky thumb-reachable bottom bar for Market Mode: shows live basket total
- *              in Log Expense mode or smart per-category quick-log buttons in Bought Checklist mode.
+ *              in Log Expense mode or In-Bag summary (with single-category quick-log only)
+ *              in Bought Checklist mode.
  */
 
 import React from "react";
@@ -38,28 +39,12 @@ export default function MarketModeBottomBar({
               Log {bagStats.groups[0].catName} ({bagStats.groups[0].rows.length})
             </span>
           </button>
-        ) : bagStats.groups.length > 1 ? (
-          <div className="mm-bag-checkout-chips" aria-label="Log in-bag items by category">
-            {bagStats.groups.map((g) => (
-              <button
-                key={g.catKey}
-                type="button"
-                className="mm-bag-cat-checkout-btn"
-                onClick={() => void onCheckoutRows(g.rows, false)}
-              >
-                <ShoppingCart size={14} />
-                <span>
-                  Log {g.catName} ({g.rows.length} · ₹{g.total.toFixed(0)})
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : (
+        ) : bagStats.groups.length === 0 ? (
           <button type="button" className="primary market-mode-checkout-btn" disabled>
             <ShoppingBag size={16} />
             <span>Tap items to bag</span>
           </button>
-        )}
+        ) : null}
       </div>
     );
   }

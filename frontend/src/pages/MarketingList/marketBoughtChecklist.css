@@ -1,54 +1,78 @@
 /* Thumb-friendly Bought Checklist UI for Market Mode */
 .mm-bag-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
-.mm-mode-segmented {
+.mm-mode-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 4px;
   border-radius: 14px;
   background: var(--soft);
   border: 1.5px solid var(--line);
+  box-sizing: border-box;
 }
 
-.mm-mode-seg-btn {
-  min-height: 44px;
-  border: 1.5px solid transparent;
+.main-content .mm-mode-tab,
+.mm-mode-tab {
+  min-height: 46px;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 8px;
   border-radius: 10px;
+  border: 1.5px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 0.85rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   cursor: pointer;
-  padding: 6px 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.mm-mode-seg-btn.is-active.is-expense {
-  background: var(--card);
-  border-color: var(--primary);
-  color: var(--primary);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+.mm-mode-tab svg {
+  flex-shrink: 0;
 }
 
-.mm-mode-seg-btn.is-active.is-bag {
-  background: color-mix(in srgb, #0d9488 15%, var(--card));
-  border-color: #0d9488;
-  color: #0f766e;
-  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.14);
+.mm-mode-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.dark .mm-mode-seg-btn.is-active.is-bag {
-  color: #5eead4;
+.main-content .mm-mode-tab.is-bag.is-active,
+.main-content .mm-mode-tab.is-bag[aria-selected="true"] {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(13, 148, 136, 0.28);
 }
 
-.mm-mode-seg-badge {
+.main-content .mm-mode-tab.is-expense.is-active,
+.main-content .mm-mode-tab.is-expense[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.mm-mode-tab-badge {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -62,13 +86,24 @@
   font-weight: 800;
 }
 
+.mm-mode-tab.is-active .mm-mode-tab-badge,
+.mm-mode-tab[aria-selected="true"] .mm-mode-tab-badge {
+  background: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
 .mm-bag-dashboard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border-radius: 14px;
-  border: 1.5px solid color-mix(in srgb, #0d9488 35%, var(--line));
-  background: color-mix(in srgb, #0d9488 6%, var(--card));
+  border: 1.5px solid color-mix(in srgb, #0d9488 38%, var(--line));
+  background: color-mix(in srgb, #0d9488 7%, var(--card));
+  box-sizing: border-box;
 }
 
 .mm-bag-progress-head {
@@ -77,11 +112,13 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .mm-bag-progress-label {
   font-size: 0.84rem;
   color: var(--text);
+  min-width: 0;
 }
 
 .mm-bag-est-total {
@@ -98,6 +135,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .mm-bag-pct {
@@ -145,24 +183,33 @@
 
 .mm-bag-filter-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
+  width: 100%;
+  min-width: 0;
 }
 
+.main-content .mm-bag-filter-pill,
 .mm-bag-filter-pill {
   min-height: 38px;
-  padding: 6px 8px;
+  min-width: 0;
+  width: 100%;
+  padding: 6px 4px;
   border-radius: 10px;
   border: 1.5px solid var(--line);
   background: var(--card);
   color: var(--muted);
-  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
 }
 
-.mm-bag-filter-pill.is-active {
+.main-content .mm-bag-filter-pill.is-active,
+.main-content .mm-bag-filter-pill[aria-selected="true"] {
   border-color: #0d9488;
   background: #0d9488;
   color: #ffffff;
@@ -211,34 +258,7 @@
   opacity: 0.72;
 }
 
-/* Sticky bottom bar in Bought Checklist mode (smart per-category quick log) */
+/* Sticky bottom bar in Bought Checklist mode */
 .market-mode-basket-bar.is-bag-bar {
   border-color: #0d9488;
-  flex-wrap: wrap;
-}
-
-.mm-bag-checkout-chips {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  width: 100%;
-  padding-top: 2px;
-  -webkit-overflow-scrolling: touch;
-}
-
-.mm-bag-cat-checkout-btn {
-  flex: 0 0 auto;
-  min-height: 40px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: none;
-  background: #0d9488;
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  white-space: nowrap;
 }

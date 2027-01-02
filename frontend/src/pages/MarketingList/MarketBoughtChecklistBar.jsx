@@ -1,7 +1,7 @@
 /**
  * @file frontend/src/pages/MarketingList/MarketBoughtChecklistBar.jsx
- * @description Thumb-friendly mode switcher, live shopping progress bar, filter tabs,
- *              and smart per-category quick checkout strip for Market Mode's Bought Checklist.
+ * @description Thumb-friendly 2-tab switcher (Bought Checklist first, Log Expense second),
+ *              live shopping progress bar, and To Buy / In Bag filter tabs for Market Mode.
  */
 
 import React from "react";
@@ -23,35 +23,36 @@ export default function MarketBoughtChecklistBar({
 
   return (
     <div className="mm-bag-panel">
-      <div className="mm-mode-segmented" role="tablist" aria-label="Market mode action">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!enabled}
-          className={`mm-mode-seg-btn${!enabled ? " is-active is-expense" : ""}`}
-          onClick={() => {
-            if (!enabled) return;
-            triggerHaptic("light");
-            onSelectMode(false);
-          }}
-        >
-          <ShoppingCart size={16} />
-          <span>Log Expense</span>
-        </button>
+      <div className="mm-mode-tabs" role="tablist" aria-label="Market mode tabs">
         <button
           type="button"
           role="tab"
           aria-selected={enabled}
-          className={`mm-mode-seg-btn${enabled ? " is-active is-bag" : ""}`}
+          className={`mm-mode-tab is-bag${enabled ? " is-active" : ""}`}
           onClick={() => {
             if (enabled) return;
             triggerHaptic("light");
             onSelectMode(true);
           }}
         >
-          <ShoppingBag size={16} />
-          <span>Bought Checklist</span>
-          {boughtCount > 0 && <span className="mm-mode-seg-badge">{boughtCount}</span>}
+          <ShoppingBag size={16} aria-hidden="true" />
+          <span className="mm-mode-tab-label">Bought Checklist</span>
+          {boughtCount > 0 && <span className="mm-mode-tab-badge">{boughtCount}</span>}
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!enabled}
+          className={`mm-mode-tab is-expense${!enabled ? " is-active" : ""}`}
+          onClick={() => {
+            if (!enabled) return;
+            triggerHaptic("light");
+            onSelectMode(false);
+          }}
+        >
+          <ShoppingCart size={16} aria-hidden="true" />
+          <span className="mm-mode-tab-label">Log Expense</span>
         </button>
       </div>
 
