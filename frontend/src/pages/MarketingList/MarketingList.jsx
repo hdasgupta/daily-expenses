@@ -2589,7 +2589,7 @@ export default function MarketingList({ user, navigate }) {
       return;
     }
     const { locName, dateText } = getShareLocationAndDate();
-    const lines = [`*Purchased Items — ${dateText}*`, `Location: ${locName}`, ""];
+    const lines = [`*Expenses of ${dateText}*`, `Location: ${locName}`, ""];
     let purchasedTotal = 0;
     const groupedByCategory = new Map();
     purchasedShareRows.forEach((row) => {
