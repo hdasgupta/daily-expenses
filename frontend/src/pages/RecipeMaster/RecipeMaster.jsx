@@ -6,6 +6,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
+import { IS_LITE_APP } from "../../lib/appRole";
 import { flushSync } from "react-dom";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
@@ -384,6 +385,47 @@ export default function RecipeMaster({ user }) {
     return () => clearTimeout(timer);
   }, [query, selectedIngredients, category, region, user?.id]);
 
+  const [serverPage, setServerPage] = useState(1);
+  const [serverTotal, setServerTotal] = useState(0);
+  const [serverHasMore, setServerHasMore] = useState(false);
+  const [serverLoadingMore, setServerLoadingMore] = useState(false);
+  const [serverCategories, setServerCategories] = useState(["All"]);
+  const [serverRegions, setServerRegions] = useState(["All"]);
+  const liteFilterParamsRef = useRef({ query, category, region, selectedIngredients, sortColumn, sortDirection });
+  liteFilterParamsRef.current = { query, category, region, selectedIngredients, sortColumn, sortDirection };
+
+  const fetchServerRecipesPage = useCallback(
+    async ({ pageNum = 1, append = false, bypassCache = false } = {}) => {
+      const p = liteFilterParamsRef.current;
+      const qs = new URLSearchParams({
+        paginated: "1",
+        page: String(pageNum),
+        limit: "30",
+        sortColumn: p.sortColumn || "usageCount",
+        sortDirection: p.sortDirection || "desc",
+      });
+      if (String(p.query || "").trim()) qs.set("q", String(p.query).trim());
+      if (p.category && p.category !== "All") qs.set("category", p.category);
+      if (p.region && p.region !== "All") qs.set("region", p.region);
+      if (Array.isArray(p.selectedIngredients) && p.selectedIngredients.length) {
+        qs.set("ingredients", p.selectedIngredients.join(","));
+      }
+      const res = await api(`/recipes?${qs.toString()}`, {
+        noCache: bypassCache,
+        silent: append,
+      });
+      const items = Array.isArray(res?.items) ? res.items : [];
+      setRecipes((prev) => (append ? [...prev, ...items] : items));
+      setServerPage(pageNum);
+      setServerTotal(Number(res?.total || items.length));
+      setServerHasMore(Boolean(res?.hasMore));
+      if (Array.isArray(res?.categories) && res.categories.length) setServerCategories(res.categories);
+      if (Array.isArray(res?.regions) && res.regions.length) setServerRegions(res.regions);
+      return res;
+    },
+    [],
+  );
+
   const loadRecipesData = useCallback(
     async ({ bypassCache = false, showSuccessToast = false } = {}) => {
       if (bypassCache) {
@@ -391,6 +433,25 @@ export default function RecipeMaster({ user }) {
       }
       setError("");
       try {
+        if (IS_LITE_APP) {
+          const [, locBundle] = await Promise.all([
+            fetchServerRecipesPage({ pageNum: 1, append: false, bypassCache }),
+            fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null),
+          ]);
+          if (locBundle) {
+            if (isValidCoordinates(locBundle?.coords)) {
+              setCurrentCoords(locBundle.coords);
+            }
+            if (Array.isArray(locBundle?.locations)) {
+              setLocations(locBundle.locations);
+              setMarketingLocations(locBundle.locations);
+            }
+          }
+          if (showSuccessToast) {
+            showToast("success", "Recipes refreshed.");
+          }
+          return;
+        }
         const [recipesResult, locBundle] = await Promise.all([
           api(
             "/recipes",
@@ -430,8 +491,21 @@ export default function RecipeMaster({ user }) {
         setRefreshing(false);
       }
     },
-    [],
+    [fetchServerRecipesPage],
   );
+
+  const liteMountedRef = useRef(false);
+  useEffect(() => {
+    if (!IS_LITE_APP) return undefined;
+    if (!liteMountedRef.current) {
+      liteMountedRef.current = true;
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      void fetchServerRecipesPage({ pageNum: 1, append: false }).catch(() => {});
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [query, category, region, selectedIngredients, sortColumn, sortDirection, fetchServerRecipesPage]);
 
   useEffect(() => {
     void loadRecipesData();
@@ -476,8 +550,14 @@ export default function RecipeMaster({ user }) {
   }, [loadRecipesData]);
 
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
-  const categoryList = useMemo(() => extractCategories(recipes), [recipes]);
-  const regionList = useMemo(() => extractRegions(recipes), [recipes]);
+  const categoryList = useMemo(
+    () => (IS_LITE_APP ? serverCategories : extractCategories(recipes)),
+    [recipes, serverCategories],
+  );
+  const regionList = useMemo(
+    () => (IS_LITE_APP ? serverRegions : extractRegions(recipes)),
+    [recipes, serverRegions],
+  );
   const getRecipeUsageCount = useCallback(
     (recipe) => {
       const serverUsage = Number(recipe?.usageCount ?? recipe?.usage_count ?? 0);
@@ -583,16 +663,18 @@ export default function RecipeMaster({ user }) {
   );
 
   const filtered = useMemo(() => {
-    const base = searchAndRankRecipes(indexedRecipes, {
-      query,
-      category,
-      region,
-      selectedIngredients,
-      sortColumn,
-      sortDirection,
-      getUsageCount: getRecipeUsageCount,
-      mappedItemAliases,
-    });
+    const base = IS_LITE_APP
+      ? recipes
+      : searchAndRankRecipes(indexedRecipes, {
+          query,
+          category,
+          region,
+          selectedIngredients,
+          sortColumn,
+          sortDirection,
+          getUsageCount: getRecipeUsageCount,
+          mappedItemAliases,
+        });
     if (!recipeByInventory) return base;
     return base.filter((recipe) => {
       const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
@@ -640,20 +722,36 @@ export default function RecipeMaster({ user }) {
     stockStatusByItemName,
   ]);
 
-  const visibleRecipes = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
+  const totalMatchCount = IS_LITE_APP && !recipeByInventory ? serverTotal : filtered.length;
+  const visibleRecipes = useMemo(
+    () => (IS_LITE_APP ? filtered : filtered.slice(0, visibleCount)),
+    [filtered, visibleCount],
+  );
 
-  const hasMore = visibleCount < filtered.length;
+  const hasMore = IS_LITE_APP ? serverHasMore : visibleCount < filtered.length;
+
+  const handleLoadMoreRecipes = useCallback(() => {
+    if (IS_LITE_APP) {
+      if (!serverHasMore || serverLoadingMore) return;
+      setServerLoadingMore(true);
+      void fetchServerRecipesPage({ pageNum: serverPage + 1, append: true })
+        .catch(() => {})
+        .finally(() => setServerLoadingMore(false));
+      return;
+    }
+    setVisibleCount((prev) => Math.min(prev + 30, filtered.length));
+  }, [serverHasMore, serverLoadingMore, serverPage, fetchServerRecipesPage, filtered.length]);
 
   // Smart loading on scroll via IntersectionObserver + scroll fallback
   useEffect(() => {
-    if (!hasMore || loading) return undefined;
+    if (!hasMore || loading || serverLoadingMore) return undefined;
     const node = sentinelRef.current;
     if (!node || typeof IntersectionObserver === "undefined") return undefined;
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setVisibleCount((prev) => Math.min(prev + 30, filtered.length));
+          handleLoadMoreRecipes();
         }
       },
       { root: null, rootMargin: "320px 0px", threshold: 0.01 },
@@ -661,7 +759,7 @@ export default function RecipeMaster({ user }) {
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, loading, filtered.length, visibleCount]);
+  }, [hasMore, loading, serverLoadingMore, handleLoadMoreRecipes]);
 
   const handleQueryChange = (val) => {
     setQuery(val);
@@ -962,7 +1060,7 @@ export default function RecipeMaster({ user }) {
                 </button>
               )}
               <span className="diet-search-badge">
-                {filtered.length} {filtered.length === 1 ? "recipe" : "recipes"}
+                {totalMatchCount} {totalMatchCount === 1 ? "recipe" : "recipes"}
               </span>
             </label>
             <div className="diet-ingredient-picker" ref={ingredientPickerRef}>
@@ -1067,7 +1165,7 @@ export default function RecipeMaster({ user }) {
             <div className="diet-search-meta">
               <span>
                 Showing <strong>{visibleRecipes.length}</strong> of{" "}
-                <strong>{filtered.length}</strong> {filtered.length === 1 ? "recipe" : "recipes"}
+                <strong>{totalMatchCount}</strong> {totalMatchCount === 1 ? "recipe" : "recipes"}
                 {category !== "All" ? ` in ${category}` : ""}
                 {region !== "All" ? ` · ${region}` : ""}
                 {selectedIngredients.length > 0 ? ` with ${selectedIngredients.join(", ")}` : ""}
@@ -1304,19 +1402,22 @@ export default function RecipeMaster({ user }) {
           {hasMore && (
             <div ref={sentinelRef} className="diet-scroll-sentinel">
               <span className="diet-scroll-loader">
-                Loading more recipes ({visibleRecipes.length} of {filtered.length})…
+                Loading more recipes ({visibleRecipes.length} of {totalMatchCount})…
               </span>
               <button
                 type="button"
                 className="diet-secondary"
-                onClick={() => setVisibleCount((prev) => Math.min(prev + 30, filtered.length))}
+                disabled={serverLoadingMore}
+                onClick={handleLoadMoreRecipes}
               >
-                Load more ({filtered.length - visibleRecipes.length} remaining)
+                {serverLoadingMore
+                  ? "Loading…"
+                  : `Load more (${Math.max(0, totalMatchCount - visibleRecipes.length)} remaining)`}
               </button>
             </div>
           )}
-          {!hasMore && filtered.length > 30 && (
-            <div className="diet-scroll-end">All {filtered.length} recipes loaded</div>
+          {!hasMore && totalMatchCount > 30 && (
+            <div className="diet-scroll-end">All {totalMatchCount} recipes loaded</div>
           )}
         </>
       )}

@@ -10,11 +10,17 @@ import {
   ensureMongoRecipesLoaded,
   getStaticRecipesVersion,
   refreshMongoRecipeCache,
+  searchRecipesInMongo,
   staticRecipes,
   staticRecipesById,
   staticRecipesByName,
   staticRecipesLowerNames,
 } from "../../services/mongoRecipeStore.js";
+import {
+  isPaginatedRecipeRequest,
+  parseRecipeQueryParams,
+  sortAndPaginateEnrichedRecipes,
+} from "./recipeCatalogPagination.js";
 
 export {
   STATIC_RECIPES_VERSION,
@@ -384,6 +390,51 @@ export async function listRecipes(req, res) {
         approxSig = ((approxSig << 5) - approxSig + s.charCodeAt(i)) | 0;
       }
     }
+    const paginatedMode = isPaginatedRecipeRequest(req.query);
+    const enrichRecipe = (recipe, lowerName) => {
+      const idStr = String(recipe.id);
+      const idStats = byId.get(idStr) || { total: 0, user: 0 };
+      const nameStats = byName.get(lowerName) || { total: 0, user: 0 };
+      const idMealStats = byIdMeal.get(idStr) || {};
+      const nameMealStats = byNameMeal.get(lowerName) || {};
+      const usageByMeal = {};
+      for (const mKey of new Set([...Object.keys(idMealStats), ...Object.keys(nameMealStats)])) {
+        const count = Math.max(idMealStats[mKey] || 0, nameMealStats[mKey] || 0);
+        if (count > 0) usageByMeal[mKey] = count;
+      }
+      const idMwStats = byIdMealWeekday.get(idStr) || {};
+      const nameMwStats = byNameMealWeekday.get(lowerName) || {};
+      const usageByMealWeekday = {};
+      for (const mwKey of new Set([...Object.keys(idMwStats), ...Object.keys(nameMwStats)])) {
+        const count = Math.max(idMwStats[mwKey] || 0, nameMwStats[mwKey] || 0);
+        if (count > 0) usageByMealWeekday[mwKey] = count;
+      }
+      const usageCount = Math.max(idStats.total, nameStats.total);
+      const userUsageCount = Math.max(idStats.user, nameStats.user);
+      return {
+        ...recipe,
+        usageCount,
+        userUsageCount,
+        usageByMeal,
+        usageByMealWeekday,
+        hasRecentStockOut: stockOutRecipeSet.has(lowerName),
+        hasPlannedStockOut: plannedStockOutSet.has(lowerName),
+        approxRecipePrice: recipeMatchedCount.get(lowerName)
+          ? Math.round((approxRecipePriceByKey.get(lowerName) || 0) * 100) / 100
+          : null,
+        feedback: feedbackById.get(idStr) || feedbackByName.get(lowerName) || "none",
+      };
+    };
+
+    if (paginatedMode) {
+      const params = parseRecipeQueryParams(req.query);
+      const mongoRes = await searchRecipesInMongo(params);
+      const enriched = mongoRes.items.map((r) =>
+        enrichRecipe(r, String(r.name || "").trim().toLowerCase()),
+      );
+      return res.json(sortAndPaginateEnrichedRecipes(enriched, params, mongoRes));
+    }
+
     const etag = `W/"recipes-${STATIC_RECIPES_VERSION}-${userId || "anon"}-${usageResult.rows.length}-${stockOutRecipeSet.size}-${plannedStockOutSet.size}-${feedbackHash >>> 0}-${approxSig >>> 0}-${signatureHash >>> 0}"`;
     res.set("ETag", etag);
     if (req.headers["if-none-match"] === etag) {
@@ -392,44 +443,9 @@ export async function listRecipes(req, res) {
 
     const used = [];
     const unused = [];
-
     for (let i = 0; i < staticRecipes.length; i += 1) {
-      const recipe = staticRecipes[i];
-      const idStats = byId.get(String(recipe.id)) || { total: 0, user: 0 };
-      const nameStats = byName.get(staticRecipesLowerNames[i]) || { total: 0, user: 0 };
-      const idMealStats = byIdMeal.get(String(recipe.id)) || {};
-      const nameMealStats = byNameMeal.get(staticRecipesLowerNames[i]) || {};
-      const usageByMeal = {};
-      for (const mKey of new Set([...Object.keys(idMealStats), ...Object.keys(nameMealStats)])) {
-        const count = Math.max(idMealStats[mKey] || 0, nameMealStats[mKey] || 0);
-        if (count > 0) usageByMeal[mKey] = count;
-      }
-      const idMwStats = byIdMealWeekday.get(String(recipe.id)) || {};
-      const nameMwStats = byNameMealWeekday.get(staticRecipesLowerNames[i]) || {};
-      const usageByMealWeekday = {};
-      for (const mwKey of new Set([...Object.keys(idMwStats), ...Object.keys(nameMwStats)])) {
-        const count = Math.max(idMwStats[mwKey] || 0, nameMwStats[mwKey] || 0);
-        if (count > 0) usageByMealWeekday[mwKey] = count;
-      }
-      const usageCount = Math.max(idStats.total, nameStats.total);
-      const userUsageCount = Math.max(idStats.user, nameStats.user);
-      const item = {
-        ...recipe,
-        usageCount,
-        userUsageCount,
-        usageByMeal,
-        usageByMealWeekday,
-        hasRecentStockOut: stockOutRecipeSet.has(staticRecipesLowerNames[i]),
-        hasPlannedStockOut: plannedStockOutSet.has(staticRecipesLowerNames[i]),
-        approxRecipePrice: recipeMatchedCount.get(staticRecipesLowerNames[i])
-          ? Math.round((approxRecipePriceByKey.get(staticRecipesLowerNames[i]) || 0) * 100) / 100
-          : null,
-        feedback:
-          feedbackById.get(String(recipe.id)) ||
-          feedbackByName.get(staticRecipesLowerNames[i]) ||
-          "none",
-      };
-      if (usageCount > 0 || userUsageCount > 0) {
+      const item = enrichRecipe(staticRecipes[i], staticRecipesLowerNames[i]);
+      if (item.usageCount > 0 || item.userUsageCount > 0) {
         used.push(item);
       } else {
         unused.push(item);
