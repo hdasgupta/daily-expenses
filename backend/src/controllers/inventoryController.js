@@ -377,7 +377,7 @@ export async function handleInventoryAction(req, res) {
   }
   if (action === "transaction") {
     const txnType = String(req.body?.txnType || "").trim().toLowerCase();
-    if (!isManagerOrAdmin && txnType !== "stock_out") {
+    if (!isManagerOrAdmin && txnType !== "stock_out" && txnType !== "adjustment") {
       return res.status(403).json({ error: "Manager or Admin access required" });
     }
     return addTransaction(req, res);
