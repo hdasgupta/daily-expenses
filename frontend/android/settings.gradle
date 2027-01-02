@@ -1,5 +1,8 @@
-include ':app'
-include ':capacitor-cordova-android-plugins'
-project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
+include ':lite-shell'
 
-apply from: 'capacitor.settings.gradle'
+if (new File(settingsDir, '../node_modules/@capacitor/android/capacitor').exists()) {
+    include ':app'
+    include ':capacitor-cordova-android-plugins'
+    project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
+    apply from: 'capacitor.settings.gradle'
+}

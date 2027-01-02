@@ -150,6 +150,12 @@ export function resolveRolesForFiles(files = []) {
 
     matchedFiles.push(file);
 
+    // Hosted Lite WebView shell module: affects only lite
+    if (file.startsWith("frontend/android/lite-shell/")) {
+      affected.add("lite");
+      continue;
+    }
+
     // Shared offline Room/SQLite sources (excluded from lite)
     if (file.startsWith("frontend/android/app/src/fullDb/")) {
       for (const r of ["universal", "admin", "manager", "editor", "guest", "reviewer"]) affected.add(r);

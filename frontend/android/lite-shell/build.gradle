@@ -1,0 +1,62 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "org.wbfmh.dailyexpenses.lite"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    def automaticVersionCode = project.findProperty("APP_VERSION_CODE") ?: "1"
+    def automaticVersionName = project.findProperty("APP_VERSION_NAME") ?: "1.0"
+
+    defaultConfig {
+        applicationId "org.wbfmh.dailyexpenses.lite"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode automaticVersionCode.toInteger()
+        versionName automaticVersionName
+        resourceConfigurations += ["en"]
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    signingConfigs {
+        release {
+            def signingStoreFile = project.findProperty("android.injected.signing.store.file")
+            def signingStorePassword = project.findProperty("android.injected.signing.store.password")
+            def signingKeyAlias = project.findProperty("android.injected.signing.key.alias")
+            def signingKeyPassword = project.findProperty("android.injected.signing.key.password")
+
+            if (signingStoreFile && signingStorePassword && signingKeyAlias && signingKeyPassword) {
+                storeFile file(signingStoreFile)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += [
+                'META-INF/LICENSE*',
+                'META-INF/NOTICE*',
+                'META-INF/DEPENDENCIES',
+            ]
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+}
+
+dependencies {
+    // Zero external dependencies: pure Android SDK WebView shell (~100-200 KB APK)
+}
