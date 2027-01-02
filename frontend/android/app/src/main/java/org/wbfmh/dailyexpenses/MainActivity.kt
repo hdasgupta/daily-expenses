@@ -37,11 +37,11 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(FileCachePlugin::class.java)
         registerPlugin(AppUpdaterPlugin::class.java)
-        registerPlugin(ReminderNotifierPlugin::class.java)
         if (BuildConfig.APP_ROLE != "lite") {
+            registerPlugin(ReminderNotifierPlugin::class.java)
             registerPlugin(LocalRdbmsPlugin::class.java)
+            registerPlugin(HapticFeedbackPlugin::class.java)
         }
-        registerPlugin(HapticFeedbackPlugin::class.java)
         registerPlugin(MlKitOcrPlugin::class.java)
         registerPlugin(BiometricGatePlugin::class.java)
         super.onCreate(savedInstanceState)
@@ -76,19 +76,19 @@ class MainActivity : BridgeActivity() {
 
         val webView = bridge.webView ?: return
 
-        val vault = CredentialVault(
-            activity = this,
-            webView = webView,
-        )
-        credentialVault = vault
-
-
         webView.settings.javaScriptEnabled = true
 
-        webView.addJavascriptInterface(
-            vault,
-            "DailyExpensesCredentialVault",
-        )
+        if (BuildConfig.APP_ROLE != "lite") {
+            val vault = CredentialVault(
+                activity = this,
+                webView = webView,
+            )
+            credentialVault = vault
+            webView.addJavascriptInterface(
+                vault,
+                "DailyExpensesCredentialVault",
+            )
+        }
 
         if (BuildConfig.APP_ROLE != "lite") {
             val rdbms = LocalRdbmsBridge(this)

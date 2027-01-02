@@ -115,9 +115,12 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(APP_VERSION),
     __REQUIREMENTS_MD__: JSON.stringify(readRequirementsMarkdown()),
+    ...(IS_LITE_BUILD ? { "console.debug": "(() => {})", "console.info": "(() => {})" } : {}),
   },
   build: {
     target: "es2020",
+    sourcemap: false,
+    cssMinify: true,
     rollupOptions: {
       output: {
         manualChunks(id) {

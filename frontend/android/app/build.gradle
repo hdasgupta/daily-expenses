@@ -170,7 +170,12 @@ dependencies {
      * - GetCredentialRequest
      * - PasswordCredential
      */
-    implementation "androidx.credentials:credentials:1.7.0-alpha03"
+    universalImplementation "androidx.credentials:credentials:1.7.0-alpha03"
+    adminImplementation "androidx.credentials:credentials:1.7.0-alpha03"
+    managerImplementation "androidx.credentials:credentials:1.7.0-alpha03"
+    editorImplementation "androidx.credentials:credentials:1.7.0-alpha03"
+    guestImplementation "androidx.credentials:credentials:1.7.0-alpha03"
+    reviewerImplementation "androidx.credentials:credentials:1.7.0-alpha03"
 
     // Jetpack Room (excluded from lite flavor since Lite Mode has no offline storage)
     def roomVersion = "2.8.3"
