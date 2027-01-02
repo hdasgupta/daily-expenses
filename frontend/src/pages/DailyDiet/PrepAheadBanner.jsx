@@ -6,6 +6,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import { useGlobalCollapsibility } from "../../hooks/useCollapsiblePreference";
 import {
   ArrowRight,
   Check,
@@ -84,7 +85,9 @@ export default function PrepAheadBanner({
   onJumpToTomorrow,
 }) {
   const tomorrowDate = useMemo(() => (date ? shiftIsoDate(date, 1) : ""), [date]);
+  const collapsibleEnabled = useGlobalCollapsibility();
   const [expanded, setExpanded] = useState(false);
+  const effectiveExpanded = !collapsibleEnabled || expanded;
   const [tomorrowEntries, setTomorrowEntries] = useState([]);
   const [doneKeys, setDoneKeys] = useState(() => new Set());
 
@@ -254,14 +257,15 @@ export default function PrepAheadBanner({
 
   return (
     <section
-      className={`prep-ahead-strip${expanded ? " is-expanded" : ""}${allDone ? " is-all-done" : ""}`}
+      className={`prep-ahead-strip${effectiveExpanded ? " is-expanded" : ""}${allDone ? " is-all-done" : ""}`}
       aria-label="Tomorrow's Soak, Boil and Prep"
     >
       <button
         type="button"
         className="prep-ahead-toggle"
-        aria-expanded={expanded}
+        aria-expanded={effectiveExpanded}
         onClick={() => {
+          if (!collapsibleEnabled) return;
           triggerHaptic("light");
           setExpanded((v) => !v);
         }}
@@ -284,11 +288,11 @@ export default function PrepAheadBanner({
               ? "All prepped"
               : `${remainingCount} of ${prepItems.length} item${prepItems.length === 1 ? "" : "s"}`}
           </span>
-          {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          {collapsibleEnabled ? (effectiveExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />) : null}
         </div>
       </button>
 
-      {expanded && (
+      {effectiveExpanded && (
         <div className="prep-ahead-body">
           <div className="prep-ahead-list">
             {prepItems.map((item) => {
