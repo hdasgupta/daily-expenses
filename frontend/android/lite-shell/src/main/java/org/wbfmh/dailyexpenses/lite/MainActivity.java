@@ -220,7 +220,7 @@ public class MainActivity extends Activity {
             + "button{background:#0d9488;color:#fff;border:none;border-radius:10px;padding:10px 22px;"
             + "font-size:.95rem;font-weight:600;cursor:pointer}</style></head><body><div class='card'>"
             + "<h2>Unable to Connect</h2><p>DE Lite needs an internet connection to load the latest app.</p>"
-            + "<button onclick="location.href='" + safeUrl + "'">Retry</button></div></body></html>";
+            + "<button onclick=\"location.href='" + safeUrl + "'\">Retry</button></div></body></html>";
         view.loadDataWithBaseURL(LITE_BASE_URL, html, "text/html", "UTF-8", null);
     }
 
