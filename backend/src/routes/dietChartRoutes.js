@@ -8,7 +8,7 @@ import { Router } from "express";
 import * as masterDataController from "../controllers/masterDataController.js";
 import * as dietChartController from "../controllers/dietChartController.js";
 import * as recipeRequestController from "../controllers/recipeRequestController.js";
-import { auth, requireManagerOrAdmin } from "../middleware/auth.js";
+import { auth, requireEditorOrAbove, requireManagerOrAdmin } from "../middleware/auth.js";
 
 export function createDietChartRouter() {
   const router = Router();
@@ -24,6 +24,12 @@ export function createDietChartRouter() {
     auth,
     requireManagerOrAdmin,
     dietChartController.updateRecipeFeedback,
+  );
+  router.put(
+    "/recipes/:id/ingredient-importance",
+    auth,
+    requireEditorOrAbove,
+    dietChartController.updateRecipeIngredientImportance,
   );
   router.post("/recipes", auth, dietChartController.createRecipe);
   router.put("/recipes/:id", auth, dietChartController.updateRecipe);

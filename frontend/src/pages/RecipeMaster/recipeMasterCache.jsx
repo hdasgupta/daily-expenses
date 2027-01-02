@@ -63,6 +63,15 @@ export function writeCachedRecipesPage(payload) {
   }
 }
 
+export function clearCachedRecipesPage() {
+  try {
+    sessionStorage.removeItem(RECIPES_PAGE_CACHE_KEY);
+    sessionStorage.removeItem(RECIPES_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function readCachedIngMeta() {
   try {
     const raw = sessionStorage.getItem(ING_META_CACHE_KEY);
@@ -136,10 +145,27 @@ export function RecipeDetails({
   inStockItemNameSet = new Set(),
   stockStatusByItemId = {},
   stockStatusByItemName = {},
+  canEditIngredientImportance = false,
+  ingredientImportanceBusyKey = "",
+  onToggleIngredientImportance = null,
 }) {
   const { mounted, closing, value: activeRecipe } = useAnimatedPresence(recipe, 190);
   if (!mounted || !activeRecipe) return null;
   const closingClass = closing ? " is-closing" : "";
+  const ingredientRoles = activeRecipe.ingredientRoles || {};
+  let mainCount = 0;
+  let optionalCount = 0;
+  for (const ing of activeRecipe.ingredients || []) {
+    const k = String(ing?.name || "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+    const mappedInfo = mappedItemsByIngredient?.[k];
+    if (!mappedInfo?.itemId && !mappedInfo?.itemName) continue;
+    const imp = ingredientRoles[k] || ing?.importance || "";
+    if (imp === "main") mainCount += 1;
+    else if (imp === "optional") optionalCount += 1;
+  }
   return (
     <div
       className={`diet-modal-backdrop${closingClass}`}
@@ -182,9 +208,23 @@ export function RecipeDetails({
             ? ` · ₹${Number(activeRecipe.approxRecipePrice).toFixed(2)}`
             : ""}
         </p>
-        <h3>Ingredients</h3>
+        <div className="diet-ingredients-heading-row">
+          <h3>Ingredients</h3>
+          {(mainCount > 0 || optionalCount > 0) && (
+            <div className="diet-ing-summary-pills">
+              {mainCount > 0 && (
+                <span className="diet-ing-role-badge is-main">{mainCount} Main</span>
+              )}
+              {optionalCount > 0 && (
+                <span className="diet-ing-role-badge is-optional">{optionalCount} Optional</span>
+              )}
+            </div>
+          )}
+        </div>
         <p className="diet-muted" style={{ margin: "-6px 0 8px", fontSize: "0.84rem" }}>
-          Required items, quantities, and stock availability
+          {canEditIngredientImportance
+            ? "Required items, quantities, stock availability, and Main / Optional tags for mapped items"
+            : "Required items, quantities, and stock availability"}
         </p>
         <div className="diet-ingredients">
           {(activeRecipe.ingredients || []).map((ingredient, i) => {
@@ -193,23 +233,90 @@ export function RecipeDetails({
               .toLowerCase()
               .replace(/\s+/g, " ");
             const mapped = mappedItemsByIngredient?.[ingKey];
+            const isMapped = Boolean(mapped && (mapped.itemId || mapped.itemName));
+            const importance = isMapped
+              ? String(ingredientRoles[ingKey] || ingredient.importance || "").toLowerCase()
+              : "";
+            const isBusy = ingredientImportanceBusyKey === `${activeRecipe.id}:${ingKey}`;
             return (
               <div className="diet-view-ingredient" key={i}>
-                <span>
-                  {ingredient.name}
-                  {mapped?.itemName ? (
-                    <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                <div className="diet-view-ingredient-info">
+                  <span>
+                    {ingredient.name}
+                    {mapped?.itemName ? (
+                      <span className="diet-mapped-item-tag">→ {mapped.itemName}</span>
+                    ) : null}
+                    {renderMainStockBadge({
+                      ingredient,
+                      mapped,
+                      ingKey,
+                      stockStatusByItemId,
+                      stockStatusByItemName,
+                      inStockItemIdSet,
+                      inStockItemNameSet,
+                    })}
+                  </span>
+                  {isMapped ? (
+                    canEditIngredientImportance && typeof onToggleIngredientImportance === "function" ? (
+                      <div
+                        className="diet-ing-role-group"
+                        role="group"
+                        aria-label={`Mark ${ingredient.name} as main or optional`}
+                      >
+                        <button
+                          type="button"
+                          className={`diet-ing-role-btn is-main${importance === "main" ? " is-active" : ""}`}
+                          aria-pressed={importance === "main"}
+                          disabled={isBusy}
+                          title={
+                            importance === "main"
+                              ? "Marked as Main ingredient — click to clear"
+                              : "Mark as Main ingredient"
+                          }
+                          onClick={() =>
+                            onToggleIngredientImportance(
+                              activeRecipe,
+                              ingredient,
+                              ingKey,
+                              mapped,
+                              importance === "main" ? "none" : "main",
+                            )
+                          }
+                        >
+                          Main
+                        </button>
+                        <button
+                          type="button"
+                          className={`diet-ing-role-btn is-optional${importance === "optional" ? " is-active" : ""}`}
+                          aria-pressed={importance === "optional"}
+                          disabled={isBusy}
+                          title={
+                            importance === "optional"
+                              ? "Marked as Optional ingredient — click to clear"
+                              : "Mark as Optional ingredient"
+                          }
+                          onClick={() =>
+                            onToggleIngredientImportance(
+                              activeRecipe,
+                              ingredient,
+                              ingKey,
+                              mapped,
+                              importance === "optional" ? "none" : "optional",
+                            )
+                          }
+                        >
+                          Optional
+                        </button>
+                      </div>
+                    ) : importance === "main" || importance === "optional" ? (
+                      <div className="diet-ingredient-badges">
+                        <span className={`diet-ing-role-badge is-${importance}`}>
+                          {importance === "main" ? "Main" : "Optional"}
+                        </span>
+                      </div>
+                    ) : null
                   ) : null}
-                  {renderMainStockBadge({
-                    ingredient,
-                    mapped,
-                    ingKey,
-                    stockStatusByItemId,
-                    stockStatusByItemName,
-                    inStockItemIdSet,
-                    inStockItemNameSet,
-                  })}
-                </span>
+                </div>
                 <strong>
                   {[ingredient.quantity, ingredient.unit].filter(Boolean).join(" ") || "As needed"}
                 </strong>

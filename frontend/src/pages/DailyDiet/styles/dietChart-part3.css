@@ -404,3 +404,69 @@
   opacity: 0.72;
   cursor: not-allowed;
 }
+
+/* Main / Optional ingredient classification tags and toggles (Recipe Master) */
+.diet-ingredients-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.diet-ing-summary-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.diet-ing-role-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  flex-wrap: wrap;
+}
+.diet-ing-role-btn {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--diet-border, var(--line));
+  background: transparent;
+  color: var(--diet-muted, var(--muted));
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.diet-ing-role-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.diet-ing-role-btn.is-main.is-active,
+.diet-ing-role-badge.is-main {
+  background: color-mix(in srgb, #0f766e 16%, var(--card));
+  border-color: color-mix(in srgb, #0f766e 48%, var(--line));
+  color: #0f766e;
+}
+.diet-ing-role-btn.is-optional.is-active,
+.diet-ing-role-badge.is-optional {
+  background: color-mix(in srgb, #7c3aed 14%, var(--card));
+  border-color: color-mix(in srgb, #7c3aed 44%, var(--line));
+  color: #6d28d9;
+}
+.diet-ing-role-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.dark .diet-ing-role-btn.is-main.is-active,
+.dark .diet-ing-role-badge.is-main {
+  color: #5eead4;
+}
+.dark .diet-ing-role-btn.is-optional.is-active,
+.dark .diet-ing-role-badge.is-optional {
+  color: #c4b5fd;
+}

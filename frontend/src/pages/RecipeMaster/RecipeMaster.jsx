@@ -68,6 +68,7 @@ import {
   readCachedRecipesList,
   readCachedRecipesPage,
   writeCachedRecipesPage,
+  clearCachedRecipesPage,
   readLocalRecipeMasterPrefs,
   readLocalRecipeUsage,
   renderMainStockBadge,
@@ -83,6 +84,8 @@ export default function RecipeMaster({ user }) {
     .trim()
     .toLowerCase();
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
+  const canEditIngredientImportance =
+    roleLower === "admin" || roleLower === "manager" || roleLower === "editor";
   const initialCachedPage = useMemo(() => readCachedRecipesPage(), []);
   const initialCachedRecipes = useMemo(
     () => (initialCachedPage?.items?.length ? initialCachedPage.items : readCachedRecipesList()),
@@ -233,6 +236,7 @@ export default function RecipeMaster({ user }) {
     null,
   );
   const [feedbackBusyId, setFeedbackBusyId] = useState("");
+  const [ingredientImportanceBusyKey, setIngredientImportanceBusyKey] = useState("");
 
   const toggleRecipeFeedback = async (recipe) => {
     if (!isManagerOrAdmin) return;
@@ -262,6 +266,95 @@ export default function RecipeMaster({ user }) {
       showToast(err?.message || "Failed to update recipe feedback.", "error");
     } finally {
       setFeedbackBusyId("");
+    }
+  };
+
+  const handleToggleIngredientImportance = async (
+    targetRecipe,
+    ingredient,
+    ingKey,
+    mapped,
+    nextImportance,
+  ) => {
+    if (!canEditIngredientImportance || !targetRecipe?.id || !ingKey) return;
+    const recipeId = String(targetRecipe.id).trim();
+    const busyToken = `${recipeId}:${ingKey}`;
+    if (ingredientImportanceBusyKey === busyToken) return;
+
+    const applyPatchToRecipe = (r, nextRoles, nextIngredients) => {
+      if (!r || String(r.id) !== recipeId) return r;
+      return {
+        ...r,
+        ingredientRoles: nextRoles,
+        ingredients: nextIngredients,
+      };
+    };
+
+    const prevRoles = { ...(targetRecipe.ingredientRoles || {}) };
+    const optimisticRoles = { ...prevRoles };
+    if (nextImportance === "main" || nextImportance === "optional") {
+      optimisticRoles[ingKey] = nextImportance;
+    } else {
+      delete optimisticRoles[ingKey];
+    }
+    const prevIngredients = Array.isArray(targetRecipe.ingredients) ? targetRecipe.ingredients : [];
+    const optimisticIngredients = prevIngredients.map((ing) => {
+      const k = String(ing?.name || "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+      if (k !== ingKey) return ing;
+      if (nextImportance === "main" || nextImportance === "optional") {
+        return { ...ing, importance: nextImportance };
+      }
+      const { importance: _drop, ...restIng } = ing;
+      return restIng;
+    });
+
+    setIngredientImportanceBusyKey(busyToken);
+    setRecipes((prev) =>
+      prev.map((r) => applyPatchToRecipe(r, optimisticRoles, optimisticIngredients)),
+    );
+    setViewer((prev) => applyPatchToRecipe(prev, optimisticRoles, optimisticIngredients));
+
+    try {
+      const res = await api(`/recipes/${encodeURIComponent(recipeId)}/ingredient-importance`, {
+        method: "PUT",
+        body: JSON.stringify({
+          ingredientKey: ingKey,
+          ingredientName: ingredient?.name || "",
+          importance: nextImportance,
+          itemId: mapped?.itemId ?? null,
+          itemName: mapped?.itemName || "",
+        }),
+        silent: true,
+      });
+      const savedRoles =
+        res?.ingredientRoles && typeof res.ingredientRoles === "object"
+          ? res.ingredientRoles
+          : optimisticRoles;
+      const savedIngredients = Array.isArray(res?.ingredients)
+        ? res.ingredients
+        : optimisticIngredients;
+
+      setRecipes((prev) => prev.map((r) => applyPatchToRecipe(r, savedRoles, savedIngredients)));
+      setViewer((prev) => applyPatchToRecipe(prev, savedRoles, savedIngredients));
+      clearCachedRecipesPage();
+
+      const label = mapped?.itemName || ingredient?.name || "Ingredient";
+      if (nextImportance === "main") {
+        showToast("success", `Marked "${label}" as Main ingredient.`);
+      } else if (nextImportance === "optional") {
+        showToast("success", `Marked "${label}" as Optional ingredient.`);
+      } else {
+        showToast("success", `Cleared Main/Optional tag for "${label}".`);
+      }
+    } catch (err) {
+      setRecipes((prev) => prev.map((r) => applyPatchToRecipe(r, prevRoles, prevIngredients)));
+      setViewer((prev) => applyPatchToRecipe(prev, prevRoles, prevIngredients));
+      showToast("error", err?.message || "Failed to save ingredient classification.");
+    } finally {
+      setIngredientImportanceBusyKey("");
     }
   };
 
@@ -1250,6 +1343,37 @@ export default function RecipeMaster({ user }) {
                           {usageCount}x
                         </span>
                       )}
+                      {(() => {
+                        const roles = recipe.ingredientRoles || {};
+                        let mCnt = 0;
+                        let oCnt = 0;
+                        for (const ing of recipe.ingredients || []) {
+                          const k = String(ing?.name || "")
+                            .trim()
+                            .toLowerCase()
+                            .replace(/\s+/g, " ");
+                          const mappedInfo = mappedItemsByIngredient?.[k];
+                          if (!mappedInfo?.itemId && !mappedInfo?.itemName) continue;
+                          const imp = roles[k] || ing?.importance || "";
+                          if (imp === "main") mCnt += 1;
+                          else if (imp === "optional") oCnt += 1;
+                        }
+                        if (!mCnt && !oCnt) return null;
+                        return (
+                          <>
+                            {mCnt > 0 && (
+                              <span className="diet-ing-role-badge is-main" style={{ marginLeft: 6 }}>
+                                {mCnt} Main
+                              </span>
+                            )}
+                            {oCnt > 0 && (
+                              <span className="diet-ing-role-badge is-optional" style={{ marginLeft: 6 }}>
+                                {oCnt} Optional
+                              </span>
+                            )}
+                          </>
+                        );
+                      })()}
                       {recipe._ingredientMatch && (
                         <span
                           className={`diet-match-badge diet-match-badge--${
@@ -1402,6 +1526,9 @@ export default function RecipeMaster({ user }) {
         inStockItemNameSet={inStockItemNameSet}
         stockStatusByItemId={stockStatusByItemId}
         stockStatusByItemName={stockStatusByItemName}
+        canEditIngredientImportance={canEditIngredientImportance}
+        ingredientImportanceBusyKey={ingredientImportanceBusyKey}
+        onToggleIngredientImportance={handleToggleIngredientImportance}
       />
       <RecipeMasterModals
         copyPlannedFromRecipe={copyPlannedFromRecipe}

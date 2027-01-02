@@ -33,6 +33,50 @@ export function getRecipeFilterFacets() {
 let cacheLoaded = false;
 let inFlightLoadPromise = null;
 let lastLoadedAt = null;
+let mutationSeq = 0;
+
+export function normalizeRecipeIngredientKey(name) {
+  return String(name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+function hydrateIngredientImportance(doc) {
+  const roles = {};
+  const rawIngredients = Array.isArray(doc?.ingredients) ? doc.ingredients : [];
+  for (const ing of rawIngredients) {
+    const key = normalizeRecipeIngredientKey(ing?.name);
+    const imp = String(ing?.importance || "").trim().toLowerCase();
+    if (key && (imp === "main" || imp === "optional")) {
+      roles[key] = imp;
+    }
+  }
+  const classifications = Array.isArray(doc?.ingredientClassifications)
+    ? doc.ingredientClassifications
+    : [];
+  for (const entry of classifications) {
+    const key = normalizeRecipeIngredientKey(entry?.ingredientKey || entry?.ingredientName);
+    const imp = String(entry?.importance || "").trim().toLowerCase();
+    if (key && (imp === "main" || imp === "optional")) {
+      roles[key] = imp;
+    }
+  }
+  const ingredients = rawIngredients.map((ing) => {
+    if (!ing || typeof ing !== "object") return ing;
+    const key = normalizeRecipeIngredientKey(ing.name);
+    const imp = key ? roles[key] : undefined;
+    if (imp) {
+      return { ...ing, importance: imp };
+    }
+    if ("importance" in ing) {
+      const { importance: _drop, ...restIng } = ing;
+      return restIng;
+    }
+    return ing;
+  });
+  return { ingredientRoles: roles, ingredients };
+}
 
 export function isMongoRecipeCacheLoaded() {
   return cacheLoaded;
@@ -58,12 +102,13 @@ function rebuildIndexes(docs) {
 
   for (const doc of docs) {
     if (!doc || typeof doc !== "object") continue;
-    const { _id, nameLower, source, createdAt, updatedAt, ...rest } = doc;
+    const { _id, nameLower, source, createdAt, updatedAt, ingredientClassifications: _ic, ...rest } = doc;
     const id = String(rest.id || _id || "").trim();
     const name = String(rest.name || "").trim();
     if (!id || !name) continue;
 
-    const clean = { ...rest, id, name };
+    const { ingredientRoles, ingredients: hydratedIngredients } = hydrateIngredientImportance(doc);
+    const clean = { ...rest, id, name, ingredients: hydratedIngredients, ingredientRoles };
     const lower = name.toLowerCase();
 
     staticRecipes.push(clean);
@@ -112,7 +157,7 @@ function rebuildIndexes(docs) {
   RECIPE_REGIONS.push(...Array.from(regSet).sort((a, b) => a.localeCompare(b)));
 
   const lastId = staticRecipes[staticRecipes.length - 1]?.id || "0";
-  STATIC_RECIPES_VERSION = `${staticRecipes.length}-${lastId}`;
+  STATIC_RECIPES_VERSION = `${staticRecipes.length}-${lastId}-${mutationSeq}`;
 }
 
 export async function refreshMongoRecipeCache({ force = false } = {}) {
@@ -274,4 +319,117 @@ export async function searchRecipesInMongo({
     if (matched) items.push(recipe);
   }
   return { items, usedTextIndex: false, fromMongo: true };
+}
+
+export async function updateRecipeIngredientImportanceInMongo({
+  recipeId,
+  ingredientKey,
+  ingredientName = "",
+  importance = "none",
+  itemId = null,
+  itemName = "",
+  userId = null,
+}) {
+  const cleanRecipeId = String(recipeId || "").trim();
+  const cleanKey = normalizeRecipeIngredientKey(ingredientKey || ingredientName);
+  const cleanImportance = String(importance || "none").trim().toLowerCase();
+
+  if (!cleanRecipeId || !cleanKey) {
+    const err = new Error("Valid recipeId and ingredient are required.");
+    err.status = 400;
+    throw err;
+  }
+  if (!["main", "optional", "none"].includes(cleanImportance)) {
+    const err = new Error("Importance must be main, optional, or none.");
+    err.status = 400;
+    throw err;
+  }
+
+  const db = await getMongoDb();
+  if (!db) {
+    const err = new Error("MongoDB is not configured; cannot save ingredient classification.");
+    err.status = 503;
+    throw err;
+  }
+
+  await ensureMongoRecipesLoaded();
+  const collectionName = env.mongodbRecipesCollection || "recipes";
+  const col = db.collection(collectionName);
+
+  const doc = await col.findOne({ $or: [{ _id: cleanRecipeId }, { id: cleanRecipeId }] });
+  if (!doc) {
+    const err = new Error("Recipe not found in MongoDB.");
+    err.status = 404;
+    throw err;
+  }
+
+  const now = new Date();
+  const existingClassifications = Array.isArray(doc.ingredientClassifications)
+    ? doc.ingredientClassifications
+    : [];
+  const nextClassifications = existingClassifications.filter(
+    (entry) => normalizeRecipeIngredientKey(entry?.ingredientKey || entry?.ingredientName) !== cleanKey,
+  );
+
+  const matchedRawIng = (Array.isArray(doc.ingredients) ? doc.ingredients : []).find(
+    (ing) => normalizeRecipeIngredientKey(ing?.name) === cleanKey,
+  );
+  const displayIngName = String(ingredientName || matchedRawIng?.name || cleanKey).trim();
+
+  if (cleanImportance === "main" || cleanImportance === "optional") {
+    nextClassifications.push({
+      ingredientKey: cleanKey,
+      ingredientName: displayIngName,
+      importance: cleanImportance,
+      itemId: itemId != null && Number.isFinite(Number(itemId)) ? Number(itemId) : null,
+      itemName: String(itemName || "").trim(),
+      updatedBy: userId ?? null,
+      updatedAt: now,
+    });
+  }
+
+  const { ingredientRoles, ingredients: nextIngredients } = hydrateIngredientImportance({
+    ...doc,
+    ingredientClassifications: nextClassifications,
+    ingredients: (Array.isArray(doc.ingredients) ? doc.ingredients : []).map((ing) => {
+      if (!ing || typeof ing !== "object") return ing;
+      if (normalizeRecipeIngredientKey(ing.name) !== cleanKey) return ing;
+      if (cleanImportance === "none") {
+        const { importance: _drop, ...restIng } = ing;
+        return restIng;
+      }
+      return { ...ing, importance: cleanImportance };
+    }),
+  });
+
+  await col.updateOne(
+    { _id: doc._id },
+    {
+      $set: {
+        ingredientClassifications: nextClassifications,
+        ingredients: nextIngredients,
+        updatedAt: now,
+      },
+    },
+  );
+
+  // Sync live in-memory store immediately
+  const resolvedId = String(doc.id || doc._id || cleanRecipeId).trim();
+  const cached = staticRecipesById.get(resolvedId);
+  if (cached) {
+    cached.ingredients = nextIngredients;
+    cached.ingredientRoles = ingredientRoles;
+  }
+  mutationSeq += 1;
+  const lastId = staticRecipes[staticRecipes.length - 1]?.id || "0";
+  STATIC_RECIPES_VERSION = `${staticRecipes.length}-${lastId}-${mutationSeq}`;
+
+  return {
+    recipeId: resolvedId,
+    ingredientKey: cleanKey,
+    ingredientName: displayIngName,
+    importance: cleanImportance,
+    ingredientRoles,
+    ingredients: nextIngredients,
+  };
 }

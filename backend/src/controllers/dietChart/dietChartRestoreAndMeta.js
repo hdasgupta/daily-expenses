@@ -10,6 +10,10 @@ import {
   searchRecipeOnYouTube,
 } from "../../services/youtubeRecipeSearchService.js";
 import { ensureRecipeFeedbackTable, normalizeRecipeSnapshot } from "./recipeCatalog.js";
+import {
+  normalizeRecipeIngredientKey,
+  updateRecipeIngredientImportanceInMongo,
+} from "../../services/mongoRecipeStore.js";
 
 export async function restoreDietChartEntry(req, res) {
   try {
@@ -197,3 +201,54 @@ export async function updateRecipeFeedback(req, res) {
   res.json({ ok: true, recipeId, status });
 }
 
+export async function updateRecipeIngredientImportance(req, res) {
+  try {
+    const recipeId = String(req.params?.id || req.body?.recipeId || "").trim();
+    const ingredientName = String(req.body?.ingredientName || "").trim();
+    const ingredientKey = normalizeRecipeIngredientKey(req.body?.ingredientKey || ingredientName);
+    const importance = String(req.body?.importance || "none").trim().toLowerCase();
+
+    if (!recipeId || !ingredientKey || !["main", "optional", "none"].includes(importance)) {
+      return res.status(400).json({
+        error: "Valid recipeId, ingredientKey, and importance (main, optional, none) are required.",
+      });
+    }
+
+    let mappedItemId = null;
+    let mappedItemName = "";
+    if (importance !== "none") {
+      const mapRes = await q(
+        `SELECT m.item_id, i.name AS item_name
+           FROM public.recipe_ingredient_item_mappings m
+           JOIN public.items i ON i.id = m.item_id
+          WHERE m.ingredient_key = $1
+            AND m.mapping_status IN ('auto', 'manual')
+          LIMIT 1`,
+        [ingredientKey],
+      );
+      if (!mapRes.rowCount) {
+        return res.status(400).json({
+          error: "Only ingredients mapped to an item can be marked as main or optional.",
+        });
+      }
+      mappedItemId = mapRes.rows[0].item_id != null ? Number(mapRes.rows[0].item_id) : null;
+      mappedItemName = String(mapRes.rows[0].item_name || "").trim();
+    }
+
+    const result = await updateRecipeIngredientImportanceInMongo({
+      recipeId,
+      ingredientKey,
+      ingredientName,
+      importance,
+      itemId: mappedItemId,
+      itemName: mappedItemName,
+      userId: req.user?.id ?? null,
+    });
+
+    return res.json({ ok: true, ...result });
+  } catch (err) {
+    return res.status(err?.status || 500).json({
+      error: err?.message || "Failed to update ingredient classification.",
+    });
+  }
+}

@@ -26,6 +26,7 @@ export {
   searchRecipeYouTube,
   unmatchRecipeYouTube,
   updateRecipeFeedback,
+  updateRecipeIngredientImportance,
 } from "./dietChart/dietChartRestoreAndMeta.js";
 
 export {
