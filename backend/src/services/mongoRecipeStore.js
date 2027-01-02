@@ -164,17 +164,28 @@ export async function ensureMongoRecipesLoaded() {
   await refreshMongoRecipeCache({ force: false });
 }
 
-function escapeRegex(str) {
-  return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function cleanMongoDoc(doc) {
-  if (!doc || typeof doc !== "object") return null;
-  const { _id, nameLower, source, createdAt, updatedAt, score, ...rest } = doc;
-  const id = String(rest.id || _id || "").trim();
-  const name = String(rest.name || "").trim();
-  if (!id || !name) return null;
-  return { ...rest, id, name, _textScore: typeof score === "number" ? score : 0 };
+function matchesFilterInMemory(recipe, { cleanCat, cleanReg, cleanIngsLower }) {
+  if (cleanCat && String(recipe.category || "").trim().toLowerCase() !== cleanCat) {
+    return false;
+  }
+  if (cleanReg && String(recipe.region || "").trim().toLowerCase() !== cleanReg) {
+    return false;
+  }
+  if (cleanIngsLower.length > 0) {
+    const ings = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
+    for (let i = 0; i < cleanIngsLower.length; i += 1) {
+      const target = cleanIngsLower[i];
+      let found = false;
+      for (let j = 0; j < ings.length; j += 1) {
+        if (String(ings[j]?.name || "").toLowerCase().includes(target)) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) return false;
+    }
+  }
+  return true;
 }
 
 export async function searchRecipesInMongo({
@@ -183,74 +194,84 @@ export async function searchRecipesInMongo({
   region = "",
   ingredients = [],
 } = {}) {
+  await ensureMongoRecipesLoaded();
+
   const cleanQ = String(q || "").trim();
-  const cleanCat = String(category || "").trim();
-  const cleanReg = String(region || "").trim();
-  const cleanIngs = (Array.isArray(ingredients) ? ingredients : [])
-    .map((s) => String(s || "").trim())
+  const cleanCatRaw = String(category || "").trim();
+  const cleanRegRaw = String(region || "").trim();
+  const cleanCat = cleanCatRaw && cleanCatRaw.toLowerCase() !== "all" ? cleanCatRaw.toLowerCase() : "";
+  const cleanReg = cleanRegRaw && cleanRegRaw.toLowerCase() !== "all" ? cleanRegRaw.toLowerCase() : "";
+  const cleanIngsLower = (Array.isArray(ingredients) ? ingredients : [])
+    .map((s) => String(s || "").trim().toLowerCase())
     .filter(Boolean);
 
+  // Fast path: no text query -> filter live MongoDB in-memory store in <1ms (0 Atlas round-trips)
+  if (!cleanQ) {
+    if (!cleanCat && !cleanReg && cleanIngsLower.length === 0) {
+      return { items: staticRecipes, usedTextIndex: false, fromMongo: true };
+    }
+    const items = staticRecipes.filter((r) =>
+      matchesFilterInMemory(r, { cleanCat, cleanReg, cleanIngsLower }),
+    );
+    return { items, usedTextIndex: false, fromMongo: true };
+  }
+
+  // Text query path: use MongoDB $text index with tiny { id, score } projection, hydrate from staticRecipesById
   const db = await getMongoDb().catch(() => null);
-  if (!db) {
-    return { items: staticRecipes, usedTextIndex: false, fromMongo: false };
-  }
-
-  const collectionName = env.mongodbRecipesCollection || "recipes";
-  const col = db.collection(collectionName);
-  const baseFilter = {};
-  if (cleanCat && cleanCat.toLowerCase() !== "all") {
-    baseFilter.category = cleanCat;
-  }
-  if (cleanReg && cleanReg.toLowerCase() !== "all") {
-    baseFilter.region = cleanReg;
-  }
-  if (cleanIngs.length > 0) {
-    baseFilter.$and = cleanIngs.map((ing) => ({
-      "ingredients.name": { $regex: escapeRegex(ing), $options: "i" },
-    }));
-  }
-
-  if (cleanQ) {
-    // 1. Try MongoDB compound text index first
+  if (db) {
     try {
-      const textDocs = await col
-        .find({ ...baseFilter, $text: { $search: cleanQ } }, { projection: { score: { $meta: "textScore" } } })
+      const collectionName = env.mongodbRecipesCollection || "recipes";
+      const col = db.collection(collectionName);
+      const textFilter = { $text: { $search: cleanQ } };
+      if (cleanCatRaw && cleanCatRaw.toLowerCase() !== "all") textFilter.category = cleanCatRaw;
+      if (cleanRegRaw && cleanRegRaw.toLowerCase() !== "all") textFilter.region = cleanRegRaw;
+
+      const textHits = await col
+        .find(textFilter, { projection: { _id: 0, id: 1, score: { $meta: "textScore" } } })
         .sort({ score: { $meta: "textScore" }, nameLower: 1 })
         .toArray();
-      if (textDocs.length > 0) {
-        return {
-          items: textDocs.map(cleanMongoDoc).filter(Boolean),
-          usedTextIndex: true,
-          fromMongo: true,
-        };
+
+      if (textHits.length > 0) {
+        const items = [];
+        for (let i = 0; i < textHits.length; i += 1) {
+          const hit = textHits[i];
+          const recipe = staticRecipesById.get(String(hit.id || ""));
+          if (!recipe) continue;
+          if (cleanIngsLower.length > 0 && !matchesFilterInMemory(recipe, { cleanCat: "", cleanReg: "", cleanIngsLower })) {
+            continue;
+          }
+          items.push({ ...recipe, _textScore: typeof hit.score === "number" ? hit.score : 0 });
+        }
+        if (items.length > 0) {
+          return { items, usedTextIndex: true, fromMongo: true };
+        }
       }
     } catch {
-      // Text index unavailable or query syntax fallback below
+      // Fallback to instant in-memory substring match below
     }
-
-    // 2. Fallback to partial/prefix regex on nameLower & ingredients.name
-    const rx = new RegExp(escapeRegex(cleanQ), "i");
-    const regexFilter = {
-      ...baseFilter,
-      $or: [
-        { nameLower: { $regex: escapeRegex(cleanQ.toLowerCase()) } },
-        { "ingredients.name": rx },
-        { category: rx },
-        { region: rx },
-      ],
-    };
-    const regexDocs = await col.find(regexFilter).sort({ nameLower: 1, id: 1 }).toArray();
-    return {
-      items: regexDocs.map(cleanMongoDoc).filter(Boolean),
-      usedTextIndex: false,
-      fromMongo: true,
-    };
   }
 
-  const docs = await col.find(baseFilter).sort({ nameLower: 1, id: 1 }).toArray();
-  return {
-    items: docs.map(cleanMongoDoc).filter(Boolean),
-    usedTextIndex: false,
-    fromMongo: true,
-  };
+  // Instant in-memory partial/prefix substring fallback (<2ms, avoids unindexed Atlas scan)
+  const qLower = cleanQ.toLowerCase();
+  const items = [];
+  for (let i = 0; i < staticRecipes.length; i += 1) {
+    const recipe = staticRecipes[i];
+    if (!matchesFilterInMemory(recipe, { cleanCat, cleanReg, cleanIngsLower })) continue;
+    const nameMatch = staticRecipesLowerNames[i].includes(qLower);
+    let matched = nameMatch;
+    if (!matched) {
+      if (String(recipe.category || "").toLowerCase().includes(qLower)) matched = true;
+      else if (String(recipe.region || "").toLowerCase().includes(qLower)) matched = true;
+      else if (Array.isArray(recipe.ingredients)) {
+        for (let j = 0; j < recipe.ingredients.length; j += 1) {
+          if (String(recipe.ingredients[j]?.name || "").toLowerCase().includes(qLower)) {
+            matched = true;
+            break;
+          }
+        }
+      }
+    }
+    if (matched) items.push(recipe);
+  }
+  return { items, usedTextIndex: false, fromMongo: true };
 }

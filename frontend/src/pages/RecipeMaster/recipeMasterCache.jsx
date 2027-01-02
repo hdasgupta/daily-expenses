@@ -19,6 +19,7 @@ import { formatDateKolkata } from "../../utils/dates";
 
 export const LOCAL_RECIPE_USAGE_KEY = "recipe-master-usage-counts-v1";
 export const RECIPES_CACHE_KEY = "de_recipes_catalogue_cache_v1";
+export const RECIPES_PAGE_CACHE_KEY = "de_recipes_page1_cache_v2";
 export const ING_META_CACHE_KEY = "daily-expenses:ing-meta-cache-v1";
 
 export function readCachedRecipesList() {
@@ -29,6 +30,36 @@ export function readCachedRecipesList() {
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
+  }
+}
+
+export function readCachedRecipesPage() {
+  try {
+    const raw = sessionStorage.getItem(RECIPES_PAGE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.items)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedRecipesPage(payload) {
+  try {
+    if (!payload || !Array.isArray(payload.items)) return;
+    sessionStorage.setItem(
+      RECIPES_PAGE_CACHE_KEY,
+      JSON.stringify({
+        items: payload.items.slice(0, 30),
+        total: Number(payload.total || payload.items.length),
+        hasMore: Boolean(payload.hasMore),
+        categories: Array.isArray(payload.categories) ? payload.categories : ["All"],
+        regions: Array.isArray(payload.regions) ? payload.regions : ["All"],
+      }),
+    );
+  } catch {
+    // Ignore storage quota errors
   }
 }
 

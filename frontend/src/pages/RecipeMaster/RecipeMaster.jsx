@@ -11,10 +11,8 @@ import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
 import { useAnimatedPresence } from "../../hooks/useAnimatedPresence";
 import {
-  indexRecipes,
   extractCategories,
   extractRegions,
-  searchAndRankRecipes,
 } from "../../lib/recipeSearch";
 import { resolveIngredientStockStatus } from "../../lib/recipeStockStatus";
 import AddIngredientToMarketingModal from "../../components/AddIngredientToMarketingModal/AddIngredientToMarketingModal";
@@ -68,6 +66,8 @@ import {
   incrementLocalRecipeUsage,
   readCachedIngMeta,
   readCachedRecipesList,
+  readCachedRecipesPage,
+  writeCachedRecipesPage,
   readLocalRecipeMasterPrefs,
   readLocalRecipeUsage,
   renderMainStockBadge,
@@ -83,7 +83,11 @@ export default function RecipeMaster({ user }) {
     .trim()
     .toLowerCase();
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
-  const initialCachedRecipes = useMemo(() => readCachedRecipesList(), []);
+  const initialCachedPage = useMemo(() => readCachedRecipesPage(), []);
+  const initialCachedRecipes = useMemo(
+    () => (initialCachedPage?.items?.length ? initialCachedPage.items : readCachedRecipesList()),
+    [initialCachedPage],
+  );
   const initialIngMeta = useMemo(() => readCachedIngMeta(), []);
   const [recipes, setRecipes] = useState(initialCachedRecipes);
   const [localUsage, setLocalUsage] = useState(readLocalRecipeUsage);
@@ -385,11 +389,19 @@ export default function RecipeMaster({ user }) {
   }, [query, selectedIngredients, category, region, user?.id]);
 
   const [serverPage, setServerPage] = useState(1);
-  const [serverTotal, setServerTotal] = useState(0);
-  const [serverHasMore, setServerHasMore] = useState(false);
+  const [serverTotal, setServerTotal] = useState(() => Number(initialCachedPage?.total || initialCachedRecipes.length || 0));
+  const [serverHasMore, setServerHasMore] = useState(() => Boolean(initialCachedPage?.hasMore));
   const [serverLoadingMore, setServerLoadingMore] = useState(false);
-  const [serverCategories, setServerCategories] = useState(["All"]);
-  const [serverRegions, setServerRegions] = useState(["All"]);
+  const [serverCategories, setServerCategories] = useState(() =>
+    Array.isArray(initialCachedPage?.categories) && initialCachedPage.categories.length
+      ? initialCachedPage.categories
+      : ["All"],
+  );
+  const [serverRegions, setServerRegions] = useState(() =>
+    Array.isArray(initialCachedPage?.regions) && initialCachedPage.regions.length
+      ? initialCachedPage.regions
+      : ["All"],
+  );
   const liteFilterParamsRef = useRef({ query, category, region, selectedIngredients, sortColumn, sortDirection });
   liteFilterParamsRef.current = { query, category, region, selectedIngredients, sortColumn, sortDirection };
 
@@ -409,9 +421,10 @@ export default function RecipeMaster({ user }) {
       if (Array.isArray(p.selectedIngredients) && p.selectedIngredients.length) {
         qs.set("ingredients", p.selectedIngredients.join(","));
       }
+      if (bypassCache) qs.set("fresh", "1");
       const res = await api(`/recipes?${qs.toString()}`, {
         noCache: bypassCache,
-        silent: append,
+        silent: append || (!bypassCache && pageNum === 1 && initialCachedRecipes.length > 0),
       });
       const items = Array.isArray(res?.items) ? res.items : [];
       setRecipes((prev) => (append ? [...prev, ...items] : items));
@@ -420,6 +433,16 @@ export default function RecipeMaster({ user }) {
       setServerHasMore(Boolean(res?.hasMore));
       if (Array.isArray(res?.categories) && res.categories.length) setServerCategories(res.categories);
       if (Array.isArray(res?.regions) && res.regions.length) setServerRegions(res.regions);
+      const isDefaultFirstPage =
+        pageNum === 1 &&
+        !append &&
+        !String(p.query || "").trim() &&
+        (!p.category || p.category === "All") &&
+        (!p.region || p.region === "All") &&
+        (!Array.isArray(p.selectedIngredients) || p.selectedIngredients.length === 0);
+      if (isDefaultFirstPage && items.length > 0) {
+        writeCachedRecipesPage(res);
+      }
       return res;
     },
     [],
@@ -431,12 +454,10 @@ export default function RecipeMaster({ user }) {
         setRefreshing(true);
       }
       setError("");
-      try {
-        const [, locBundle] = await Promise.all([
-          fetchServerRecipesPage({ pageNum: 1, append: false, bypassCache }),
-          fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null),
-        ]);
-        if (locBundle) {
+      // Load locations/GPS in background so Recipe Master never blocks initial render on GPS
+      void fetchLocationsWithGps({ silent: true, fastInitial: true })
+        .then((locBundle) => {
+          if (!locBundle) return;
           if (isValidCoordinates(locBundle?.coords)) {
             setCurrentCoords(locBundle.coords);
           }
@@ -444,7 +465,11 @@ export default function RecipeMaster({ user }) {
             setLocations(locBundle.locations);
             setMarketingLocations(locBundle.locations);
           }
-        }
+        })
+        .catch(() => {});
+
+      try {
+        await fetchServerRecipesPage({ pageNum: 1, append: false, bypassCache });
         if (showSuccessToast) {
           showToast("success", "Recipes refreshed.");
         }
@@ -516,7 +541,6 @@ export default function RecipeMaster({ user }) {
       });
   }, [loadRecipesData]);
 
-  const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
   const categoryList = useMemo(
     () => (serverCategories.length > 1 ? serverCategories : extractCategories(recipes)),
     [recipes, serverCategories],
@@ -660,7 +684,6 @@ export default function RecipeMaster({ user }) {
       return hasCheckableIngredient;
     });
   }, [
-    indexedRecipes,
     query,
     category,
     region,
