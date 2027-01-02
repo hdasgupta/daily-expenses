@@ -56,6 +56,7 @@ const capacitorOrigins = [
   "ionic://localhost",
   "https://daily-expenses-wbffmh.vercel.app",
   "https://daily-expenses-vlx8.vercel.app",
+  "https://daily-expenses-lite.vercel.app",
 ];
 
 const origins = [...new Set([...configuredOrigins, ...capacitorOrigins])];
