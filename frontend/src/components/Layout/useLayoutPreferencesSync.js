@@ -50,6 +50,7 @@ export function useLayoutPreferencesSync({
     }
   });
   const [rajaVisible, setRajaVisible] = useState(() => {
+    if (IS_LITE_APP) return false;
     try {
       return window.localStorage.getItem("ui:raja_visible") !== "false";
     } catch {
