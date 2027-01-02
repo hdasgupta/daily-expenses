@@ -36,6 +36,7 @@ export function useMarketBoughtChecklist(pendingRows = []) {
   const storageKey = `market-mode:bought-checklist:${dateKey}`;
   const [enabled, setEnabled] = useState(readEnabled);
   const [boughtIds, setBoughtIds] = useState(() => readIds(storageKey));
+  const [filter, setFilter] = useState("all"); // "all" | "to-buy" | "in-bag"
 
   useEffect(() => {
     setBoughtIds(readIds(storageKey));
@@ -46,7 +47,7 @@ export function useMarketBoughtChecklist(pendingRows = []) {
     [pendingRows],
   );
 
-  // Drop IDs that have already been registered as purchased or removed
+  // Automatically drop IDs that have already been registered as purchased or removed
   const boughtSet = useMemo(() => {
     const set = new Set();
     for (const id of boughtIds) {
@@ -66,9 +67,21 @@ export function useMarketBoughtChecklist(pendingRows = []) {
     [storageKey],
   );
 
+  const setModeEnabled = useCallback((nextVal) => {
+    const next = Boolean(nextVal);
+    setEnabled(next);
+    if (!next) setFilter("all");
+    try {
+      localStorage.setItem(ENABLED_KEY, next ? "true" : "false");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const toggleEnabled = useCallback(() => {
     setEnabled((prev) => {
       const next = !prev;
+      if (!next) setFilter("all");
       try {
         localStorage.setItem(ENABLED_KEY, next ? "true" : "false");
       } catch {
@@ -92,12 +105,16 @@ export function useMarketBoughtChecklist(pendingRows = []) {
 
   const clearBought = useCallback(() => {
     setBoughtIds([]);
+    setFilter("all");
     persistIds([]);
   }, [persistIds]);
 
   return {
     enabled,
+    setModeEnabled,
     toggleEnabled,
+    filter,
+    setFilter,
     boughtSet,
     boughtCount: boughtSet.size,
     toggleBought,
