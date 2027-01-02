@@ -178,7 +178,7 @@ dependencies {
     reviewerImplementation "androidx.credentials:credentials:1.7.0-alpha03"
 
     // Jetpack Room (excluded from lite flavor since Lite Mode has no offline storage)
-    def roomVersion = "2.8.3"
+    def roomVersion = "2.8.5"
     universalImplementation "androidx.room:room-runtime:$roomVersion"
     adminImplementation "androidx.room:room-runtime:$roomVersion"
     managerImplementation "androidx.room:room-runtime:$roomVersion"

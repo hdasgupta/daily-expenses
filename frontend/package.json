@@ -16,12 +16,12 @@
     "@capacitor/share": "^9.0.3",
     "@formkit/auto-animate": "^0.11.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "lucide-react": "^1.98.0",
+    "lucide-react": "^1.96.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",
-    "vite": "^8.4.6"
+    "vite": "^8.4.5"
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.1",
