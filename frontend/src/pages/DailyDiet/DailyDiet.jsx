@@ -462,6 +462,7 @@ export default function DietChart({ user } = {}) {
     .toLowerCase();
   const isManagerOrAdmin = roleLower === "admin" || roleLower === "manager";
   const isEditor = roleLower === "editor";
+  const canSubmitStockOut = isManagerOrAdmin || isEditor;
   const isProtectedForEditor = (row) => {
     if (!isEditor) return false;
     const creatorRole = String(row?.createdByRole || row?.created_by_role || "")
@@ -3521,7 +3522,7 @@ export default function DietChart({ user } = {}) {
                               >
                                 <Pencil size={15} />
                               </button>
-                              {isManagerOrAdmin ? (
+                              {canSubmitStockOut ? (
                                 <>
                                   <button
                                     type="button"
@@ -3923,7 +3924,7 @@ export default function DietChart({ user } = {}) {
                       .toLowerCase(),
                   ) ?? null}
         onAddIngredient={openAddIngredient}
-        showStockOutButton={isManagerOrAdmin}
+        showStockOutButton={canSubmitStockOut}
         onRegisterStockOut={openIngredientStockOut}
         onOpenBatchUpdateInventory={openBatchUpdateInventory}
         isLocked={isSelectedDateLocked}

@@ -121,6 +121,18 @@ export function requireManagerOrAdmin(req, res, next) {
   });
 }
 
+export function requireEditorOrAbove(req, res, next) {
+  const role = String(req.user?.role || req.user?.role_name || "")
+    .trim()
+    .toLowerCase();
+  if (role === "admin" || role === "manager" || role === "editor") {
+    return next();
+  }
+  return res.status(403).json({
+    error: "Editor, Manager, or Admin access required",
+  });
+}
+
 export function isEditorRole(user) {
   return (
     String(user?.role || user?.role_name || "")

@@ -7,7 +7,7 @@
 import { Router } from "express";
 import * as inventoryController from "../controllers/inventoryController.js";
 import * as marketingController from "../controllers/marketingController.js";
-import { auth, permit, requireManagerOrAdmin } from "../middleware/auth.js";
+import { auth, permit, requireEditorOrAbove, requireManagerOrAdmin } from "../middleware/auth.js";
 
 export function createMarketingInventoryRouter() {
   const router = Router();
@@ -38,7 +38,7 @@ export function createMarketingInventoryRouter() {
   router.post(
     "/inventory",
     auth,
-    requireManagerOrAdmin,
+    requireEditorOrAbove,
     permit("add-expense"),
     inventoryController.handleInventoryAction,
   );
@@ -154,35 +154,35 @@ export function createMarketingInventoryRouter() {
   router.get(
     "/inventory/today-recipes",
     auth,
-    requireManagerOrAdmin,
+    requireEditorOrAbove,
     permit("add-expense"),
     inventoryController.getTodayDietChartRecipes,
   );
   router.get(
     "/inventory/recipe-last-stock-out",
     auth,
-    requireManagerOrAdmin,
+    requireEditorOrAbove,
     permit("add-expense"),
     inventoryController.getRecipeLastStockOut,
   );
   router.get(
     "/inventory/diet-chart-stock-outs",
     auth,
-    requireManagerOrAdmin,
+    requireEditorOrAbove,
     permit("add-expense"),
     inventoryController.getDietChartStockOuts,
   );
   router.get(
     "/inventory/food-chart-stock-outs",
     auth,
-    requireManagerOrAdmin,
+    requireEditorOrAbove,
     permit("add-expense"),
     inventoryController.getDietChartStockOuts,
   );
   router.post(
     "/inventory/recipe-stock-out-batch",
     auth,
-    requireManagerOrAdmin,
+    requireEditorOrAbove,
     permit("add-expense"),
     inventoryController.batchRecipeStockOut,
   );

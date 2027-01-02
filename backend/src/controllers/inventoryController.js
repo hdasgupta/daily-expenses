@@ -367,8 +367,23 @@ export async function batchRecipeStockOut(req, res) {
 
 export async function handleInventoryAction(req, res) {
   const action = String(req.body?.action || "").trim();
+  const role = String(req.user?.role || req.user?.role_name || "")
+    .trim()
+    .toLowerCase();
+  const isManagerOrAdmin = role === "admin" || role === "manager";
+
   if (action === "recipe-stock-out-batch") {
     return batchRecipeStockOut(req, res);
+  }
+  if (action === "transaction") {
+    const txnType = String(req.body?.txnType || "").trim().toLowerCase();
+    if (!isManagerOrAdmin && txnType !== "stock_out") {
+      return res.status(403).json({ error: "Manager or Admin access required" });
+    }
+    return addTransaction(req, res);
+  }
+  if (!isManagerOrAdmin) {
+    return res.status(403).json({ error: "Manager or Admin access required" });
   }
   if (action === "save-recipe-planned-stock-out") {
     return res.json(
@@ -394,9 +409,6 @@ export async function handleInventoryAction(req, res) {
         locationId: req.body?.locationId,
       }),
     );
-  }
-  if (action === "transaction") {
-    return addTransaction(req, res);
   }
   return res.status(400).json({ error: "Unsupported inventory action." });
 }
