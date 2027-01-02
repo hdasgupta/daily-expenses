@@ -11,11 +11,14 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  RotateCcw,
+  ShoppingBag,
   ShoppingCart,
   Trash2,
   Wallet,
 } from "lucide-react";
 import { triggerHaptic } from "../../lib/haptics";
+import { useMarketBoughtChecklist } from "./useMarketBoughtChecklist";
 import "./marketMode.css";
 
 function parseCostNum(val) {
@@ -53,6 +56,7 @@ export default function MarketModeView({
     () => (rows || []).filter((r) => r.status === "pending"),
     [rows],
   );
+  const boughtChecklist = useMarketBoughtChecklist(pendingRows);
   const purchasedRows = useMemo(
     () => (rows || []).filter((r) => r.status !== "pending" && r.status !== "removed"),
     [rows],
@@ -107,11 +111,19 @@ export default function MarketModeView({
   }, [activeCat, categoryPills]);
 
   const visiblePending = useMemo(() => {
-    if (activeCat === "all") return pendingRows;
-    return pendingRows.filter(
-      (r) => (String(r.category_name || "Uncategorized").trim() || "Uncategorized") === activeCat,
-    );
-  }, [pendingRows, activeCat]);
+    const base =
+      activeCat === "all"
+        ? pendingRows
+        : pendingRows.filter(
+            (r) => (String(r.category_name || "Uncategorized").trim() || "Uncategorized") === activeCat,
+          );
+    if (!boughtChecklist.enabled || boughtChecklist.boughtCount === 0) return base;
+    return [...base].sort((a, b) => {
+      const aBought = boughtChecklist.boughtSet.has(String(a.id)) ? 1 : 0;
+      const bBought = boughtChecklist.boughtSet.has(String(b.id)) ? 1 : 0;
+      return aBought - bBought;
+    });
+  }, [pendingRows, activeCat, boughtChecklist.enabled, boughtChecklist.boughtCount, boughtChecklist.boughtSet]);
 
   const selectedSet = useMemo(() => new Set((selectedIds || []).map(String)), [selectedIds]);
 
@@ -273,6 +285,42 @@ export default function MarketModeView({
 
   return (
     <div className="market-mode-shell">
+      {pendingRows.length > 0 && (
+        <div className="market-mode-checklist-bar">
+          <button
+            type="button"
+            className={`market-mode-checklist-toggle${boughtChecklist.enabled ? " is-active" : ""}`}
+            aria-pressed={boughtChecklist.enabled}
+            onClick={() => {
+              triggerHaptic("light");
+              boughtChecklist.toggleEnabled();
+            }}
+          >
+            <ShoppingBag size={14} />
+            <span>Bought Checklist</span>
+          </button>
+          {boughtChecklist.enabled && (
+            <div className="market-mode-checklist-meta">
+              <span>
+                In bag: <strong>{boughtChecklist.boughtCount}</strong> / {pendingRows.length}
+              </span>
+              {boughtChecklist.boughtCount > 0 && (
+                <button
+                  type="button"
+                  className="market-mode-checklist-clear"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    boughtChecklist.clearBought();
+                  }}
+                >
+                  <RotateCcw size={12} /> Clear
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {categoryPills.length > 1 && (
         <div className="market-mode-cat-bar" role="tablist" aria-label="Filter by category">
           <button
@@ -305,12 +353,13 @@ export default function MarketModeView({
           {visiblePending.map((row) => {
             const key = String(row.id);
             const checked = selectedSet.has(key);
+            const isBoughtLocal = boughtChecklist.enabled && boughtChecklist.boughtSet.has(key);
             const locked = isRowLocked(row) || !canSelect || isProtectedForEditor(row);
 
             return (
               <div
                 key={key}
-                className={`market-mode-row${checked ? " is-checked" : ""}${locked ? " is-locked" : ""}`}
+                className={`market-mode-row${checked ? " is-checked" : ""}${isBoughtLocal ? " is-bought-local" : ""}${locked ? " is-locked" : ""}`}
               >
                 <button
                   type="button"
@@ -331,9 +380,26 @@ export default function MarketModeView({
                   <div className="market-mode-item-title">
                     {row.item_name || "Unnamed item"}
                   </div>
-                  {row.category_name ? (
+                  {(row.category_name || boughtChecklist.enabled) ? (
                     <div className="market-mode-item-meta">
-                      <span className="market-mode-cat-label">{row.category_name}</span>
+                      {row.category_name ? (
+                        <span className="market-mode-cat-label">{row.category_name}</span>
+                      ) : null}
+                      {boughtChecklist.enabled && (
+                        <button
+                          type="button"
+                          className={`market-mode-bought-pill${isBoughtLocal ? " is-bought" : ""}`}
+                          aria-pressed={isBoughtLocal}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            triggerHaptic("light");
+                            boughtChecklist.toggleBought(row.id);
+                          }}
+                        >
+                          <ShoppingBag size={12} />
+                          <span>{isBoughtLocal ? "In Bag" : "Bought?"}</span>
+                        </button>
+                      )}
                     </div>
                   ) : null}
                 </div>

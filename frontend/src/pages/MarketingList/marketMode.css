@@ -352,3 +352,92 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Optional in-market Bought Checklist (before registering purchase) */
+.market-mode-checklist-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.market-mode-checklist-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.market-mode-checklist-toggle.is-active {
+  border-color: #0d9488;
+  background: color-mix(in srgb, #0d9488 14%, var(--card));
+  color: #0f766e;
+}
+
+.dark .market-mode-checklist-toggle.is-active {
+  color: #5eead4;
+}
+
+.market-mode-checklist-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.market-mode-checklist-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.market-mode-bought-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.market-mode-bought-pill.is-bought {
+  border-color: #0d9488;
+  background: color-mix(in srgb, #0d9488 16%, var(--card));
+  color: #0f766e;
+}
+
+.dark .market-mode-bought-pill.is-bought {
+  color: #5eead4;
+}
+
+.market-mode-row.is-bought-local {
+  border-color: color-mix(in srgb, #0d9488 45%, var(--line));
+  background: color-mix(in srgb, #0d9488 6%, var(--card));
+}
+
+.market-mode-row.is-bought-local .market-mode-item-title {
+  text-decoration: line-through;
+  opacity: 0.72;
+}
