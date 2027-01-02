@@ -77,12 +77,12 @@ android {
 
 
     sourceSets {
-        universal.java.srcDirs += 'src/fullDb/java'
-        admin.java.srcDirs += 'src/fullDb/java'
-        manager.java.srcDirs += 'src/fullDb/java'
-        editor.java.srcDirs += 'src/fullDb/java'
-        guest.java.srcDirs += 'src/fullDb/java'
-        reviewer.java.srcDirs += 'src/fullDb/java'
+        ['universal', 'admin', 'manager', 'editor', 'guest', 'reviewer'].each { flavorName ->
+            named(flavorName) {
+                java.srcDir('src/fullDb/java')
+                kotlin.srcDir('src/fullDb/java')
+            }
+        }
     }
 
     packaging {
