@@ -10,9 +10,9 @@ const ENABLED_KEY = "market-mode:bought-checklist-enabled:v1";
 
 function readEnabled() {
   try {
-    return localStorage.getItem(ENABLED_KEY) === "true";
+    return localStorage.getItem(ENABLED_KEY) !== "false";
   } catch {
-    return false;
+    return true;
   }
 }
 
