@@ -3351,16 +3351,18 @@ export default function MarketingList({ user, navigate }) {
                 {selectedShareRows.length ? `WhatsApp (${selectedShareRows.length})` : "WhatsApp"}
               </span>
             </button>
-            <button
-              type="button"
-              className="secondary whatsapp-share-btn"
-              disabled={!purchasedShareRows.length}
-              onClick={handleSharePurchasedWhatsApp}
-              title="Share purchased items with cost on WhatsApp"
-            >
-              <WhatsAppIcon size={15} />
-              <span>Purchased ({purchasedShareRows.length})</span>
-            </button>
+            {String(form.purchaseDate || "").slice(0, 10) <= todayKolkata() && (
+              <button
+                type="button"
+                className="secondary whatsapp-share-btn"
+                disabled={!purchasedShareRows.length}
+                onClick={handleSharePurchasedWhatsApp}
+                title="Share purchased items with cost on WhatsApp"
+              >
+                <WhatsAppIcon size={15} />
+                <span>Purchased ({purchasedShareRows.length})</span>
+              </button>
+            )}
             {!marketMode && (
               <div className="marketing-list-legend">
                 <span>
