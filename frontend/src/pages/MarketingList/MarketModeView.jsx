@@ -5,6 +5,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useGlobalCollapsibility } from "../../hooks/useCollapsiblePreference";
 import {
   Check,
   CheckCircle2,
@@ -44,7 +45,9 @@ export default function MarketModeView({
   const [savingId, setSavingId] = useState("");
   const [savedFlashId, setSavedFlashId] = useState("");
   const [activeCat, setActiveCat] = useState("all");
+  const collapsibleEnabled = useGlobalCollapsibility();
   const [showPurchased, setShowPurchased] = useState(false);
+  const effectiveShowPurchased = !collapsibleEnabled || showPurchased;
 
   const pendingRows = useMemo(
     () => (rows || []).filter((r) => r.status === "pending"),
@@ -419,17 +422,17 @@ export default function MarketModeView({
           <button
             type="button"
             className="market-mode-purchased-toggle"
-            aria-expanded={showPurchased}
-            onClick={() => setShowPurchased((v) => !v)}
+            aria-expanded={effectiveShowPurchased}
+            onClick={() => { if (!collapsibleEnabled) return; setShowPurchased((v) => !v); }}
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-              {showPurchased ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              {collapsibleEnabled ? (effectiveShowPurchased ? <ChevronDown size={16} /> : <ChevronRight size={16} />) : null}
               <CheckCircle2 size={15} />
               <span>Already Purchased ({purchasedRows.length})</span>
             </span>
             <strong>₹{purchasedTotal.toFixed(2)}</strong>
           </button>
-          {showPurchased && (
+          {effectiveShowPurchased && (
             <div className="market-mode-purchased-list">
               {purchasedRows.map((row) => {
                 const paid = parseCostNum(
