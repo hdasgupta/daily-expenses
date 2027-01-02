@@ -10,7 +10,7 @@ import { api } from "../../lib/api";
 import { triggerHaptic } from "../../lib/haptics";
 import { detectAmountFromProofFile } from "../../lib/proofScanner";
 import "./marketModePurchaseModal.css";
-const TOTAL_ITEM = "__TOTAL__";
+const TOTAL_ITEM = "__total__";
 function resolveShares(totalCost, shares) {
   if (!Array.isArray(shares) || shares.length === 0) {
     return { values: {}, valid: false, reason: "Add at least one survivor share." };

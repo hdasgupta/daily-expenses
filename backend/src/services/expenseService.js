@@ -106,17 +106,16 @@ function normalizeExpense(input, userId) {
     throw err;
   }
   if (!input.categoryId) throw new Error("Category is required");
-  if (input.itemId === "__other__") {
+  const rawItemId = String(input.itemId ?? "").trim();
+  const isOtherItem = rawItemId.toLowerCase() === "__other__";
+  if (isOtherItem) {
     if (!String(input.otherItem || "").trim()) throw new Error("Other item is required");
   }
   return {
     expenseDate: input.expenseDate,
     categoryId: input.categoryId,
-    itemId:
-      input.itemId && input.itemId !== "__total__" && input.itemId !== "__other__"
-        ? input.itemId
-        : null,
-    otherItem: input.itemId === "__other__" ? requiredText(input.otherItem, "Other item") : null,
+    itemId: /^\d+$/.test(rawItemId) ? rawItemId : null,
+    otherItem: isOtherItem ? requiredText(input.otherItem, "Other item") : null,
     quantity:
       input.quantity === "" || input.quantity === null || input.quantity === undefined
         ? null

@@ -19,8 +19,7 @@
 -keep class androidx.credentials.playservices.** { *; }
 -dontwarn androidx.credentials.**
 
-# Preserve source file and line numbers for readable crash stack traces
--keepattributes SourceFile,LineNumberTable
+# Keep only runtime-required metadata (SourceFile/LineNumberTable stripped for smaller DEX)
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
 # Jetpack Room (non-lite flavors)

@@ -35,9 +35,9 @@ class MainActivity : BridgeActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        registerPlugin(FileCachePlugin::class.java)
         registerPlugin(AppUpdaterPlugin::class.java)
         if (BuildConfig.APP_ROLE != "lite") {
+            registerPlugin(FileCachePlugin::class.java)
             registerPlugin(ReminderNotifierPlugin::class.java)
             registerPlugin(LocalRdbmsPlugin::class.java)
             registerPlugin(HapticFeedbackPlugin::class.java)

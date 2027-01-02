@@ -86,10 +86,7 @@
     },
     "lite": {
       "npm": [],
-      "capacitorPlugins": [
-        "@capacitor/filesystem",
-        "@capacitor/share"
-      ],
+      "capacitorPlugins": [],
       "android": []
     }
   }

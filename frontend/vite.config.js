@@ -106,6 +106,9 @@ const liteAliases = IS_LITE_BUILD
       { find: /^.*\/RajaChatbot(\.jsx)?$/, replacement: path.resolve(process.cwd(), "src/lite/EmptyRajaChatbot.jsx") },
       { find: /^.*\/useAutoCollapsibleSections(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useAutoCollapsibleSectionsShim.js") },
       { find: /^.*\/useCollapsiblePreference(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useCollapsiblePreferenceShim.js") },
+      { find: /^.*\/RequirementsModal(\.jsx)?$/, replacement: path.resolve(process.cwd(), "src/lite/EmptyComponent.jsx") },
+      { find: /^.*\/ScreenMagnifier(\.jsx)?$/, replacement: path.resolve(process.cwd(), "src/lite/EmptyComponent.jsx") },
+      { find: /^.*\/(dietAndStockHtml|periodicalDietCostHtml|plannedVsActualHtml|recipeMasterHtml)(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/htmlExportsShim.js") },
     ]
   : [];
 
@@ -114,7 +117,7 @@ export default defineConfig({
   resolve: liteAliases.length ? { alias: liteAliases } : undefined,
   define: {
     __APP_VERSION__: JSON.stringify(APP_VERSION),
-    __REQUIREMENTS_MD__: JSON.stringify(readRequirementsMarkdown()),
+    __REQUIREMENTS_MD__: JSON.stringify(IS_LITE_BUILD ? "" : readRequirementsMarkdown()),
     ...(IS_LITE_BUILD ? { "console.debug": "(() => {})", "console.info": "(() => {})" } : {}),
   },
   build: {
