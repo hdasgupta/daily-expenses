@@ -38,7 +38,9 @@ class MainActivity : BridgeActivity() {
         registerPlugin(FileCachePlugin::class.java)
         registerPlugin(AppUpdaterPlugin::class.java)
         registerPlugin(ReminderNotifierPlugin::class.java)
-        registerPlugin(LocalRdbmsPlugin::class.java)
+        if (BuildConfig.APP_ROLE != "lite") {
+            registerPlugin(LocalRdbmsPlugin::class.java)
+        }
         registerPlugin(HapticFeedbackPlugin::class.java)
         registerPlugin(MlKitOcrPlugin::class.java)
         registerPlugin(BiometricGatePlugin::class.java)
@@ -88,12 +90,14 @@ class MainActivity : BridgeActivity() {
             "DailyExpensesCredentialVault",
         )
 
-        val rdbms = LocalRdbmsBridge(this)
-        localRdbmsBridge = rdbms
-        webView.addJavascriptInterface(
-            rdbms,
-            "DailyExpensesLocalRdbms",
-        )
+        if (BuildConfig.APP_ROLE != "lite") {
+            val rdbms = LocalRdbmsBridge(this)
+            localRdbmsBridge = rdbms
+            webView.addJavascriptInterface(
+                rdbms,
+                "DailyExpensesLocalRdbms",
+            )
+        }
 
         dispatchAppLinkToWebView(intent)
     }

@@ -95,6 +95,14 @@ const liteAliases = IS_LITE_BUILD
       { find: /^.*\/useSwipePagination(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useSwipePaginationShim.js") },
       { find: /^.*\/useSwipeTransition(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useSwipeTransitionShim.js") },
       { find: /^.*\/ocrEngine(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/ocrEngineShim.js") },
+      { find: /^.*\/OfflineSyncBar(\.jsx)?$/, replacement: path.resolve(process.cwd(), "src/lite/EmptyOfflineSyncBar.jsx") },
+      { find: /^.*\/useOfflineStatus(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useOfflineStatusShim.js") },
+      { find: /^.*\/offlineCache(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/offlineCacheShim.js") },
+      { find: /^.*\/offlineJobQueue(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/offlineJobQueueShim.js") },
+      { find: /^.*\/offlineWarmup(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/offlineWarmupShim.js") },
+      { find: /^.*\/localDb(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/localDbShim.js") },
+      { find: /^.*\/deltaSync(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/deltaSyncShim.js") },
+      { find: /^.*\/androidRdbmsStorage(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/emptyShim.js") },
     ]
   : [];
 
