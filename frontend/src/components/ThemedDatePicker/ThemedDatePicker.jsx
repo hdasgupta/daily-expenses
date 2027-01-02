@@ -231,15 +231,16 @@ export default function ThemedDatePicker() {
   const isPrevMonthDisabled = Boolean(minYm && toIsoMonth(viewYear, viewMonth) <= minYm);
   const isPrevYearDisabled = Boolean(minYear !== null && viewYear <= minYear);
 
-  const isSelectedInvalid =
-    mode === "month"
-      ? !ISO_MONTH_RE.test(selectedValue) || isMonthOutOfRange(selectedValue, minAttr, maxAttr)
-      : !ISO_DATE_RE.test(selectedValue) || isDateOutOfRange(selectedValue, minAttr, maxAttr);
-
-  const handleSet = () => {
+  const handleSelectValue = (nextValue) => {
+    const isInvalid =
+      mode === "month"
+        ? !ISO_MONTH_RE.test(nextValue) || isMonthOutOfRange(nextValue, minAttr, maxAttr)
+        : !ISO_DATE_RE.test(nextValue) || isDateOutOfRange(nextValue, minAttr, maxAttr);
+    if (isInvalid) return;
+    setSelectedValue(nextValue);
     const input = targetInputRef.current;
-    if (input && !isSelectedInvalid) {
-      setNativeInputValue(input, selectedValue);
+    if (input) {
+      setNativeInputValue(input, nextValue);
     }
     setOpen(false);
   };
@@ -354,7 +355,7 @@ export default function ThemedDatePicker() {
                     ]
                       .filter(Boolean)
                       .join(" ")}
-                    onClick={() => setSelectedValue(ym)}
+                    onClick={() => handleSelectValue(ym)}
                   >
                     {label}
                   </button>
@@ -423,7 +424,7 @@ export default function ThemedDatePicker() {
                     ]
                       .filter(Boolean)
                       .join(" ")}
-                    onClick={() => setSelectedValue(iso)}
+                    onClick={() => handleSelectValue(iso)}
                   >
                     {day}
                   </button>
@@ -444,14 +445,6 @@ export default function ThemedDatePicker() {
           <div className="tdp-footer-right">
             <button type="button" className="tdp-action-btn" onClick={() => setOpen(false)}>
               CANCEL
-            </button>
-            <button
-              type="button"
-              className="tdp-action-btn tdp-set-btn"
-              disabled={isSelectedInvalid}
-              onClick={handleSet}
-            >
-              SET
             </button>
           </div>
         </div>
