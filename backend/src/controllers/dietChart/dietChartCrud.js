@@ -95,10 +95,11 @@ export async function listDietChart(req, res) {
   }
 
   let acknowledgedRequests = [];
+  let actualStockOutRows = [];
   if (result.rows.length > 0) {
+    const rangeStart = hasRange ? startDate : date;
+    const rangeEnd = hasRange ? endDate : date;
     try {
-      const rangeStart = hasRange ? startDate : date;
-      const rangeEnd = hasRange ? endDate : date;
       const rrRes = await q(
         `SELECT rr.id,
                 rr.request_date::text AS request_date,
@@ -122,6 +123,23 @@ export async function listDietChart(req, res) {
       acknowledgedRequests = rrRes.rows || [];
     } catch {
       // Non-fatal if recipe_requests table does not exist yet
+    }
+    try {
+      const soRes = await q(
+        `SELECT t.txn_date::text AS txn_date,
+                LOWER(TRIM(t.recipe_name)) AS recipe_name_lower,
+                LOWER(TRIM(COALESCE(t.food_timing, ''))) AS food_timing_lower,
+                t.location_id
+           FROM public.inventory_transactions t
+          WHERE COALESCE(t.is_deleted, FALSE) = FALSE
+            AND t.txn_type = 'stock_out'
+            AND t.txn_date BETWEEN $1::date AND $2::date
+            AND NULLIF(TRIM(COALESCE(t.recipe_name, '')), '') IS NOT NULL`,
+        [rangeStart, rangeEnd],
+      );
+      actualStockOutRows = soRes.rows || [];
+    } catch {
+      // Non-fatal if inventory_transactions table is unavailable
     }
   }
 
@@ -148,9 +166,22 @@ export async function listDietChart(req, res) {
       return isWithinThreeDayRequestWindow(rowDate, { requestDate: reqDate, ackDate });
     });
 
+    const entryNameLower = entryRec.recipeName.toLowerCase();
+    const hasActualStockOut = Boolean(
+      entryNameLower &&
+        actualStockOutRows.some((so) => {
+          if (String(so.txn_date || "").slice(0, 10) !== rowDate) return false;
+          if (so.recipe_name_lower !== entryNameLower) return false;
+          if (!doesLocationMatch(so.location_id, rowLoc)) return false;
+          if (so.food_timing_lower && so.food_timing_lower !== rowMeal) return false;
+          return true;
+        }),
+    );
+
     return {
       ...row,
       recipe: normalizedRecipe,
+      hasActualStockOut,
       requestedByGuest: Boolean(matchedReq),
       requestedByName: matchedReq?.requested_by_name || "",
       requestedRecipeName: matchedReq?.recipe_name || "",

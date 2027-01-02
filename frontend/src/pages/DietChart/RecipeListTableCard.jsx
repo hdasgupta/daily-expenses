@@ -4,15 +4,21 @@
  */
 
 import React from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 
 export default function RecipeListTableCard({
   activeTimings,
+  canAddToCell,
+  canModifyRecipe,
   dateBlocks,
   floatingHead,
   floatingHeadScrollRef,
   loading,
   mealTotals,
+  mutatingRecipe = false,
+  onAddRecipe,
+  onRemoveRecipe,
+  onReplaceRecipe,
   openRecipeDetail,
   previewOpen,
   selectedLocationName,
@@ -232,59 +238,145 @@ export default function RecipeListTableCard({
                           </div>
                         </td>
                       )}
-                      {row.values.map((recipeItem, mealIdx) => (
-                        <td
-                          key={activeTimings[mealIdx]}
-                          style={{
-                            padding: "8px 12px",
-                            border: "1px solid var(--line)",
-                            background: rowBg,
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          {recipeItem ? recipeItem.isOutsideFood ? (
-                            <span
+                      {row.values.map((recipeItem, mealIdx) => {
+                        const mealName = activeTimings[mealIdx];
+                        const mealItems = block.rows.map((r) => r.values[mealIdx]).filter(Boolean);
+                        const allowModify = recipeItem && typeof canModifyRecipe === "function"
+                          ? canModifyRecipe(block.iso, recipeItem)
+                          : false;
+                        const isLastRow = row.idx === block.rows.length - 1;
+                        const allowAdd =
+                          typeof canAddToCell === "function" &&
+                          canAddToCell(block.iso, mealItems) &&
+                          (recipeItem ? isLastRow : row.idx === 0);
+
+                        return (
+                          <td
+                            key={mealName}
+                            style={{
+                              padding: "8px 10px",
+                              border: "1px solid var(--line)",
+                              background: rowBg,
+                              verticalAlign: "middle",
+                            }}
+                          >
+                            <div
                               style={{
-                                fontWeight: 500,
-                                display: "inline-flex",
+                                display: "flex",
                                 alignItems: "center",
-                                flexWrap: "wrap",
-                                gap: "4px",
+                                justifyContent: "space-between",
+                                gap: "6px",
                               }}
                             >
-                              <span>{recipeItem.name}</span>
-                              <span className="outside-food-badge" style={{ marginLeft: 0 }}>
-                                Outside Food
-                              </span>
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => void openRecipeDetail(recipeItem)}
-                              title={`View ${recipeItem.name} details`}
-                              style={{
-                                background: "none",
-                                border: "none",
-                                padding: 0,
-                                margin: 0,
-                                color: "inherit",
-                                font: "inherit",
-                                fontWeight: 500,
-                                textAlign: "left",
-                                cursor: "pointer",
-                                textDecoration: "underline",
-                                textDecorationColor:
-                                  "color-mix(in srgb, currentColor 35%, transparent)",
-                                textUnderlineOffset: "2px",
-                              }}
-                            >
-                              {recipeItem.name}
-                            </button>
-                          ) : (
-                            <span className="muted">—</span>
-                          )}
-                        </td>
-                      ))}
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                {recipeItem ? (
+                                  recipeItem.isOutsideFood ? (
+                                    <span
+                                      style={{
+                                        fontWeight: 500,
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                        gap: "4px",
+                                      }}
+                                    >
+                                      <span>{recipeItem.name}</span>
+                                      <span className="outside-food-badge" style={{ marginLeft: 0 }}>
+                                        Outside Food
+                                      </span>
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => void openRecipeDetail(recipeItem)}
+                                      title={`View ${recipeItem.name} details`}
+                                      style={{
+                                        background: "none",
+                                        border: "none",
+                                        padding: 0,
+                                        margin: 0,
+                                        color: "inherit",
+                                        font: "inherit",
+                                        fontWeight: 500,
+                                        textAlign: "left",
+                                        cursor: "pointer",
+                                        textDecoration: "underline",
+                                        textDecorationColor:
+                                          "color-mix(in srgb, currentColor 35%, transparent)",
+                                        textUnderlineOffset: "2px",
+                                      }}
+                                    >
+                                      {recipeItem.name}
+                                    </button>
+                                  )
+                                ) : (
+                                  <span className="muted">—</span>
+                                )}
+                              </div>
+                              {(allowModify || allowAdd) && (
+                                <div
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "3px",
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {allowModify && typeof onReplaceRecipe === "function" && (
+                                    <button
+                                      type="button"
+                                      className="icon-button"
+                                      disabled={mutatingRecipe}
+                                      onClick={() => onReplaceRecipe(recipeItem)}
+                                      title={`Replace ${recipeItem.name}`}
+                                      aria-label={`Replace ${recipeItem.name}`}
+                                      style={{ padding: "3px", minWidth: "24px", minHeight: "24px" }}
+                                    >
+                                      <ArrowLeftRight size={13} />
+                                    </button>
+                                  )}
+                                  {allowModify && typeof onRemoveRecipe === "function" && (
+                                    <button
+                                      type="button"
+                                      className="icon-button"
+                                      disabled={mutatingRecipe}
+                                      onClick={() => void onRemoveRecipe(recipeItem)}
+                                      title={`Remove ${recipeItem.name}`}
+                                      aria-label={`Remove ${recipeItem.name}`}
+                                      style={{
+                                        padding: "3px",
+                                        minWidth: "24px",
+                                        minHeight: "24px",
+                                        color: "var(--danger)",
+                                      }}
+                                    >
+                                      <Trash2 size={13} />
+                                    </button>
+                                  )}
+                                  {allowAdd && typeof onAddRecipe === "function" && (
+                                    <button
+                                      type="button"
+                                      className="icon-button"
+                                      disabled={mutatingRecipe}
+                                      onClick={() => onAddRecipe(block.iso, mealName)}
+                                      title={`Add recipe to ${mealName} (${block.dateText})`}
+                                      aria-label={`Add recipe to ${mealName} on ${block.dateText}`}
+                                      style={{
+                                        padding: "3px",
+                                        minWidth: "24px",
+                                        minHeight: "24px",
+                                        color: "var(--primary)",
+                                      }}
+                                    >
+                                      <Plus size={13} />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                        );
+                      })}
                     </tr>
                   ));
                 })}

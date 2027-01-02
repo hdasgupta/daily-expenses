@@ -47,6 +47,7 @@ import { useRecipeDetailModal } from "./useRecipeDetailModal";
 import RecipeListFilterCard from "./RecipeListFilterCard";
 import RecipeListTableCard from "./RecipeListTableCard";
 import RecipeListModals from "./RecipeListModals";
+import DietChartRecipePickerModal from "./DietChartRecipePickerModal";
 
 export default function RecipeList() {
   const today = useMemo(() => todayKolkataIso(), []);
@@ -287,7 +288,16 @@ export default function RecipeList() {
         });
       }
       const name = String(entry?.recipe?.name || "Recipe").trim() || "Recipe";
-      grouped.get(iso)[meal].push({ name, recipe: entry?.recipe || null, date: iso, meal, isOutsideFood: Boolean(entry?.isOutsideFood || entry?.recipe?.isOutsideFood) });
+      grouped.get(iso)[meal].push({
+        id: entry?.id,
+        name,
+        recipe: entry?.recipe || null,
+        date: iso,
+        meal,
+        locationId: entry?.locationId ?? null,
+        hasActualStockOut: Boolean(entry?.hasActualStockOut),
+        isOutsideFood: Boolean(entry?.isOutsideFood || entry?.recipe?.isOutsideFood),
+      });
       totals[meal] += 1;
       count += 1;
     }
@@ -325,6 +335,106 @@ export default function RecipeList() {
 
     return { dateBlocks: blocks, activeTimings: columns, totalRecipes: count, mealTotals: totals };
   }, [entries, holidays, today]);
+
+  const [recipePicker, setRecipePicker] = useState(null);
+  const [mutatingRecipe, setMutatingRecipe] = useState(false);
+
+  const lockCutoffIso = useMemo(() => addDaysIso(today, -7), [today]);
+
+  const canModifyRecipe = useCallback(
+    (iso, recipeItem) => {
+      if (!recipeItem?.id || recipeItem.isOutsideFood) return false;
+      if (!iso || iso <= lockCutoffIso) return false;
+      return iso > today || !recipeItem.hasActualStockOut;
+    },
+    [today, lockCutoffIso],
+  );
+
+  const canAddToCell = useCallback(
+    (iso, mealItems = []) => {
+      if (!iso || iso <= lockCutoffIso) return false;
+      if (iso > today) return true;
+      return !(mealItems || []).some((it) => it && !it.isOutsideFood && it.hasActualStockOut);
+    },
+    [today, lockCutoffIso],
+  );
+
+  const handleOpenAddRecipe = useCallback((iso, meal) => {
+    setRecipePicker({ mode: "add", date: iso, meal, targetItem: null });
+  }, []);
+
+  const handleOpenReplaceRecipe = useCallback((recipeItem) => {
+    if (!recipeItem?.id) return;
+    setRecipePicker({
+      mode: "replace",
+      date: recipeItem.date,
+      meal: recipeItem.meal,
+      targetItem: recipeItem,
+    });
+  }, []);
+
+  const handleRemoveRecipe = useCallback(
+    async (recipeItem) => {
+      if (!recipeItem?.id || mutatingRecipe) return;
+      setMutatingRecipe(true);
+      try {
+        await api(`/diet-chart/${recipeItem.id}`, { method: "DELETE" });
+        showToast("success", `Removed "${recipeItem.name}" from ${recipeItem.meal}.`);
+        await loadPreview();
+      } catch (err) {
+        showToast("error", err?.message || "Failed to remove recipe.");
+      } finally {
+        setMutatingRecipe(false);
+      }
+    },
+    [mutatingRecipe, loadPreview],
+  );
+
+  const handleSelectPickerRecipe = useCallback(
+    async (recipe) => {
+      if (!recipePicker || !recipe?.id || mutatingRecipe) return;
+      setMutatingRecipe(true);
+      try {
+        if (recipePicker.mode === "replace" && recipePicker.targetItem?.id) {
+          await api(`/diet-chart/${recipePicker.targetItem.id}`, {
+            method: "PUT",
+            body: JSON.stringify({ recipeId: recipe.id }),
+          });
+          showToast("success", `Replaced with "${recipe.name}".`);
+        } else {
+          await api("/diet-chart", {
+            method: "POST",
+            body: JSON.stringify({
+              date: recipePicker.date,
+              meal: recipePicker.meal,
+              locationId: locationId || undefined,
+              recipeId: recipe.id,
+            }),
+          });
+          showToast("success", `Added "${recipe.name}" to ${recipePicker.meal}.`);
+        }
+        setRecipePicker(null);
+        await loadPreview();
+      } catch (err) {
+        showToast("error", err?.message || "Failed to update diet chart.");
+      } finally {
+        setMutatingRecipe(false);
+      }
+    },
+    [recipePicker, mutatingRecipe, locationId, loadPreview],
+  );
+
+  const pickerExistingNames = useMemo(() => {
+    if (!recipePicker) return [];
+    return entries
+      .filter(
+        (e) =>
+          String(e?.date || "").slice(0, 10) === recipePicker.date &&
+          String(e?.meal || "").trim() === recipePicker.meal,
+      )
+      .map((e) => String(e?.recipe?.name || "").trim())
+      .filter(Boolean);
+  }, [entries, recipePicker]);
 
   const selectedLocationName =
     locations.find((loc) => String(loc.id) === String(locationId))?.name || "";
@@ -439,11 +549,17 @@ export default function RecipeList() {
 
       <RecipeListTableCard
         activeTimings={activeTimings}
+        canAddToCell={canAddToCell}
+        canModifyRecipe={canModifyRecipe}
         dateBlocks={dateBlocks}
         floatingHead={floatingHead}
         floatingHeadScrollRef={floatingHeadScrollRef}
         loading={loading}
         mealTotals={mealTotals}
+        mutatingRecipe={mutatingRecipe}
+        onAddRecipe={handleOpenAddRecipe}
+        onRemoveRecipe={handleRemoveRecipe}
+        onReplaceRecipe={handleOpenReplaceRecipe}
         openRecipeDetail={openRecipeDetail}
         previewOpen={previewOpen}
         selectedLocationName={selectedLocationName}
@@ -463,6 +579,14 @@ export default function RecipeList() {
         setShowStockOutModal={setShowStockOutModal}
         showStockOutModal={showStockOutModal}
         stockOutState={stockOutState}
+      />
+
+      <DietChartRecipePickerModal
+        picker={recipePicker}
+        busy={mutatingRecipe}
+        existingNames={pickerExistingNames}
+        onClose={() => setRecipePicker(null)}
+        onSelect={handleSelectPickerRecipe}
       />
     </div>
   );
