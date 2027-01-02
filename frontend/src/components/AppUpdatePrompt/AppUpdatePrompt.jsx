@@ -61,6 +61,9 @@ export default function AppUpdatePrompt() {
   }, [downloading, progress, updateInfo]);
 
   const runCheck = useCallback(async ({ manual = false } = {}) => {
+    if (manual) {
+      showToast("info", "Checking for app updates…");
+    }
     try {
       const result = await checkForAndroidUpdate({ forceFresh: manual });
       if (!result.updateAvailable) {
@@ -359,7 +362,7 @@ export function setAutoUpdateCheckEnabled(enabled) {
 
 export function triggerManualUpdateCheck() {
   try {
-    window.dispatchEvent(new CustomEvent("app:check-for-update", { detail: { manual: true } }));
+    window.dispatchEvent(new CustomEvent(MANUAL_CHECK_EVENT, { detail: { manual: true } }));
   } catch {
     // ignore
   }
