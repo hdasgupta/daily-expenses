@@ -1299,9 +1299,15 @@ export default function MarketingList({ user, navigate }) {
       .filter(Boolean);
   }, [offlineJobs, categories, units, locations]);
 
+  const [marketModeOverride, setMarketModeOverride] = useState(null);
+  useEffect(() => {
+    setMarketModeOverride(null);
+  }, [form.purchaseDate]);
+  const marketMode = isTodaySelected && (marketModeOverride !== null ? marketModeOverride : true);
+  const disableSearchAndSortInLite = IS_LITE_APP && (groupByCategory || marketMode);
+
   const filteredRows = useMemo(() => {
-    const disableSearchAndSort = IS_LITE_APP && groupByCategory;
-    const term = disableSearchAndSort
+    const term = disableSearchAndSortInLite
       ? ""
       : String(pagination.search || "")
           .trim()
@@ -1332,7 +1338,7 @@ export default function MarketingList({ user, navigate }) {
         .toLowerCase();
       return !term || haystack.includes(term);
     });
-    if (!disableSearchAndSort && pagination.sortColumn) {
+    if (!disableSearchAndSortInLite && pagination.sortColumn) {
       const column = pagination.sortColumn;
       filtered.sort((a, b) => {
         const result =
@@ -1352,7 +1358,7 @@ export default function MarketingList({ user, navigate }) {
     form.locationId,
     form.categoryId,
     showingAllUnpurchased,
-    groupByCategory,
+    disableSearchAndSortInLite,
     pagination.search,
     pagination.sortColumn,
     pagination.sortDirection,
@@ -1500,11 +1506,6 @@ export default function MarketingList({ user, navigate }) {
     [filteredRows],
   );
   const paginationEnabled = usePaginationEnabled();
-  const [marketModeOverride, setMarketModeOverride] = useState(null);
-  useEffect(() => {
-    setMarketModeOverride(null);
-  }, [form.purchaseDate]);
-  const marketMode = isTodaySelected && (marketModeOverride !== null ? marketModeOverride : true);
   const toggleMarketMode = () => {
     if (!isTodaySelected) return;
     triggerHaptic("light");
@@ -3249,7 +3250,7 @@ export default function MarketingList({ user, navigate }) {
               {form.categoryId
                 ? ` · ${categories.find((category) => String(category.id) === String(form.categoryId))?.name || "selected category"}`
                 : ""}
-              {pagination.search ? " matching your search" : ""}
+              {!disableSearchAndSortInLite && pagination.search ? " matching your search" : ""}
             </p>
           </div>
           <div className="marketing-heading-right">
@@ -3812,12 +3813,12 @@ export default function MarketingList({ user, navigate }) {
             <div className="marketing-list-empty">
               <ShoppingBasket size={28} />
               <strong>
-                {pagination.search || form.locationId || form.categoryId
+                {(!disableSearchAndSortInLite && pagination.search) || form.locationId || form.categoryId
                   ? "No matching items"
                   : `No items for ${displayDate(form.purchaseDate)}`}
               </strong>
               <span>
-                {pagination.search || form.locationId || form.categoryId
+                {(!disableSearchAndSortInLite && pagination.search) || form.locationId || form.categoryId
                   ? "Try changing the date, shopping location, category, or search term above."
                   : "Choose another date or add a shopping item using the form above."}
               </span>
@@ -3825,7 +3826,7 @@ export default function MarketingList({ user, navigate }) {
           )}
         </div>
         {selectionControls("bottom")}
-        {!effectiveGroupByCategory && (
+        {!(IS_LITE_APP && marketMode) && !effectiveGroupByCategory && (
           <Pagination
             page={safePage}
             setPage={setPage}
