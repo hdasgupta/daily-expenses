@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       roles:
-        description: "Roles to build: all, or comma-separated (universal,admin,manager,editor,guest,reviewer)"
+        description: "Roles to build: all, or comma-separated (universal,lite,admin,manager,editor,guest,reviewer)"
         required: false
         default: "all"
 
@@ -284,6 +284,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          rm -f app/src/main/java/org/wbfmh/dailyexpenses/MlKitOcrPlugin.kt app/src/main/java/org/wbfmh/dailyexpenses/BiometricGatePlugin.kt
           TASK="assemble${ROLE_CAP}Release"
           echo "Running Gradle task: ${TASK}"
           BUILT=false
