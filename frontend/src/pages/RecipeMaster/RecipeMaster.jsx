@@ -6,7 +6,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
-import { IS_LITE_APP } from "../../lib/appRole";
 import { flushSync } from "react-dom";
 import RequiredStar from "../../components/RequiredStar/RequiredStar";
 import { usePersistedModalState } from "../../hooks/usePersistedModalState";
@@ -433,41 +432,10 @@ export default function RecipeMaster({ user }) {
       }
       setError("");
       try {
-        if (IS_LITE_APP) {
-          const [, locBundle] = await Promise.all([
-            fetchServerRecipesPage({ pageNum: 1, append: false, bypassCache }),
-            fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null),
-          ]);
-          if (locBundle) {
-            if (isValidCoordinates(locBundle?.coords)) {
-              setCurrentCoords(locBundle.coords);
-            }
-            if (Array.isArray(locBundle?.locations)) {
-              setLocations(locBundle.locations);
-              setMarketingLocations(locBundle.locations);
-            }
-          }
-          if (showSuccessToast) {
-            showToast("success", "Recipes refreshed.");
-          }
-          return;
-        }
-        const [recipesResult, locBundle] = await Promise.all([
-          api(
-            "/recipes",
-            bypassCache ? { noCache: true } : { silent: initialCachedRecipes.length > 0 },
-          ),
+        const [, locBundle] = await Promise.all([
+          fetchServerRecipesPage({ pageNum: 1, append: false, bypassCache }),
           fetchLocationsWithGps({ silent: true, fastInitial: true }).catch(() => null),
         ]);
-        const nextRecipes = Array.isArray(recipesResult) ? recipesResult : [];
-        setRecipes(nextRecipes);
-        try {
-          if (nextRecipes.length) {
-            sessionStorage.setItem(RECIPES_CACHE_KEY, JSON.stringify(nextRecipes));
-          }
-        } catch {
-          // ignore storage quota errors
-        }
         if (locBundle) {
           if (isValidCoordinates(locBundle?.coords)) {
             setCurrentCoords(locBundle.coords);
@@ -494,11 +462,10 @@ export default function RecipeMaster({ user }) {
     [fetchServerRecipesPage],
   );
 
-  const liteMountedRef = useRef(false);
+  const serverFilterMountedRef = useRef(false);
   useEffect(() => {
-    if (!IS_LITE_APP) return undefined;
-    if (!liteMountedRef.current) {
-      liteMountedRef.current = true;
+    if (!serverFilterMountedRef.current) {
+      serverFilterMountedRef.current = true;
       return undefined;
     }
     const timer = setTimeout(() => {
@@ -551,11 +518,11 @@ export default function RecipeMaster({ user }) {
 
   const indexedRecipes = useMemo(() => indexRecipes(recipes), [recipes]);
   const categoryList = useMemo(
-    () => (IS_LITE_APP ? serverCategories : extractCategories(recipes)),
+    () => (serverCategories.length > 1 ? serverCategories : extractCategories(recipes)),
     [recipes, serverCategories],
   );
   const regionList = useMemo(
-    () => (IS_LITE_APP ? serverRegions : extractRegions(recipes)),
+    () => (serverRegions.length > 1 ? serverRegions : extractRegions(recipes)),
     [recipes, serverRegions],
   );
   const getRecipeUsageCount = useCallback(
@@ -663,18 +630,7 @@ export default function RecipeMaster({ user }) {
   );
 
   const filtered = useMemo(() => {
-    const base = IS_LITE_APP
-      ? recipes
-      : searchAndRankRecipes(indexedRecipes, {
-          query,
-          category,
-          region,
-          selectedIngredients,
-          sortColumn,
-          sortDirection,
-          getUsageCount: getRecipeUsageCount,
-          mappedItemAliases,
-        });
+    const base = recipes;
     if (!recipeByInventory) return base;
     return base.filter((recipe) => {
       const ingredients = Array.isArray(recipe?.ingredients) ? recipe.ingredients : [];
@@ -722,25 +678,17 @@ export default function RecipeMaster({ user }) {
     stockStatusByItemName,
   ]);
 
-  const totalMatchCount = IS_LITE_APP && !recipeByInventory ? serverTotal : filtered.length;
-  const visibleRecipes = useMemo(
-    () => (IS_LITE_APP ? filtered : filtered.slice(0, visibleCount)),
-    [filtered, visibleCount],
-  );
-
-  const hasMore = IS_LITE_APP ? serverHasMore : visibleCount < filtered.length;
+  const totalMatchCount = !recipeByInventory ? serverTotal : filtered.length;
+  const visibleRecipes = filtered;
+  const hasMore = serverHasMore;
 
   const handleLoadMoreRecipes = useCallback(() => {
-    if (IS_LITE_APP) {
-      if (!serverHasMore || serverLoadingMore) return;
-      setServerLoadingMore(true);
-      void fetchServerRecipesPage({ pageNum: serverPage + 1, append: true })
-        .catch(() => {})
-        .finally(() => setServerLoadingMore(false));
-      return;
-    }
-    setVisibleCount((prev) => Math.min(prev + 30, filtered.length));
-  }, [serverHasMore, serverLoadingMore, serverPage, fetchServerRecipesPage, filtered.length]);
+    if (!serverHasMore || serverLoadingMore) return;
+    setServerLoadingMore(true);
+    void fetchServerRecipesPage({ pageNum: serverPage + 1, append: true })
+      .catch(() => {})
+      .finally(() => setServerLoadingMore(false));
+  }, [serverHasMore, serverLoadingMore, serverPage, fetchServerRecipesPage]);
 
   // Smart loading on scroll via IntersectionObserver + scroll fallback
   useEffect(() => {
