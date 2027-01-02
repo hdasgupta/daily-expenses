@@ -41,6 +41,7 @@ android {
             dimension "role"
             applicationIdSuffix ".lite"
             buildConfigField "String", "APP_ROLE", '"lite"'
+            resourceConfigurations += ["en"]
         }
 
         admin {
@@ -74,6 +75,26 @@ android {
         }
     }
 
+
+    sourceSets {
+        universal.java.srcDirs += 'src/fullDb/java'
+        admin.java.srcDirs += 'src/fullDb/java'
+        manager.java.srcDirs += 'src/fullDb/java'
+        editor.java.srcDirs += 'src/fullDb/java'
+        guest.java.srcDirs += 'src/fullDb/java'
+        reviewer.java.srcDirs += 'src/fullDb/java'
+    }
+
+    packaging {
+        resources {
+            excludes += [
+                'META-INF/LICENSE*',
+                'META-INF/NOTICE*',
+                'META-INF/DEPENDENCIES',
+                'DebugProbesKt.bin',
+            ]
+        }
+    }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
@@ -151,10 +172,21 @@ dependencies {
      */
     implementation "androidx.credentials:credentials:1.7.0-alpha03"
 
-    // Jetpack Room (replaces raw SQLiteOpenHelper / SQLiteDatabase)
+    // Jetpack Room (excluded from lite flavor since Lite Mode has no offline storage)
     def roomVersion = "2.8.3"
-    implementation "androidx.room:room-runtime:$roomVersion"
-    ksp "androidx.room:room-compiler:$roomVersion"
+    universalImplementation "androidx.room:room-runtime:$roomVersion"
+    adminImplementation "androidx.room:room-runtime:$roomVersion"
+    managerImplementation "androidx.room:room-runtime:$roomVersion"
+    editorImplementation "androidx.room:room-runtime:$roomVersion"
+    guestImplementation "androidx.room:room-runtime:$roomVersion"
+    reviewerImplementation "androidx.room:room-runtime:$roomVersion"
+
+    kspUniversal "androidx.room:room-compiler:$roomVersion"
+    kspAdmin "androidx.room:room-compiler:$roomVersion"
+    kspManager "androidx.room:room-compiler:$roomVersion"
+    kspEditor "androidx.room:room-compiler:$roomVersion"
+    kspGuest "androidx.room:room-compiler:$roomVersion"
+    kspReviewer "androidx.room:room-compiler:$roomVersion"
 
     // Google ML Kit On-Device Text Recognition (only for expense-entry roles)
     universalImplementation "com.google.mlkit:text-recognition:16.0.1"

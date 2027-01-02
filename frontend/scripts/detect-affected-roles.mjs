@@ -150,6 +150,12 @@ export function resolveRolesForFiles(files = []) {
 
     matchedFiles.push(file);
 
+    // Shared offline Room/SQLite sources (excluded from lite)
+    if (file.startsWith("frontend/android/app/src/fullDb/")) {
+      for (const r of ["universal", "admin", "manager", "editor", "guest", "reviewer"]) affected.add(r);
+      continue;
+    }
+
     // Per-flavor Android resources & Kotlin plugins: affect only that single role
     const flavorMatch = file.match(/^frontend\/android\/app\/src\/(universal|lite|admin|manager|editor|guest|reviewer)\//);
     if (flavorMatch) {
