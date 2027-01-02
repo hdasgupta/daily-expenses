@@ -11,6 +11,7 @@ import { execSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 const ALL_ROLES = ["universal", "lite", "admin", "manager", "editor", "guest", "reviewer"];
+const ALWAYS_BUILD_ROLES = ["universal", "lite"];
 
 const ROLE_META = {
   universal: { role: "universal", role_cap: "Universal", vite_role: "", apk_prefix: "daily-expenses" },
@@ -204,11 +205,15 @@ export function resolveRolesForFiles(files = []) {
     };
   }
 
+  if (matchedFiles.length > 0) {
+    for (const r of ALWAYS_BUILD_ROLES) affected.add(r);
+  }
+
   const roles = ALL_ROLES.filter((r) => affected.has(r));
   return {
     roles,
     reason: roles.length
-      ? `Targeted changes in ${matchedFiles.length} file(s)`
+      ? `Targeted changes in ${matchedFiles.length} file(s) (always includes universal & lite)`
       : "No APK-impacting files changed",
     matchedFiles,
   };
