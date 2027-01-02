@@ -1,6 +1,7 @@
 import { isGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { useGlobalLocationFilter } from "../../hooks/useGlobalLocationFilter";
 import { usePaginationEnabled } from "../../hooks/usePaginationPreference";
+import { IS_LITE_APP } from "../../lib/appRole";
 /**
  * @file frontend/src/pages/MarketingList/MarketingList.jsx
  * @description React page component for Marketing List.
@@ -827,6 +828,13 @@ export default function MarketingList({ user, navigate }) {
   const mktListRef = useRef(null);
   const triggerMktDateSwipe = useSwipeTransition(form.purchaseDate, mktListRef);
   const pagination = usePagination("marketing-list", "id");
+  const [groupByCategory, setGroupByCategory] = useState(() => {
+    try {
+      return localStorage.getItem("marketing-list:group-by-category:v1") === "true";
+    } catch {
+      return false;
+    }
+  });
 
   const applyBestLocationIfUnset = (locList, bestLoc, force = false) => {
     if (!bestLoc) return;
@@ -1292,9 +1300,12 @@ export default function MarketingList({ user, navigate }) {
   }, [offlineJobs, categories, units, locations]);
 
   const filteredRows = useMemo(() => {
-    const term = String(pagination.search || "")
-      .trim()
-      .toLowerCase();
+    const disableSearchAndSort = IS_LITE_APP && groupByCategory;
+    const term = disableSearchAndSort
+      ? ""
+      : String(pagination.search || "")
+          .trim()
+          .toLowerCase();
     const selectedDate = String(form.purchaseDate || "").slice(0, 10);
     const mergedRows = offlineMarketingRows.length ? [...offlineMarketingRows, ...rows] : rows;
     const filtered = mergedRows.filter((row) => {
@@ -1321,7 +1332,7 @@ export default function MarketingList({ user, navigate }) {
         .toLowerCase();
       return !term || haystack.includes(term);
     });
-    if (pagination.sortColumn) {
+    if (!disableSearchAndSort && pagination.sortColumn) {
       const column = pagination.sortColumn;
       filtered.sort((a, b) => {
         const result =
@@ -1341,6 +1352,7 @@ export default function MarketingList({ user, navigate }) {
     form.locationId,
     form.categoryId,
     showingAllUnpurchased,
+    groupByCategory,
     pagination.search,
     pagination.sortColumn,
     pagination.sortDirection,
@@ -1570,19 +1582,14 @@ export default function MarketingList({ user, navigate }) {
     setMarketPurchaseRows(checkedRows);
   };
 
-  const [groupByCategory, setGroupByCategory] = useState(() => {
-    try {
-      return localStorage.getItem("marketing-list:group-by-category:v1") === "true";
-    } catch {
-      return false;
-    }
-  });
-  const effectiveGroupByCategory = !paginationEnabled && groupByCategory;
+  const effectiveGroupByCategory = IS_LITE_APP
+    ? groupByCategory
+    : !paginationEnabled && groupByCategory;
   const collapsibleEnabled = useGlobalCollapsibility();
   const [collapsedAisles, setCollapsedAisles] = useState({});
 
   const toggleGroupByCategory = () => {
-    if (paginationEnabled) return;
+    if (!IS_LITE_APP && paginationEnabled) return;
     setGroupByCategory((prev) => {
       const next = !prev;
       try {
@@ -3311,14 +3318,16 @@ export default function MarketingList({ user, navigate }) {
             <button
               type="button"
               className={`${effectiveGroupByCategory ? "primary is-active" : "secondary"} marketing-aisle-toggle-btn`}
-              disabled={paginationEnabled}
+              disabled={!IS_LITE_APP && paginationEnabled}
               aria-pressed={effectiveGroupByCategory}
               onClick={toggleGroupByCategory}
               title={
-                paginationEnabled
+                !IS_LITE_APP && paginationEnabled
                   ? "Turn off Pagination in Settings (Show all) to group by categories"
                   : effectiveGroupByCategory
-                    ? "Switch back to flat list view"
+                    ? IS_LITE_APP
+                      ? "Switch back to paginated list view"
+                      : "Switch back to flat list view"
                     : "Group pending items by category with collapsible subtotals"
               }
             >
