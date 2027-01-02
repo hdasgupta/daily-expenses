@@ -212,6 +212,7 @@ export function useLayoutPreferencesSync({
     };
   }, [user?.id, restrictedIdsKey, settingsOpen]);
   const [collapsibleEnabled, setCollapsibleEnabled] = useState(() => {
+    if (IS_LITE_APP) return false;
     try {
       return window.localStorage.getItem("ui:collapsible_enabled") !== "false";
     } catch {

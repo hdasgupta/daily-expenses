@@ -104,6 +104,8 @@ const liteAliases = IS_LITE_BUILD
       { find: /^.*\/deltaSync(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/deltaSyncShim.js") },
       { find: /^.*\/androidRdbmsStorage(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/emptyShim.js") },
       { find: /^.*\/RajaChatbot(\.jsx)?$/, replacement: path.resolve(process.cwd(), "src/lite/EmptyRajaChatbot.jsx") },
+      { find: /^.*\/useAutoCollapsibleSections(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useAutoCollapsibleSectionsShim.js") },
+      { find: /^.*\/useCollapsiblePreference(\.js)?$/, replacement: path.resolve(process.cwd(), "src/lite/useCollapsiblePreferenceShim.js") },
     ]
   : [];
 

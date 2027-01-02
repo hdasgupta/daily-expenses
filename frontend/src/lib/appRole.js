@@ -78,6 +78,6 @@ export const APP_ICON_BG =
 if (typeof document !== "undefined" && document.documentElement) {
   document.documentElement.style.setProperty("--app-icon-bg", APP_ICON_BG);
   if (IS_LITE_APP) {
-    document.documentElement.classList.add("lite-mode", "no-animations", "gestures-paused");
+    document.documentElement.classList.add("lite-mode", "no-animations", "gestures-paused", "no-collapsible");
   }
 }
