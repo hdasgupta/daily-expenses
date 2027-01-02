@@ -171,7 +171,7 @@ export default function KitchenAddStockItemSheet({
               No matching stock items found.
             </div>
           ) : (
-            filteredItems.slice(0, 80).map((item) => {
+            filteredItems.map((item) => {
               const alreadyAdded = existingItemIds.has(String(item.itemId));
               return (
                 <button

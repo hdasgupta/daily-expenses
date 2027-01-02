@@ -82,7 +82,7 @@ export function useKitchenModeData({
     }
     setLoading(true);
     try {
-      const balQs = new URLSearchParams({ page: "1", pageSize: "1000" });
+      const balQs = new URLSearchParams({ statusTab: "all" });
       if (locationId) balQs.set("locationId", locationId);
       const [balRes, ...recipeResults] = await Promise.all([
         api(`/inventory?${balQs.toString()}`, { silent: true }).catch(() => null),
