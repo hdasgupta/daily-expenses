@@ -14,15 +14,15 @@
   border-color: #16a34a;
 }
 .marketing-page.marketing-list-page button.marketing-item-remove-icon {
-  color: #ffffff;
-  background: #dc2626;
-  border-color: #dc2626;
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
   padding: 0;
 }
 .marketing-page.marketing-list-page button.marketing-item-remove-icon:hover {
   color: #ffffff;
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: var(--danger);
+  border-color: var(--danger);
 }
 .marketing-list-page .marketing-item-edit-icon:focus-visible,
 .marketing-list-page .marketing-item-remove-icon:focus-visible {

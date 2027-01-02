@@ -40,19 +40,19 @@
   gap: 6px;
   min-height: 36px;
   padding: 7px 13px;
-  border: 1px solid #dc2626;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
   border-radius: 9px;
-  background: #dc2626;
-  color: #fff;
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .marketing-page.marketing-list-page button.marketing-bulk-remove-btn:hover {
-  background: #b91c1c;
+  background: var(--danger);
   color: #fff;
-  border-color: #b91c1c;
+  border-color: var(--danger);
 }
 .marketing-list-page .marketing-bulk-date-btn {
   display: inline-flex;
