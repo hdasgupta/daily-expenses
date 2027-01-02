@@ -244,11 +244,12 @@ export default function RecipeListTableCard({
                         const allowModify = recipeItem && typeof canModifyRecipe === "function"
                           ? canModifyRecipe(block.iso, recipeItem)
                           : false;
-                        const isLastRow = row.idx === block.rows.length - 1;
+                        const isAddAnchorRow =
+                          mealItems.length > 0 ? row.idx === mealItems.length - 1 : row.idx === 0;
                         const allowAdd =
                           typeof canAddToCell === "function" &&
                           canAddToCell(block.iso, mealItems) &&
-                          (recipeItem ? isLastRow : row.idx === 0);
+                          isAddAnchorRow;
 
                         return (
                           <td
