@@ -1,5 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+
+const IS_LITE_BUILD =
+  String(process.env.VITE_APP_ROLE || "").trim().toLowerCase() === "lite" ||
+  String(process.env.VITE_APP_LITE || "").trim().toLowerCase() === "true";
 
 function formatIstCommitVersion(date) {
   const istParts = new Intl.DateTimeFormat("en-GB", {
@@ -77,8 +84,23 @@ function webBuildVersionPlugin() {
   };
 }
 
+const liteAliases = IS_LITE_BUILD
+  ? [
+      { find: /^@formkit\/auto-animate(\/react)?$/, replacement: path.resolve(process.cwd(), "src/lite/autoAnimateShim.js") },
+      { find: "recharts", replacement: path.resolve(process.cwd(), "src/lite/rechartsShim.jsx") },
+      { find: /^pdfjs-dist(\/.*)?$/, replacement: path.resolve(process.cwd(), "src/lite/pdfjsShim.js") },
+      { find: /LayoutSettingsModal$/, replacement: path.resolve(process.cwd(), "src/lite/EmptySettingsModal.jsx") },
+      { find: /useSectionReveal$/, replacement: path.resolve(process.cwd(), "src/lite/useSectionRevealShim.js") },
+      { find: /useAnimatedPresence$/, replacement: path.resolve(process.cwd(), "src/lite/useAnimatedPresenceShim.js") },
+      { find: /useSwipePagination$/, replacement: path.resolve(process.cwd(), "src/lite/useSwipePaginationShim.js") },
+      { find: /useSwipeTransition$/, replacement: path.resolve(process.cwd(), "src/lite/useSwipeTransitionShim.js") },
+      { find: /proofScanner\/ocrEngine$/, replacement: path.resolve(process.cwd(), "src/lite/ocrEngineShim.js") },
+    ]
+  : [];
+
 export default defineConfig({
   plugins: [react(), webBuildVersionPlugin()],
+  resolve: liteAliases.length ? { alias: liteAliases } : undefined,
   define: {
     __APP_VERSION__: JSON.stringify(APP_VERSION),
     __REQUIREMENTS_MD__: JSON.stringify(readRequirementsMarkdown()),

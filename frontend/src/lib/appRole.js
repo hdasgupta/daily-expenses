@@ -16,9 +16,17 @@ function normalizeRole(role) {
 
 const rawBuildRole = normalizeRole(import.meta.env.VITE_APP_ROLE);
 
+export const IS_LITE_APP =
+  rawBuildRole === "lite" ||
+  String(import.meta.env.VITE_APP_LITE || "").trim().toLowerCase() === "true";
+
 export const APP_ROLE = APP_ROLES.includes(rawBuildRole) ? rawBuildRole : "";
 
-export const APP_ROLE_LABEL = APP_ROLE ? APP_ROLE_LABELS[APP_ROLE] : "";
+export const APP_ROLE_LABEL = IS_LITE_APP
+  ? "Lite"
+  : APP_ROLE
+    ? APP_ROLE_LABELS[APP_ROLE]
+    : "";
 
 export function isRoleRestrictedApp() {
   return Boolean(APP_ROLE);
@@ -29,9 +37,13 @@ export function isUserAllowedInApp(role) {
   return normalizeRole(role) === APP_ROLE;
 }
 
-export const APP_UPDATE_CHANNEL = APP_ROLE || "universal";
+export const APP_UPDATE_CHANNEL = IS_LITE_APP ? "lite" : APP_ROLE || "universal";
 
-export const APP_APK_PREFIX = APP_ROLE ? `daily-expenses-${APP_ROLE}` : "daily-expenses";
+export const APP_APK_PREFIX = IS_LITE_APP
+  ? "daily-expenses-lite"
+  : APP_ROLE
+    ? `daily-expenses-${APP_ROLE}`
+    : "daily-expenses";
 
 export function formatAppRoleLabel(role) {
   const normalized = normalizeRole(role);
@@ -52,6 +64,7 @@ export function getRoleMismatchMessage(userRole) {
 
 export const APP_ICON_BG_COLORS = {
   universal: "#FFFFFF",
+  lite: "#0D9488",
   admin: "#DC2626",
   manager: "#2563EB",
   editor: "#F59E0B",
@@ -64,4 +77,7 @@ export const APP_ICON_BG =
 
 if (typeof document !== "undefined" && document.documentElement) {
   document.documentElement.style.setProperty("--app-icon-bg", APP_ICON_BG);
+  if (IS_LITE_APP) {
+    document.documentElement.classList.add("lite-mode", "no-animations", "gestures-paused");
+  }
 }

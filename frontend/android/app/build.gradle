@@ -37,6 +37,12 @@ android {
             buildConfigField "String", "APP_ROLE", '""'
         }
 
+        lite {
+            dimension "role"
+            applicationIdSuffix ".lite"
+            buildConfigField "String", "APP_ROLE", '"lite"'
+        }
+
         admin {
             dimension "role"
             applicationIdSuffix ".admin"

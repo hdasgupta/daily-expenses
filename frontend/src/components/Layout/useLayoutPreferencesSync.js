@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { IS_LITE_APP } from "../../lib/appRole";
 import { HOLIDAY_THEME_CHANGED_EVENT } from "../../hooks/useHolidayTheme";
 import { isGesturesEnabled, setGesturesEnabled as applyGesturesEnabled } from "../../hooks/useGesturesPreference";
 import { isHapticsEnabled, setHapticsEnabled as applyHapticsEnabled } from "../../hooks/useHapticsPreference";
@@ -41,6 +42,7 @@ export function useLayoutPreferencesSync({
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [animationsEnabled, setAnimationsEnabled] = useState(() => {
+    if (IS_LITE_APP) return false;
     try {
       return window.localStorage.getItem("ui:animations_enabled") !== "false";
     } catch {

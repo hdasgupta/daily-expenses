@@ -5,11 +5,13 @@
  */
 
 import { useEffect, useState } from "react";
+import { IS_LITE_APP } from "../lib/appRole";
 
 export const GESTURES_STORAGE_KEY = "ui:gestures_enabled";
 export const GESTURES_CHANGED_EVENT = "ui:gestures-changed";
 
 export function isGesturesEnabled() {
+  if (IS_LITE_APP) return false;
   if (typeof window === "undefined") return true;
   try {
     return window.localStorage.getItem(GESTURES_STORAGE_KEY) !== "false";

@@ -6,7 +6,7 @@
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { APP_VERSION } from "./appVersion";
-import { APP_APK_PREFIX, APP_ROLE, APP_UPDATE_CHANNEL } from "./appRole";
+import { APP_APK_PREFIX, APP_ROLE, APP_UPDATE_CHANNEL, IS_LITE_APP } from "./appRole";
 
 export const GITHUB_REPO = "hdasgupta/daily-expenses";
 const GITHUB_LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
@@ -119,7 +119,7 @@ function findMatchingApkAsset(assets, latestVersion = "") {
     if (exactMatch) return exactMatch;
   }
 
-  if (APP_ROLE) {
+  if (APP_ROLE || IS_LITE_APP) {
     const prefix = `${APP_APK_PREFIX}-`.toLowerCase();
     return (
       list.find((a) => {

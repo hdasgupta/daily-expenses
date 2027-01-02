@@ -10,10 +10,11 @@ import path from "node:path";
 import { execSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-const ALL_ROLES = ["universal", "admin", "manager", "editor", "guest", "reviewer"];
+const ALL_ROLES = ["universal", "lite", "admin", "manager", "editor", "guest", "reviewer"];
 
 const ROLE_META = {
   universal: { role: "universal", role_cap: "Universal", vite_role: "", apk_prefix: "daily-expenses" },
+  lite: { role: "lite", role_cap: "Lite", vite_role: "lite", apk_prefix: "daily-expenses-lite" },
   admin: { role: "admin", role_cap: "Admin", vite_role: "admin", apk_prefix: "daily-expenses-admin" },
   manager: { role: "manager", role_cap: "Manager", vite_role: "manager", apk_prefix: "daily-expenses-manager" },
   editor: { role: "editor", role_cap: "Editor", vite_role: "editor", apk_prefix: "daily-expenses-editor" },
@@ -149,7 +150,7 @@ export function resolveRolesForFiles(files = []) {
     matchedFiles.push(file);
 
     // Per-flavor Android resources & Kotlin plugins: affect only that single role
-    const flavorMatch = file.match(/^frontend\/android\/app\/src\/(universal|admin|manager|editor|guest|reviewer)\//);
+    const flavorMatch = file.match(/^frontend\/android\/app\/src\/(universal|lite|admin|manager|editor|guest|reviewer)\//);
     if (flavorMatch) {
       affected.add(flavorMatch[1]);
       continue;

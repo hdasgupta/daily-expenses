@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, Download, LogOut, MapPin, Plus, Settings } from "lucide-react";
 import { api } from "../../lib/api";
 import { APP_VERSION } from "../../lib/appVersion";
-import { APP_ROLE_LABEL } from "../../lib/appRole";
+import { APP_ROLE_LABEL, IS_LITE_APP } from "../../lib/appRole";
 import { MAX_ACCOUNTS } from "../../lib/accountStore";
 import {
   getUserRestrictedLocationIds,
@@ -284,15 +284,17 @@ export default function LayoutHeader({
 
             <span className="role-pill">{user?.role || ""}</span>
 
-            <button
-              className="header-button"
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              title="Settings"
-              aria-label="Settings"
-            >
-              <Settings size={17} />
-            </button>
+            {!IS_LITE_APP ? (
+              <button
+                className="header-button"
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                title="Settings"
+                aria-label="Settings"
+              >
+                <Settings size={17} />
+              </button>
+            ) : null}
 
             <button className="header-button" onClick={logout} title="Logout" aria-label="Logout">
               <LogOut size={17} />
