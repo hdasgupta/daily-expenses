@@ -326,15 +326,18 @@ export async function addDietChartEntry(req, res) {
 }
 
 export async function updateDietChartEntry(req, res) {
-  try {
-    await assertEditorCanModifyRecord(q, {
-      table: "public.food_chart_entries",
-      id: req.params.id,
-      user: req.user,
-      ownerColumn: "user_id",
-    });
-  } catch (err) {
-    return res.status(err.status || 403).json({ error: err.message });
+  const swapRecipeId = String(req.body?.recipeId || "").trim();
+  if (!swapRecipeId) {
+    try {
+      await assertEditorCanModifyRecord(q, {
+        table: "public.food_chart_entries",
+        id: req.params.id,
+        user: req.user,
+        ownerColumn: "user_id",
+      });
+    } catch (err) {
+      return res.status(err.status || 403).json({ error: err.message });
+    }
   }
   const existing = await q(
     "SELECT chart_date, meal, location_id, recipe_id, recipe_snapshot, servings FROM (SELECT * FROM public.food_chart_entries WHERE COALESCE(is_deleted, FALSE) = FALSE) food_chart_entries WHERE id = $1",
@@ -345,8 +348,6 @@ export async function updateDietChartEntry(req, res) {
   if (isOneWeekOldOrOlder(prevRow.chart_date)) {
     return res.status(403).json({ error: ONE_WEEK_DIET_CHART_LOCK_ERROR });
   }
-
-  const swapRecipeId = String(req.body?.recipeId || "").trim();
   if (swapRecipeId) {
     const snapshot = staticRecipes.find((recipe) => String(recipe.id) === swapRecipeId);
     if (!snapshot) {

@@ -171,8 +171,7 @@ export default function KitchenModeView(props) {
                         <div className="kitchen-mode-recipe-actions">
                           {!isSelectedDateLocked &&
                           !block.hasAnyStockOut &&
-                          block.loggedCount === 0 &&
-                          !(typeof isProtectedForEditor === "function" && isProtectedForEditor(block.entry)) ? (
+                          block.loggedCount === 0 ? (
                             <>
                               {typeof onReplaceRecipe === "function" ? (
                                 <button
@@ -185,7 +184,8 @@ export default function KitchenModeView(props) {
                                   <ArrowLeftRight size={15} />
                                 </button>
                               ) : null}
-                              {typeof onRemoveRecipe === "function" ? (
+                              {typeof onRemoveRecipe === "function" &&
+                              !(typeof isProtectedForEditor === "function" && isProtectedForEditor(block.entry)) ? (
                                 <button
                                   type="button"
                                   className="kitchen-mode-remove-btn"

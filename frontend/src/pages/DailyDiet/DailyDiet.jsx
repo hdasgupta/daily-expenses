@@ -2298,7 +2298,7 @@ export default function DietChart({ user } = {}) {
   };
 
   const openSwapPicker = (entry, resolved) => {
-    if (isSelectedDateLocked || isProtectedForEditor(entry)) return;
+    if (isSelectedDateLocked) return;
     const targetMeal = entry.meal || "Breakfast";
     const targetCategory = String(resolved?.category || "").trim();
     setSwapTarget({
@@ -3490,16 +3490,10 @@ export default function DietChart({ user } = {}) {
                                     ? "Locked: 1 week old or older"
                                     : hasRecipeStockOut
                                       ? "Cannot swap: stock out already registered for this recipe"
-                                      : isProtectedForEditor(entry)
-                                        ? "Editors cannot modify entries created by an Admin or Manager"
-                                        : "Quick swap dish (in-place replace)"
+                                      : "Quick swap dish (in-place replace)"
                                 }
                                 aria-label={`Swap ${resolved.name}`}
-                                disabled={
-                                  isSelectedDateLocked ||
-                                  hasRecipeStockOut ||
-                                  isProtectedForEditor(entry)
-                                }
+                                disabled={isSelectedDateLocked || hasRecipeStockOut}
                                 onClick={() => openSwapPicker(entry, resolved)}
                               >
                                 <ArrowLeftRight size={15} />
