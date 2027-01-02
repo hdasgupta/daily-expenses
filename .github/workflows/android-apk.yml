@@ -157,6 +157,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Node.js
+        if: matrix.role != 'lite'
         uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -164,10 +165,12 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
+        if: matrix.role != 'lite'
         working-directory: frontend
         run: npm ci
 
       - name: Build frontend (${{ matrix.role_cap }})
+        if: matrix.role != 'lite'
         working-directory: frontend
         env:
           VITE_APP_VERSION: ${{ needs.prepare.outputs.version_name }}
@@ -175,6 +178,7 @@ jobs:
         run: npm run build
 
       - name: Prune unused library assets (${{ matrix.role_cap }})
+        if: matrix.role != 'lite'
         working-directory: frontend
         env:
           VITE_APP_ROLE: ${{ matrix.vite_role }}
@@ -219,12 +223,14 @@ jobs:
           cat frontend/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Sync Capacitor Android (${{ matrix.role_cap }})
+        if: matrix.role != 'lite'
         working-directory: frontend
         env:
           VITE_APP_ROLE: ${{ matrix.vite_role }}
         run: npx cap sync android
 
       - name: Prune unused native Capacitor plugins (${{ matrix.role_cap }})
+        if: matrix.role != 'lite'
         working-directory: frontend
         env:
           VITE_APP_ROLE: ${{ matrix.vite_role }}
@@ -285,8 +291,12 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          rm -f app/src/main/java/org/wbfmh/dailyexpenses/MlKitOcrPlugin.kt app/src/main/java/org/wbfmh/dailyexpenses/BiometricGatePlugin.kt
-          TASK="assemble${ROLE_CAP}Release"
+          if [ "$ROLE" = "lite" ]; then
+            TASK=":lite-shell:assembleRelease"
+          else
+            rm -f app/src/main/java/org/wbfmh/dailyexpenses/MlKitOcrPlugin.kt app/src/main/java/org/wbfmh/dailyexpenses/BiometricGatePlugin.kt
+            TASK=":app:assemble${ROLE_CAP}Release"
+          fi
           echo "Running Gradle task: ${TASK}"
           BUILT=false
           for attempt in 1 2 3; do
@@ -311,15 +321,20 @@ jobs:
 
       - name: Locate and rename ${{ matrix.role_cap }} APK
         run: |
-          APK_SOURCE="frontend/android/app/build/outputs/apk/${ROLE}/release/app-${ROLE}-release.apk"
-          APK="frontend/android/app/build/outputs/apk/${ROLE}/release/${APK_PREFIX}-${VERSION_NAME}.apk"
+          if [ "$ROLE" = "lite" ]; then
+            APK_SOURCE="frontend/android/lite-shell/build/outputs/apk/release/lite-shell-release.apk"
+            APK="frontend/android/lite-shell/build/outputs/apk/release/${APK_PREFIX}-${VERSION_NAME}.apk"
+          else
+            APK_SOURCE="frontend/android/app/build/outputs/apk/${ROLE}/release/app-${ROLE}-release.apk"
+            APK="frontend/android/app/build/outputs/apk/${ROLE}/release/${APK_PREFIX}-${VERSION_NAME}.apk"
+          fi
 
           echo "Checking for APK at ${APK_SOURCE}..."
 
           if [ ! -f "$APK_SOURCE" ]; then
             echo "ERROR: APK was not found at: $APK_SOURCE"
             echo "APK files found:"
-            find frontend/android/app/build/outputs -type f -name "*.apk" -print
+            find frontend/android -type f -name "*.apk" -print
             exit 1
           fi
 
